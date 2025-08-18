@@ -99,3 +99,32 @@
     padding: 1rem 1.25rem;
     font-size: 1.125rem;
 }
+
+/* Text */
+:root{
+  --text-xxl: 2rem;      /* H1 */
+  --text-xl: 1.5rem;     /* H2 */
+  --text-lg: 1.25rem;    /* H3 */
+  --text-md: 1.125rem;   /* H4 */
+  --text-base: 1rem;     /* p, span */
+  --text-strong: #111827;
+  --text-muted:  #6b7280;
+  --font-sans: system-ui,-apple-system,"Segoe UI",Roboto,Arial,"Noto Sans","Helvetica Neue",sans-serif;
+}
+
+html, body { font-family: var(--font-sans); color:#222; }
+
+h1, h2, h3, h4 { line-height:1.2; margin:.5rem 0; font-weight:700; color:var(--text-strong); }
+h1{ font-size: var(--text-xxl); }
+h2{ font-size: var(--text-xl); }
+h3{ font-size: var(--text-lg); }
+h4{ font-size: var(--text-md); }
+
+p{ font-size: var(--text-base); line-height:1.6; margin:.5rem 0; }
+span{ font-size: var(--text-base); }
+
+.muted{ color: var(--text-muted); }
+.price, .date { font-variant-numeric: tabular-nums; }
+.price { font-weight: 700; }
+.date  { color: var(--text-muted); }
+
