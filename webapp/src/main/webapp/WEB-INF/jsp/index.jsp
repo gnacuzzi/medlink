@@ -4,7 +4,7 @@
 <html>
 <head>
     <title>Grupo 9</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/component.css">
+    <link rel="stylesheet" type="text/css" href="<c:url value='/css/component.css'/>">
 </head>
 <body>
 <h2>Hello <c:out value="${name}"/>!</h2>
