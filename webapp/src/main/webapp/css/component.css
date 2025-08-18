@@ -43,6 +43,27 @@
     border-radius: 0.3rem;
 }
 
+.btn--primary   { background:#2667ff; color:#fff; border-color:#2667ff; }
+.btn--secondary { background:#f3f7ff; color:#0b1324; border-color:#d7e3ff; }
+.btn--tertiary  { background:#ffffff; color:#2667ff; border:1px solid #2667ff; }
+
+.btn--primary:hover   { background:#1f57d1; }
+.btn--primary:active  { background:#1a4ab3; }
+
+.btn--secondary:hover { background:#e2ecff; }
+.btn--secondary:active{ background:#cddfff; }
+
+.btn--tertiary:hover  { background:#f7faff; }
+.btn--tertiary:active { background:#e8f0ff; }
+
+.btn { -webkit-tap-highlight-color: transparent; }
+.btn:focus { outline: 0; }
+.btn:focus:not(:focus-visible) { box-shadow: none; }
+.btn:focus-visible { box-shadow: 0 0 0 0.2rem rgba(38,103,255,.35); }
+
+.btn:active { transform: translateY(1px); transition: transform .05s; }
+
+
 .form-control {
     width: 100%;
     background: #f3f7ff;

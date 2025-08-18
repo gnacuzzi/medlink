@@ -8,21 +8,13 @@
 </head>
 <body>
 <h2>Hello <c:out value="${name}"/>!</h2>
-<paw:button text="Primary" />
+<paw:button text="Default tipo primario" />
 
-<paw:input name="usuario"
-           label="Usuario"
-           minlength="3" maxlength="20"
-           pattern="^[a-zA-Z0-9_]+$"
-           cssClass="mb-2"
-/>
+<paw:button text="Primario"   variant="primary"/>
+<paw:button text="Secundario" variant="secondary"/>
+<paw:button text="Terciario"  variant="tertiary"/>
 
-<paw:input name="edad"
-           label="Edad"
-           type="number"
-           min="18" max="120" step="1"
-           size="sm"
-/>
+<paw:button text="Primario mediano" variant="primary" size="md"/>
 
 </body>
 </html>
