@@ -8,14 +8,15 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
+
+import java.util.Objects;
 
 @Controller
 @RequestMapping("/")
 public class HelloWorldController {
 
-    private UserService us;
+    private final UserService us;
 
     @Autowired
     public HelloWorldController(final UserService us) {
@@ -37,13 +38,16 @@ public class HelloWorldController {
         return mav;
     }
 
-    @GetMapping("/user/{userId}")
-    public ModelAndView userById(@PathVariable("userId") final long userId) {
-        final ModelAndView mav = new ModelAndView("user");
-        final User user = us.findById(userId)
-                .orElseGet(() -> new User(userId, "Desconocido"));
-        mav.addObject("user", user);
+    @RequestMapping("/users")
+    public ModelAndView index(@RequestParam(value = "userId", required = true) final int id) {
+        final ModelAndView mav = new ModelAndView("index");
+        mav.addObject("user", us.findById(id));
         return mav;
+    }
+    @RequestMapping("/users/create")
+    public ModelAndView create(@RequestParam(value = "name", required = true) final String username) {
+        final User u = us.create(username);
+        return new ModelAndView("redirect:/users/?userId=" + u.getId());
     }
 
 //    @RequestMapping("/")

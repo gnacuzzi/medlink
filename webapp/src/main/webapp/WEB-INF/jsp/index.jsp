@@ -11,7 +11,8 @@
 <body>
 <fmt:setLocale value="es_AR"/>
 
-<paw:text kind="h2" text="Hello ${name}!"/>
+<paw:text kind="h2" text="Hello ${user.username}!"/>
+<paw:text kind="h4" text="Tu ID en la base de datos es ${user.id}!"/>
 <paw:button text="Default tipo primario" />
 
 <paw:button text="Primario"   variant="primary"/>
