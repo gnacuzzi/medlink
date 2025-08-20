@@ -1,0 +1,52 @@
+.container {
+    width: 100%;
+    max-width: 800px;
+    margin: 48px auto;
+    padding: 40px 32px;
+    box-sizing: border-box;
+    background: #f8f9fa;
+    border-radius: 18px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.section {
+    width: 100%;
+    margin-bottom: 40px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #e0e4ea;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.section:last-child {
+    border-bottom: none;
+}
+
+.component-row {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.section > * {
+    margin-bottom: 16px;
+}
+
+
+
+.card-section {
+    width: 100%;
+    margin-bottom: 40px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #e0e4ea;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
