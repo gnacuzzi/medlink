@@ -47,7 +47,7 @@ public class PrescriptionJdbcDao implements PrescriptionDao {
         final List<Prescription> list = jdbcTemplate.query(
                 "SELECT * FROM prescriptions WHERE id = ?",
                 ROW_MAPPER,
-                id.toString());
+                id);
         if (list.isEmpty()) {
             return null;
         }
@@ -79,7 +79,7 @@ public class PrescriptionJdbcDao implements PrescriptionDao {
     public Prescription create(final Appointment appointment, final String frequency, final String description,
             final byte[] prescriptionFile) {
         final Map<String, Object> args = new HashMap<>();
-        args.put("appointment_id", appointment.getId().toString());
+        args.put("appointment_id", appointment.getId());
         args.put("frequency", frequency);
         args.put("description", description);
         args.put("prescription_file", prescriptionFile);
@@ -98,17 +98,17 @@ public class PrescriptionJdbcDao implements PrescriptionDao {
     public Prescription update(final Prescription prescription) {
         jdbcTemplate.update(
                 "UPDATE prescriptions SET appointment_id = ?, frequency = ?, description = ?, prescription_file = ?, is_bought = ? WHERE id = ?",
-                prescription.getAppointment().getId().toString(),
+                prescription.getAppointment().getId(),
                 prescription.getFrequency(),
                 prescription.getDescription(),
                 prescription.getPrescriptionFile(),
                 prescription.isBought(),
-                prescription.getId().toString());
+                prescription.getId());
         return prescription;
     }
 
     @Override
     public void delete(final UUID id) {
-        jdbcTemplate.update("DELETE FROM prescriptions WHERE id = ?", id.toString());
+        jdbcTemplate.update("DELETE FROM prescriptions WHERE id = ?", id);
     }
 }

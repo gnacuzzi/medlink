@@ -46,7 +46,7 @@ public class AppointmentJdbcDao implements AppointmentDao {
         final List<Appointment> list = jdbcTemplate.query(
                 "SELECT * FROM appointments WHERE id = ?",
                 ROW_MAPPER,
-                id.toString());
+                id);
         if (list.isEmpty()) {
             return null;
         }
@@ -95,8 +95,8 @@ public class AppointmentJdbcDao implements AppointmentDao {
     public Appointment create(final User medic, final User patient, final LocalDateTime appointmentAt,
             final String reason) {
         final Map<String, Object> args = new HashMap<>();
-        args.put("medic_id", medic.getId().toString());
-        args.put("patient_id", patient.getId().toString());
+        args.put("medic_id", medic.getId());
+        args.put("patient_id", patient.getId());
         args.put("appointment_at", appointmentAt);
         args.put("reason", reason);
 
@@ -114,16 +114,16 @@ public class AppointmentJdbcDao implements AppointmentDao {
     public Appointment update(final Appointment appointment) {
         jdbcTemplate.update(
                 "UPDATE appointments SET medic_id = ?, patient_id = ?, appointment_at = ?, reason = ? WHERE id = ?",
-                appointment.getMedic().getId().toString(),
-                appointment.getPatient().getId().toString(),
+                appointment.getMedic().getId(),
+                appointment.getPatient().getId(),
                 appointment.getAppointmentAt(),
                 appointment.getReason(),
-                appointment.getId().toString());
+                appointment.getId());
         return appointment;
     }
 
     @Override
     public void delete(final UUID id) {
-        jdbcTemplate.update("DELETE FROM appointments WHERE id = ?", id.toString());
+        jdbcTemplate.update("DELETE FROM appointments WHERE id = ?", id);
     }
 }

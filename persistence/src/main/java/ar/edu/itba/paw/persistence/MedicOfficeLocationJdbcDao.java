@@ -46,7 +46,7 @@ public class MedicOfficeLocationJdbcDao implements MedicOfficeLocationDao {
         final List<MedicOfficeLocation> list = jdbcTemplate.query(
                 "SELECT * FROM medic_office_locations WHERE id = ?",
                 ROW_MAPPER,
-                id.toString());
+                id);
         if (list.isEmpty()) {
             return null;
         }
@@ -103,12 +103,12 @@ public class MedicOfficeLocationJdbcDao implements MedicOfficeLocationDao {
                 location.getCity(),
                 location.getPostalCode(),
                 location.getCountry(),
-                location.getId().toString());
+                location.getId());
         return location;
     }
 
     @Override
     public void delete(final UUID id) {
-        jdbcTemplate.update("DELETE FROM medic_office_locations WHERE id = ?", id.toString());
+        jdbcTemplate.update("DELETE FROM medic_office_locations WHERE id = ?", id);
     }
 }

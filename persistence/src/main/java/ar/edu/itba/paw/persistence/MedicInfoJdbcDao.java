@@ -43,7 +43,7 @@ public class MedicInfoJdbcDao implements MedicInfoDao {
         final List<MedicInfo> list = jdbcTemplate.query(
                 "SELECT * FROM medic_info WHERE id = ?",
                 ROW_MAPPER,
-                id.toString());
+                id);
         if (list.isEmpty()) {
             return null;
         }
@@ -97,12 +97,12 @@ public class MedicInfoJdbcDao implements MedicInfoDao {
                 "UPDATE medic_info SET license_number = ?, specialty = ? WHERE id = ?",
                 medicInfo.getLicenseNumber(),
                 medicInfo.getSpecialty(),
-                medicInfo.getId().toString());
+                medicInfo.getId());
         return medicInfo;
     }
 
     @Override
     public void delete(final UUID id) {
-        jdbcTemplate.update("DELETE FROM medic_info WHERE id = ?", id.toString());
+        jdbcTemplate.update("DELETE FROM medic_info WHERE id = ?", id);
     }
 }

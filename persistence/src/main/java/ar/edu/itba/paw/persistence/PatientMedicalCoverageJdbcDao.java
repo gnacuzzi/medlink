@@ -44,7 +44,7 @@ public class PatientMedicalCoverageJdbcDao implements PatientMedicalCoverageDao 
         final List<PatientMedicalCoverage> list = jdbcTemplate.query(
                 "SELECT * FROM patient_medical_coverage WHERE id = ?",
                 ROW_MAPPER,
-                id.toString());
+                id);
         if (list.isEmpty()) {
             return null;
         }
@@ -92,12 +92,12 @@ public class PatientMedicalCoverageJdbcDao implements PatientMedicalCoverageDao 
                 coverage.getName(),
                 coverage.getPlan(),
                 coverage.getAfiliateNumber(),
-                coverage.getId().toString());
+                coverage.getId());
         return coverage;
     }
 
     @Override
     public void delete(final UUID id) {
-        jdbcTemplate.update("DELETE FROM patient_medical_coverage WHERE id = ?", id.toString());
+        jdbcTemplate.update("DELETE FROM patient_medical_coverage WHERE id = ?", id);
     }
 }

@@ -46,7 +46,7 @@ public class UserJdbcDao implements UserDao {
 
     @Override
     public User findById(final UUID id) {
-        final List<User> list = jdbcTemplate.query("SELECT * FROM users WHERE id = ?", ROW_MAPPER, id.toString());
+        final List<User> list = jdbcTemplate.query("SELECT * FROM users WHERE id = ?", ROW_MAPPER, id);
         if (list.isEmpty()) {
             return null;
         }

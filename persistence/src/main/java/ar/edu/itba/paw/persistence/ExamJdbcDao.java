@@ -46,7 +46,7 @@ public class ExamJdbcDao implements ExamDao {
         final List<Exam> list = jdbcTemplate.query(
                 "SELECT * FROM exams WHERE id = ?",
                 ROW_MAPPER,
-                id.toString());
+                id);
         if (list.isEmpty()) {
             return null;
         }
@@ -69,7 +69,7 @@ public class ExamJdbcDao implements ExamDao {
     @Override
     public Exam create(final Appointment appointment, final String description, final byte[] orderFile) {
         final Map<String, Object> args = new HashMap<>();
-        args.put("appointment_id", appointment.getId().toString());
+        args.put("appointment_id", appointment.getId());
         args.put("description", description);
         args.put("order_file", orderFile);
 
@@ -87,16 +87,16 @@ public class ExamJdbcDao implements ExamDao {
     public Exam update(final Exam exam) {
         jdbcTemplate.update(
                 "UPDATE exams SET appointment_id = ?, description = ?, order_file = ?, result_file = ? WHERE id = ?",
-                exam.getAppointment().getId().toString(),
+                exam.getAppointment().getId(),
                 exam.getDescription(),
                 exam.getOrderFile(),
                 exam.getResultFile(),
-                exam.getId().toString());
+                exam.getId());
         return exam;
     }
 
     @Override
     public void delete(final UUID id) {
-        jdbcTemplate.update("DELETE FROM exams WHERE id = ?", id.toString());
+        jdbcTemplate.update("DELETE FROM exams WHERE id = ?", id);
     }
 }
