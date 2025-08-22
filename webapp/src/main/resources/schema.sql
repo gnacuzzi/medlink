@@ -20,8 +20,6 @@ CREATE TABLE IF NOT EXISTS medic_info (
   primary key (id)
 );
 
--- User role enum is created separately by DatabaseInitializer
-
 CREATE TABLE IF NOT EXISTS users (
   id                        UUID default uuid_generate_v4(),
   id_number                 varchar(10) not null unique,
@@ -30,7 +28,7 @@ CREATE TABLE IF NOT EXISTS users (
   email                     varchar(80) not null unique,
   mobile                    varchar(20) not null unique,
   password_hash             text not null,
-  role                      user_role not null,
+  role                      varchar(10) not null check ( role in ('patient', 'medic') ),
   created_at                timestamp default now(),
   updated_at                timestamp default now(),
   medic_info_id             UUID unique,

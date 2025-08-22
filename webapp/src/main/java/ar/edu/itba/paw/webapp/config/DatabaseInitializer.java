@@ -28,20 +28,6 @@ public class DatabaseInitializer implements InitializingBean {
         try {
             System.out.println("Starting database initialization...");
 
-            // First, try to create the user_role enum separately to handle the error
-            // gracefully
-            try {
-                dataSource.getConnection().createStatement().execute(
-                        "CREATE TYPE user_role AS ENUM ('medic', 'patient')");
-                System.out.println("Created user_role enum successfully");
-            } catch (Exception e) {
-                if (e.getMessage().contains("already exists") || e.getMessage().contains("duplicate")) {
-                    System.out.println("user_role enum already exists, continuing...");
-                } else {
-                    System.out.println("Warning: Could not create user_role enum: " + e.getMessage());
-                }
-            }
-
             // Create the set_updated_at function
             try {
                 String functionSql = "CREATE OR REPLACE FUNCTION set_updated_at() " +
