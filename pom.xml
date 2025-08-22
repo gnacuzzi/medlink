@@ -13,6 +13,7 @@
       <servlet-api.version>2.5</servlet-api.version>
       <jstl.version>1.2</jstl.version>
       <org.postgresql.version>42.2.5</org.postgresql.version>
+      <jetty.version>9.4.57.v20241219</jetty.version>
   </properties>
 
   <dependencyManagement>
@@ -58,4 +59,23 @@
     <module>persistence</module>
       <module>webapp</module>
   </modules>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.eclipse.jetty</groupId>
+                <artifactId>jetty-maven-plugin</artifactId>
+                <version>${jetty.version}</version>
+                <configuration>
+                    <httpConnector>
+                        <port>8080</port>
+                    </httpConnector>
+                    <webApp>
+                        <contextPath>/</contextPath>
+                    </webApp>
+                    <scanIntervalSeconds>3</scanIntervalSeconds>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 </project>
