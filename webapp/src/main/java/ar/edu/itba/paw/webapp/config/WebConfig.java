@@ -14,14 +14,13 @@ import org.springframework.web.servlet.view.JstlView;
 import javax.sql.DataSource;
 
 @EnableWebMvc
-@ComponentScan({"ar.edu.itba.paw.webapp.controller", "ar.edu.itba.paw.services",
-        "ar.edu.itba.paw.persistence" })
+@ComponentScan({ "ar.edu.itba.paw.webapp.controller", "ar.edu.itba.paw.services",
+        "ar.edu.itba.paw.persistence", "ar.edu.itba.paw.webapp.config" })
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
     @Bean
     public ViewResolver viewResolver() {
-        final InternalResourceViewResolver viewResolver = new
-                InternalResourceViewResolver();
+        final InternalResourceViewResolver viewResolver = new InternalResourceViewResolver();
         viewResolver.setViewClass(JstlView.class);
         viewResolver.setPrefix("/WEB-INF/jsp/");
         viewResolver.setSuffix(".jsp");
@@ -32,13 +31,13 @@ public class WebConfig implements WebMvcConfigurer {
     public DataSource dataSource() {
         final SimpleDriverDataSource ds = new SimpleDriverDataSource();
         ds.setDriverClass(org.postgresql.Driver.class);
-        
+
         // Para Docker: usar variables de entorno, para local: valores por defecto
         String dbHost = System.getenv("DB_HOST") != null ? System.getenv("DB_HOST") : "localhost";
         String dbName = System.getenv("DB_NAME") != null ? System.getenv("DB_NAME") : "paw";
         String dbUser = System.getenv("DB_USER") != null ? System.getenv("DB_USER") : "root";
         String dbPass = System.getenv("DB_PASS") != null ? System.getenv("DB_PASS") : "root";
-        
+
         ds.setUrl("jdbc:postgresql://" + dbHost + ":5432/" + dbName);
         ds.setUsername(dbUser);
         ds.setPassword(dbPass);
