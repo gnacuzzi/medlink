@@ -38,7 +38,7 @@ public class AppointmentJdbcDao implements AppointmentDao {
         jdbcTemplate = new JdbcTemplate(ds);
         jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
                 .withTableName("appointments")
-                .usingGeneratedKeyColumns("id");
+                .usingColumns("id", "medic_id", "patient_id", "office_location_id", "appointment_at", "reason");
     }
 
     @Override

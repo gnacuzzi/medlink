@@ -39,7 +39,7 @@ public class PrescriptionJdbcDao implements PrescriptionDao {
         jdbcTemplate = new JdbcTemplate(ds);
         jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
                 .withTableName("prescriptions")
-                .usingGeneratedKeyColumns("id");
+                .usingColumns("id", "appointment_id", "frequency", "description", "prescription_file", "is_bought");
     }
 
     @Override

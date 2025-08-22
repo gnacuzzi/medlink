@@ -38,7 +38,7 @@ public class ExamJdbcDao implements ExamDao {
         jdbcTemplate = new JdbcTemplate(ds);
         jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
                 .withTableName("exams")
-                .usingGeneratedKeyColumns("id");
+                .usingColumns("id", "appointment_id", "description", "order_file", "result_file");
     }
 
     @Override

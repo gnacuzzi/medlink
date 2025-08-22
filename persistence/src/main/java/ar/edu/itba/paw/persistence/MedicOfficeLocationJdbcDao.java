@@ -38,7 +38,7 @@ public class MedicOfficeLocationJdbcDao implements MedicOfficeLocationDao {
         jdbcTemplate = new JdbcTemplate(ds);
         jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
                 .withTableName("medic_office_locations")
-                .usingGeneratedKeyColumns("id");
+                .usingColumns("id", "name", "address", "city", "postal_code", "country");
     }
 
     @Override

@@ -35,7 +35,7 @@ public class MedicInfoJdbcDao implements MedicInfoDao {
         jdbcTemplate = new JdbcTemplate(ds);
         jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
                 .withTableName("medic_info")
-                .usingGeneratedKeyColumns("id");
+                .usingColumns("id", "license_number", "specialty");
     }
 
     @Override

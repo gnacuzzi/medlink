@@ -41,7 +41,7 @@ public class UserJdbcDao implements UserDao {
         jdbcTemplate = new JdbcTemplate(ds);
         jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
                 .withTableName("users")
-                .usingGeneratedKeyColumns("id");
+                .usingColumns("id", "id_number", "first_name", "last_name", "email", "mobile", "password_hash", "role");
     }
 
     @Override

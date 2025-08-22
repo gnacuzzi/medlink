@@ -36,7 +36,7 @@ public class PatientMedicalCoverageJdbcDao implements PatientMedicalCoverageDao 
         jdbcTemplate = new JdbcTemplate(ds);
         jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
                 .withTableName("patient_medical_coverage")
-                .usingGeneratedKeyColumns("id");
+                .usingColumns("id", "name", "plan", "afiliate_number");
     }
 
     @Override
