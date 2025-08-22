@@ -1,0 +1,21 @@
+package ar.edu.itba.paw.interfaces;
+
+import ar.edu.itba.paw.model.Exam;
+import ar.edu.itba.paw.model.Appointment;
+
+import java.util.List;
+import java.util.UUID;
+
+public interface ExamDao {
+    Exam findById(UUID id);
+
+    List<Exam> findByAppointment(Appointment appointment);
+
+    List<Exam> findAll();
+
+    Exam create(Appointment appointment, String description, byte[] orderFile);
+
+    Exam update(Exam exam);
+
+    void delete(UUID id);
+}
