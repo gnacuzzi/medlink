@@ -32,9 +32,16 @@ public class WebConfig implements WebMvcConfigurer {
     public DataSource dataSource() {
         final SimpleDriverDataSource ds = new SimpleDriverDataSource();
         ds.setDriverClass(org.postgresql.Driver.class);
-        ds.setUrl("jdbc:postgresql://localhost/" + System.getenv("DB_NAME"));
-        ds.setUsername(System.getenv("DB_USER"));
-        ds.setPassword(System.getenv("DB_PASS"));
+        
+        // Para Docker: usar variables de entorno, para local: valores por defecto
+        String dbHost = System.getenv("DB_HOST") != null ? System.getenv("DB_HOST") : "localhost";
+        String dbName = System.getenv("DB_NAME") != null ? System.getenv("DB_NAME") : "paw";
+        String dbUser = System.getenv("DB_USER") != null ? System.getenv("DB_USER") : "root";
+        String dbPass = System.getenv("DB_PASS") != null ? System.getenv("DB_PASS") : "root";
+        
+        ds.setUrl("jdbc:postgresql://" + dbHost + ":5432/" + dbName);
+        ds.setUsername(dbUser);
+        ds.setPassword(dbPass);
         return ds;
     }
 
