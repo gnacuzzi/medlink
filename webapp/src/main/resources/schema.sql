@@ -112,6 +112,7 @@ CREATE TABLE IF NOT EXISTS exam_links (
   id                        UUID default uuid_generate_v4(),
   exam_id                   UUID not null,
   link                      text not null,
+  expires_at                timestamp not null,
   created_at                timestamp default now(),
   updated_at                timestamp default now(),
   primary key (id),
