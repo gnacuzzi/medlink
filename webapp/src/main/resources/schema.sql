@@ -108,6 +108,16 @@ CREATE TABLE IF NOT EXISTS exams (
   foreign key (medic_id) references medics(id) on delete restrict
 );
 
+CREATE TABLE IF NOT EXISTS exam_links (
+  id                        UUID default uuid_generate_v4(),
+  exam_id                   UUID not null,
+  link                      text not null,
+  created_at                timestamp default now(),
+  updated_at                timestamp default now(),
+  primary key (id),
+  foreign key (exam_id) references exams(id) on delete cascade
+);
+
 CREATE TABLE  IF NOT EXISTS schedules (
     id                      UUID default uuid_generate_v4(),
     medic_office_id         UUID not null,
