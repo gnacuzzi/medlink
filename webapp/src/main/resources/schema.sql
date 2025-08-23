@@ -177,3 +177,15 @@ CREATE TRIGGER trg_exams_updated_at
 BEFORE UPDATE ON exams
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_schedules_updated_at ON schedules;
+CREATE TRIGGER trg_schedules_updated_at
+BEFORE UPDATE ON schedules
+FOR EACH ROW
+EXECUTE FUNCTION set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_previous_exams_updated_at ON previous_exams;
+CREATE TRIGGER trg_previous_exams_updated_at
+BEFORE UPDATE ON previous_exams
+FOR EACH ROW
+EXECUTE FUNCTION set_updated_at();
