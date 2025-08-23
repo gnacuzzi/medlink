@@ -97,6 +97,7 @@ CREATE TABLE IF NOT EXISTS exams (
   patient_id                UUID not null,
   medic_id                  UUID not null,
   description               text not null,
+  type                      varchar(64),
   order_file                bytea not null,
   result_file               bytea,
   created_at                timestamp default now(),
@@ -119,6 +120,18 @@ CREATE TABLE  IF NOT EXISTS schedules (
     updated_at              timestamp default now(),
     primary key (id),
     foreign key (medic_office_id) references medics_offices(id) on delete cascade
+);
+
+CREATE TABLE IF NOT EXISTS previous_exams (
+  id                        UUID default uuid_generate_v4(),
+  patient_id                UUID not null,
+  type                      varchar(64),
+  description               text not null,
+  file                      bytea,
+  created_at                timestamp default now(),
+  updated_at                timestamp default now(),
+  primary key (id),
+  foreign key (patient_id) references patients(id) on delete cascade
 );
 
 -- Function set_updated_at is created separately by DatabaseInitializer
