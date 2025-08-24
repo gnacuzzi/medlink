@@ -2,7 +2,6 @@ package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.UserDao;
 import ar.edu.itba.paw.model.User;
-import ar.edu.itba.paw.model.UserRole;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -10,7 +9,6 @@ import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
-import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +28,6 @@ public class UserJdbcDao implements UserDao {
         user.setEmail(rs.getString("email"));
         user.setMobile(rs.getString("mobile"));
         user.setPasswordHash(rs.getString("password_hash"));
-        user.setRole(UserRole.fromString(rs.getString("role")));
         user.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
         user.setUpdatedAt(rs.getTimestamp("updated_at").toLocalDateTime());
         return user;
@@ -41,7 +38,7 @@ public class UserJdbcDao implements UserDao {
         jdbcTemplate = new JdbcTemplate(ds);
         jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
                 .withTableName("users")
-                .usingColumns("id", "id_number", "first_name", "last_name", "email", "mobile", "password_hash", "role");
+                .usingColumns("id", "id_number", "first_name", "last_name", "email", "mobile", "password_hash");
     }
 
     @Override
@@ -64,7 +61,7 @@ public class UserJdbcDao implements UserDao {
 
     @Override
     public User create(final String idNumber, final String firstName, final String lastName,
-            final String email, final String mobile, final String passwordHash, final UserRole role) {
+            final String email, final String mobile, final String passwordHash) {
         final Map<String, Object> args = new HashMap<>();
         args.put("id_number", idNumber);
         args.put("first_name", firstName);
@@ -72,14 +69,13 @@ public class UserJdbcDao implements UserDao {
         args.put("email", email);
         args.put("mobile", mobile);
         args.put("password_hash", passwordHash);
-        args.put("role", role.getValue());
 
         final UUID userId = UUID.randomUUID();
         args.put("id", userId);
 
         jdbcInsert.execute(args);
 
-        User user = new User(idNumber, firstName, lastName, email, mobile, passwordHash, role);
+        User user = new User(idNumber, firstName, lastName, email, mobile, passwordHash);
         user.setId(userId);
         return user;
     }

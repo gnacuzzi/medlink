@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.User;
-import ar.edu.itba.paw.model.UserRole;
 
 import java.util.UUID;
 
@@ -10,6 +9,5 @@ public interface UserDao {
 
     User findByEmail(String email);
 
-    User create(String idNumber, String firstName, String lastName, String email, String mobile, String passwordHash,
-            UserRole role);
+    User create(String idNumber, String firstName, String lastName, String email, String mobile, String passwordHash);
 }

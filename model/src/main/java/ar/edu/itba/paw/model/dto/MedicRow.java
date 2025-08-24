@@ -1,24 +1,26 @@
-package ar.edu.itba.paw.model;
+package ar.edu.itba.paw.model.dto;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * Model representing a medic's professional information
+ * DTO for Medic persistence - contains only IDs and primitive fields
  */
-public class MedicInfo {
+public class MedicRow {
     private UUID id;
+    private UUID userId;
     private String licenseNumber;
     private String specialty;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
     // Default constructor
-    public MedicInfo() {
+    public MedicRow() {
     }
 
     // Constructor with required fields
-    public MedicInfo(String licenseNumber, String specialty) {
+    public MedicRow(UUID userId, String licenseNumber, String specialty) {
+        this.userId = userId;
         this.licenseNumber = licenseNumber;
         this.specialty = specialty;
     }
@@ -30,6 +32,14 @@ public class MedicInfo {
 
     public void setId(UUID id) {
         this.id = id;
+    }
+
+    public UUID getUserId() {
+        return userId;
+    }
+
+    public void setUserId(UUID userId) {
+        this.userId = userId;
     }
 
     public String getLicenseNumber() {

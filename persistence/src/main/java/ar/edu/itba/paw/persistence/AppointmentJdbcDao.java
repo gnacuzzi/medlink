@@ -1,8 +1,9 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.AppointmentDao;
-import ar.edu.itba.paw.model.Appointment;
-import ar.edu.itba.paw.model.User;
+import ar.edu.itba.paw.model.Medic;
+import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.dto.AppointmentRow;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -21,16 +22,19 @@ public class AppointmentJdbcDao implements AppointmentDao {
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
 
-    private final static RowMapper<Appointment> ROW_MAPPER = (rs, rowNum) -> {
-        Appointment appointment = new Appointment();
-        appointment.setId(UUID.fromString(rs.getString("id")));
-        // Note: medic, patient, and officeLocation would need to be loaded separately
-        // or through joins if you want to implement eager loading
-        appointment.setAppointmentAt(rs.getTimestamp("appointment_at").toLocalDateTime());
-        appointment.setReason(rs.getString("reason"));
-        appointment.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
-        appointment.setUpdatedAt(rs.getTimestamp("updated_at").toLocalDateTime());
-        return appointment;
+    private final static RowMapper<AppointmentRow> ROW_MAPPER = (rs, rowNum) -> {
+        AppointmentRow appointmentRow = new AppointmentRow();
+        appointmentRow.setId(UUID.fromString(rs.getString("id")));
+        appointmentRow.setMedicId(UUID.fromString(rs.getString("medic_id")));
+        appointmentRow.setPatientId(UUID.fromString(rs.getString("patient_id")));
+        if (rs.getString("office_location_id") != null) {
+            appointmentRow.setOfficeLocationId(UUID.fromString(rs.getString("office_location_id")));
+        }
+        appointmentRow.setAppointmentAt(rs.getTimestamp("appointment_at").toLocalDateTime());
+        appointmentRow.setReason(rs.getString("reason"));
+        appointmentRow.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
+        appointmentRow.setUpdatedAt(rs.getTimestamp("updated_at").toLocalDateTime());
+        return appointmentRow;
     };
 
     @Autowired
@@ -42,8 +46,8 @@ public class AppointmentJdbcDao implements AppointmentDao {
     }
 
     @Override
-    public Appointment findById(final UUID id) {
-        final List<Appointment> list = jdbcTemplate.query(
+    public AppointmentRow findById(final UUID id) {
+        final List<AppointmentRow> list = jdbcTemplate.query(
                 "SELECT * FROM appointments WHERE id = ?",
                 ROW_MAPPER,
                 id);
@@ -54,7 +58,7 @@ public class AppointmentJdbcDao implements AppointmentDao {
     }
 
     @Override
-    public List<Appointment> findByMedic(final User medic) {
+    public List<AppointmentRow> findByMedic(final Medic medic) {
         return jdbcTemplate.query(
                 "SELECT * FROM appointments WHERE medic_id = ? ORDER BY appointment_at",
                 ROW_MAPPER,
@@ -62,7 +66,7 @@ public class AppointmentJdbcDao implements AppointmentDao {
     }
 
     @Override
-    public List<Appointment> findByPatient(final User patient) {
+    public List<AppointmentRow> findByPatient(final Patient patient) {
         return jdbcTemplate.query(
                 "SELECT * FROM appointments WHERE patient_id = ? ORDER BY appointment_at",
                 ROW_MAPPER,
@@ -70,7 +74,7 @@ public class AppointmentJdbcDao implements AppointmentDao {
     }
 
     @Override
-    public List<Appointment> findByDateRange(final LocalDateTime startDate, final LocalDateTime endDate) {
+    public List<AppointmentRow> findByDateRange(final LocalDateTime startDate, final LocalDateTime endDate) {
         return jdbcTemplate.query(
                 "SELECT * FROM appointments WHERE appointment_at BETWEEN ? AND ? ORDER BY appointment_at",
                 ROW_MAPPER,
@@ -78,7 +82,7 @@ public class AppointmentJdbcDao implements AppointmentDao {
     }
 
     @Override
-    public List<Appointment> findByMedicAndDateRange(final User medic, final LocalDateTime startDate,
+    public List<AppointmentRow> findByMedicAndDateRange(final Medic medic, final LocalDateTime startDate,
             final LocalDateTime endDate) {
         return jdbcTemplate.query(
                 "SELECT * FROM appointments WHERE medic_id = ? AND appointment_at BETWEEN ? AND ? ORDER BY appointment_at",
@@ -87,12 +91,12 @@ public class AppointmentJdbcDao implements AppointmentDao {
     }
 
     @Override
-    public List<Appointment> findAll() {
+    public List<AppointmentRow> findAll() {
         return jdbcTemplate.query("SELECT * FROM appointments ORDER BY appointment_at", ROW_MAPPER);
     }
 
     @Override
-    public Appointment create(final User medic, final User patient, final LocalDateTime appointmentAt,
+    public AppointmentRow create(final Medic medic, final Patient patient, final LocalDateTime appointmentAt,
             final String reason) {
         final Map<String, Object> args = new HashMap<>();
         args.put("medic_id", medic.getId());
@@ -105,21 +109,21 @@ public class AppointmentJdbcDao implements AppointmentDao {
 
         jdbcInsert.execute(args);
 
-        Appointment appointment = new Appointment(medic, patient, appointmentAt, reason);
-        appointment.setId(id);
-        return appointment;
+        AppointmentRow appointmentRow = new AppointmentRow(medic.getId(), patient.getId(), appointmentAt, reason);
+        appointmentRow.setId(id);
+        return appointmentRow;
     }
 
     @Override
-    public Appointment update(final Appointment appointment) {
+    public AppointmentRow update(final AppointmentRow appointmentRow) {
         jdbcTemplate.update(
                 "UPDATE appointments SET medic_id = ?, patient_id = ?, appointment_at = ?, reason = ? WHERE id = ?",
-                appointment.getMedic().getId(),
-                appointment.getPatient().getId(),
-                appointment.getAppointmentAt(),
-                appointment.getReason(),
-                appointment.getId());
-        return appointment;
+                appointmentRow.getMedicId(),
+                appointmentRow.getPatientId(),
+                appointmentRow.getAppointmentAt(),
+                appointmentRow.getReason(),
+                appointmentRow.getId());
+        return appointmentRow;
     }
 
     @Override

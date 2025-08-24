@@ -8,8 +8,8 @@ import java.util.UUID;
  */
 public class Appointment {
     private UUID id;
-    private User medic;
-    private User patient;
+    private Medic medic;
+    private Patient patient;
     private MedicOfficeLocation officeLocation;
     private LocalDateTime appointmentAt;
     private String reason;
@@ -21,7 +21,7 @@ public class Appointment {
     }
 
     // Constructor with required fields
-    public Appointment(User medic, User patient, LocalDateTime appointmentAt, String reason) {
+    public Appointment(Medic medic, Patient patient, LocalDateTime appointmentAt, String reason) {
         this.medic = medic;
         this.patient = patient;
         this.appointmentAt = appointmentAt;
@@ -37,19 +37,19 @@ public class Appointment {
         this.id = id;
     }
 
-    public User getMedic() {
+    public Medic getMedic() {
         return medic;
     }
 
-    public void setMedic(User medic) {
+    public void setMedic(Medic medic) {
         this.medic = medic;
     }
 
-    public User getPatient() {
+    public Patient getPatient() {
         return patient;
     }
 
-    public void setPatient(User patient) {
+    public void setPatient(Patient patient) {
         this.patient = patient;
     }
 

@@ -7,7 +7,7 @@ import java.util.UUID;
  */
 public class MedicOffice {
     private UUID id;
-    private User medic;
+    private Medic medic;
     private MedicOfficeLocation officeLocation;
 
     // Default constructor
@@ -15,7 +15,7 @@ public class MedicOffice {
     }
 
     // Constructor with required fields
-    public MedicOffice(User medic, MedicOfficeLocation officeLocation) {
+    public MedicOffice(Medic medic, MedicOfficeLocation officeLocation) {
         this.medic = medic;
         this.officeLocation = officeLocation;
     }
@@ -29,11 +29,11 @@ public class MedicOffice {
         this.id = id;
     }
 
-    public User getMedic() {
+    public Medic getMedic() {
         return medic;
     }
 
-    public void setMedic(User medic) {
+    public void setMedic(Medic medic) {
         this.medic = medic;
     }
 

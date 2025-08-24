@@ -9,6 +9,8 @@ import java.util.UUID;
 public class Prescription {
     private UUID id;
     private Appointment appointment;
+    private Patient patient;
+    private Medic medic;
     private String frequency;
     private String description;
     private byte[] prescriptionFile;
@@ -22,6 +24,17 @@ public class Prescription {
 
     // Constructor with required fields
     public Prescription(Appointment appointment, String frequency, String description, byte[] prescriptionFile) {
+        this.appointment = appointment;
+        this.frequency = frequency;
+        this.description = description;
+        this.prescriptionFile = prescriptionFile;
+    }
+
+    // Constructor with all fields
+    public Prescription(Patient patient, Medic medic, Appointment appointment, String frequency, String description,
+            byte[] prescriptionFile) {
+        this.patient = patient;
+        this.medic = medic;
         this.appointment = appointment;
         this.frequency = frequency;
         this.description = description;
@@ -43,6 +56,22 @@ public class Prescription {
 
     public void setAppointment(Appointment appointment) {
         this.appointment = appointment;
+    }
+
+    public Patient getPatient() {
+        return patient;
+    }
+
+    public void setPatient(Patient patient) {
+        this.patient = patient;
+    }
+
+    public Medic getMedic() {
+        return medic;
+    }
+
+    public void setMedic(Medic medic) {
+        this.medic = medic;
     }
 
     public String getFrequency() {

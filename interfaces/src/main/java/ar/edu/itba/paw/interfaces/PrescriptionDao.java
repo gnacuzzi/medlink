@@ -1,23 +1,23 @@
 package ar.edu.itba.paw.interfaces;
 
-import ar.edu.itba.paw.model.Prescription;
+import ar.edu.itba.paw.model.dto.PrescriptionRow;
 import ar.edu.itba.paw.model.Appointment;
 
 import java.util.List;
 import java.util.UUID;
 
 public interface PrescriptionDao {
-    Prescription findById(UUID id);
+    PrescriptionRow findById(UUID id);
 
-    List<Prescription> findByAppointment(Appointment appointment);
+    List<PrescriptionRow> findByAppointment(Appointment appointment);
 
-    List<Prescription> findByIsBought(boolean isBought);
+    List<PrescriptionRow> findByIsBought(boolean isBought);
 
-    List<Prescription> findAll();
+    List<PrescriptionRow> findAll();
 
-    Prescription create(Appointment appointment, String frequency, String description, byte[] prescriptionFile);
+    PrescriptionRow create(Appointment appointment, String frequency, String description, byte[] prescriptionFile);
 
-    Prescription update(Prescription prescription);
+    PrescriptionRow update(PrescriptionRow prescriptionRow);
 
     void delete(UUID id);
 }

@@ -1,27 +1,29 @@
-package ar.edu.itba.paw.model;
+package ar.edu.itba.paw.model.dto;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * Model representing a patient's medical coverage information
+ * DTO for Patient persistence - contains only IDs and primitive fields
  */
-public class PatientMedicalCoverage {
+public class PatientRow {
     private UUID id;
-    private String name;
-    private String plan;
+    private UUID userId;
+    private String coverageName;
+    private String coveragePlan;
     private String afiliateNumber;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
     // Default constructor
-    public PatientMedicalCoverage() {
+    public PatientRow() {
     }
 
     // Constructor with required fields
-    public PatientMedicalCoverage(String name, String plan, String afiliateNumber) {
-        this.name = name;
-        this.plan = plan;
+    public PatientRow(UUID userId, String coverageName, String coveragePlan, String afiliateNumber) {
+        this.userId = userId;
+        this.coverageName = coverageName;
+        this.coveragePlan = coveragePlan;
         this.afiliateNumber = afiliateNumber;
     }
 
@@ -34,20 +36,28 @@ public class PatientMedicalCoverage {
         this.id = id;
     }
 
-    public String getName() {
-        return name;
+    public UUID getUserId() {
+        return userId;
     }
 
-    public void setName(String name) {
-        this.name = name;
+    public void setUserId(UUID userId) {
+        this.userId = userId;
     }
 
-    public String getPlan() {
-        return plan;
+    public String getCoverageName() {
+        return coverageName;
     }
 
-    public void setPlan(String plan) {
-        this.plan = plan;
+    public void setCoverageName(String coverageName) {
+        this.coverageName = coverageName;
+    }
+
+    public String getCoveragePlan() {
+        return coveragePlan;
+    }
+
+    public void setCoveragePlan(String coveragePlan) {
+        this.coveragePlan = coveragePlan;
     }
 
     public String getAfiliateNumber() {

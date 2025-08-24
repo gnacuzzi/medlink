@@ -1,7 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.ExamDao;
-import ar.edu.itba.paw.model.Exam;
+import ar.edu.itba.paw.model.dto.ExamRow;
 import ar.edu.itba.paw.model.Appointment;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -10,7 +10,6 @@ import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
-import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,16 +20,19 @@ public class ExamJdbcDao implements ExamDao {
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
 
-    private final static RowMapper<Exam> ROW_MAPPER = (rs, rowNum) -> {
-        Exam exam = new Exam();
-        exam.setId(UUID.fromString(rs.getString("id")));
-        // Note: appointment would need to be loaded separately
-        exam.setDescription(rs.getString("description"));
-        exam.setOrderFile(rs.getBytes("order_file"));
-        exam.setResultFile(rs.getBytes("result_file"));
-        exam.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
-        exam.setUpdatedAt(rs.getTimestamp("updated_at").toLocalDateTime());
-        return exam;
+    private final static RowMapper<ExamRow> ROW_MAPPER = (rs, rowNum) -> {
+        ExamRow examRow = new ExamRow();
+        examRow.setId(UUID.fromString(rs.getString("id")));
+        examRow.setAppointmentId(UUID.fromString(rs.getString("appointment_id")));
+        examRow.setPatientId(UUID.fromString(rs.getString("patient_id")));
+        examRow.setMedicId(UUID.fromString(rs.getString("medic_id")));
+        examRow.setDescription(rs.getString("description"));
+        examRow.setType(rs.getString("type"));
+        examRow.setOrderFile(rs.getBytes("order_file"));
+        examRow.setResultFile(rs.getBytes("result_file"));
+        examRow.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
+        examRow.setUpdatedAt(rs.getTimestamp("updated_at").toLocalDateTime());
+        return examRow;
     };
 
     @Autowired
@@ -42,8 +44,8 @@ public class ExamJdbcDao implements ExamDao {
     }
 
     @Override
-    public Exam findById(final UUID id) {
-        final List<Exam> list = jdbcTemplate.query(
+    public ExamRow findById(final UUID id) {
+        final List<ExamRow> list = jdbcTemplate.query(
                 "SELECT * FROM exams WHERE id = ?",
                 ROW_MAPPER,
                 id);
@@ -54,7 +56,7 @@ public class ExamJdbcDao implements ExamDao {
     }
 
     @Override
-    public List<Exam> findByAppointment(final Appointment appointment) {
+    public List<ExamRow> findByAppointment(final Appointment appointment) {
         return jdbcTemplate.query(
                 "SELECT * FROM exams WHERE appointment_id = ? ORDER BY created_at",
                 ROW_MAPPER,
@@ -62,12 +64,12 @@ public class ExamJdbcDao implements ExamDao {
     }
 
     @Override
-    public List<Exam> findAll() {
+    public List<ExamRow> findAll() {
         return jdbcTemplate.query("SELECT * FROM exams ORDER BY created_at", ROW_MAPPER);
     }
 
     @Override
-    public Exam create(final Appointment appointment, final String description, final byte[] orderFile) {
+    public ExamRow create(final Appointment appointment, final String description, final byte[] orderFile) {
         final Map<String, Object> args = new HashMap<>();
         args.put("appointment_id", appointment.getId());
         args.put("description", description);
@@ -78,21 +80,24 @@ public class ExamJdbcDao implements ExamDao {
 
         jdbcInsert.execute(args);
 
-        Exam exam = new Exam(appointment, description, orderFile);
-        exam.setId(id);
-        return exam;
+        // Note: We need patient_id and medic_id from the appointment
+        // For now, we'll set them to null and they should be populated by the service
+        // layer
+        ExamRow examRow = new ExamRow(appointment.getId(), null, null, description, null, orderFile);
+        examRow.setId(id);
+        return examRow;
     }
 
     @Override
-    public Exam update(final Exam exam) {
+    public ExamRow update(final ExamRow examRow) {
         jdbcTemplate.update(
                 "UPDATE exams SET appointment_id = ?, description = ?, order_file = ?, result_file = ? WHERE id = ?",
-                exam.getAppointment().getId(),
-                exam.getDescription(),
-                exam.getOrderFile(),
-                exam.getResultFile(),
-                exam.getId());
-        return exam;
+                examRow.getAppointmentId(),
+                examRow.getDescription(),
+                examRow.getOrderFile(),
+                examRow.getResultFile(),
+                examRow.getId());
+        return examRow;
     }
 
     @Override

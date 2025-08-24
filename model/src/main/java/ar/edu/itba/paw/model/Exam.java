@@ -9,7 +9,10 @@ import java.util.UUID;
 public class Exam {
     private UUID id;
     private Appointment appointment;
+    private Patient patient;
+    private Medic medic;
     private String description;
+    private String type;
     private byte[] orderFile;
     private byte[] resultFile;
     private LocalDateTime createdAt;
@@ -23,6 +26,17 @@ public class Exam {
     public Exam(Appointment appointment, String description, byte[] orderFile) {
         this.appointment = appointment;
         this.description = description;
+        this.orderFile = orderFile;
+    }
+
+    // Constructor with all fields
+    public Exam(Appointment appointment, Patient patient, Medic medic, String description, String type,
+            byte[] orderFile) {
+        this.appointment = appointment;
+        this.patient = patient;
+        this.medic = medic;
+        this.description = description;
+        this.type = type;
         this.orderFile = orderFile;
     }
 
@@ -41,6 +55,30 @@ public class Exam {
 
     public void setAppointment(Appointment appointment) {
         this.appointment = appointment;
+    }
+
+    public Patient getPatient() {
+        return patient;
+    }
+
+    public void setPatient(Patient patient) {
+        this.patient = patient;
+    }
+
+    public Medic getMedic() {
+        return medic;
+    }
+
+    public void setMedic(Medic medic) {
+        this.medic = medic;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public void setType(String type) {
+        this.type = type;
     }
 
     public String getDescription() {

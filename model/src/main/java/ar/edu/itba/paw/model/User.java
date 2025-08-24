@@ -11,13 +11,8 @@ public class User {
     private String email;
     private String mobile;
     private String passwordHash;
-    private UserRole role;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
-
-    // Relationships
-    private MedicInfo medicInfo;
-    private PatientMedicalCoverage patientCoverage;
 
     // Default constructor
     public User() {
@@ -25,14 +20,13 @@ public class User {
 
     // Constructor with required fields
     public User(String idNumber, String firstName, String lastName, String email,
-            String mobile, String passwordHash, UserRole role) {
+            String mobile, String passwordHash) {
         this.idNumber = idNumber;
         this.firstName = firstName;
         this.lastName = lastName;
         this.email = email;
         this.mobile = mobile;
         this.passwordHash = passwordHash;
-        this.role = role;
     }
 
     // Getters and Setters
@@ -92,14 +86,6 @@ public class User {
         this.passwordHash = passwordHash;
     }
 
-    public UserRole getRole() {
-        return role;
-    }
-
-    public void setRole(UserRole role) {
-        this.role = role;
-    }
-
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
@@ -114,21 +100,5 @@ public class User {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
-    }
-
-    public MedicInfo getMedicInfo() {
-        return medicInfo;
-    }
-
-    public void setMedicInfo(MedicInfo medicInfo) {
-        this.medicInfo = medicInfo;
-    }
-
-    public PatientMedicalCoverage getPatientCoverage() {
-        return patientCoverage;
-    }
-
-    public void setPatientCoverage(PatientMedicalCoverage patientCoverage) {
-        this.patientCoverage = patientCoverage;
     }
 }

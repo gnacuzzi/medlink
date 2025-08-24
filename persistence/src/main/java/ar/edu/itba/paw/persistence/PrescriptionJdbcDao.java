@@ -1,7 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.PrescriptionDao;
-import ar.edu.itba.paw.model.Prescription;
+import ar.edu.itba.paw.model.dto.PrescriptionRow;
 import ar.edu.itba.paw.model.Appointment;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -10,7 +10,6 @@ import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
-import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,17 +20,19 @@ public class PrescriptionJdbcDao implements PrescriptionDao {
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
 
-    private final static RowMapper<Prescription> ROW_MAPPER = (rs, rowNum) -> {
-        Prescription prescription = new Prescription();
-        prescription.setId(UUID.fromString(rs.getString("id")));
-        // Note: appointment would need to be loaded separately
-        prescription.setFrequency(rs.getString("frequency"));
-        prescription.setDescription(rs.getString("description"));
-        prescription.setPrescriptionFile(rs.getBytes("prescription_file"));
-        prescription.setBought(rs.getBoolean("is_bought"));
-        prescription.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
-        prescription.setUpdatedAt(rs.getTimestamp("updated_at").toLocalDateTime());
-        return prescription;
+    private final static RowMapper<PrescriptionRow> ROW_MAPPER = (rs, rowNum) -> {
+        PrescriptionRow prescriptionRow = new PrescriptionRow();
+        prescriptionRow.setId(UUID.fromString(rs.getString("id")));
+        prescriptionRow.setPatientId(UUID.fromString(rs.getString("patient_id")));
+        prescriptionRow.setMedicId(UUID.fromString(rs.getString("medic_id")));
+        prescriptionRow.setAppointmentId(UUID.fromString(rs.getString("appointment_id")));
+        prescriptionRow.setFrequency(rs.getString("frequency"));
+        prescriptionRow.setDescription(rs.getString("description"));
+        prescriptionRow.setPrescriptionFile(rs.getBytes("prescription_file"));
+        prescriptionRow.setBought(rs.getBoolean("is_bought"));
+        prescriptionRow.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
+        prescriptionRow.setUpdatedAt(rs.getTimestamp("updated_at").toLocalDateTime());
+        return prescriptionRow;
     };
 
     @Autowired
@@ -43,8 +44,8 @@ public class PrescriptionJdbcDao implements PrescriptionDao {
     }
 
     @Override
-    public Prescription findById(final UUID id) {
-        final List<Prescription> list = jdbcTemplate.query(
+    public PrescriptionRow findById(final UUID id) {
+        final List<PrescriptionRow> list = jdbcTemplate.query(
                 "SELECT * FROM prescriptions WHERE id = ?",
                 ROW_MAPPER,
                 id);
@@ -55,7 +56,7 @@ public class PrescriptionJdbcDao implements PrescriptionDao {
     }
 
     @Override
-    public List<Prescription> findByAppointment(final Appointment appointment) {
+    public List<PrescriptionRow> findByAppointment(final Appointment appointment) {
         return jdbcTemplate.query(
                 "SELECT * FROM prescriptions WHERE appointment_id = ? ORDER BY created_at",
                 ROW_MAPPER,
@@ -63,7 +64,7 @@ public class PrescriptionJdbcDao implements PrescriptionDao {
     }
 
     @Override
-    public List<Prescription> findByIsBought(final boolean isBought) {
+    public List<PrescriptionRow> findByIsBought(final boolean isBought) {
         return jdbcTemplate.query(
                 "SELECT * FROM prescriptions WHERE is_bought = ? ORDER BY created_at",
                 ROW_MAPPER,
@@ -71,12 +72,12 @@ public class PrescriptionJdbcDao implements PrescriptionDao {
     }
 
     @Override
-    public List<Prescription> findAll() {
+    public List<PrescriptionRow> findAll() {
         return jdbcTemplate.query("SELECT * FROM prescriptions ORDER BY created_at", ROW_MAPPER);
     }
 
     @Override
-    public Prescription create(final Appointment appointment, final String frequency, final String description,
+    public PrescriptionRow create(final Appointment appointment, final String frequency, final String description,
             final byte[] prescriptionFile) {
         final Map<String, Object> args = new HashMap<>();
         args.put("appointment_id", appointment.getId());
@@ -89,22 +90,26 @@ public class PrescriptionJdbcDao implements PrescriptionDao {
 
         jdbcInsert.execute(args);
 
-        Prescription prescription = new Prescription(appointment, frequency, description, prescriptionFile);
-        prescription.setId(id);
-        return prescription;
+        // Note: We need patient_id and medic_id from the appointment
+        // For now, we'll set them to null and they should be populated by the service
+        // layer
+        PrescriptionRow prescriptionRow = new PrescriptionRow(null, null, appointment.getId(), frequency, description,
+                prescriptionFile);
+        prescriptionRow.setId(id);
+        return prescriptionRow;
     }
 
     @Override
-    public Prescription update(final Prescription prescription) {
+    public PrescriptionRow update(final PrescriptionRow prescriptionRow) {
         jdbcTemplate.update(
                 "UPDATE prescriptions SET appointment_id = ?, frequency = ?, description = ?, prescription_file = ?, is_bought = ? WHERE id = ?",
-                prescription.getAppointment().getId(),
-                prescription.getFrequency(),
-                prescription.getDescription(),
-                prescription.getPrescriptionFile(),
-                prescription.isBought(),
-                prescription.getId());
-        return prescription;
+                prescriptionRow.getAppointmentId(),
+                prescriptionRow.getFrequency(),
+                prescriptionRow.getDescription(),
+                prescriptionRow.getPrescriptionFile(),
+                prescriptionRow.isBought(),
+                prescriptionRow.getId());
+        return prescriptionRow;
     }
 
     @Override

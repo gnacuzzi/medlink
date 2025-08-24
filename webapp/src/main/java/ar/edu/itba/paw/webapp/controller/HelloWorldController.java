@@ -2,7 +2,6 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.model.User;
-import ar.edu.itba.paw.model.UserRole;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -24,7 +23,7 @@ public class HelloWorldController {
         this.us = us;
     }
 
-    @GetMapping({"", "/"})
+    @GetMapping({ "", "/" })
     public ModelAndView index() {
         final ModelAndView mav = new ModelAndView("index");
         mav.addObject("name", "World");
@@ -54,8 +53,7 @@ public class HelloWorldController {
                 "Doe",
                 email,
                 "1234567890",
-                "1234567890",
-                UserRole.PATIENT);
+                "1234567890");
         return new ModelAndView("redirect:/users?id=" + u.getId());
     }
 
