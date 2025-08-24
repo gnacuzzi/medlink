@@ -1,70 +1,36 @@
-<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
-    <%@ taglib prefix="c" uri="http://java.sun.com/jstl/core_rt" %>
-        <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
+<%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
+<paw:appLayout pageTitle="Patients" activeNav="patients" pageSubTitle="Manage your patients records">
 
-            <html>
+    <!-- OJO CON ESTE INPUT ES SOLO PARA VER PERO HAY QUE HACERLO SEGURO -->
+    <div class="mb-6 relative w-full max-w-xl">
+        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 class="h-5 w-5 text-muted"
+                 fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                      d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"/>
+            </svg>
+        </div>
+        <input type="search" placeholder="Search patients..."
+               class="w-full bg-soft border border-border rounded-xl pl-10 pr-4 py-2.5 text-sm
+                placeholder:text-muted focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20"/>
+    </div>
 
-            <head>
-                <meta charset="UTF-8">
-                <title>Grupo 9</title>
-                <link rel="stylesheet" type="text/css" href="<c:url value='/css/component.css'/>">
-                <link rel="stylesheet" type="text/css" href="<c:url value='/css/container.css'/>">
-            </head>
 
-            <body>
-                <fmt:setLocale value="es_AR" />
+    <div class="space-y-4">
+        <paw:patientCard
+                id="1" name="Sarah Johnson" age="34"
+                email="sarah.johnson@email.com"
+                lastVisit="2024-01-15"
+                condition="Hypertension"
+                studies="3"/>
 
-                <div class="container">
-                    <!-- Sección de bienvenida -->
-                    <div class="section">
-                        <paw:text kind="h2" text="Hello ${user.email}!" />
-                        <paw:text kind="h4" text="Tu ID en la base de datos es ${user.id}!" />
-                    </div>
+        <paw:patientCard
+                id="2" name="Michael Chen" age="45"
+                email="michael.chen@email.com"
+                lastVisit="2024-01-12"
+                condition="Diabetes Type 2"
+                studies="1"/>
+    </div>
 
-                    <!-- Sección de botones -->
-                    <div class="section">
-                        <paw:text kind="h2" text="Botones" />
-                        <div class="component-row">
-                            <paw:button text="Default tipo primario" />
-                            <paw:button text="Primario" variant="primary" />
-                            <paw:button text="Secundario" variant="secondary" />
-                            <paw:button text="Terciario" variant="tertiary" />
-                            <paw:button text="Primario mediano" variant="primary" size="md" />
-                        </div>
-                    </div>
-
-                    <!-- Sección de textos -->
-                    <div class="section">
-                        <paw:text kind="h2" text="Textos" />
-                        <div class="component-row">
-                            <paw:text kind="h1" text="Título H1" />
-                            <paw:text kind="h2" text="Título H2" />
-                            <paw:text kind="h3" text="Título H3" />
-                            <paw:text kind="h4" text="Título H4" />
-                        </div>
-                        <paw:text kind="p">Este es un párrafo con texto en <strong>negrita</strong>.</paw:text>
-                        <paw:text kind="p">Este es un párrafo con
-                            <paw:text kind="span" className="muted" text="texto tenue" />.
-                        </paw:text>
-                    </div>
-
-                    <!-- Sección de formatos especiales -->
-                    <div class="section">
-                        <paw:text kind="h2" text="Formatos Especiales" />
-                        <paw:text kind="p">Fecha:
-                            <paw:text kind="date" value="2024-12-03" input="yyyy-MM-dd" className="date" />
-                        </paw:text>
-                        <paw:text kind="p">Precio:
-                            <paw:text kind="price" value="1.000" className="price" />
-                        </paw:text>
-                    </div>
-
-                    <!-- Sección de Card -->
-                    <div class="card-section">
-                        <paw:text kind="h2" text="Card" />
-                        <paw:listItem title="Calculadora" price="1.000" date="2024-12-03" />
-                    </div>
-                </div>
-            </body>
-
-            </html>
+</paw:appLayout>

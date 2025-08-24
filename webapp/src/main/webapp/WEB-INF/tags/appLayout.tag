@@ -1,0 +1,54 @@
+<%@ tag language="java" pageEncoding="UTF-8" isELIgnored="false" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
+
+<%@ attribute name="pageTitle" required="false" %>
+<%@ attribute name="pageSubTitle" required="false" %>
+<%@ attribute name="activeNav" required="false" %>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title><c:out value="${empty pageTitle ? 'App' : pageTitle}"/></title>
+
+    <link rel="stylesheet" href="<c:url value='/css/component.css'/>">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary:  '#0d47a1',
+                        primaryLight: '#1565c0',
+                        primaryDark:  '#0b3c91',
+                        surface: '#f5f7fb',
+                        soft:    '#ffffff',
+                        border:  '#e2e8f0',
+                        ink:     '#0f172a',
+                        muted:   '#64748b',
+                        chip:    '#e8f1ff',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-surface text-ink">
+<div class="min-h-dvh flex">
+
+    <aside class="w-64 shrink-0 border-r border-border bg-soft">
+        <paw:sidebar active="${activeNav}" />
+    </aside>
+
+    <div class="flex-1 flex flex-col">
+        <paw:topbar title="${pageTitle}" subtitle="${pageSubTitle}"/>
+
+        <main class="p-6 md:p-8">
+            <jsp:doBody/>
+        </main>
+    </div>
+</div>
+</body>
+</html>
