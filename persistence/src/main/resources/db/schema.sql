@@ -145,16 +145,17 @@ CREATE TABLE IF NOT EXISTS previous_exams (
   foreign key (patient_id) references patients(id) on delete cascade
 );
 
--- Function set_updated_at is created separately by DatabaseInitializer
+CREATE OR REPLACE FUNCTION set_updated_at()
+RETURNS trigger AS 'BEGIN new.updated_at = now(); RETURN new; END;' LANGUAGE plpgsql;
 
 DROP TRIGGER IF EXISTS trg_patients_updated_at ON patients;
-CREATE TRIGGER trg_medical_coverage_updated_at
+CREATE TRIGGER trg_patients_updated_at
 BEFORE UPDATE ON patients
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
 
 DROP TRIGGER IF EXISTS trg_medics_updated_at ON medics;
-CREATE TRIGGER trg_medic_info_updated_at
+CREATE TRIGGER trg_medics_updated_at
 BEFORE UPDATE ON medics
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
