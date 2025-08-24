@@ -123,7 +123,7 @@ CREATE TABLE  IF NOT EXISTS schedules (
     id                      UUID default uuid_generate_v4(),
     medic_office_id         UUID not null,
     weekday                 varchar(12) not null check (weekday in (
-        'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'
+        'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'
     )),
     start_time              time not null,
     end_time                time not null,
@@ -186,6 +186,12 @@ EXECUTE FUNCTION set_updated_at();
 DROP TRIGGER IF EXISTS trg_exams_updated_at ON exams;
 CREATE TRIGGER trg_exams_updated_at
 BEFORE UPDATE ON exams
+FOR EACH ROW
+EXECUTE FUNCTION set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_exam_links_updated_at ON exam_links;
+CREATE TRIGGER trg_exam_links_updated_at
+BEFORE UPDATE ON exam_links
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
 
