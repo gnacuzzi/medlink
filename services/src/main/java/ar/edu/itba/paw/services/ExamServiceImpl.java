@@ -58,8 +58,8 @@ public class ExamServiceImpl implements ExamService {
     }
 
     @Override
-    public Exam create(final Appointment appointment, final String description, final byte[] orderFile) {
-        ExamRow row = examDao.create(appointment, description, orderFile);
+    public Exam create(final Appointment appointment, final String description, final String type, final byte[] orderFile) {
+        ExamRow row = examDao.create(appointment, description, type, orderFile);
         return buildExamFromRow(row);
     }
 

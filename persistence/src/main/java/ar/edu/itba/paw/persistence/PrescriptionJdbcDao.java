@@ -40,7 +40,8 @@ public class PrescriptionJdbcDao implements PrescriptionDao {
         jdbcTemplate = new JdbcTemplate(ds);
         jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
                 .withTableName("prescriptions")
-                .usingColumns("id", "appointment_id", "frequency", "description", "prescription_file", "is_bought");
+                .usingColumns("id", "patient_id", "medic_id", "appointment_id", "frequency", "description",
+                        "prescription_file", "is_bought");
     }
 
     @Override
@@ -80,6 +81,8 @@ public class PrescriptionJdbcDao implements PrescriptionDao {
     public PrescriptionRow create(final Appointment appointment, final String frequency, final String description,
             final byte[] prescriptionFile) {
         final Map<String, Object> args = new HashMap<>();
+        args.put("patient_id", appointment.getPatient().getId());
+        args.put("medic_id", appointment.getMedic().getId());
         args.put("appointment_id", appointment.getId());
         args.put("frequency", frequency);
         args.put("description", description);
@@ -90,11 +93,9 @@ public class PrescriptionJdbcDao implements PrescriptionDao {
 
         jdbcInsert.execute(args);
 
-        // Note: We need patient_id and medic_id from the appointment
-        // For now, we'll set them to null and they should be populated by the service
-        // layer
-        PrescriptionRow prescriptionRow = new PrescriptionRow(null, null, appointment.getId(), frequency, description,
-                prescriptionFile);
+        PrescriptionRow prescriptionRow = new PrescriptionRow(appointment.getPatient().getId(),
+                appointment.getMedic().getId(),
+                appointment.getId(), frequency, description, prescriptionFile);
         prescriptionRow.setId(id);
         return prescriptionRow;
     }
@@ -102,7 +103,9 @@ public class PrescriptionJdbcDao implements PrescriptionDao {
     @Override
     public PrescriptionRow update(final PrescriptionRow prescriptionRow) {
         jdbcTemplate.update(
-                "UPDATE prescriptions SET appointment_id = ?, frequency = ?, description = ?, prescription_file = ?, is_bought = ? WHERE id = ?",
+                "UPDATE prescriptions SET patient_id = ?, medic_id = ?, appointment_id = ?, frequency = ?, description = ?, prescription_file = ?, is_bought = ? WHERE id = ?",
+                prescriptionRow.getPatientId(),
+                prescriptionRow.getMedicId(),
                 prescriptionRow.getAppointmentId(),
                 prescriptionRow.getFrequency(),
                 prescriptionRow.getDescription(),

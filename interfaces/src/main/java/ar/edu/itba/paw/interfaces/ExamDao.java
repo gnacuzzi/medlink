@@ -13,7 +13,7 @@ public interface ExamDao {
 
     List<ExamRow> findAll();
 
-    ExamRow create(Appointment appointment, String description, byte[] orderFile);
+    ExamRow create(Appointment appointment, String description, String type, byte[] orderFile);
 
     ExamRow update(ExamRow examRow);
 

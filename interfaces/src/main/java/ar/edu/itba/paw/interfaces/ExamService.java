@@ -13,7 +13,7 @@ public interface ExamService {
 
     List<Exam> findAll();
 
-    Exam create(Appointment appointment, String description, byte[] orderFile);
+    Exam create(Appointment appointment, String description, String type, byte[] orderFile);
 
     Exam update(Exam exam);
 

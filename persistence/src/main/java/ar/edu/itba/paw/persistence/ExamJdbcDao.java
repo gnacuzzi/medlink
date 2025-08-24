@@ -40,7 +40,8 @@ public class ExamJdbcDao implements ExamDao {
         jdbcTemplate = new JdbcTemplate(ds);
         jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
                 .withTableName("exams")
-                .usingColumns("id", "appointment_id", "description", "order_file", "result_file");
+                .usingColumns("id", "appointment_id", "patient_id", "medic_id", "description", "type", "order_file",
+                        "result_file");
     }
 
     @Override
@@ -69,10 +70,14 @@ public class ExamJdbcDao implements ExamDao {
     }
 
     @Override
-    public ExamRow create(final Appointment appointment, final String description, final byte[] orderFile) {
+    public ExamRow create(final Appointment appointment, final String description, final String type,
+            final byte[] orderFile) {
         final Map<String, Object> args = new HashMap<>();
         args.put("appointment_id", appointment.getId());
+        args.put("patient_id", appointment.getPatient().getId());
+        args.put("medic_id", appointment.getMedic().getId());
         args.put("description", description);
+        args.put("type", type);
         args.put("order_file", orderFile);
 
         final UUID id = UUID.randomUUID();
@@ -80,10 +85,9 @@ public class ExamJdbcDao implements ExamDao {
 
         jdbcInsert.execute(args);
 
-        // Note: We need patient_id and medic_id from the appointment
-        // For now, we'll set them to null and they should be populated by the service
-        // layer
-        ExamRow examRow = new ExamRow(appointment.getId(), null, null, description, null, orderFile);
+        ExamRow examRow = new ExamRow(appointment.getId(), appointment.getPatient().getId(),
+                appointment.getMedic().getId(),
+                description, type, orderFile);
         examRow.setId(id);
         return examRow;
     }
@@ -91,9 +95,12 @@ public class ExamJdbcDao implements ExamDao {
     @Override
     public ExamRow update(final ExamRow examRow) {
         jdbcTemplate.update(
-                "UPDATE exams SET appointment_id = ?, description = ?, order_file = ?, result_file = ? WHERE id = ?",
+                "UPDATE exams SET appointment_id = ?, patient_id = ?, medic_id = ?, description = ?, type = ?, order_file = ?, result_file = ? WHERE id = ?",
                 examRow.getAppointmentId(),
+                examRow.getPatientId(),
+                examRow.getMedicId(),
                 examRow.getDescription(),
+                examRow.getType(),
                 examRow.getOrderFile(),
                 examRow.getResultFile(),
                 examRow.getId());
