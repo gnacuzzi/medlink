@@ -79,7 +79,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         row.setId(prescription.getId());
         row.setPatientId(prescription.getPatient() != null ? prescription.getPatient().getId() : null);
         row.setMedicId(prescription.getMedic() != null ? prescription.getMedic().getId() : null);
-        row.setAppointmentId(prescription.getAppointment().getId());
+        row.setAppointmentId(prescription.getAppointment() != null ? prescription.getAppointment().getId() : null);
         row.setFrequency(prescription.getFrequency());
         row.setDescription(prescription.getDescription());
         row.setPrescriptionFile(prescription.getPrescriptionFile());
@@ -97,9 +97,12 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     }
 
     private Prescription buildPrescriptionFromRow(PrescriptionRow row) {
-        Appointment appointment = appointmentService.findById(row.getAppointmentId());
-        if (appointment == null) {
-            throw new IllegalStateException("Appointment not found for prescription: " + row.getId());
+        Appointment appointment = null;
+        if (row.getAppointmentId() != null) {
+            appointment = appointmentService.findById(row.getAppointmentId());
+            if (appointment == null) {
+                throw new IllegalStateException("Appointment not found for prescription: " + row.getId());
+            }
         }
 
         Patient patient = patientService.findById(row.getPatientId());

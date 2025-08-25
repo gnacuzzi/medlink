@@ -58,7 +58,8 @@ public class ExamServiceImpl implements ExamService {
     }
 
     @Override
-    public Exam create(final Appointment appointment, final String description, final String type, final byte[] orderFile) {
+    public Exam create(final Appointment appointment, final String description, final String type,
+            final byte[] orderFile) {
         ExamRow row = examDao.create(appointment, description, type, orderFile);
         return buildExamFromRow(row);
     }
@@ -68,7 +69,7 @@ public class ExamServiceImpl implements ExamService {
         // Convert Exam to ExamRow for update
         ExamRow row = new ExamRow();
         row.setId(exam.getId());
-        row.setAppointmentId(exam.getAppointment().getId());
+        row.setAppointmentId(exam.getAppointment() != null ? exam.getAppointment().getId() : null);
         row.setPatientId(exam.getPatient() != null ? exam.getPatient().getId() : null);
         row.setMedicId(exam.getMedic() != null ? exam.getMedic().getId() : null);
         row.setDescription(exam.getDescription());
@@ -88,9 +89,12 @@ public class ExamServiceImpl implements ExamService {
     }
 
     private Exam buildExamFromRow(ExamRow row) {
-        Appointment appointment = appointmentService.findById(row.getAppointmentId());
-        if (appointment == null) {
-            throw new IllegalStateException("Appointment not found for exam: " + row.getId());
+        Appointment appointment = null;
+        if (row.getAppointmentId() != null) {
+            appointment = appointmentService.findById(row.getAppointmentId());
+            if (appointment == null) {
+                throw new IllegalStateException("Appointment not found for exam: " + row.getId());
+            }
         }
 
         Patient patient = patientService.findById(row.getPatientId());

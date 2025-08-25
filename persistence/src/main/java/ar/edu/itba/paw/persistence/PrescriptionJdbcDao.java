@@ -25,7 +25,14 @@ public class PrescriptionJdbcDao implements PrescriptionDao {
         prescriptionRow.setId(UUID.fromString(rs.getString("id")));
         prescriptionRow.setPatientId(UUID.fromString(rs.getString("patient_id")));
         prescriptionRow.setMedicId(UUID.fromString(rs.getString("medic_id")));
-        prescriptionRow.setAppointmentId(UUID.fromString(rs.getString("appointment_id")));
+
+        String appointmentIdStr = rs.getString("appointment_id");
+        if (appointmentIdStr != null) {
+            prescriptionRow.setAppointmentId(UUID.fromString(appointmentIdStr));
+        } else {
+            prescriptionRow.setAppointmentId(null);
+        }
+
         prescriptionRow.setFrequency(rs.getString("frequency"));
         prescriptionRow.setDescription(rs.getString("description"));
         prescriptionRow.setPrescriptionFile(rs.getBytes("prescription_file"));

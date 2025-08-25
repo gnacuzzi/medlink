@@ -23,7 +23,14 @@ public class ExamJdbcDao implements ExamDao {
     private final static RowMapper<ExamRow> ROW_MAPPER = (rs, rowNum) -> {
         ExamRow examRow = new ExamRow();
         examRow.setId(UUID.fromString(rs.getString("id")));
-        examRow.setAppointmentId(UUID.fromString(rs.getString("appointment_id")));
+
+        String appointmentIdStr = rs.getString("appointment_id");
+        if (appointmentIdStr != null) {
+            examRow.setAppointmentId(UUID.fromString(appointmentIdStr));
+        } else {
+            examRow.setAppointmentId(null);
+        }
+
         examRow.setPatientId(UUID.fromString(rs.getString("patient_id")));
         examRow.setMedicId(UUID.fromString(rs.getString("medic_id")));
         examRow.setDescription(rs.getString("description"));

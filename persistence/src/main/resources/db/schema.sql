@@ -78,7 +78,7 @@ CREATE TABLE IF NOT EXISTS prescriptions (
   id                        UUID default uuid_generate_v4(),
   patient_id                UUID not null,
   medic_id                  UUID not null,
-  appointment_id            UUID not null,
+  appointment_id            UUID,
   frequency                 varchar(255) not null,
   description               text not null,
   prescription_file         bytea not null,
@@ -86,14 +86,14 @@ CREATE TABLE IF NOT EXISTS prescriptions (
   created_at                timestamp default now(),
   updated_at                timestamp default now(),
   primary key (id),
-  foreign key (appointment_id) references appointments(id) on delete restrict,
+  foreign key (appointment_id) references appointments(id) on delete set null,
   foreign key (patient_id) references patients(id) on delete restrict,
   foreign key (medic_id) references medics(id) on delete restrict
 );
 
 CREATE TABLE IF NOT EXISTS exams (
   id                        UUID default uuid_generate_v4(),
-  appointment_id            UUID not null,
+  appointment_id            UUID,
   patient_id                UUID not null,
   medic_id                  UUID not null,
   description               text not null,
@@ -103,7 +103,7 @@ CREATE TABLE IF NOT EXISTS exams (
   created_at                timestamp default now(),
   updated_at                timestamp default now(),
   primary key (id),
-  foreign key (appointment_id) references appointments(id) on delete restrict,
+  foreign key (appointment_id) references appointments(id) on delete set null,
   foreign key (patient_id) references patients(id) on delete restrict,
   foreign key (medic_id) references medics(id) on delete restrict
 );
