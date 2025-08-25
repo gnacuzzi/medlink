@@ -1,4 +1,6 @@
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
+<%-- MAIN PAGE FOR PATIENTS MANAGEMENT --%>
+<%--
 <paw:appLayout pageTitle="Patients" activeNav="patients" pageSubTitle="Manage your patients records">
 
     <!-- OJO CON ESTE INPUT ES SOLO PARA VER PERO HAY QUE HACERLO SEGURO -->
@@ -33,4 +35,58 @@
                 studies="1"/>
     </div>
 
+</paw:appLayout>
+--%>
+<%-- PATIENT DETAILS PAGE --%>
+
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c"   uri="http://java.sun.com/jsp/jstl/core" %>
+
+<paw:appLayout
+        pageTitle="Sarah Johnson"
+        pageSubtitle="Patient ID: 000001"
+        activeNav="patients"
+        backHref="<c:url value='/patients'/>"
+        avatarText="SJ"
+        metaRight="3 total studies"
+        actionHref="<c:url value='/studies/new?patient=000001'/>"
+        actionText="Request New Study">
+
+    <div class="w-full max-w-5xl mx-auto space-y-6">
+        <paw:patientInfo
+                age="34"
+                phone="+1 (555) 123-4567"
+                email="sarah.johnson@email.com"
+                address="123 Main St, City, State"
+                lastVisit="2024-01-15" />
+
+        <paw:studiesSection>
+            <paw:studyCard
+                    title="Cardiac MRI"
+                    status="Completed"
+                    date="2024-01-15"
+                    doctor="Dr. Smith"
+                    studyType="MRI"
+                    results="Normal findings"
+                    viewHref="<c:url value='/studies/1001'/>" />
+
+            <paw:studyCard
+                    title="Blood Pressure Monitoring"
+                    status="In Progress"
+                    date="2024-01-10"
+                    doctor="Dr. Johnson"
+                    studyType="Monitoring"
+                    results="Pending"
+                    viewHref="<c:url value='/studies/1002'/>" />
+
+            <paw:studyCard
+                    title="ECG Study"
+                    status="Completed"
+                    date="2024-01-05"
+                    doctor="Dr. Smith"
+                    studyType="ECG"
+                    results="Mild irregularities noted"
+                    viewHref="<c:url value='/studies/1003'/>" />
+        </paw:studiesSection>
+    </div>
 </paw:appLayout>

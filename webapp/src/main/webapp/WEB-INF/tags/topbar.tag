@@ -1,15 +1,48 @@
 <%@ tag language="java" pageEncoding="UTF-8" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
-<%@ attribute name="title" required="false" %>
-<%@ attribute name="subtitle" required="false" %>
 
-<header class="h-20 border-b border-border bg-soft px-8 md:px-12 py-4 flex items-center justify-between">
-    <div>
-        <h1 class="text-2xl font-semibold"><c:out value="${empty title ? 'Dashboard' : title}"/></h1>
-        <p class="text-sm text-muted"><c:out value="${empty subtitle ? 'Description' : subtitle}"/></p>
-    </div>
-    <div class="flex items-center gap-2">
-        <paw:addButton href="<c:url value='/patients/new'/>" text="Request exam"/>
+<%@ attribute name="title"       required="false" %>
+<%@ attribute name="subtitle"    required="false" %>
+<%@ attribute name="backHref"    required="false" %>
+<%@ attribute name="avatarText"  required="false" %>
+<%@ attribute name="metaRight"   required="false" %>
+
+<%@ attribute name="actionHref"  required="false" %>
+<%@ attribute name="actionText"  required="false" %>
+
+<header class="border-b border-border bg-soft px-6 md:px-10 py-4">
+    <div class="flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 md:gap-4 min-w-0">
+            <c:if test="${not empty backHref}">
+                <a href="${backHref}" class="inline-flex h-9 w-9 items-center justify-center rounded-lg hover:bg-chip focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30" aria-label="Back">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
+                </a>
+            </c:if>
+
+            <c:if test="${not empty avatarText}">
+                <div class="hidden sm:flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white font-semibold">
+                    <c:out value="${avatarText}"/>
+                </div>
+            </c:if>
+
+            <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                    <h1 class="text-xl md:text-2xl font-semibold truncate"><c:out value="${empty title ? 'Dashboard' : title}"/></h1>
+                </div>
+                <c:if test="${not empty subtitle}">
+                    <p class="text-sm text-muted mt-0.5"><c:out value="${subtitle}"/></p>
+                </c:if>
+                <c:if test="${not empty metaRight}">
+                    <span class="hidden sm:inline text-sm text-muted"><c:out value="${metaRight}"/></span>
+                </c:if>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <c:if test="${not empty actionHref}">
+                <paw:addButton href="${actionHref}" text="${empty actionText ? 'Add Study' : actionText}" />
+            </c:if>
+        </div>
     </div>
 </header>

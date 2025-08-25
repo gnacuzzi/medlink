@@ -3,8 +3,15 @@
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 
 <%@ attribute name="pageTitle" required="false" %>
-<%@ attribute name="pageSubTitle" required="false" %>
+<%@ attribute name="pageSubtitle" required="false" %>
 <%@ attribute name="activeNav" required="false" %>
+
+<%@ attribute name="backHref"    required="false" %>
+<%@ attribute name="avatarText"  required="false" %>
+<%@ attribute name="metaRight"   required="false" %>
+
+<%@ attribute name="actionHref"  required="false" %>
+<%@ attribute name="actionText"  required="false" %>
 
 <!DOCTYPE html>
 <html>
@@ -43,10 +50,18 @@
     </aside>
 
     <div class="flex-1 flex flex-col">
-        <paw:topbar title="${pageTitle}" subtitle="${pageSubTitle}"/>
+        <paw:topbar title="${pageTitle}"
+                    subtitle="${pageSubtitle}"
+                    avatarText="${avatarText}"
+                    backHref="${backHref}"
+                    metaRight="${metaRight}"
+                    actionHref="${actionHref}"
+                    actionText="${actionText}"/>
 
         <main class="p-6 md:p-8">
-            <jsp:doBody/>
+            <div class="w-full max-w-6xl mx-auto">
+                <jsp:doBody/>
+            </div>
         </main>
     </div>
 </div>

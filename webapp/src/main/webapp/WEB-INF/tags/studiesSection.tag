@@ -1,0 +1,15 @@
+<%@ tag language="java" pageEncoding="UTF-8" isELIgnored="false" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+
+<%@ attribute name="title" required="false" %>
+
+<section class="rounded-2xl border border-border bg-soft shadow-sm">
+    <header class="flex items-center gap-2 px-5 py-3 border-b border-border">
+        <svg class="h-5 w-5 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7h6l2 2h10v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+        <h2 class="text-sm font-semibold tracking-wide text-ink"><c:out value="${empty title ? 'Studies & Tests' : title}"/></h2>
+    </header>
+
+    <div class="p-5 space-y-4">
+        <jsp:doBody/>
+    </div>
+</section>
