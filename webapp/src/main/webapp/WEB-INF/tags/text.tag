@@ -3,7 +3,7 @@
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ taglib prefix="fn"  uri="http://java.sun.com/jsp/jstl/functions" %>
 
-<%@ attribute name="kind"           required="false" %>  <%-- h1|h2|h3|h4|p|span|date|price (default p) --%>
+<%@ attribute name="kind"           required="false" %>  <%-- title|subtitle|p|span|date|price (default p) --%>
 <%@ attribute name="text"           required="false" %>  <%-- para h1..h4/p/span --%>
 <%@ attribute name="className"      required="false" %>
 
@@ -19,28 +19,16 @@
 
 <c:choose>
 
-  <c:when test="${k == 'h1'}">
+  <c:when test="${k == 'title'}">
     <h1 class="${classes}">
       <c:choose><c:when test="${not empty text}"><c:out value="${text}"/></c:when><c:otherwise><jsp:doBody/></c:otherwise></c:choose>
     </h1>
   </c:when>
 
-  <c:when test="${k == 'h2'}">
+  <c:when test="${k == 'subtitle'}">
     <h2 class="${classes}">
       <c:choose><c:when test="${not empty text}"><c:out value="${text}"/></c:when><c:otherwise><jsp:doBody/></c:otherwise></c:choose>
     </h2>
-  </c:when>
-
-  <c:when test="${k == 'h3'}">
-    <h3 class="${classes}">
-      <c:choose><c:when test="${not empty text}"><c:out value="${text}"/></c:when><c:otherwise><jsp:doBody/></c:otherwise></c:choose>
-    </h3>
-  </c:when>
-
-  <c:when test="${k == 'h4'}">
-    <h4 class="${classes}">
-      <c:choose><c:when test="${not empty text}"><c:out value="${text}"/></c:when><c:otherwise><jsp:doBody/></c:otherwise></c:choose>
-    </h4>
   </c:when>
 
   <c:when test="${k == 'span'}">
