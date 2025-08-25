@@ -21,4 +21,10 @@ public interface MedicService {
     Medic update(Medic medic);
 
     void delete(UUID id);
+    
+    List<Medic> findMedicsWithFilters(String specialty, String licenseNumber);
+    
+    Medic createOrUpdateMedic(String email, String licenseNumber, String specialty, 
+                              String idNumber, String firstName, String lastName, 
+                              String mobile, String passwordHash);
 }

@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class PatientServiceImpl implements PatientService {
@@ -40,6 +41,17 @@ public class PatientServiceImpl implements PatientService {
     @Override
     public Patient findByAfiliateNumber(final String afiliateNumber) {
         PatientRow row = patientDao.findByAfiliateNumber(afiliateNumber);
+        return buildPatientFromRow(row);
+    }
+
+    @Override
+    public Patient findByIdNumber(final String idNumber) {
+        User user = userService.findByIdNumber(idNumber);
+        if (user == null) return null;
+        
+        PatientRow row = patientDao.findByUserId(user.getId());
+        if (row == null) return null;
+        
         return buildPatientFromRow(row);
     }
 
@@ -98,5 +110,71 @@ public class PatientServiceImpl implements PatientService {
         patient.setCreatedAt(row.getCreatedAt());
         patient.setUpdatedAt(row.getUpdatedAt());
         return patient;
+    }
+
+    @Override
+    public List<Patient> findPatientsFiltered(String medicEmail, String affiliateNumber, String coverageName) {
+        List<Patient> patients;
+        
+        // For now, ignore medicEmail filter until circular dependency is resolved
+        if (medicEmail != null && !medicEmail.trim().isEmpty()) {
+            // TODO: Implement proper filtering by medic email without circular dependency
+            patients = findAll();
+        } else {
+            patients = findAll();
+        }
+        
+        if (affiliateNumber != null && !affiliateNumber.trim().isEmpty()) {
+            final Patient patient = findByAfiliateNumber(affiliateNumber);
+            if (patient == null) {
+                return List.of(); // Return empty list if not found
+            }
+            patients = List.of(patient);
+        }
+        
+        if (coverageName != null && !coverageName.trim().isEmpty()) {
+            patients = patients.stream()
+                    .filter(patient -> patient.getCoverageName().toLowerCase().contains(coverageName.toLowerCase()))
+                    .collect(Collectors.toList());
+        }
+        
+        return patients;
+    }
+
+    @Override
+    public Patient createOrUpdatePatient(String idNumber, String firstName, String lastName, String email, 
+                                        String mobile, String coverageName, String coveragePlan, 
+                                        String affiliateNumber) {
+        User user;
+        
+        user = userService.findByIdNumber(idNumber);
+        
+        if (user != null) {
+            user.setFirstName(firstName);
+            user.setLastName(lastName);
+            user.setEmail(email);
+            user.setMobile(mobile);
+            user = userService.update(user);
+            
+            Patient existingPatient = findByUserId(user.getId());
+            if (existingPatient != null) {
+                existingPatient.setCoverageName(coverageName);
+                existingPatient.setCoveragePlan(coveragePlan);
+                existingPatient.setAfiliateNumber(affiliateNumber);
+                return update(existingPatient);
+            } else {
+                return create(user.getId(), coverageName, coveragePlan, affiliateNumber);
+            }
+        }
+        
+        User existingEmailUser = userService.findByEmail(email);
+        if (existingEmailUser != null) {
+            throw new IllegalArgumentException("Email " + email + " is already in use by another user with different ID number");
+        }
+        
+        final String defaultPasswordHash = "hardcoded_default_password_hash_123";
+        user = userService.create(idNumber, firstName, lastName, email, mobile, defaultPasswordHash);
+        
+        return create(user.getId(), coverageName, coveragePlan, affiliateNumber);
     }
 }

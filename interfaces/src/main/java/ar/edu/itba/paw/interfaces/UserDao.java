@@ -9,5 +9,9 @@ public interface UserDao {
 
     User findByEmail(String email);
 
+    User findByIdNumber(String idNumber);
+
     User create(String idNumber, String firstName, String lastName, String email, String mobile, String passwordHash);
+
+    User update(User user);
 }

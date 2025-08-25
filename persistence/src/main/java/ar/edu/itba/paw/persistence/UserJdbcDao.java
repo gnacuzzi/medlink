@@ -60,6 +60,15 @@ public class UserJdbcDao implements UserDao {
     }
 
     @Override
+    public User findByIdNumber(final String idNumber) {
+        final List<User> list = jdbcTemplate.query("SELECT * FROM users WHERE id_number = ?", ROW_MAPPER, idNumber);
+        if (list.isEmpty()) {
+            return null;
+        }
+        return list.getFirst();
+    }
+
+    @Override
     public User create(final String idNumber, final String firstName, final String lastName,
             final String email, final String mobile, final String passwordHash) {
         final Map<String, Object> args = new HashMap<>();
@@ -78,5 +87,21 @@ public class UserJdbcDao implements UserDao {
         User user = new User(idNumber, firstName, lastName, email, mobile, passwordHash);
         user.setId(userId);
         return user;
+    }
+
+    @Override
+    public User update(final User user) {
+        final String sql = "UPDATE users SET first_name = ?, last_name = ?, email = ?, mobile = ?, password_hash = ? WHERE id = ?";
+        
+        jdbcTemplate.update(sql, 
+            user.getFirstName(),
+            user.getLastName(), 
+            user.getEmail(),
+            user.getMobile(),
+            user.getPasswordHash(),
+            user.getId()
+        );
+        
+        return findById(user.getId());
     }
 }

@@ -12,6 +12,8 @@ public interface PatientService {
 
     Patient findByAfiliateNumber(String afiliateNumber);
 
+    Patient findByIdNumber(String idNumber);
+
     List<Patient> findByCoverageName(String coverageName);
 
     List<Patient> findAll();
@@ -21,4 +23,10 @@ public interface PatientService {
     Patient update(Patient patient);
 
     void delete(UUID id);
+
+    List<Patient> findPatientsFiltered(String medicEmail, String affiliateNumber, String coverageName);
+
+    Patient createOrUpdatePatient(String idNumber, String firstName, String lastName, String email, 
+                                 String mobile, String coverageName, String coveragePlan, 
+                                 String affiliateNumber);
 }

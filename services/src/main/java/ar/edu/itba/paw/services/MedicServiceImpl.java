@@ -86,6 +86,56 @@ public class MedicServiceImpl implements MedicService {
         medicDao.delete(id);
     }
 
+    @Override
+    public List<Medic> findMedicsWithFilters(final String specialty, final String licenseNumber) {
+        List<Medic> medics = findAll();
+        
+        if (licenseNumber != null && !licenseNumber.trim().isEmpty()) {
+            final Medic medic = findByLicenseNumber(licenseNumber);
+            if (medic == null) {
+                return List.of();
+            }
+            medics = List.of(medic);
+        }
+        
+        if (specialty != null && !specialty.trim().isEmpty()) {
+            medics = medics.stream()
+                    .filter(medic -> medic.getSpecialty().toLowerCase().contains(specialty.toLowerCase()))
+                    .toList();
+        }
+        
+        return medics;
+    }
+
+    @Override
+    public Medic createOrUpdateMedic(final String email, final String licenseNumber, final String specialty,
+                                     final String idNumber, final String firstName, final String lastName,
+                                     final String mobile, final String passwordHash) {
+        
+        Medic existingMedic = findByLicenseNumber(licenseNumber);
+        
+        if (existingMedic != null) {
+            existingMedic.setSpecialty(specialty);
+            return update(existingMedic);
+        }
+        
+        User user = null;
+        
+        if (email != null && !email.trim().isEmpty()) {
+            user = userService.findByEmail(email);
+        }
+        
+        if (user == null) {
+            if (email == null || idNumber == null || firstName == null || lastName == null || 
+                mobile == null || passwordHash == null) {
+                throw new IllegalArgumentException("User data required: email, idNumber, firstName, lastName, mobile, passwordHash");
+            }
+            user = userService.create(idNumber, firstName, lastName, email, mobile, passwordHash);
+        }
+        
+        return create(user.getId(), licenseNumber, specialty);
+    }
+
     private Medic buildMedicFromRow(MedicRow row) {
         User user = userService.findById(row.getUserId());
         if (user == null) {

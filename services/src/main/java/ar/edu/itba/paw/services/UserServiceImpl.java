@@ -30,8 +30,18 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    public User findByIdNumber(String idNumber) {
+        return userDao.findByIdNumber(idNumber);
+    }
+
+    @Override
     public User create(final String idNumber, final String firstName, final String lastName,
             final String email, final String mobile, final String passwordHash) {
         return userDao.create(idNumber, firstName, lastName, email, mobile, passwordHash);
+    }
+
+    @Override
+    public User update(User user) {
+        return userDao.update(user);
     }
 }
