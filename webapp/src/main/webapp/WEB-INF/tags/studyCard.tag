@@ -1,6 +1,10 @@
 <%@ tag language="java" pageEncoding="UTF-8" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
+<%@ taglib prefix="spring"  uri="http://www.springframework.org/tags" %>
+
+<spring:message code="studyCard.viewStudy" var="i18nview"/>
+<spring:message code="studyCard.results" var="i18nresults"/>
 
 <%@ attribute name="title"         required="true"  %>
 <%@ attribute name="status"        required="false" %>
@@ -51,13 +55,13 @@
             </div>
 
             <c:if test="${not empty results}">
-                <p class="mt-2 text-sm text-muted"><span class="text-ink/80">Results:</span> <c:out value="${results}"/></p>
+                <p class="mt-2 text-sm text-muted"><span class="text-ink/80"><c:out value="${i18nresults}"/></span> <c:out value="${results}"/></p>
             </c:if>
         </div>
 
         <div class="shrink-0">
             <c:if test="${not empty viewHref}">
-                <paw:viewDetailsButton href="${viewHref}" text="View Study"/>
+                <paw:viewDetailsButton href="${viewHref}" text="${i18nview}"/>
             </c:if>
         </div>
     </div>

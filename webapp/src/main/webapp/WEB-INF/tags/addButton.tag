@@ -1,5 +1,8 @@
 <%@ tag language="java" pageEncoding="UTF-8" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="spring"  uri="http://www.springframework.org/tags" %>
+
+<spring:message code="addButton.title.default" var="addButton"/>
 
 <%@ attribute name="text"     required="false" %>
 <%@ attribute name="href"     required="false" %>
@@ -7,7 +10,7 @@
 <%@ attribute name="size"     required="false" %>
 <%@ attribute name="disabled" required="false" type="java.lang.Boolean" %>
 
-<c:set var="label" value="${empty text ? 'Add Patient' : text}" />
+<c:set var="label" value="${empty text ? addButton : text}" />
 <c:set var="isDisabled" value="${disabled ne null ? disabled : false}" />
 <c:set var="sz">
     <c:choose>

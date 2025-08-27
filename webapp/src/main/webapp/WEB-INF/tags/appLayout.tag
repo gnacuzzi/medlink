@@ -1,6 +1,9 @@
 <%@ tag language="java" pageEncoding="UTF-8" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+
+<spring:message code="appLayout.title.default" var="title"/>
 
 <%@ attribute name="pageTitle" required="false" %>
 <%@ attribute name="pageSubtitle" required="false" %>
@@ -17,7 +20,7 @@
 <html>
 <head>
     <meta charset="UTF-8">
-    <title><c:out value="${empty pageTitle ? 'App' : pageTitle}"/></title>
+    <title><c:out value="${empty pageTitle ? title : pageTitle}"/></title>
 
     <link rel="stylesheet" href="<c:url value='/css/component.css'/>">
 

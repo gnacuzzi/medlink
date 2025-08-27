@@ -1,5 +1,8 @@
 <%@ tag language="java" pageEncoding="UTF-8" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="spring"  uri="http://www.springframework.org/tags" %>
+
+<spring:message code="studyFileSection.title" var="i18ntitle"/>
 
 <%@ attribute name="title" required="false" %>
 
@@ -9,7 +12,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M7 3h7l5 5v13a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1zM14 3v6h6"/>
         </svg>
         <h2 class="text-sm font-semibold text-ink">
-            <c:out value="${empty title ? 'Study Files & Attachments' : title}"/>
+            <c:out value="${empty title ? i18ntitle : title}"/>
         </h2>
     </header>
 

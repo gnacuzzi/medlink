@@ -1,6 +1,13 @@
 <%@ tag language="java" pageEncoding="UTF-8" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
+<%@ taglib prefix="spring"  uri="http://www.springframework.org/tags" %>
+
+<spring:message code="topbar.title" var="i18ntitle"/>
+<spring:message code="topbar.addbutton" var="i18naddbutton"/>
+
+<c:set var="studiesCount" value="${empty metaRight ? 0 : metaRight}" />
+<spring:message code="topbar.studies" arguments="${studiesCount}" var="topbarStudiesLabel"/>
 
 <%@ attribute name="title"       required="false" %>
 <%@ attribute name="subtitle"    required="false" %>
@@ -28,20 +35,20 @@
 
             <div class="min-w-0">
                 <div class="flex items-center gap-2">
-                    <h1 class="text-xl md:text-2xl font-semibold truncate"><c:out value="${empty title ? 'Dashboard' : title}"/></h1>
+                    <h1 class="text-xl md:text-2xl font-semibold truncate"><c:out value="${empty title ? i18ntitle : title}"/></h1>
                 </div>
                 <c:if test="${not empty subtitle}">
                     <p class="text-sm text-muted mt-0.5"><c:out value="${subtitle}"/></p>
                 </c:if>
                 <c:if test="${not empty metaRight}">
-                    <span class="hidden sm:inline text-sm text-muted"><c:out value="${metaRight}"/></span>
+                    <span class="hidden sm:inline text-sm text-muted">${topbarStudiesLabel}</span>
                 </c:if>
             </div>
         </div>
 
         <div class="flex items-center gap-2">
             <c:if test="${not empty actionHref}">
-                <paw:addButton href="${actionHref}" text="${empty actionText ? 'Add Study' : actionText}" />
+                <paw:addButton href="${actionHref}" text="${empty actionText ? i18naddbutton : actionText}" />
             </c:if>
         </div>
     </div>

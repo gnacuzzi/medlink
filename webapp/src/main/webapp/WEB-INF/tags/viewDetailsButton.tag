@@ -1,5 +1,8 @@
 <%@ tag language="java" pageEncoding="UTF-8" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="spring"  uri="http://www.springframework.org/tags" %>
+
+<spring:message code="viewDetailsButton.title" var="i18ntitle"/>
 
 <%@ attribute name="href" required="true" %>
 <%@ attribute name="text" required="false" %>
@@ -13,6 +16,6 @@
               d="M2.25 12s3.75-6.75 9.75-6.75 9.75 6.75 9.75 6.75-3.75 6.75-9.75 6.75S2.25 12 2.25 12z"/>
         <circle cx="12" cy="12" r="3" stroke-width="1.5"/>
     </svg>
-    <span><c:out value="${empty text ? 'View Details' : text}"/></span>
+    <span><c:out value="${empty text ? i18ntitle : text}"/></span>
 </a>
 

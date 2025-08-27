@@ -2,6 +2,16 @@
 <%@ taglib prefix="c"  uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+
+<fmt:parseNumber value="${studies}" integerOnly="true" var="studiesNum"/>
+
+<spring:message code="patientCard.studies" arguments="${studiesNum}" var="studiesLabel"/>
+
+
+<spring:message code="patientCard.age"       var="i18nAge"/>
+<spring:message code="patientCard.lastvisit" var="i18nLastVisit"/>
 
 <%@ attribute name="id"          required="true"  %>
 <%@ attribute name="name"        required="true"  %>
@@ -36,7 +46,7 @@
 
             <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
                 <c:if test="${not empty age}">
-                    <span>Age: <c:out value="${age}"/></span>
+                    <span><c:out value="${i18nAge}"/> <c:out value="${age}"/></span>
                 </c:if>
 
                 <c:if test="${not empty email}">
@@ -46,14 +56,14 @@
 
                 <c:if test="${not empty lastVisit}">
                     <span class="hidden md:inline">-</span>
-                    <span>Last visit: <c:out value="${lastVisit}"/></span>
+                    <span><c:out value="${i18nLastVisit}"/> <c:out value="${lastVisit}"/></span>
                 </c:if>
             </div>
         </div>
 
         <div class="flex items-center gap-3 shrink-0">
             <c:if test="${not empty studies}">
-                <span class="text-sm text-muted"><c:out value="${studies}"/> studies</span>
+                <span class="text-sm text-muted">${studiesLabel}</span>
             </c:if>
 
             <paw:viewDetailsButton href="${href}" />

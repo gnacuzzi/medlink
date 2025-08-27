@@ -1,6 +1,11 @@
 <%@ tag language="java" pageEncoding="UTF-8" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ attribute name="active" required="false" %>
+<%@ taglib prefix="spring"  uri="http://www.springframework.org/tags" %>
+
+<spring:message code="sidebar.patients" var="i18npatients"/>
+<spring:message code="sidebar.appname" var="i18nappname"/>
+
 
 <div class="p-6">
     <div class="flex items-center gap-2 text-lg font-semibold mb-8 px-2">
@@ -11,7 +16,7 @@
             <path stroke-linecap="round" stroke-linejoin="round"
                   d="M9 3v6H3v6h6v6h6v-6h6V9h-6V3H9z"/>
         </svg>
-        MediLink
+        <c:out value='${i18nappname}'/>
     </div>
 
 
@@ -26,7 +31,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
                       d="M12 6.75a3 3 0 110-6 3 3 0 010 6z"/>
             </svg>
-            Patients
+            <c:out value='${i18npatients}'/>
         </a>
     </nav>
 </div>

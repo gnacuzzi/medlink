@@ -1,5 +1,8 @@
 <%@ tag language="java" pageEncoding="UTF-8" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="spring"  uri="http://www.springframework.org/tags" %>
+
+<spring:message code="studyFileItem.download" var="i18ndownload"/>
 
 <%@ attribute name="fileName"     required="true"  %>
 <%@ attribute name="downloadHref" required="false" %>
@@ -20,7 +23,7 @@
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16"/>
             </svg>
-            Download
+            <c:out value="${i18ndownload}"/>
         </a>
     </c:if>
 </div>
