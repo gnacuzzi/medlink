@@ -5,12 +5,11 @@
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
-
 <spring:message code="index.patients" var="patientsTitle"/>
 <spring:message code="index.patients.description" var="patientsDesc"/>
 <spring:message code="index.patients.request" var="requestStudy"/>
 
-<paw:appLayouteee
+<paw:appLayout
         pageTitle="${patientsTitle}"
         pageSubtitle="${patientsDesc}"
         activeNav="patients"
@@ -18,7 +17,7 @@
         actionText="${requestStudy}">
 
     <!-- OJO CON ESTE INPUT ES SOLO PARA VER PERO HAY QUE HACERLO SEGURO -->
-    <div class="mb-6 relative w-full max-w-xl">
+    <div class="mb-6 relative w-full max-w-none">
         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
             <svg xmlns="http://www.w3.org/2000/svg"
                  class="h-5 w-5 text-muted"
@@ -325,3 +324,52 @@
 </body>
 </html>
 --%>
+
+<%-- SUCCESS/FAILED MODALS FOR UPLOADS --%>
+<%-- PARA PROBARLO USARLO EN UNA PAGINA NO PUEDE IR SOLITO --%>
+<%--
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+
+<spring:message code="uploadResult.message.success" var="messageSuccess"/>
+<spring:message code="uploadResult.message.failed" var="messageFailed"/>
+<spring:message code="uploadResult.text.success" var="textSuccess"/>
+<spring:message code="uploadResult.text.failed" var="textFailed"/>
+
+<paw:appLayout
+  pageTitle="Patients"
+  activeNav="patients"
+  pageSubtitle="Manage your patients records"
+  actionHref="#"
+  actionText="Request New Study">
+
+    <!-- Botones para abrirlos -->
+    <div class="flex gap-2 mb-4">
+        <button type="button"
+            class="px-3 py-2 rounded-lg bg-primary text-white"
+            onclick="document.getElementById('modal-ok').classList.remove('hidden')">
+            Probar SUCCESS
+        </button>
+
+        <button type="button"
+            class="px-3 py-2 rounded-lg bg-red-600 text-white"
+            onclick="document.getElementById('modal-fail').classList.remove('hidden')">
+            Probar FAILED
+        </button>
+    </div>
+    <paw:uploadResultModal id="modal-ok"
+                         status="success"
+                         message="${messageSuccess}"
+                         primaryHref="#"
+                         primaryText="${textSuccess}"
+                         visible="false" />
+
+    <paw:uploadResultModal id="modal-fail"
+                         status="failed"
+                         title="No pudimos subir el archivo"
+                         message="${messageFailed}"
+                         primaryHref="#"
+                         primaryText="${textFailed}"
+                         visible="false" />
+</paw:appLayout>
+--%>
+
