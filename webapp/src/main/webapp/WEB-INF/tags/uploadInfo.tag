@@ -41,7 +41,7 @@
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 002-2V7H3v12a2 2 0 002 2z"/>
                     </svg>
-                    D<c:out value="${i18ndate}"/>
+                    <c:out value="${i18ndate}"/>
                 </div>
                 <div class="text-ink font-medium"><c:out value="${dueDate}"/></div>
             </div>
