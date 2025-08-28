@@ -72,7 +72,7 @@ public class MedicController {
         
         try {
             final Medic medic = medicService.createOrUpdateMedic(
-                email, licenseNumber, specialty, idNumber, firstName, lastName, mobile, passwordHash);
+                email, licenseNumber, specialty, idNumber, firstName, lastName, mobile);
             
             return new ModelAndView("redirect:/medics/" + medic.getId());
             

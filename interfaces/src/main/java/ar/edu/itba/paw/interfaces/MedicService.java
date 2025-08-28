@@ -26,5 +26,5 @@ public interface MedicService {
     
     Medic createOrUpdateMedic(String email, String licenseNumber, String specialty, 
                               String idNumber, String firstName, String lastName, 
-                              String mobile, String passwordHash);
+                              String mobile);
 }

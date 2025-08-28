@@ -79,6 +79,10 @@ public class ExamJdbcDao implements ExamDao {
     @Override
     public ExamRow create(final Appointment appointment, final String description, final String type,
             final byte[] orderFile) {
+        if (appointment == null) {
+            throw new IllegalArgumentException("Use createWithoutAppointment for exams without appointment");
+        }
+        
         final Map<String, Object> args = new HashMap<>();
         args.put("appointment_id", appointment.getId());
         args.put("patient_id", appointment.getPatient().getId());
@@ -97,6 +101,35 @@ public class ExamJdbcDao implements ExamDao {
                 description, type, orderFile);
         examRow.setId(id);
         return examRow;
+    }
+    
+    @Override
+    public ExamRow createWithoutAppointment(final UUID patientId, final UUID medicId, final String description, 
+            final String type, final byte[] orderFile) {
+        final Map<String, Object> args = new HashMap<>();
+        args.put("appointment_id", null);
+        args.put("patient_id", patientId);
+        args.put("medic_id", medicId);
+        args.put("description", description);
+        args.put("type", type);
+        args.put("order_file", orderFile);
+
+        final UUID id = UUID.randomUUID();
+        args.put("id", id);
+
+        jdbcInsert.execute(args);
+
+        ExamRow examRow = new ExamRow(null, patientId, medicId, description, type, orderFile);
+        examRow.setId(id);
+        return examRow;
+    }
+    
+    @Override
+    public List<ExamRow> findByPatientId(final UUID patientId) {
+        return jdbcTemplate.query(
+                "SELECT * FROM exams WHERE patient_id = ? ORDER BY created_at",
+                ROW_MAPPER,
+                patientId);
     }
 
     @Override

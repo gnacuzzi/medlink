@@ -18,4 +18,11 @@ public interface ExamService {
     Exam update(Exam exam);
 
     void delete(UUID id);
+    
+    // Business logic methods
+    Exam createWithoutAppointment(UUID patientId, UUID medicId, String description, String type, byte[] orderFile);
+    
+    Exam uploadResult(UUID examId, byte[] resultFile);
+    
+    List<Exam> findByPatientId(UUID patientId);
 }

@@ -110,7 +110,7 @@ public class MedicServiceImpl implements MedicService {
     @Override
     public Medic createOrUpdateMedic(final String email, final String licenseNumber, final String specialty,
                                      final String idNumber, final String firstName, final String lastName,
-                                     final String mobile, final String passwordHash) {
+                                     final String mobile) {
         
         Medic existingMedic = findByLicenseNumber(licenseNumber);
         
@@ -127,10 +127,11 @@ public class MedicServiceImpl implements MedicService {
         
         if (user == null) {
             if (email == null || idNumber == null || firstName == null || lastName == null || 
-                mobile == null || passwordHash == null) {
+                mobile == null) {
                 throw new IllegalArgumentException("User data required: email, idNumber, firstName, lastName, mobile, passwordHash");
             }
-            user = userService.create(idNumber, firstName, lastName, email, mobile, passwordHash);
+            final String defaultPasswordHash = "hardcoded_default_password_hash_123";
+            user = userService.create(idNumber, firstName, lastName, email, mobile, defaultPasswordHash);
         }
         
         return create(user.getId(), licenseNumber, specialty);

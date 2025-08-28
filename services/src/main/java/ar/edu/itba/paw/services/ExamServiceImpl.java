@@ -87,6 +87,51 @@ public class ExamServiceImpl implements ExamService {
     public void delete(final UUID id) {
         examDao.delete(id);
     }
+    
+    @Override
+    public Exam createWithoutAppointment(final UUID patientId, final UUID medicId, final String description, 
+            final String type, final byte[] orderFile) {
+        // Validate patient and medic exist
+        Patient patient = patientService.findById(patientId);
+        if (patient == null) {
+            throw new IllegalArgumentException("Patient not found with id: " + patientId);
+        }
+        
+        Medic medic = medicService.findById(medicId);
+        if (medic == null) {
+            throw new IllegalArgumentException("Medic not found with id: " + medicId);
+        }
+        
+        ExamRow row = examDao.createWithoutAppointment(patientId, medicId, description, type, orderFile);
+        return buildExamFromRow(row);
+    }
+    
+    @Override
+    public Exam uploadResult(final UUID examId, final byte[] resultFile) {
+        // Find existing exam
+        Exam exam = findById(examId);
+        if (exam == null) {
+            throw new IllegalArgumentException("Exam not found with id: " + examId);
+        }
+        
+        // Validate file
+        if (resultFile == null || resultFile.length == 0) {
+            throw new IllegalArgumentException("Result file is required");
+        }
+        
+        // Update exam with result file
+        exam.setResultFile(resultFile);
+        
+        return update(exam);
+    }
+    
+    @Override
+    public List<Exam> findByPatientId(final UUID patientId) {
+        List<ExamRow> rows = examDao.findByPatientId(patientId);
+        return rows.stream()
+                .map(this::buildExamFromRow)
+                .toList();
+    }
 
     private Exam buildExamFromRow(ExamRow row) {
         Appointment appointment = null;
@@ -107,6 +152,7 @@ public class ExamServiceImpl implements ExamService {
             throw new IllegalStateException("Medic not found for exam: " + row.getId());
         }
 
+        // Create exam with potentially null appointment
         Exam exam = new Exam(appointment, patient, medic, row.getDescription(), row.getType(), row.getOrderFile());
         exam.setId(row.getId());
         exam.setResultFile(row.getResultFile());
