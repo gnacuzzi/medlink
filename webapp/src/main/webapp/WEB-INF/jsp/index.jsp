@@ -1,4 +1,3 @@
-<%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%-- MAIN PAGE FOR PATIENTS MANAGEMENT --%>
 
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
