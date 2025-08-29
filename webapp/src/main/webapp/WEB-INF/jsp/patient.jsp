@@ -1,0 +1,55 @@
+<%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+
+<spring:message code="patient.status.inprogress" var="inProgress"/>
+<spring:message code="patient.status.completed" var="completed"/>
+<spring:message code="patient.patientId" var="patientId"/>
+
+<c:url value="/" var="backUrl"/>
+<c:set var="noAge" value="${null}" />
+
+
+<paw:appLayout
+        pageTitle="${patient.user.firstName} ${patient.user.lastName}"
+        pageSubtitle="${patientId} ${patient.afiliateNumber}"
+        activeNav="patients"
+        backHref="${backUrl}"
+        avatarText="${fn:substring(patient.user.firstName,0,1)}${fn:substring(patient.user.lastName,0,1)}"
+        metaRight="3">
+
+    <div class="w-full max-w-5xl mx-auto space-y-6">
+
+        <paw:patientInfo
+                age="${noAge}"
+                phone="${patient.user.mobile}"
+                email="${patient.user.email}"
+                address="N/A"
+                lastVisit="N/A" />
+
+        <paw:studiesSection>
+            <c:forEach items="${studies}" var="s">
+                <paw:studyCard
+                        title="${s.title}"
+                        status="${s.completed ? completed : inProgress}"
+                        date="${s.date}"
+                        doctor="${s.doctorName}"
+                        studyType="${s.type}"
+                        results="${s.results}"
+                        viewHref="<c:url value='/studies/${s.id}'/>" />
+            </c:forEach>
+
+            <c:if test="${empty studies}">
+                <div class="text-center py-8 text-muted">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 mx-auto mb-4 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                    <p class="text-lg font-medium mb-2"><spring:message code="studies.noStudies"/></p>
+                    <p class="text-sm"><spring:message code="studies.noStudiesDescription"/></p>
+                </div>
+            </c:if>
+        </paw:studiesSection>
+    </div>
+</paw:appLayout>

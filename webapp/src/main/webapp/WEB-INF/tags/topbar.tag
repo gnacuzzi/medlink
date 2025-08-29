@@ -6,8 +6,6 @@
 <spring:message code="topbar.title" var="i18ntitle"/>
 <spring:message code="topbar.addbutton" var="i18naddbutton"/>
 
-<c:set var="studiesCount" value="${empty metaRight ? 0 : metaRight}" />
-<spring:message code="topbar.studies" arguments="${studiesCount}" var="topbarStudiesLabel"/>
 
 <%@ attribute name="title"       required="false" %>
 <%@ attribute name="subtitle"    required="false" %>
@@ -41,7 +39,7 @@
                     <p class="text-sm text-muted mt-0.5"><c:out value="${subtitle}"/></p>
                 </c:if>
                 <c:if test="${not empty metaRight}">
-                    <span class="hidden sm:inline text-sm text-muted">${topbarStudiesLabel}</span>
+                    <span class="hidden sm:inline text-sm text-muted"><c:out value="${metaRight}"/></span>
                 </c:if>
             </div>
         </div>

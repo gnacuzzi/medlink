@@ -9,7 +9,17 @@
 <spring:message code="patientinfo.field.address"   var="i18nAddress"/>
 <spring:message code="patientinfo.field.lastvisit" var="i18nLastVisit"/>
 <spring:message code="patientinfo.title" var="i18nTitle"/>
-<spring:message code="patientinfo.age.value" arguments="${age}" var="i18nAgeValue"/>
+
+<c:set var="i18nAgeValue">
+    <c:choose>
+        <c:when test="${not empty age}">
+            <spring:message code="patientinfo.age.value" arguments="${age}"/>
+        </c:when>
+        <c:otherwise>
+            <spring:message code="patientinfo.age.unknown" text="N/A"/>
+        </c:otherwise>
+    </c:choose>
+</c:set>
 
 
 <%@ attribute name="title"         required="false" %>
