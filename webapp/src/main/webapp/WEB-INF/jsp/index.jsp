@@ -17,7 +17,7 @@
         pageTitle="${patientsTitle}"
         pageSubtitle="${patientsDesc}"
         activeNav="patients"
-        actionHref="#"
+        actionHref="${pageContext.request.contextPath}/medical-request"
         actionText="${requestStudy}">
 
     <!-- OJO CON ESTE INPUT ES SOLO PARA VER PERO HAY QUE HACERLO SEGURO -->
