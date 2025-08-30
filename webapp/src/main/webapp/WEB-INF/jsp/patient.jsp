@@ -6,28 +6,28 @@
 
 <spring:message code="patient.status.inprogress" var="inProgress"/>
 <spring:message code="patient.status.completed" var="completed"/>
-<spring:message code="patient.patientId" var="patientId"/>
+<spring:message code="coverage.name" var="coverageName"/>
 
 <c:url value="/" var="backUrl"/>
 <c:set var="noAge" value="${null}" />
 
 
 <paw:appLayout
-        pageTitle="${patient.user.firstName} ${patient.user.lastName}"
-        pageSubtitle="${patientId} ${patient.afiliateNumber}"
+        pageTitle="${patient.firstName} ${patient.lastName}"
+        pageSubtitle="${coverageName} ${patient.coverageName}"
         activeNav="patients"
         backHref="${backUrl}"
-        avatarText="${fn:substring(patient.user.firstName,0,1)}${fn:substring(patient.user.lastName,0,1)}"
+        avatarText="${fn:substring(patient.firstName,0,1)}${fn:substring(patient.lastName,0,1)}"
         metaRight="3">
 
     <div class="w-full max-w-5xl mx-auto space-y-6">
 
         <paw:patientInfo
                 age="${noAge}"
-                phone="${patient.user.mobile}"
-                email="${patient.user.email}"
-                address="N/A"
-                lastVisit="N/A" />
+                phone="${patient.mobile}"
+                email="${patient.email}"
+                coveragename="${patient.coverageName}"
+                coverageplan="${patient.coveragePlan}" />
 
         <paw:studiesSection>
             <c:forEach items="${studies}" var="s">

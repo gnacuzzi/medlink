@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.interfaces.UserService;
+import ar.edu.itba.paw.model.dto.PatientDto;
 import ar.edu.itba.paw.model.dto.CreateUserRequestDto;
 import ar.edu.itba.paw.model.dto.UserDto;
 
@@ -36,17 +38,19 @@ public class HelloWorldController {
         mav.addObject("name", "World");
         
         try {
-            List<Patient> patients;
+            List<PatientDto> patients;
             
             if (searchQuery != null && !searchQuery.trim().isEmpty()) {
-                final List<Patient> allPatients = patientService.findPatientsFiltered(null, null, null);
+                // Obtener todos los pacientes y filtrar por búsqueda
+                final List<PatientDto> allPatients = patientService.findAll(null, null, null, null);
                 patients = allPatients.stream()
-                    .filter(p -> p.getUser().getFirstName().toLowerCase().contains(searchQuery.toLowerCase()) ||
-                                p.getUser().getLastName().toLowerCase().contains(searchQuery.toLowerCase()) ||
-                                p.getUser().getEmail().toLowerCase().contains(searchQuery.toLowerCase()))
+                    .filter(p -> p.getFirstName().toLowerCase().contains(searchQuery.toLowerCase()) ||
+                                p.getLastName().toLowerCase().contains(searchQuery.toLowerCase()) ||
+                                p.getEmail().toLowerCase().contains(searchQuery.toLowerCase()))
                     .collect(Collectors.toList());
             } else {
-                patients = patientService.findPatientsFiltered(null, null, null);
+                // Sin término de búsqueda, obtener todos los pacientes
+                patients = patientService.findAll(null, null, null, null);
             }
             
             mav.addObject("patients", patients);

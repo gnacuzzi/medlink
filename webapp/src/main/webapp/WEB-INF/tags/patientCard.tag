@@ -11,14 +11,13 @@
 
 
 <spring:message code="patientCard.age"       var="i18nAge"/>
-<spring:message code="patientCard.lastvisit" var="i18nLastVisit"/>
+<spring:message code="coverage.name" var="i18nCoverage"/>
 
 <%@ attribute name="id"          required="true"  %>
 <%@ attribute name="name"        required="true"  %>
 <%@ attribute name="age"         required="false" %>
 <%@ attribute name="email"       required="false" %>
-<%@ attribute name="lastVisit"   required="false" %>
-<%@ attribute name="condition"   required="false" %>
+<%@ attribute name="coverage"   required="false" %>
 <%@ attribute name="studies"     required="false" %>
 <%@ attribute name="detailsHref" required="false" %>
 <%@ attribute name="initials"    required="false" %>
@@ -54,9 +53,9 @@
                     <span class="truncate"><c:out value="${email}"/></span>
                 </c:if>
 
-                <c:if test="${not empty lastVisit}">
+                <c:if test="${not empty coverage}">
                     <span class="hidden md:inline">-</span>
-                    <span><c:out value="${i18nLastVisit}"/> <c:out value="${lastVisit}"/></span>
+                    <span><c:out value="${i18nCoverage}"/> <c:out value="${coverage}"/></span>
                 </c:if>
             </div>
         </div>

@@ -6,8 +6,8 @@
 <spring:message code="patientinfo.field.age"       var="i18nAge"/>
 <spring:message code="patientinfo.field.phone"     var="i18nPhone"/>
 <spring:message code="patientinfo.field.email"     var="i18nEmail"/>
-<spring:message code="patientinfo.field.address"   var="i18nAddress"/>
-<spring:message code="patientinfo.field.lastvisit" var="i18nLastVisit"/>
+<spring:message code="coverage.name"   var="i18nCoverageName"/>
+<spring:message code="coverage.plan" var="i18nCoveragePlan"/>
 <spring:message code="patientinfo.title" var="i18nTitle"/>
 
 <c:set var="i18nAgeValue">
@@ -26,8 +26,8 @@
 <%@ attribute name="age"           required="false" %>
 <%@ attribute name="phone"         required="false" %>
 <%@ attribute name="email"         required="false" %>
-<%@ attribute name="address"       required="false" %>
-<%@ attribute name="lastVisit"     required="false" %>
+<%@ attribute name="coveragename"       required="false" %>
+<%@ attribute name="coverageplan"     required="false" %>
 
 
 
@@ -73,9 +73,9 @@
                 </div>
 
                 <div>
-                    <div class="text-muted text-sm mb-1"><c:out value="${i18nLastVisit}"/></div>
+                    <div class="text-muted text-sm mb-1"><c:out value="${i18nCoveragePlan}"/></div>
                     <p class="text-ink font-medium">
-                        <c:out value="${not empty lastVisit ? lastVisit : '-'}"/>
+                        <c:out value="${not empty coverageplan ? coverageplan : '-'}"/>
                     </p>
                 </div>
             </div>
@@ -100,10 +100,10 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
                                   d="M12 21s7-4.5 7-10a7 7 0 10-14 0c0 5.5 7 10 7 10zM12 11a2 2 0 110-4 2 2 0 010 4z"/>
                         </svg>
-                        <span><c:out value="${i18nAddress}"/></span>
+                        <span><c:out value="${i18nCoverageName}"/></span>
                     </div>
                     <p class="text-ink font-medium break-words">
-                        <c:out value="${not empty address ? address : '-'}"/>
+                        <c:out value="${not empty coveragename ? coveragename : '-'}"/>
                     </p>
                 </div>
             </div>

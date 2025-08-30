@@ -4,13 +4,11 @@
 
 <spring:message code="uploadInfo.patient" var="i18npatient"/>
 <spring:message code="uploadInfo.request" var="i18nrequest"/>
-<spring:message code="uploadInfo.date" var="i18ndate"/>
 <spring:message code="uploadInfo.type" var="i18ntype"/>
 
 
 <%@ attribute name="patient"      required="true"  %>
 <%@ attribute name="requestedBy"  required="true"  %>
-<%@ attribute name="dueDate"      required="true"  %>
 <%@ attribute name="studyType"    required="true"  %>
 
 <section class="rounded-2xl border border-border bg-soft shadow-sm">
@@ -34,16 +32,6 @@
                     <c:out value="${i18nrequest}"/>
                 </div>
                 <div class="text-ink font-medium"><c:out value="${requestedBy}"/></div>
-            </div>
-
-            <div class="col-span-1">
-                <div class="text-muted mb-1 flex items-center gap-2">
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 002-2V7H3v12a2 2 0 002 2z"/>
-                    </svg>
-                    <c:out value="${i18ndate}"/>
-                </div>
-                <div class="text-ink font-medium"><c:out value="${dueDate}"/></div>
             </div>
 
             <div class="col-span-1">

@@ -2,6 +2,7 @@ package ar.edu.itba.paw.model.dto;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Period;
 import java.util.UUID;
 
 public class PatientDto {
@@ -72,6 +73,12 @@ public class PatientDto {
 
     public void setDateOfBirth(LocalDate dateOfBirth) {
         this.dateOfBirth = dateOfBirth;
+    }
+
+    //no se si esto va aca o desde la base de datos al final
+    public Integer getAge() {
+        if (dateOfBirth == null) return null;
+        return Period.between(dateOfBirth, LocalDate.now()).getYears();
     }
 
     public String getEmail() {
