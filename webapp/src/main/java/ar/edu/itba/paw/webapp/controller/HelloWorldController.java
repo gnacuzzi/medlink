@@ -1,9 +1,8 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.interfaces.UserService;
-import ar.edu.itba.paw.interfaces.PatientService;
-import ar.edu.itba.paw.model.User;
-import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.dto.CreateUserRequestDto;
+import ar.edu.itba.paw.model.dto.UserDto;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -76,14 +75,17 @@ public class HelloWorldController {
 
     @RequestMapping("/users/create")
     public ModelAndView create(@RequestParam(value = "email", required = true) final String email) {
-        final User u = us.create(
-                "1234567890",
-                "John",
-                "Doe",
-                email,
-                "1234567890",
-                "1234567890");
-        return new ModelAndView("redirect:/users?id=" + u.getId());
+        final CreateUserRequestDto userRequest = new CreateUserRequestDto(
+                "1234567890",    // idNumber
+                "John",          // firstName
+                "Doe",           // lastName
+                null,            // dateOfBirth - can be null for now
+                email,           // email
+                "1234567890",    // mobile
+                "1234567890"     // passwordHash
+        );
+        final UserDto userDto = us.create(userRequest);
+        return new ModelAndView("redirect:/users?id=" + userDto.getId());
     }
 
     // @RequestMapping("/")

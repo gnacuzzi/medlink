@@ -10,6 +10,7 @@ import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.dto.ExamRow;
+import ar.edu.itba.paw.model.dto.PatientDto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -92,8 +93,8 @@ public class ExamServiceImpl implements ExamService {
     public Exam createWithoutAppointment(final UUID patientId, final UUID medicId, final String description, 
             final String type, final byte[] orderFile) {
         // Validate patient and medic exist
-        Patient patient = patientService.findById(patientId);
-        if (patient == null) {
+        PatientDto patientDto = patientService.findById(patientId);
+        if (patientDto == null) {
             throw new IllegalArgumentException("Patient not found with id: " + patientId);
         }
         
@@ -142,10 +143,11 @@ public class ExamServiceImpl implements ExamService {
             }
         }
 
-        Patient patient = patientService.findById(row.getPatientId());
-        if (patient == null) {
+        PatientDto patientDto = patientService.findById(row.getPatientId());
+        if (patientDto == null) {
             throw new IllegalStateException("Patient not found for exam: " + row.getId());
         }
+        Patient patient = convertPatientDtoToPatient(patientDto);
 
         Medic medic = medicService.findById(row.getMedicId());
         if (medic == null) {
@@ -159,5 +161,14 @@ public class ExamServiceImpl implements ExamService {
         exam.setCreatedAt(row.getCreatedAt());
         exam.setUpdatedAt(row.getUpdatedAt());
         return exam;
+    }
+
+    // Temporary method to convert PatientDto to Patient - should be refactored later
+    private Patient convertPatientDtoToPatient(PatientDto patientDto) {
+        if (patientDto == null) return null;
+        Patient patient = new Patient(null, patientDto.getCoverageName(), 
+                                    patientDto.getCoveragePlan(), patientDto.getAffiliateNumber());
+        patient.setId(patientDto.getId());
+        return patient;
     }
 }

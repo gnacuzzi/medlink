@@ -4,14 +4,21 @@ import ar.edu.itba.paw.interfaces.PatientDao;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.PatientComplete;
 import ar.edu.itba.paw.model.User;
-import ar.edu.itba.paw.model.dto.PatientRow;
+import ar.edu.itba.paw.model.dto.CreateFullPatientRequestDto;
+import ar.edu.itba.paw.model.dto.CreatePatientRequestDto;
+import ar.edu.itba.paw.model.dto.CreateUserRequestDto;
+import ar.edu.itba.paw.model.dto.PatientDto;
+import ar.edu.itba.paw.model.dto.UpdatePatientRequestDto;
+import ar.edu.itba.paw.model.dto.UpdateUserRequestDto;
+import ar.edu.itba.paw.model.dto.UserDto;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Service
 public class PatientServiceImpl implements PatientService {
@@ -25,73 +32,46 @@ public class PatientServiceImpl implements PatientService {
     }
 
     @Override
-    public Patient findById(final UUID id) {
-        PatientRow row = patientDao.findById(id);
-        if (row == null) return null;
-        return buildPatientFromRow(row);
+    public PatientDto findById(final UUID id) {
+        PatientComplete patientComplete = patientDao.findById(id);
+        return buildPatientDtoFromComplete(patientComplete);
     }
 
     @Override
-    public Patient findByUserId(final UUID userId) {
-        PatientRow row = patientDao.findByUserId(userId);
-        if (row == null) return null;
-        return buildPatientFromRow(row);
-    }
-
-    @Override
-    public Patient findByAfiliateNumber(final String afiliateNumber) {
-        PatientRow row = patientDao.findByAfiliateNumber(afiliateNumber);
-        return buildPatientFromRow(row);
-    }
-
-    @Override
-    public Patient findByIdNumber(final String idNumber) {
-        User user = userService.findByIdNumber(idNumber);
-        if (user == null) return null;
-        
-        PatientRow row = patientDao.findByUserId(user.getId());
-        if (row == null) return null;
-        
-        return buildPatientFromRow(row);
-    }
-
-    @Override
-    public List<Patient> findByCoverageName(final String coverageName) {
-        List<PatientRow> rows = patientDao.findByCoverageName(coverageName);
-        return rows.stream()
-                .map(this::buildPatientFromRow)
+    public List<PatientDto> findAll(final String affiliateNumber, final String idNumber, final String coverageName, final String medicEmail) {
+        List<PatientComplete> patientCompleteList = patientDao.findAll(null, affiliateNumber, idNumber, coverageName, medicEmail);
+        return patientCompleteList.stream()
+                .map(this::buildPatientDtoFromComplete)
                 .toList();
     }
 
     @Override
-    public List<Patient> findAll() {
-        List<PatientRow> rows = patientDao.findAll();
-        return rows.stream()
-                .map(this::buildPatientFromRow)
-                .toList();
+    public PatientDto create(CreatePatientRequestDto createPatientRequestDto) {
+
+        User user = buildUserFromDto(userService.findById(createPatientRequestDto.getUserId()));
+        if (user == null) {
+            throw new IllegalArgumentException("User with id " + createPatientRequestDto.getUserId() + " does not exist");
+        }
+        if (!patientDao.findAll(user.getId(), null, null, null, null).isEmpty()) {
+            throw new IllegalArgumentException("Patient with user id " + createPatientRequestDto.getUserId() + " already exists");
+        }
+
+        Patient patient = new Patient(user, createPatientRequestDto.getCoverageName(), createPatientRequestDto.getCoveragePlan(), createPatientRequestDto.getAffiliateNumber());
+        PatientComplete patientComplete = patientDao.create(patient);
+        return buildPatientDtoFromComplete(patientComplete);
     }
 
     @Override
-    public Patient create(final UUID userId, final String coverageName, final String coveragePlan,
-            final String afiliateNumber) {
-        PatientRow row = patientDao.create(userId, coverageName, coveragePlan, afiliateNumber);
-        return buildPatientFromRow(row);
-    }
-
-    @Override
-    public Patient update(final Patient patient) {
-        // Convert Patient to PatientRow for update
-        PatientRow row = new PatientRow();
-        row.setId(patient.getId());
-        row.setUserId(patient.getUser().getId());
-        row.setCoverageName(patient.getCoverageName());
-        row.setCoveragePlan(patient.getCoveragePlan());
-        row.setAfiliateNumber(patient.getAfiliateNumber());
-        row.setCreatedAt(patient.getCreatedAt());
-        row.setUpdatedAt(patient.getUpdatedAt());
-        
-        PatientRow updatedRow = patientDao.update(row);
-        return buildPatientFromRow(updatedRow);
+    public PatientDto update(UUID id, UpdatePatientRequestDto updatePatientRequestDto) {
+        PatientComplete existingPatient = patientDao.findById(id);
+        if (existingPatient == null) {
+            throw new IllegalArgumentException("Patient with id " + id + " does not exist");
+        }
+        Patient patientToUpdate = buildPatientFromComplete(existingPatient);
+        patientToUpdate.setCoverageName(updatePatientRequestDto.getCoverageName());
+        patientToUpdate.setCoveragePlan(updatePatientRequestDto.getCoveragePlan());
+        patientToUpdate.setAffiliateNumber(updatePatientRequestDto.getAffiliateNumber());
+        return buildPatientDtoFromComplete(patientDao.update(patientToUpdate));
     }
 
     @Override
@@ -99,82 +79,109 @@ public class PatientServiceImpl implements PatientService {
         patientDao.delete(id);
     }
 
-    private Patient buildPatientFromRow(PatientRow row) {
-        User user = userService.findById(row.getUserId());
-        if (user == null) {
-            throw new IllegalStateException("User not found for patient: " + row.getId());
-        }
+    // TODO: Move to a Mapper class if needed elsewhere
+    private Patient buildPatientFromComplete(PatientComplete patientComplete) {
+        if (patientComplete == null) return null;
         
-        Patient patient = new Patient(user, row.getCoverageName(), row.getCoveragePlan(), row.getAfiliateNumber());
-        patient.setId(row.getId());
-        patient.setCreatedAt(row.getCreatedAt());
-        patient.setUpdatedAt(row.getUpdatedAt());
+        User user = new User(patientComplete.getIdNumber(), patientComplete.getFirstName(), 
+                           patientComplete.getLastName(),patientComplete.getDateOfBirth(), patientComplete.getEmail(), 
+                           patientComplete.getMobile(), patientComplete.getPasswordHash());
+        
+        Patient patient = new Patient(user, patientComplete.getCoverageName(), 
+                                    patientComplete.getCoveragePlan(), patientComplete.getAffiliateNumber());
+        patient.setId(patientComplete.getId());
+        patient.setCreatedAt(patientComplete.getCreatedAt());
+        patient.setUpdatedAt(patientComplete.getUpdatedAt());
+        
         return patient;
     }
 
-    @Override
-    public List<Patient> findPatientsFiltered(String medicEmail, String affiliateNumber, String coverageName) {
-        List<Patient> patients;
-        
-        // For now, ignore medicEmail filter until circular dependency is resolved
-        if (medicEmail != null && !medicEmail.trim().isEmpty()) {
-            // TODO: Implement proper filtering by medic email without circular dependency
-            patients = findAll();
-        } else {
-            patients = findAll();
-        }
-        
-        if (affiliateNumber != null && !affiliateNumber.trim().isEmpty()) {
-            final Patient patient = findByAfiliateNumber(affiliateNumber);
-            if (patient == null) {
-                return List.of(); // Return empty list if not found
-            }
-            patients = List.of(patient);
-        }
-        
-        if (coverageName != null && !coverageName.trim().isEmpty()) {
-            patients = patients.stream()
-                    .filter(patient -> patient.getCoverageName().toLowerCase().contains(coverageName.toLowerCase()))
-                    .collect(Collectors.toList());
-        }
-        
-        return patients;
+    // TODO: Move to a Mapper class if needed elsewhere
+    private PatientDto buildPatientDtoFromComplete(PatientComplete patientComplete) {
+        if (patientComplete == null) return null;
+
+        return new PatientDto(patientComplete.getId(), patientComplete.getIdNumber(),
+                patientComplete.getFirstName(), patientComplete.getLastName(),
+                patientComplete.getDateOfBirth(), patientComplete.getEmail(),
+                patientComplete.getMobile(), patientComplete.getCoverageName(),
+                patientComplete.getCoveragePlan(), patientComplete.getAffiliateNumber());
     }
 
+    // ASK: No sé qué hacer con la password, momentaneamente hay que hardcodearla/dejarla nula, no sé cómo implemento las cosas
     @Override
-    public Patient createOrUpdatePatient(String idNumber, String firstName, String lastName, String email, 
-                                        String mobile, String coverageName, String coveragePlan, 
-                                        String affiliateNumber) {
-        User user;
+    public PatientDto createOrUpdatePatient(CreateFullPatientRequestDto patienteRequest) {
         
-        user = userService.findByIdNumber(idNumber);
-        
-        if (user != null) {
-            user.setFirstName(firstName);
-            user.setLastName(lastName);
-            user.setEmail(email);
-            user.setMobile(mobile);
-            user = userService.update(user);
-            
-            Patient existingPatient = findByUserId(user.getId());
-            if (existingPatient != null) {
-                existingPatient.setCoverageName(coverageName);
-                existingPatient.setCoveragePlan(coveragePlan);
-                existingPatient.setAfiliateNumber(affiliateNumber);
-                return update(existingPatient);
-            } else {
-                return create(user.getId(), coverageName, coveragePlan, affiliateNumber);
+        /*
+        * If patient exists, update patient and user
+        * If patient does not exist,
+        *  - Check if user with same ID number exists
+        *     - If user exists, update user and create new patient, linking to existing user
+        *     - If user does not exist, create both user and patient
+        */
+        // Busco el Patient por idNumber
+        List<PatientComplete> existingPatients = patientDao.findAll(null, null, patienteRequest.getIdNumber(), null, null);
+        PatientComplete existingPatient = existingPatients.isEmpty() ? null : existingPatients.get(0);
+        if (existingPatient != null) {
+            UpdateUserRequestDto updateUserRequestDto = new UpdateUserRequestDto(
+                    patienteRequest.getFirstName(),
+                    patienteRequest.getLastName(),
+                    patienteRequest.getDateOfBirth(),
+                    patienteRequest.getEmail(),
+                    patienteRequest.getMobile(),
+                    patienteRequest.getPassword()
+            );
+            List<UserDto> users = userService.findAll(null, existingPatient.getIdNumber());
+            if (users.isEmpty()) {
+                throw new IllegalStateException("User not found for existing patient with idNumber: " + existingPatient.getIdNumber());
             }
+            UUID userId = users.get(0).getId();
+            userService.update(userId, updateUserRequestDto);
+
+            Patient patienteToUpdate = buildPatientFromComplete(existingPatient);
+            patientDao.update(patienteToUpdate);
+            return buildPatientDtoFromComplete(existingPatient);
+        } else if(userService.findAll(null, patienteRequest.getIdNumber()).isEmpty()) {
+            CreateUserRequestDto createUserRequestDto = new CreateUserRequestDto(
+                    patienteRequest.getIdNumber(),
+                    patienteRequest.getFirstName(),
+                    patienteRequest.getLastName(),
+                    patienteRequest.getDateOfBirth(),
+                    patienteRequest.getEmail(),
+                    patienteRequest.getMobile(),
+                    patienteRequest.getPassword()
+            );
+            UserDto newUser = userService.create(createUserRequestDto);
+            Patient newPatient = new Patient(buildUserFromDto(newUser), patienteRequest.getCoverageName(), patienteRequest.getCoveragePlan(), patienteRequest.getAffiliateNumber());
+            PatientComplete createdPatient = patientDao.create(newPatient);
+            return buildPatientDtoFromComplete(createdPatient);
+        } else {
+            List<UserDto> existingUsers = userService.findAll(null, patienteRequest.getIdNumber());
+            if (existingUsers.isEmpty()) {
+                throw new IllegalStateException("User should exist but was not found with idNumber: " + patienteRequest.getIdNumber());
+            }
+            UserDto existingUser = existingUsers.get(0);
+            UpdateUserRequestDto updateUserRequestDto = new UpdateUserRequestDto(
+                    patienteRequest.getFirstName(),
+                    patienteRequest.getLastName(),
+                    patienteRequest.getDateOfBirth(),
+                    patienteRequest.getEmail(),
+                    patienteRequest.getMobile(),
+                    patienteRequest.getPassword()
+            );
+            userService.update(existingUser.getId(), updateUserRequestDto);
+            Patient newPatient = new Patient(buildUserFromDto(existingUser), patienteRequest.getCoverageName(), patienteRequest.getCoveragePlan(), patienteRequest.getAffiliateNumber());
+            PatientComplete createdPatient = patientDao.create(newPatient);
+            return buildPatientDtoFromComplete(createdPatient);
         }
-        
-        User existingEmailUser = userService.findByEmail(email);
-        if (existingEmailUser != null) {
-            throw new IllegalArgumentException("Email " + email + " is already in use by another user with different ID number");
-        }
-        
-        final String defaultPasswordHash = "hardcoded_default_password_hash_123";
-        user = userService.create(idNumber, firstName, lastName, email, mobile, defaultPasswordHash);
-        
-        return create(user.getId(), coverageName, coveragePlan, affiliateNumber);
+
     }
+
+    // TODO: cuando mueva los mappers, usarlos de ahí
+    private User buildUserFromDto(UserDto userDto) {
+        if (userDto == null) return null;
+        User user = new User(userDto.getIdNumber(), userDto.getFirstName(), userDto.getLastName(), userDto.getDateOfBirth(), userDto.getEmail(), userDto.getMobile(), null);
+        user.setId(userDto.getId());
+        return user;
+    }
+
 }

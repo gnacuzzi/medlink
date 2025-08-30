@@ -3,7 +3,7 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.Exam;
-import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.dto.PatientDto;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -39,8 +39,8 @@ public class ExamController {
         
         try {
             // Find patient
-            final Patient patient = patientService.findById(patientId);
-            if (patient == null) {
+            final PatientDto patientDto = patientService.findById(patientId);
+            if (patientDto == null) {
                 mav.addObject("error", "Patient not found with id: " + patientId);
                 mav.addObject("exams", List.of());
                 return mav;
@@ -50,7 +50,7 @@ public class ExamController {
             final List<Exam> exams = examService.findByPatientId(patientId);
             
             mav.addObject("exams", exams);
-            mav.addObject("patient", patient);
+            mav.addObject("patient", patientDto);
             mav.addObject("patientId", patientId);
             
         } catch (Exception e) {
@@ -139,11 +139,11 @@ public class ExamController {
         final ModelAndView mav = new ModelAndView("exam-request-form");
         
         // Validate patient exists
-        final Patient patient = patientService.findById(patientId);
-        if (patient == null) {
+        final PatientDto patientDto = patientService.findById(patientId);
+        if (patientDto == null) {
             mav.addObject("error", "Patient not found with id: " + patientId);
         } else {
-            mav.addObject("patient", patient);
+            mav.addObject("patient", patientDto);
         }
         
         mav.addObject("patientId", patientId);

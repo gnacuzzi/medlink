@@ -1,65 +1,84 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
 <html>
 <head>
-    <title>Create Patient</title>
+    <title>Registro de Paciente</title>
 </head>
 <body>
-    <h1>Crear Nuevo Paciente</h1>
+    <h1>Nuevo Paciente</h1>
     
     <c:if test="${not empty error}">
-        <p><strong>Error:</strong> ${error}</p>
+        <p style="color: red;"><strong>Error:</strong> ${error}</p>
     </c:if>
     
-    <form method="post" action="/patients">
-        <h3>Información del Usuario</h3>
-        <p>
-            <label>DNI (requerido):</label><br>
-            <input type="text" name="idNumber" value="${idNumber}" required>
-            <small>Si el DNI ya existe, se actualizará la información</small>
-        </p>
+    <c:if test="${not empty success}">
+        <p style="color: green;"><strong>Éxito:</strong> ${success}</p>
+    </c:if>
+    
+    <c:url value="/patients/new" var="postPath"/>
+    <form:form modelAttribute="patientForm" action="${postPath}" method="post">
         
-        <p>
-            <label>Nombre (requerido):</label><br>
-            <input type="text" name="firstName" value="${firstName}" required>
-        </p>
+        <h2>Información Personal</h2>
+        <div>
+            <form:label path="idNumber">DNI: </form:label>
+            <form:input type="text" path="idNumber"/>
+            <form:errors path="idNumber" cssClass="formError" element="p"/>
+        </div>
+        <div>
+            <form:label path="firstName">Nombre: </form:label>
+            <form:input type="text" path="firstName"/>
+            <form:errors path="firstName" cssClass="formError" element="p"/>
+        </div>
+        <div>
+            <form:label path="lastName">Apellido: </form:label>
+            <form:input type="text" path="lastName"/>
+            <form:errors path="lastName" cssClass="formError" element="p"/>
+        </div>
+        <div>
+            <form:label path="dateOfBirth">Fecha de Nacimiento: </form:label>
+            <form:input type="date" path="dateOfBirth"/>
+            <form:errors path="dateOfBirth" cssClass="formError" element="p"/>
+        </div>
+        <div>
+            <form:label path="email">Email: </form:label>
+            <form:input type="email" path="email"/>
+            <form:errors path="email" cssClass="formError" element="p"/>
+        </div>
+        <div>
+            <form:label path="mobile">Celular: </form:label>
+            <form:input type="text" path="mobile"/>
+            <form:errors path="mobile" cssClass="formError" element="p"/>
+        </div>
+        <div>
+            <form:label path="passwordHash">Contraseña: </form:label>
+            <form:input type="password" path="passwordHash"/>
+            <form:errors path="passwordHash" cssClass="formError" element="p"/>
+        </div>
+
+        <h2>Información de Cobertura Médica</h2>
+        <div>
+            <form:label path="coverageName">Cobertura: </form:label>
+            <form:input type="text" path="coverageName"/>
+            <form:errors path="coverageName" cssClass="formError" element="p"/>
+        </div>
+        <div>
+            <form:label path="coveragePlan">Plan: </form:label>
+            <form:input type="text" path="coveragePlan"/>
+            <form:errors path="coveragePlan" cssClass="formError" element="p"/>
+        </div>
+        <div>
+            <form:label path="affiliateNumber">Número de Afiliado: </form:label>
+            <form:input type="text" path="affiliateNumber"/>
+            <form:errors path="affiliateNumber" cssClass="formError" element="p"/>
+        </div>
         
+        <hr>
         <p>
-            <label>Apellido (requerido):</label><br>
-            <input type="text" name="lastName" value="${lastName}" required>
-        </p>
-        
-        <p>
-            <label>Email (requerido):</label><br>
-            <input type="email" name="email" value="${email}" required>
-        </p>
-        
-        <p>
-            <label>Teléfono (requerido):</label><br>
-            <input type="text" name="mobile" value="${mobile}" required>
-        </p>
-        
-        <h3>Información Médica</h3>
-        <p>
-            <label>Cobertura Médica:</label><br>
-            <input type="text" name="coverageName" value="${coverageName}" required placeholder="Ej: OSDE, Swiss Medical">
-        </p>
-        
-        <p>
-            <label>Plan de Cobertura:</label><br>
-            <input type="text" name="coveragePlan" value="${coveragePlan}" required placeholder="Ej: Plan 210, Plan Premium">
-        </p>
-        
-        <p>
-            <label>Número de Afiliado:</label><br>
-            <input type="text" name="affiliateNumber" value="${affiliateNumber}" required>
-        </p>
-        
-        <p>
-            <button type="submit">Crear/Actualizar Paciente</button>
+            <button type="submit">Registrar Paciente</button>
             <a href="/patients">Cancelar</a>
         </p>
-    </form>
+    </form:form>
     
 </body>
 </html>

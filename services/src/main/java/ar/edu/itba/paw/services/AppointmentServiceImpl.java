@@ -10,6 +10,7 @@ import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.MedicOfficeLocation;
 import ar.edu.itba.paw.model.dto.AppointmentRow;
+import ar.edu.itba.paw.model.dto.PatientDto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -120,7 +121,8 @@ public class AppointmentServiceImpl implements AppointmentService {
     private Appointment buildAppointmentFromRow(AppointmentRow row) {
         // Get complete objects using services
         Medic medic = medicService.findById(row.getMedicId());
-        Patient patient = patientService.findById(row.getPatientId());
+        PatientDto patientDto = patientService.findById(row.getPatientId());
+        Patient patient = convertPatientDtoToPatient(patientDto);
         MedicOfficeLocation officeLocation = null;
         if (row.getOfficeLocationId() != null) {
             officeLocation = medicOfficeLocationService.findById(row.getOfficeLocationId());
@@ -138,5 +140,14 @@ public class AppointmentServiceImpl implements AppointmentService {
         appointment.setUpdatedAt(row.getUpdatedAt());
 
         return appointment;
+    }
+
+    // Temporary method to convert PatientDto to Patient - should be refactored later
+    private Patient convertPatientDtoToPatient(PatientDto patientDto) {
+        if (patientDto == null) return null;
+        Patient patient = new Patient(null, patientDto.getCoverageName(), 
+                                    patientDto.getCoveragePlan(), patientDto.getAffiliateNumber());
+        patient.setId(patientDto.getId());
+        return patient;
     }
 }

@@ -1,0 +1,123 @@
+package ar.edu.itba.paw.webapp.form;
+
+import java.time.LocalDate;
+
+import javax.validation.constraints.*;
+import org.springframework.format.annotation.DateTimeFormat;
+
+public class PatientForm {
+    private String idNumber;
+
+    @NotBlank
+    @Size(max = 50)
+    private String firstName;
+
+    @NotBlank
+    @Size(max = 50)
+    private String lastName;
+
+    @NotNull
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
+    private LocalDate dateOfBirth; // ISO-8601 format (YYYY-MM-DD)
+
+    @NotBlank
+    @Email
+    private String email;
+
+    @Pattern(regexp = "\\d{8,15}")
+    private String mobile;
+
+    @NotBlank
+    private String passwordHash;
+
+    @Size(max = 100)
+    private String coverageName;
+
+    @Size(max = 50)
+    private String coveragePlan;
+
+    @Size(max = 50)
+    private String affiliateNumber;
+
+    public String getIdNumber() {
+        return idNumber;
+    }
+
+    public void setIdNumber(String idNumber) {
+        this.idNumber = idNumber;
+    }
+
+    public String getFirstName() {
+        return firstName;
+    }
+
+    public void setFirstName(String firstName) {
+        this.firstName = firstName;
+    }
+
+    public String getLastName() {
+        return lastName;
+    }
+
+    public void setLastName(String lastName) {
+        this.lastName = lastName;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public LocalDate getDateOfBirth() {
+        return dateOfBirth;
+    }
+
+    public void setDateOfBirth(LocalDate dateOfBirth) {
+        this.dateOfBirth = dateOfBirth;
+    }
+
+    public String getMobile() {
+        return mobile;
+    }
+
+    public void setMobile(String mobile) {
+        this.mobile = mobile;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
+    public String getCoverageName() {
+        return coverageName;
+    }
+
+    public void setCoverageName(String coverageName) {
+        this.coverageName = coverageName;
+    }
+
+    public String getCoveragePlan() {
+        return coveragePlan;
+    }
+
+    public void setCoveragePlan(String coveragePlan) {
+        this.coveragePlan = coveragePlan;
+    }
+
+    public String getAffiliateNumber() {
+        return affiliateNumber;
+    }
+
+    public void setAffiliateNumber(String affiliateNumber) {
+        this.affiliateNumber = affiliateNumber;
+    }
+
+    
+}

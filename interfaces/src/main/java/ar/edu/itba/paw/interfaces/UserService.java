@@ -1,17 +1,27 @@
 package ar.edu.itba.paw.interfaces;
 
-import ar.edu.itba.paw.model.User;
+import ar.edu.itba.paw.model.dto.CreateUserRequestDto;
+import ar.edu.itba.paw.model.dto.UpdateUserRequestDto;
+import ar.edu.itba.paw.model.dto.UserDto;
 
+import java.util.List;
 import java.util.UUID;
 
 public interface UserService {
-    User findById(UUID id);
+    UserDto findById(UUID id);
 
-    User findByEmail(String email);
+    List<UserDto> findAll(String email, String idNumber);
 
-    User findByIdNumber(String idNumber);
+    // TODO: Refactorear estos metodos en la implementacion para que usen los DTOs
+    /*
+     * Crea un usuario a partir de los campos obligatorios (idNumber, firstName, lastName, email, mobile, passwordHash)
+     */
+    UserDto create(CreateUserRequestDto createUserRequestDto);
 
-    User create(String idNumber, String firstName, String lastName, String email, String mobile, String passwordHash);
+    /*
+     * Actualiza un usuario existente
+     */
+    UserDto update(UUID id, UpdateUserRequestDto updateUserRequestDto);
 
-    User update(User user);
+    void delete(UUID id);
 }
