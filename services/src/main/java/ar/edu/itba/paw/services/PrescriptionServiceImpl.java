@@ -10,6 +10,7 @@ import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.dto.PrescriptionRow;
+import ar.edu.itba.paw.model.dto.PatientDto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -105,10 +106,11 @@ public class PrescriptionServiceImpl implements PrescriptionService {
             }
         }
 
-        Patient patient = patientService.findById(row.getPatientId());
-        if (patient == null) {
+        PatientDto patientDto = patientService.findById(row.getPatientId());
+        if (patientDto == null) {
             throw new IllegalStateException("Patient not found for prescription: " + row.getId());
         }
+        Patient patient = convertPatientDtoToPatient(patientDto);
 
         Medic medic = medicService.findById(row.getMedicId());
         if (medic == null) {
@@ -122,5 +124,14 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         prescription.setCreatedAt(row.getCreatedAt());
         prescription.setUpdatedAt(row.getUpdatedAt());
         return prescription;
+    }
+
+    // Temporary method to convert PatientDto to Patient - should be refactored later
+    private Patient convertPatientDtoToPatient(PatientDto patientDto) {
+        if (patientDto == null) return null;
+        Patient patient = new Patient(null, patientDto.getCoverageName(), 
+                                    patientDto.getCoveragePlan(), patientDto.getAffiliateNumber());
+        patient.setId(patientDto.getId());
+        return patient;
     }
 }

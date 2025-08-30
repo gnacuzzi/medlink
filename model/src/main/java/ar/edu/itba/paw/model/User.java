@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.model;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -8,6 +9,7 @@ public class User {
     private String idNumber;
     private String firstName;
     private String lastName;
+    private LocalDate dateOfBirth;
     private String email;
     private String mobile;
     private String passwordHash;
@@ -19,11 +21,12 @@ public class User {
     }
 
     // Constructor with required fields
-    public User(String idNumber, String firstName, String lastName, String email,
+    public User(String idNumber, String firstName, String lastName, LocalDate dateOfBirth, String email,
             String mobile, String passwordHash) {
         this.idNumber = idNumber;
         this.firstName = firstName;
         this.lastName = lastName;
+        this.dateOfBirth = dateOfBirth;
         this.email = email;
         this.mobile = mobile;
         this.passwordHash = passwordHash;
@@ -60,7 +63,7 @@ public class User {
 
     public void setLastName(String lastName) {
         this.lastName = lastName;
-    }
+    }    
 
     public String getEmail() {
         return email;
@@ -100,5 +103,13 @@ public class User {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public LocalDate getDateOfBirth() {
+        return dateOfBirth;
+    }
+
+    public void setDateOfBirth(LocalDate dateOfBirth) {
+        this.dateOfBirth = dateOfBirth;
     }
 }

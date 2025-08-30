@@ -11,7 +11,7 @@ public class PatientRow {
     private UUID userId;
     private String coverageName;
     private String coveragePlan;
-    private String afiliateNumber;
+    private String affiliateNumber;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -20,11 +20,11 @@ public class PatientRow {
     }
 
     // Constructor with required fields
-    public PatientRow(UUID userId, String coverageName, String coveragePlan, String afiliateNumber) {
+    public PatientRow(UUID userId, String coverageName, String coveragePlan, String affiliateNumber) {
         this.userId = userId;
         this.coverageName = coverageName;
         this.coveragePlan = coveragePlan;
-        this.afiliateNumber = afiliateNumber;
+        this.affiliateNumber = affiliateNumber;
     }
 
     // Getters and Setters
@@ -60,12 +60,12 @@ public class PatientRow {
         this.coveragePlan = coveragePlan;
     }
 
-    public String getAfiliateNumber() {
-        return afiliateNumber;
+    public String getAffiliateNumber() {
+        return affiliateNumber;
     }
 
-    public void setAfiliateNumber(String afiliateNumber) {
-        this.afiliateNumber = afiliateNumber;
+    public void setAffiliateNumber(String affiliateNumber) {
+        this.affiliateNumber = affiliateNumber;
     }
 
     public LocalDateTime getCreatedAt() {

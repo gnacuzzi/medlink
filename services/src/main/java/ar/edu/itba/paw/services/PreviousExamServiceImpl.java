@@ -6,6 +6,7 @@ import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.PreviousExam;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.dto.PreviousExamRow;
+import ar.edu.itba.paw.model.dto.PatientDto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -84,15 +85,26 @@ public class PreviousExamServiceImpl implements PreviousExamService {
     }
 
     private PreviousExam buildPreviousExamFromRow(PreviousExamRow row) {
-        Patient patient = patientService.findById(row.getPatientId());
-        if (patient == null) {
+        PatientDto patientDto = patientService.findById(row.getPatientId());
+        if (patientDto == null) {
             throw new IllegalStateException("Patient not found for previous exam: " + row.getId());
         }
+
+        // Temporary conversion from PatientDto to Patient for compatibility
+        Patient patient = convertPatientDtoToPatient(patientDto);
 
         PreviousExam previousExam = new PreviousExam(patient, row.getType(), row.getDescription(), row.getFile());
         previousExam.setId(row.getId());
         previousExam.setCreatedAt(row.getCreatedAt());
         previousExam.setUpdatedAt(row.getUpdatedAt());
         return previousExam;
+    }
+
+    // Temporary method to convert PatientDto to Patient - should be refactored later
+    private Patient convertPatientDtoToPatient(PatientDto patientDto) {
+        Patient patient = new Patient(null, patientDto.getCoverageName(), 
+                                    patientDto.getCoveragePlan(), patientDto.getAffiliateNumber());
+        patient.setId(patientDto.getId());
+        return patient;
     }
 }

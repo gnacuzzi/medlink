@@ -6,6 +6,8 @@ import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.model.dto.MedicRow;
+import ar.edu.itba.paw.model.dto.UserDto;
+import ar.edu.itba.paw.model.dto.CreateUserRequestDto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -119,34 +121,53 @@ public class MedicServiceImpl implements MedicService {
             return update(existingMedic);
         }
         
-        User user = null;
+        UserDto userDto = null;
         
+        // Try to find user by email using findAll method
         if (email != null && !email.trim().isEmpty()) {
-            user = userService.findByEmail(email);
+            List<UserDto> users = userService.findAll(email, null);
+            if (!users.isEmpty()) {
+                userDto = users.get(0);
+            }
         }
         
-        if (user == null) {
+        if (userDto == null) {
             if (email == null || idNumber == null || firstName == null || lastName == null || 
                 mobile == null) {
                 throw new IllegalArgumentException("User data required: email, idNumber, firstName, lastName, mobile, passwordHash");
             }
             final String defaultPasswordHash = "hardcoded_default_password_hash_123";
-            user = userService.create(idNumber, firstName, lastName, email, mobile, defaultPasswordHash);
+            final CreateUserRequestDto userRequest = new CreateUserRequestDto(
+                idNumber, firstName, lastName, null, email, mobile, defaultPasswordHash
+            );
+            userDto = userService.create(userRequest);
         }
         
-        return create(user.getId(), licenseNumber, specialty);
+        return create(userDto.getId(), licenseNumber, specialty);
     }
 
     private Medic buildMedicFromRow(MedicRow row) {
-        User user = userService.findById(row.getUserId());
-        if (user == null) {
+        UserDto userDto = userService.findById(row.getUserId());
+        if (userDto == null) {
             throw new IllegalStateException("User not found for medic: " + row.getId());
         }
+        
+        // Convert UserDto to User for compatibility
+        User user = convertUserDtoToUser(userDto);
         
         Medic medic = new Medic(user, row.getLicenseNumber(), row.getSpecialty());
         medic.setId(row.getId());
         medic.setCreatedAt(row.getCreatedAt());
         medic.setUpdatedAt(row.getUpdatedAt());
         return medic;
+    }
+
+    // Temporary method to convert UserDto to User - should be refactored later
+    private User convertUserDtoToUser(UserDto userDto) {
+        if (userDto == null) return null;
+        User user = new User(userDto.getIdNumber(), userDto.getFirstName(), userDto.getLastName(),
+                           userDto.getDateOfBirth(), userDto.getEmail(), userDto.getMobile(), null);
+        user.setId(userDto.getId());
+        return user;
     }
 }
