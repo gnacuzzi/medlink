@@ -41,7 +41,7 @@ public class UserJdbcDao implements UserDao {
         jdbcTemplate = new JdbcTemplate(ds);
         jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
                 .withTableName("users")
-                .usingColumns("id", "id_number", "first_name", "last_name", "email", "mobile", "password_hash");
+                .usingColumns("id", "id_number", "first_name", "last_name", "date_of_birth", "email", "mobile", "password_hash");
     }
 
     @Override
@@ -82,6 +82,7 @@ public class UserJdbcDao implements UserDao {
         args.put("id_number", user.getIdNumber());
         args.put("first_name", user.getFirstName());
         args.put("last_name", user.getLastName());
+        args.put("date_of_birth", java.sql.Date.valueOf(user.getDateOfBirth()));
         args.put("email", user.getEmail());
         args.put("mobile", user.getMobile());
         args.put("password_hash", user.getPasswordHash());
