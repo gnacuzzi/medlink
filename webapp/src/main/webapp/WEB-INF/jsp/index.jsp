@@ -42,14 +42,6 @@
 
     <div class="space-y-4">
         <c:forEach items="${patients}" var="p">
-            <c:choose>
-                <c:when test="${not empty p.createdAt}">
-                    <c:set var="createdAtStr" value="${p.createdAt}"/>
-                </c:when>
-                <c:otherwise>
-                    <c:set var="createdAtStr" value="N/A"/>
-                </c:otherwise>
-            </c:choose>
             <c:url value="/patients/${p.id}" var="detailsUrl"/>
 
             <paw:patientCard
@@ -61,6 +53,7 @@
                     studies="0"
                     detailsHref="${detailsUrl}"/>
         </c:forEach>
+
 
         <c:if test="${empty patients}">
             <div class="text-muted text-sm"><c:out value="${patientsnotfound}"/></div>

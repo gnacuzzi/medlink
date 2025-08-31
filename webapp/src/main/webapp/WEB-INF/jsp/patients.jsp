@@ -37,9 +37,9 @@
     
     <c:forEach var="patient" items="${patients}">
         <div>
-            <h3><a href="/patients/${patient.id}">${patient.user.firstName} ${patient.user.lastName}</a></h3>
-            <p>Email: ${patient.user.email}</p>
-            <p>Teléfono: ${patient.user.mobile}</p>
+            <h3><a href="/patients/${patient.id}">${patient.firstName} ${patient.lastName}</a></h3>
+            <p>Email: ${patient.email}</p>
+            <p>Teléfono: ${patient.mobile}</p>
             <p>Afiliado: ${patient.affiliateNumber}</p>
             <p>Cobertura: ${patient.coverageName} - ${patient.coveragePlan}</p>
             <hr>

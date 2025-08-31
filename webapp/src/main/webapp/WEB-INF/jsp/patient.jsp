@@ -23,7 +23,7 @@
     <div class="w-full max-w-5xl mx-auto space-y-6">
 
         <paw:patientInfo
-                age="${noAge}"
+                age="${patient.age}"
                 phone="${patient.mobile}"
                 email="${patient.email}"
                 coveragename="${patient.coverageName}"

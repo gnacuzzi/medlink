@@ -6,20 +6,9 @@
 <spring:message code="patientinfo.field.age"       var="i18nAge"/>
 <spring:message code="patientinfo.field.phone"     var="i18nPhone"/>
 <spring:message code="patientinfo.field.email"     var="i18nEmail"/>
-<spring:message code="coverage.name"   var="i18nCoverageName"/>
+<spring:message code="patientinfo.coverage.name"   var="i18nCoverageName"/>
 <spring:message code="coverage.plan" var="i18nCoveragePlan"/>
 <spring:message code="patientinfo.title" var="i18nTitle"/>
-
-<c:set var="i18nAgeValue">
-    <c:choose>
-        <c:when test="${not empty age}">
-            <spring:message code="patientinfo.age.value" arguments="${age}"/>
-        </c:when>
-        <c:otherwise>
-            <spring:message code="patientinfo.age.unknown" text="N/A"/>
-        </c:otherwise>
-    </c:choose>
-</c:set>
 
 
 <%@ attribute name="title"         required="false" %>
@@ -55,7 +44,7 @@
                         <span><c:out value="${i18nAge}"/></span>
                     </div>
                     <p class="text-ink font-medium">
-                        <c:out value="${not empty age ? age : '-'}"/> <c:if test="${not empty age}"><c:out value="${i18nAgeValue}"/></c:if>
+                        <c:out value="${not empty age ? age : '-'}"/>
                     </p>
                 </div>
 
