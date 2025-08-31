@@ -6,7 +6,6 @@
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
-
 <spring:message code="index.patients" var="patientsTitle"/>
 <spring:message code="index.patients.description" var="patientsDesc"/>
 <spring:message code="index.patients.request" var="requestStudy"/>
@@ -62,6 +61,65 @@
 </paw:appLayout>
 
 
+<%-- PATIENT DETAILS PAGE --%>
+<%--
+<%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c"   uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+
+<spring:message code="patient.status.inprogress" var="inProgress"/>
+<spring:message code="patient.status.completed" var="completed"/>
+<spring:message code="patient.patientId" var="patientId"/>
+
+
+<paw:appLayout
+        pageTitle="Sarah Johnson"
+        pageSubtitle="${patientId} 000001"
+        activeNav="patients"
+        backHref="<c:url value='/patients'/>"
+        avatarText="SJ"
+        metaRight="3">
+
+    <div class="w-full max-w-5xl mx-auto space-y-6">
+        <paw:patientInfo
+                age="34"
+                phone="+1 (555) 123-4567"
+                email="sarah.johnson@email.com"
+                address="123 Main St, City, State"
+                lastVisit="2024-01-15" />
+
+        <paw:studiesSection>
+            <paw:studyCard
+                    title="Cardiac MRI"
+                    status="${completed}"
+                    date="2024-01-15"
+                    doctor="Dr. Smith"
+                    studyType="MRI"
+                    results="Normal findings"
+                    viewHref="<c:url value='/studyDetails'/>" />
+
+            <paw:studyCard
+                    title="Blood Pressure Monitoring"
+                    status="${inProgress}"
+                    date="2024-01-10"
+                    doctor="Dr. Johnson"
+                    studyType="Monitoring"
+                    results="Pending"
+                    viewHref="<c:url value='/studyDetails'/>" />
+
+            <paw:studyCard
+                    title="ECG Study"
+                    status="${completed}"
+                    date="2024-01-05"
+                    doctor="Dr. Smith"
+                    studyType="ECG"
+                    results="Mild irregularities noted"
+                    viewHref="<c:url value='/studyDetails'/>" />
+        </paw:studiesSection>
+    </div>
+</paw:appLayout>
+--%>
 
 <%-- STUDY DETAILS PAGE --%>
 <%--
@@ -145,6 +203,7 @@
     <paw:uploadInfo
             patient="Sarah Johnson"
             requestedBy="Dr. Martinez"
+            dueDate="January 30, 2024"
             studyType="Blood Work Results"/>
 
     <paw:uploadDropzone/>
