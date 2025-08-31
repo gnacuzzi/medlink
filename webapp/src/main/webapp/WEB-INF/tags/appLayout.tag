@@ -13,8 +13,10 @@
 <%@ attribute name="avatarText"  required="false" %>
 <%@ attribute name="metaRight"   required="false" %>
 
-<%@ attribute name="actionHref"  required="false" %>
-<%@ attribute name="actionText"  required="false" %>
+<%@ attribute name="ractionHref"  required="false" %>
+<%@ attribute name="ractionText"  required="false" %>
+<%@ attribute name="lactionHref"  required="false" %>
+<%@ attribute name="lactionText"  required="false" %>
 
 <!DOCTYPE html>
 <html>
@@ -58,8 +60,10 @@
                     avatarText="${avatarText}"
                     backHref="${backHref}"
                     metaRight="${metaRight}"
-                    actionHref="${actionHref}"
-                    actionText="${actionText}"/>
+                    lactionHref="${lactionHref}"
+                    lactionText="${lactionText}"
+                    ractionHref="${ractionHref}"
+                    ractionText="${ractionText}"/>
 
         <main class="p-6 md:p-8">
             <div class="w-full max-w-6xl mx-auto">

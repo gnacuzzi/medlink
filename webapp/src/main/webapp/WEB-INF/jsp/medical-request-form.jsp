@@ -1,157 +1,148 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 
 <spring:message code="request.title" var="title"/>
 <spring:message code="request.subtitle" var="subtitle"/>
 <spring:message code="request.actions.submit" var="i18nSubmit"/>
 <spring:message code="request.actions.cancel" var="i18nCancel"/>
-
-<spring:message code="request.patient.section" var="patientSection"/>
-<spring:message code="request.study.section" var="studySection"/>
-<spring:message code="request.physician.section" var="physicianSection"/>
 <spring:message code="request.attachments.section" var="attachmentsSection"/>
 
-<spring:message code="request.patient.name" var="patientName"/>
-<spring:message code="request.patient.id" var="patientId"/>
-<spring:message code="request.patient.dob" var="patientDob"/>
-<spring:message code="request.patient.gender" var="patientGender"/>
-<spring:message code="request.patient.phone" var="patientPhone"/>
-<spring:message code="request.patient.email" var="patientEmail"/>
-
-<spring:message code="request.study.type" var="studyType"/>
-<spring:message code="request.study.bodypart" var="studyBodyPart"/>
-<spring:message code="request.study.urgency" var="studyUrgency"/>
-<spring:message code="request.study.preferreddate" var="studyPreferredDate"/>
-<spring:message code="request.study.indication" var="studyIndication"/>
-<spring:message code="request.study.indication.help" var="studyIndicationHelp"/>
-<spring:message code="request.study.history" var="studyHistory"/>
-
-<spring:message code="request.physician.name" var="physicianName"/>
-<spring:message code="request.physician.email" var="physicianEmail"/>
-<spring:message code="request.physician.license" var="physicianLicense"/>
-<spring:message code="request.physician.npi" var="physicianNpi"/>
-<spring:message code="request.physician.specialty" var="physicianSpecialty"/>
-<spring:message code="request.physician.department" var="physicianDepartment"/>
-<spring:message code="request.physician.phone" var="physicianPhone"/>
-<spring:message code="request.physician.fax" var="physicianFax"/>
-
-<spring:message code="select.placeholder" var="selectPlaceholder"/>
-
-<c:url value="/" var="postUrl"/> <!-- ajustá la ruta a tu controller -->
+<c:url value="/" var="postUrl"/>
+<c:url value="/" var="backUrl"/>
 
 <paw:appLayout
         pageTitle="${title}"
         pageSubtitle="${subtitle}"
         activeNav="studies"
-        backHref="${pageContext.request.contextPath}/patients"
+        backHref="${backUrl}"
         metaRight=""
 >
-    <form action="${postUrl}" method="post" enctype="multipart/form-data" class="w-full max-w-5xl mx-auto space-y-6">
+    <!-- IMPORTANTE: si luego agregás archivos, sumá enctype="multipart/form-data" -->
+    <form:form modelAttribute="medicalRequestForm" action="${postUrl}" method="post" cssClass="w-full max-w-5xl mx-auto space-y-6">
 
-        <paw:sectionCard title="${patientSection}">
+        <!-- Patient Information -->
+        <paw:sectionCard title="<spring:message code='request.patient.section' text='Patient Information'/>">
             <paw:formRow cols="2">
-                <paw:formField label="${patientName}" forId="patientName">
-                    <input id="patientName" name="patientName" type="text" class="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                <paw:formField label="<spring:message code='request.patient.name' text='Patient Name*'/>" forId="patientName">
+                    <form:input path="patientFirstName" id="patientName" cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                    <form:errors path="patientFirstName" element="p" cssClass="text-xs text-red-600 mt-1"/>
                 </paw:formField>
 
-                <paw:formField label="${patientId}" forId="patientId">
-                    <input id="patientId" name="patientId" type="text" class="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                <paw:formField label="<spring:message code='request.patient.name' text='Patient Name*'/>" forId="patientName">
+                    <form:input path="patientLastName" id="patientName" cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                    <form:errors path="patientLastName" element="p" cssClass="text-xs text-red-600 mt-1"/>
                 </paw:formField>
 
-                <paw:formField label="${patientDob}" forId="dob">
-                    <input id="dob" name="dob" type="date" class="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                <paw:formField label="<spring:message code='request.patient.id' text='Patient ID'/>" forId="patientId">
+                    <form:input path="patientIdNumber" id="patientId" cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                    <form:errors path="patientIdNumber" element="p" cssClass="text-xs text-red-600 mt-1"/>
+                </paw:formField>
+<%--
+                <paw:formField label="<spring:message code='request.patient.dob' text='Date of Birth*'/>" forId="dob">
+                    <form:input path="dob" id="dob" type="date" cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                    <form:errors path="dob" element="p" cssClass="text-xs text-red-600 mt-1"/>
+                </paw:formField>
+--%>
+                <paw:formField label="<spring:message code='request.patient.phone' text='Phone Number'/>" forId="phone">
+                    <form:input path="patientMobile" id="phone" type="tel" cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                    <form:errors path="patientMobile" element="p" cssClass="text-xs text-red-600 mt-1"/>
                 </paw:formField>
 
-                <paw:formField label="${patientGender}" forId="gender">
-                    <select id="gender" name="gender" class="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm">
-                        <option value="">${selectPlaceholder}</option>
-                        <option>Female</option><option>Male</option><option>Other</option>
-                    </select>
-                </paw:formField>
-
-                <paw:formField label="${patientPhone}" forId="phone">
-                    <input id="phone" name="phone" type="tel" class="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
-                </paw:formField>
-
-                <paw:formField label="${patientEmail}" forId="email">
-                    <input id="email" name="email" type="email" class="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                <paw:formField label="<spring:message code='request.patient.email' text='Email Address'/>" forId="email">
+                    <form:input path="patientEmail" id="email" type="email" cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                    <form:errors path="patientEmail" element="p" cssClass="text-xs text-red-600 mt-1"/>
                 </paw:formField>
             </paw:formRow>
         </paw:sectionCard>
 
-        <paw:sectionCard title="${studySection}">
+        <!-- Study Details -->
+        <paw:sectionCard title="<spring:message code='request.study.section' text='Study Details'/>">
+<%--
             <paw:formRow cols="2">
-                <paw:formField label="${studyType}" forId="studyType">
-                    <select id="studyType" name="studyType" class="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm">
-                        <option value="">${selectPlaceholder}</option>
-                        <option>MRI</option><option>CT</option><option>X-Ray</option><option>Ultrasound</option>
-                    </select>
+                <paw:formField label="<spring:message code='request.study.type' text='Study Type*'/>" forId="studyType">
+                    <form:select path="studyType" id="studyType" cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm">
+                        <form:option value="" label="<spring:message code='select.placeholder' text='Select...'/>"/>
+                        <form:option value="MRI" label="MRI"/>
+                        <form:option value="CT" label="CT"/>
+                        <form:option value="XRAY" label="X-Ray"/>
+                        <form:option value="US" label="Ultrasound"/>
+                    </form:select>
+                    <form:errors path="studyType" element="p" cssClass="text-xs text-red-600 mt-1"/>
                 </paw:formField>
 
-                <paw:formField label="${studyBodyPart}" forId="bodyPart">
-                    <input id="bodyPart" name="bodyPart" type="text" class="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"
-                           placeholder="e.g., Brain, Chest, Abdomen"/>
+                <paw:formField label="<spring:message code='request.study.bodypart' text='Body Part/Region*'/>" forId="bodyPart">
+                    <form:input path="bodyPart" id="bodyPart" cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                    <form:errors path="bodyPart" element="p" cssClass="text-xs text-red-600 mt-1"/>
                 </paw:formField>
 
-                <paw:formField label="${studyUrgency}" forId="urgency">
-                    <select id="urgency" name="urgency" class="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm">
-                        <option value="">${selectPlaceholder}</option>
-                        <option>Routine</option><option>Priority</option><option>Urgent</option>
-                    </select>
+                <paw:formField label="<spring:message code='request.study.urgency' text='Urgency Level'/>" forId="urgency">
+                    <form:select path="urgency" id="urgency" cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm">
+                        <form:option value=""  label="<spring:message code='select.placeholder' text='Select...'/>"/>
+                        <form:option value="ROUTINE" label="Routine"/>
+                        <form:option value="PRIORITY" label="Priority"/>
+                        <form:option value="URGENT" label="Urgent"/>
+                    </form:select>
+                    <form:errors path="urgency" element="p" cssClass="text-xs text-red-600 mt-1"/>
                 </paw:formField>
 
-                <paw:formField label="${studyPreferredDate}" forId="preferredDate">
-                    <input id="preferredDate" name="preferredDate" type="date" class="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                <paw:formField label="<spring:message code='request.study.preferreddate' text='Preferred Date'/>" forId="preferredDate">
+                    <form:input path="preferredDate" id="preferredDate" type="date" cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                    <form:errors path="preferredDate" element="p" cssClass="text-xs text-red-600 mt-1"/>
                 </paw:formField>
             </paw:formRow>
 
-            <paw:formField label="${studyIndication}" forId="indication"
-                           help="${studyIndicationHelp}">
-        <textarea id="indication" name="indication" rows="3"
-                  class="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"></textarea>
+            <paw:formField label="<spring:message code='request.study.indication' text='Clinical Indication*'/>" forId="indication"
+                           help="<spring:message code='request.study.indication.help' text='Describe the clinical reason for this study...'/>">
+                <form:textarea path="indication" id="indication" rows="3" cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                <form:errors path="indication" element="p" cssClass="text-xs text-red-600 mt-1"/>
             </paw:formField>
 
-            <paw:formField label="${studyHistory}" forId="history">
-        <textarea id="history" name="history" rows="3"
-                  class="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"></textarea>
+            <paw:formField label="<spring:message code='request.study.history' text='Relevant Clinical History'/>" forId="history">
+                <form:textarea path="history" id="history" rows="3" cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                <form:errors path="history" element="p" cssClass="text-xs text-red-600 mt-1"/>
             </paw:formField>
+--%>
         </paw:sectionCard>
 
-        <paw:sectionCard title="${physicianSection}">
+        <!-- Requesting Physician -->
+        <paw:sectionCard title="<spring:message code='request.physician.section' text='Requesting Physician'/>">
             <paw:formRow cols="2">
-                <paw:formField label="${physicianName}" forId="docName">
-                    <input id="docName" name="docName" type="text" class="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                <paw:formField label="<spring:message code='request.physician.name' text='Doctor Name*'/>" forId="docName">
+                    <form:input path="medicFirstName" id="docName" cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                    <form:errors path="medicFirstName" element="p" cssClass="text-xs text-red-600 mt-1"/>
                 </paw:formField>
 
-                <paw:formField label="${physicianEmail}" forId="docEmail">
-                    <input id="docEmail" name="docEmail" type="email" class="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                <paw:formField label="<spring:message code='request.physician.name' text='Doctor Name*'/>" forId="docName">
+                    <form:input path="medicLastName" id="docName" cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                    <form:errors path="medicLastName" element="p" cssClass="text-xs text-red-600 mt-1"/>
                 </paw:formField>
 
-                <paw:formField label="${physicianLicense}" forId="license">
-                    <input id="license" name="license" type="text" class="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                <paw:formField label="<spring:message code='request.physician.email' text='Email Address*'/>" forId="docEmail">
+                    <form:input path="medicEmail" id="docEmail" type="email" cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                    <form:errors path="medicEmail" element="p" cssClass="text-xs text-red-600 mt-1"/>
                 </paw:formField>
 
-                <paw:formField label="${physicianNpi}" forId="npi">
-                    <input id="npi" name="npi" type="text" class="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                <paw:formField label="<spring:message code='request.physician.email' text='Email Address*'/>" forId="docEmail">
+                    <form:input path="medicMobile" id="docEmail" type="email" cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                    <form:errors path="medicMobile" element="p" cssClass="text-xs text-red-600 mt-1"/>
                 </paw:formField>
 
-                <paw:formField label="${physicianSpecialty}" forId="specialty">
-                    <input id="specialty" name="specialty" type="text" class="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"
-                           placeholder="e.g., Cardiology, Neurology"/>
+                <paw:formField label="<spring:message code='request.physician.license' text='License Number*'/>" forId="license">
+                    <form:input path="medicLicenseNumber" id="license" cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                    <form:errors path="medicLicenseNumber" element="p" cssClass="text-xs text-red-600 mt-1"/>
                 </paw:formField>
 
-                <paw:formField label="${physicianDepartment}" forId="department">
-                    <input id="department" name="department" type="text" class="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                <paw:formField label="<spring:message code='request.physician.npi' text='NPI Number'/>" forId="npi">
+                    <form:input path="medicIdNumber" id="npi" cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                    <form:errors path="medicIdNumber" element="p" cssClass="text-xs text-red-600 mt-1"/>
                 </paw:formField>
 
-                <paw:formField label="${physicianPhone}" forId="docPhone">
-                    <input id="docPhone" name="docPhone" type="tel" class="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
-                </paw:formField>
-
-                <paw:formField label="${physicianFax}" forId="docFax">
-                    <input id="docFax" name="docFax" type="text" class="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                <paw:formField label="<spring:message code='request.physician.specialty' text='Specialty*'/>" forId="specialty">
+                    <form:input path="medicSpecialty" id="specialty" cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                    <form:errors path="medicSpecialty" element="p" cssClass="text-xs text-red-600 mt-1"/>
                 </paw:formField>
             </paw:formRow>
         </paw:sectionCard>
@@ -160,21 +151,21 @@
             <paw:uploadDropzonePrescription inputName="prescriptionFile"/>
         </paw:sectionCard>
 
+        <!-- Actions -->
         <div class="flex items-center justify-end gap-3">
-            <a href="${pageContext.request.contextPath}/patients"
-               class="px-4 py-2 rounded-xl border border-border bg-white hover:bg-soft text-sm">
-                    ${i18nCancel}
-            </a>
+            <a href="${backUrl}"
+               class="px-4 py-2 rounded-xl border border-border bg-white hover:bg-soft text-sm">${i18nCancel}</a>
             <button type="submit" class="px-4 py-2 rounded-xl bg-primary text-white text-sm hover:bg-primaryLight">
                     ${i18nSubmit}
             </button>
         </div>
-    </form>
+    </form:form>
 </paw:appLayout>
+
 
 <%--
 <h1>Nueva Solicitud Médica</h1>
-    
+
 <c:if test="${not empty error}">
     <p style="color: red;"><strong>Error:</strong> ${error}</p>
 </c:if>
@@ -188,7 +179,7 @@
 
 <c:url value="/medical-request/new" var="postPath"/>
 <form:form modelAttribute="medicalRequestForm" action="${postPath}" method="post">
-    
+
     <h2>Información del Médico</h2>
         <div>
             <form:label path="medicEmail">Mail: </form:label>
@@ -267,7 +258,7 @@
             <form:input type="text" path="patientAffiliateNumber"/>
             <form:errors path="patientAffiliateNumber" cssClass="formError" element="p"/>
         </div>
-    
+
     <hr>
     <p>
         <button type="submit">Procesar Solicitud Médica</button>

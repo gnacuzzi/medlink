@@ -96,10 +96,6 @@
 
                 <div>
                     <div class="flex items-center gap-2 text-muted text-sm mb-1">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                                  d="M12 21s7-4.5 7-10a7 7 0 10-14 0c0 5.5 7 10 7 10zM12 11a2 2 0 110-4 2 2 0 010 4z"/>
-                        </svg>
                         <span><c:out value="${i18nCoverageName}"/></span>
                     </div>
                     <p class="text-ink font-medium break-words">

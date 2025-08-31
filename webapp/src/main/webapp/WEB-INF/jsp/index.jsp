@@ -11,14 +11,19 @@
 <spring:message code="index.patients.description" var="patientsDesc"/>
 <spring:message code="index.patients.request" var="requestStudy"/>
 <spring:message code="index.patients.nofound" var="patientsnotfound"/>
+<spring:message code="index.patients.add" var="i18nAddPatient"/>
+<spring:message code="index.doctors.add" var="i18nAddDoctor"/>
+
 
 
 <paw:appLayout
         pageTitle="${patientsTitle}"
         pageSubtitle="${patientsDesc}"
         activeNav="patients"
-        actionHref="${pageContext.request.contextPath}/medical-request"
-        actionText="${requestStudy}">
+        lactionHref="${pageContext.request.contextPath}/medical-request"
+        lactionText="${i18nAddDoctor}"
+        ractionHref="${pageContext.request.contextPath}/patients/new"
+        ractionText="${i18nAddPatient}">
 
     <!-- OJO CON ESTE INPUT ES SOLO PARA VER PERO HAY QUE HACERLO SEGURO -->
     <form method="get" action="${pageContext.request.contextPath}/" class="mb-6 relative w-full max-w-none">

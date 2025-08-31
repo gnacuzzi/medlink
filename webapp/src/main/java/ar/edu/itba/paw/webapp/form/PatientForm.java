@@ -8,35 +8,35 @@ import org.springframework.format.annotation.DateTimeFormat;
 public class PatientForm {
     private String idNumber;
 
-    @NotBlank
+    @NotBlank(message = "{patientForm.firstName.required}")
     @Size(max = 50)
     private String firstName;
 
-    @NotBlank
+    @NotBlank(message = "{patientForm.lastName.required}")
     @Size(max = 50)
     private String lastName;
 
-    @NotNull
+    @NotNull(message = "{patientForm.dateOfBirth.required}")
     @DateTimeFormat(pattern = "yyyy-MM-dd")
     private LocalDate dateOfBirth; // ISO-8601 format (YYYY-MM-DD)
 
-    @NotBlank
-    @Email
+    @NotBlank(message = "{patientForm.email.required}")
+    @Email(message = "{patientForm.email.invalid}")
     private String email;
 
-    @Pattern(regexp = "\\d{8,15}")
+    @Pattern(regexp = "\\d{8,15}", message = "{patientForm.mobile.invalid}")
     private String mobile;
 
-    @NotBlank
+    @NotBlank(message = "{patientForm.password.required}")
     private String passwordHash;
 
-    @Size(max = 100)
+    @Size(max = 100, message = "{patientForm.coverageName.tooLong}")
     private String coverageName;
 
-    @Size(max = 50)
+    @Size(max = 50, message = "{patientForm.coveragePlan.tooLong}")
     private String coveragePlan;
 
-    @Size(max = 50)
+    @Size(max = 50, message = "{patientForm.affiliateNumber.tooLong}")
     private String affiliateNumber;
 
     public String getIdNumber() {

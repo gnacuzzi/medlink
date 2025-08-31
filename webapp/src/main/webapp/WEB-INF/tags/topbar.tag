@@ -13,8 +13,10 @@
 <%@ attribute name="avatarText"  required="false" %>
 <%@ attribute name="metaRight"   required="false" %>
 
-<%@ attribute name="actionHref"  required="false" %>
-<%@ attribute name="actionText"  required="false" %>
+<%@ attribute name="ractionHref"  required="false" %>
+<%@ attribute name="ractionText"  required="false" %>
+<%@ attribute name="lactionHref"  required="false" %>
+<%@ attribute name="lactionText"  required="false" %>
 
 <header class="border-b border-border bg-soft px-6 md:px-10 py-4">
     <div class="flex items-center justify-between gap-4">
@@ -44,9 +46,13 @@
             </div>
         </div>
 
+
         <div class="flex items-center gap-2">
-            <c:if test="${not empty actionHref}">
-                <paw:addButton href="${actionHref}" text="${empty actionText ? i18naddbutton : actionText}" />
+            <c:if test="${not empty lactionHref}">
+                <paw:addButton href="${lactionHref}" text="${empty lactionText ? i18naddbutton : lactionText}" />
+            </c:if>
+            <c:if test="${not empty ractionHref}">
+                <paw:addButton href="${ractionHref}" text="${empty ractionText ? i18naddbutton : ractionText}" />
             </c:if>
         </div>
     </div>
