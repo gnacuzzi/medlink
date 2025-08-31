@@ -102,8 +102,8 @@ public class WebConfig implements WebMvcConfigurer {
         mailSender.setHost("smtp.gmail.com");
         mailSender.setPort(587);
 
-        //mailSender.setUsername(""); //nos tenemos que crear un mail?
-        //mailSender.setPassword("");
+        mailSender.setUsername("contactomedlink@gmail.com");
+        mailSender.setPassword("contactomedlink2003");
 
         Properties props = mailSender.getJavaMailProperties();
         props.put("mail.smtp.ssl.protocols", "TLSv1.2");

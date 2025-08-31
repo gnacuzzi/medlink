@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.thymeleaf.context.Context;
 import org.thymeleaf.spring4.SpringTemplateEngine;
 
+import javax.mail.MessagingException;
 import javax.mail.internet.MimeMessage;
 import java.util.HashMap;
 import java.util.Locale;
@@ -29,18 +30,21 @@ public class EmailServiceImpl implements EmailService {
     private MessageSource messageSource;
 
     private void sendHtmlEmail(String to, String subject, String template, Locale locale, Map<String, Object> variables) {
-        final Context ctx = new Context(locale);
-        ctx.setVariables(variables);
-        final String htmlContent = thymeleafTemplateEngine.process(template, ctx);
+        try{
+            final Context ctx = new Context(locale);
+            ctx.setVariables(variables);
+            final String htmlContent = thymeleafTemplateEngine.process(template, ctx);
 
-        final MimeMessage message = mailSender.createMimeMessage();
-        /*me tira algo de una excepcion
-        final MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-        helper.setTo(to);
-        helper.setSubject(subject);
-        helper.setText(htmlContent, true);
-         */
-        mailSender.send(message);
+            final MimeMessage message = mailSender.createMimeMessage();
+            final MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setTo(to);
+            helper.setSubject(subject);
+            helper.setText(htmlContent, true);
+            mailSender.send(message);
+        }catch (MessagingException e) {
+
+        }
+
     }
 
     @Async
