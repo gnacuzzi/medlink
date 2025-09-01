@@ -1,28 +1,25 @@
 package ar.edu.itba.paw.interfaces;
 
-import ar.edu.itba.paw.model.Exam;
-import ar.edu.itba.paw.model.Appointment;
+import ar.edu.itba.paw.model.File;
+import ar.edu.itba.paw.model.dto.CreateExamRequestDto;
+import ar.edu.itba.paw.model.dto.ExamDto;
+import ar.edu.itba.paw.model.dto.UpdateExamRequestDto;
 
 import java.util.List;
 import java.util.UUID;
 
 public interface ExamService {
-    Exam findById(UUID id);
+    ExamDto findById(UUID id);
 
-    List<Exam> findByAppointment(Appointment appointment);
+    List<ExamDto> findAll(UUID appointmentId, UUID patientId, String type);
 
-    List<Exam> findAll();
+    ExamDto create(CreateExamRequestDto createExamRequestDto);
 
-    Exam create(Appointment appointment, String description, String type, byte[] orderFile);
+    void addResultFiles(UUID examId, List<File> resultFiles);
 
-    Exam update(Exam exam);
+    void removeResultFile(UUID examId, UUID fileId);
+
+    ExamDto update(UUID id, UpdateExamRequestDto updateExamRequestDto);
 
     void delete(UUID id);
-    
-    // Business logic methods
-    Exam createWithoutAppointment(UUID patientId, UUID medicId, String description, String type, byte[] orderFile);
-    
-    Exam uploadResult(UUID examId, byte[] resultFile);
-    
-    List<Exam> findByPatientId(UUID patientId);
 }

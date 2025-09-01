@@ -8,18 +8,16 @@ public class UpdateUserRequestDto {
     private LocalDate dateOfBirth;
     private String email;
     private String mobile;
-    private String passwordHash;
 
     public UpdateUserRequestDto() {
     }
 
-    public UpdateUserRequestDto(String firstName, String lastName, LocalDate dateOfBirth, String email, String mobile, String passwordHash) {
+    public UpdateUserRequestDto(String firstName, String lastName, LocalDate dateOfBirth, String email, String mobile) {
         this.firstName = firstName;
         this.lastName = lastName;
         this.dateOfBirth = dateOfBirth;
         this.email = email;
         this.mobile = mobile;
-        this.passwordHash = passwordHash;
     }
 
     public String getFirstName() {
@@ -62,13 +60,4 @@ public class UpdateUserRequestDto {
         this.mobile = mobile;
     }
 
-    public String getPasswordHash() {
-        return passwordHash;
-    }
-
-    public void setPasswordHash(String passwordHash) {
-        this.passwordHash = passwordHash;
-    }
-
-    
 }

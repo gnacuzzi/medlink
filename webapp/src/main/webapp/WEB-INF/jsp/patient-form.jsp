@@ -24,7 +24,7 @@
 <spring:message code="patientForm.actions.cancel" var="i18nCancel"/>
 
 <c:url value="/" var="backUrl"/>
-<c:url value="/patients/new" var="postUrl"/>
+<c:url value="/patients/create" var="postUrl"/>
 
 <paw:appLayout
         pageTitle="${title}"
@@ -73,12 +73,6 @@
                     <form:input path="idNumber" id="document"
                                 cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
                     <form:errors path="idNumber" element="p" cssClass="text-xs text-red-600 mt-1"/>
-                </paw:formField>
-
-                <paw:formField label="${i18nPassword}" forId="password">
-                    <form:input path="passwordHash" id="password"
-                                cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
-                    <form:errors path="passwordHash" element="p" cssClass="text-xs text-red-600 mt-1"/>
                 </paw:formField>
 
             </paw:formRow>

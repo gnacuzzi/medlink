@@ -37,8 +37,10 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public UserDto create(CreateUserRequestDto createUserRequestDto) {
-        User user = userDao.create(new User(createUserRequestDto.getIdNumber(), createUserRequestDto.getFirstName(), createUserRequestDto.getLastName(), createUserRequestDto.getDateOfBirth(),
-                createUserRequestDto.getEmail(), createUserRequestDto.getMobile(), createUserRequestDto.getPasswordHash()));
+        // TODO: implement password hash
+        User user = userDao.create(new User(createUserRequestDto.getIdNumber(), createUserRequestDto.getFirstName(),
+                createUserRequestDto.getLastName(), createUserRequestDto.getDateOfBirth(),
+                createUserRequestDto.getEmail(), createUserRequestDto.getMobile(), "hardcoded_password"));
         return convertToDto(user);
     }
 
@@ -52,7 +54,7 @@ public class UserServiceImpl implements UserService {
         user.setLastName(updateUserRequestDto.getLastName());
         user.setEmail(updateUserRequestDto.getEmail());
         user.setMobile(updateUserRequestDto.getMobile());
-        user.setPasswordHash(updateUserRequestDto.getPasswordHash());
+        // user.setPasswordHash(updateUserRequestDto.getPasswordHash());
         user = userDao.update(user);
         return convertToDto(user);
     }
@@ -73,7 +75,6 @@ public class UserServiceImpl implements UserService {
                 user.getLastName(),
                 user.getDateOfBirth(),
                 user.getEmail(),
-                user.getMobile()
-        );
+                user.getMobile());
     }
 }

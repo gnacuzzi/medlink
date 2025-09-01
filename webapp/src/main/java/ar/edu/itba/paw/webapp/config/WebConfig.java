@@ -12,19 +12,26 @@ import org.springframework.jdbc.datasource.init.DataSourceInitializer;
 import org.springframework.jdbc.datasource.init.DatabasePopulator;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.lang.NonNull;
-import org.springframework.validation.Validator;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.servlet.ViewResolver;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
+import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.web.servlet.view.InternalResourceViewResolver;
 import org.springframework.web.servlet.view.JstlView;
+import org.thymeleaf.spring4.SpringTemplateEngine;
+import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
+import org.thymeleaf.templateresolver.ITemplateResolver;
 
 import javax.sql.DataSource;
 import java.nio.charset.StandardCharsets;
+import java.util.Properties;
 import java.util.concurrent.TimeUnit;
 
+@EnableAsync
 @EnableWebMvc
 @ComponentScan({ "ar.edu.itba.paw.webapp.controller", "ar.edu.itba.paw.services",
         "ar.edu.itba.paw.persistence" })
@@ -33,6 +40,7 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Value("classpath:db/schema.sql")
     private Resource schemaSql;
+
     @Bean
     public ViewResolver viewResolver() {
         final InternalResourceViewResolver viewResolver = new InternalResourceViewResolver();
@@ -43,9 +51,8 @@ public class WebConfig implements WebMvcConfigurer {
     }
 
     @Bean
-    public MessageSource messageSource(){
+    public MessageSource messageSource() {
         final ReloadableResourceBundleMessageSource messageSource = new ReloadableResourceBundleMessageSource();
-
 
         messageSource.addBasenames("classpath:i18n/messages");
         messageSource.setDefaultEncoding(StandardCharsets.UTF_8.displayName());
@@ -60,7 +67,6 @@ public class WebConfig implements WebMvcConfigurer {
         validator.setValidationMessageSource(messageSource());
         return validator;
     }
-
 
     @Bean
     public DataSource dataSource() {
@@ -96,6 +102,72 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addResourceHandlers(@NonNull ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/css/**").addResourceLocations("/css/");
+    }
+
+    @Bean
+    public JavaMailSender getJavaMailSender() {
+        JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
+
+        // Usar variables de entorno para mayor seguridad
+        String emailHost = System.getenv("EMAIL_HOST");
+        String emailPort = System.getenv("EMAIL_PORT");
+        String emailUsername = System.getenv("GMAIL_USERNAME");
+        String emailPassword = System.getenv("GMAIL_PASSWORD");
+
+        // Configuración por defecto para Gmail
+        if (emailHost == null) {
+            emailHost = "smtp.gmail.com";
+        }
+        if (emailPort == null) {
+            emailPort = "587";
+        }
+        if (emailUsername == null) {
+            emailUsername = "contactomedlink@gmail.com"; // Email de la aplicación
+        }
+        if (emailPassword == null) {
+            emailPassword = "rpmt nocy ekiu ymze"; // Contraseña de aplicación
+        }
+
+        mailSender.setHost(emailHost);
+        mailSender.setPort(Integer.parseInt(emailPort));
+        mailSender.setUsername(emailUsername);
+        mailSender.setPassword(emailPassword);
+
+        Properties props = mailSender.getJavaMailProperties();
+
+        if (emailHost.contains("gmail.com")) {
+            // Configuración específica para Gmail
+            props.put("mail.smtp.ssl.protocols", "TLSv1.2");
+            props.put("mail.transport.protocol", "smtp");
+            props.put("mail.smtp.auth", "true");
+            props.put("mail.smtp.starttls.enable", "true");
+        } else {
+            // Configuración genérica para otros servicios
+            props.put("mail.transport.protocol", "smtp");
+            props.put("mail.smtp.auth", "true");
+            props.put("mail.smtp.starttls.enable", "true");
+        }
+
+        props.put("mail.debug", "true");
+        return mailSender;
+    }
+
+    @Bean
+    public ITemplateResolver thymeleafTemplateResolver() {
+        ClassLoaderTemplateResolver templateResolver = new ClassLoaderTemplateResolver();
+        templateResolver.setPrefix("templates/");
+        templateResolver.setSuffix(".html");
+        templateResolver.setTemplateMode("HTML");
+        templateResolver.setCharacterEncoding("UTF-8");
+        return templateResolver;
+    }
+
+    @Bean
+    public SpringTemplateEngine thymeleafTemplateEngine(ITemplateResolver templateResolver) {
+        SpringTemplateEngine templateEngine = new SpringTemplateEngine();
+        templateEngine.setTemplateResolver(templateResolver);
+        templateEngine.setTemplateEngineMessageSource(messageSource());
+        return templateEngine;
     }
 
 }

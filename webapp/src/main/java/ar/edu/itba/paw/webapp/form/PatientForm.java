@@ -9,11 +9,11 @@ public class PatientForm {
     private String idNumber;
 
     @NotBlank(message = "{patientForm.firstName.required}")
-    @Size(max = 50)
+    @Size(max = 64)
     private String firstName;
 
     @NotBlank(message = "{patientForm.lastName.required}")
-    @Size(max = 50)
+    @Size(max = 64)
     private String lastName;
 
     @NotNull(message = "{patientForm.dateOfBirth.required}")
@@ -27,13 +27,10 @@ public class PatientForm {
     @Pattern(regexp = "\\d{8,15}", message = "{patientForm.mobile.invalid}")
     private String mobile;
 
-    @NotBlank(message = "{patientForm.password.required}")
-    private String passwordHash;
-
-    @Size(max = 100, message = "{patientForm.coverageName.tooLong}")
+    @Size(max = 255, message = "{patientForm.coverageName.tooLong}")
     private String coverageName;
 
-    @Size(max = 50, message = "{patientForm.coveragePlan.tooLong}")
+    @Size(max = 255, message = "{patientForm.coveragePlan.tooLong}")
     private String coveragePlan;
 
     @Size(max = 50, message = "{patientForm.affiliateNumber.tooLong}")
@@ -87,14 +84,6 @@ public class PatientForm {
         this.mobile = mobile;
     }
 
-    public String getPasswordHash() {
-        return passwordHash;
-    }
-
-    public void setPasswordHash(String passwordHash) {
-        this.passwordHash = passwordHash;
-    }
-
     public String getCoverageName() {
         return coverageName;
     }
@@ -119,5 +108,4 @@ public class PatientForm {
         this.affiliateNumber = affiliateNumber;
     }
 
-    
 }

@@ -18,6 +18,10 @@ public class Medic {
     public Medic() {
     }
 
+    public Medic(UUID id) {
+        this.id = id;
+    }
+
     // Constructor with required fields
     public Medic(User user, String licenseNumber, String specialty) {
         this.user = user;

@@ -4,11 +4,8 @@ import ar.edu.itba.paw.interfaces.PrescriptionDao;
 import ar.edu.itba.paw.interfaces.PrescriptionService;
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.PatientService;
-import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.model.Prescription;
 import ar.edu.itba.paw.model.Appointment;
-import ar.edu.itba.paw.model.Patient;
-import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.dto.PrescriptionRow;
 import ar.edu.itba.paw.model.dto.PatientDto;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,15 +20,13 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     private final PrescriptionDao prescriptionDao;
     private final AppointmentService appointmentService;
     private final PatientService patientService;
-    private final MedicService medicService;
 
     @Autowired
     public PrescriptionServiceImpl(final PrescriptionDao prescriptionDao, final AppointmentService appointmentService,
-            final PatientService patientService, final MedicService medicService) {
+            final PatientService patientService) {
         this.prescriptionDao = prescriptionDao;
         this.appointmentService = appointmentService;
         this.patientService = patientService;
-        this.medicService = medicService;
     }
 
     @Override
@@ -83,7 +78,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         row.setAppointmentId(prescription.getAppointment() != null ? prescription.getAppointment().getId() : null);
         row.setFrequency(prescription.getFrequency());
         row.setDescription(prescription.getDescription());
-        row.setPrescriptionFile(prescription.getPrescriptionFile());
+        // row.setPrescriptionFile(prescription.getPrescriptionFile());
         row.setBought(prescription.isBought());
         row.setCreatedAt(prescription.getCreatedAt());
         row.setUpdatedAt(prescription.getUpdatedAt());
@@ -110,28 +105,25 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         if (patientDto == null) {
             throw new IllegalStateException("Patient not found for prescription: " + row.getId());
         }
-        Patient patient = convertPatientDtoToPatient(patientDto);
+        // Patient patient = convertPatientDtoToPatient(patientDto);
 
-        Medic medic = medicService.findById(row.getMedicId());
-        if (medic == null) {
-            throw new IllegalStateException("Medic not found for prescription: " + row.getId());
-        }
+        // Medic medic = medicService.findById(row.getMedicId());
+        // TODO: implement
+        // Medic medic = new Medic();
+        // if (medic == null) {
+        // throw new IllegalStateException("Medic not found for prescription: " +
+        // row.getId());
+        // }
 
-        Prescription prescription = new Prescription(patient, medic, appointment, row.getFrequency(),
-                row.getDescription(), row.getPrescriptionFile());
+        // TODO: implement
+        // Prescription prescription = new Prescription(patient, medic, appointment,
+        // row.getFrequency(),
+        // row.getDescription(), row.getPrescriptionFile());
+        Prescription prescription = new Prescription();
         prescription.setId(row.getId());
         prescription.setBought(row.isBought());
         prescription.setCreatedAt(row.getCreatedAt());
         prescription.setUpdatedAt(row.getUpdatedAt());
         return prescription;
-    }
-
-    // Temporary method to convert PatientDto to Patient - should be refactored later
-    private Patient convertPatientDtoToPatient(PatientDto patientDto) {
-        if (patientDto == null) return null;
-        Patient patient = new Patient(null, patientDto.getCoverageName(), 
-                                    patientDto.getCoveragePlan(), patientDto.getAffiliateNumber());
-        patient.setId(patientDto.getId());
-        return patient;
     }
 }

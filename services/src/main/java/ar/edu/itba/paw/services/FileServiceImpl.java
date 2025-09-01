@@ -1,0 +1,61 @@
+package ar.edu.itba.paw.services;
+
+import ar.edu.itba.paw.interfaces.FileDao;
+import ar.edu.itba.paw.interfaces.FileService;
+import ar.edu.itba.paw.model.File;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+@Service
+public class FileServiceImpl implements FileService {
+
+    private final FileDao fileDao;
+
+    @Autowired
+    public FileServiceImpl(final FileDao fileDao) {
+        this.fileDao = fileDao;
+    }
+
+    @Override
+    public UUID createFolder() {
+        return fileDao.createFolder();
+    }
+
+    @Override
+    public File findById(UUID id) {
+        return fileDao.findById(id);
+    }
+
+    @Override
+    public File create(UUID folderId, File file) {
+        if (folderId == null) {
+            throw new IllegalArgumentException("Folder id is required");
+        }
+
+        if (file.getFilename() == null || file.getFilename().isEmpty()) {
+            throw new IllegalArgumentException("Filename is required");
+        }
+
+        if (file.getFile() == null) {
+            throw new IllegalArgumentException("File is required");
+        }
+
+        file.setFolderId(folderId);
+        return fileDao.create(file);
+    }
+
+    @Override
+    public List<File> create(UUID folderId, List<File> files) {
+        return files.stream().map(file -> create(folderId, file)).collect(Collectors.toList());
+    }
+
+    @Override
+    public void delete(UUID id) {
+        fileDao.delete(id);
+    }
+}

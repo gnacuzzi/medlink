@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.model.dto;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.Period;
 import java.util.UUID;
 
@@ -21,8 +20,8 @@ public class PatientDto {
     }
 
     public PatientDto(UUID id, String idNumber, String firstName, String lastName, LocalDate dateOfBirth,
-                      String email, String mobile, String coverageName, String coveragePlan,
-                      String affiliateNumber) {
+            String email, String mobile, String coverageName, String coveragePlan,
+            String affiliateNumber) {
         this.id = id;
         this.idNumber = idNumber;
         this.firstName = firstName;
@@ -75,9 +74,10 @@ public class PatientDto {
         this.dateOfBirth = dateOfBirth;
     }
 
-    //no se si esto va aca o desde la base de datos al final
+    // no se si esto va aca o desde la base de datos al final
     public Integer getAge() {
-        if (dateOfBirth == null) return null;
+        if (dateOfBirth == null)
+            return null;
         return Period.between(dateOfBirth, LocalDate.now()).getYears();
     }
 
@@ -121,5 +121,4 @@ public class PatientDto {
         this.affiliateNumber = affiliateNumber;
     }
 
-    
 }

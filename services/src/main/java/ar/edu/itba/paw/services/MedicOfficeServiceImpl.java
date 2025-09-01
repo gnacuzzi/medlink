@@ -2,11 +2,7 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.interfaces.MedicOfficeDao;
 import ar.edu.itba.paw.interfaces.MedicOfficeService;
-import ar.edu.itba.paw.interfaces.MedicService;
-import ar.edu.itba.paw.interfaces.MedicOfficeLocationService;
 import ar.edu.itba.paw.model.MedicOffice;
-import ar.edu.itba.paw.model.Medic;
-import ar.edu.itba.paw.model.MedicOfficeLocation;
 import ar.edu.itba.paw.model.dto.MedicOfficeRow;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -18,15 +14,10 @@ import java.util.UUID;
 public class MedicOfficeServiceImpl implements MedicOfficeService {
 
     private final MedicOfficeDao medicOfficeDao;
-    private final MedicService medicService;
-    private final MedicOfficeLocationService medicOfficeLocationService;
 
     @Autowired
-    public MedicOfficeServiceImpl(final MedicOfficeDao medicOfficeDao, final MedicService medicService,
-            final MedicOfficeLocationService medicOfficeLocationService) {
+    public MedicOfficeServiceImpl(final MedicOfficeDao medicOfficeDao) {
         this.medicOfficeDao = medicOfficeDao;
-        this.medicService = medicService;
-        this.medicOfficeLocationService = medicOfficeLocationService;
     }
 
     @Override
@@ -85,18 +76,25 @@ public class MedicOfficeServiceImpl implements MedicOfficeService {
     }
 
     private MedicOffice buildMedicOfficeFromRow(MedicOfficeRow row) {
-        Medic medic = medicService.findById(row.getMedicId());
-        if (medic == null) {
-            throw new IllegalStateException("Medic not found for medic office: " + row.getId());
-        }
+        // TODO: implement
 
-        MedicOfficeLocation officeLocation = medicOfficeLocationService.findById(row.getOfficeLocationId());
-        if (officeLocation == null) {
-            throw new IllegalStateException("Office location not found for medic office: " + row.getId());
-        }
+        // Medic medic = medicService.findById(row.getMedicId());
+        // if (medic == null) {
+        // throw new IllegalStateException("Medic not found for medic office: " +
+        // row.getId());
+        // }
 
-        MedicOffice medicOffice = new MedicOffice(medic, officeLocation);
-        medicOffice.setId(row.getId());
-        return medicOffice;
+        // MedicOfficeLocation officeLocation =
+        // medicOfficeLocationService.findById(row.getOfficeLocationId());
+        // if (officeLocation == null) {
+        // throw new IllegalStateException("Office location not found for medic office:
+        // " + row.getId());
+        // }
+
+        // MedicOffice medicOffice = new MedicOffice(medic, officeLocation);
+        // medicOffice.setId(row.getId());
+        // return medicOffice;
+
+        return new MedicOffice();
     }
 }

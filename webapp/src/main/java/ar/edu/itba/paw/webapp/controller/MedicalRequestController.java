@@ -2,8 +2,9 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PatientService;
-import ar.edu.itba.paw.model.Medic;
+import ar.edu.itba.paw.model.dto.MedicDto;
 import ar.edu.itba.paw.model.dto.PatientDto;
+import ar.edu.itba.paw.model.dto.CreateFullMedicRequestDto;
 import ar.edu.itba.paw.model.dto.CreateFullPatientRequestDto;
 import ar.edu.itba.paw.webapp.form.MedicalRequestForm;
 
@@ -47,11 +48,18 @@ public class MedicalRequestController {
         }
 
         // Crear o actualizar médico
-        final Medic medic = medicService.createOrUpdateMedic(
-                form.getMedicEmail(), form.getMedicLicenseNumber(), form.getMedicSpecialty(),
-                form.getMedicIdNumber(), form.getMedicFirstName(), form.getMedicLastName(), form.getMedicMobile());
+        final CreateFullMedicRequestDto medicRequest = new CreateFullMedicRequestDto(
+                form.getMedicIdNumber(),
+                form.getMedicFirstName(),
+                form.getMedicLastName(),
+                null, // dateOfBirth - can be null for now
+                form.getMedicEmail(),
+                form.getMedicMobile(),
+                form.getMedicLicenseNumber(),
+                form.getMedicSpecialty()
+        );
+        final MedicDto medicDto = medicService.createOrUpdateMedic(medicRequest);
 
-        // Crear o actualizar paciente
         final CreateFullPatientRequestDto patientRequest = new CreateFullPatientRequestDto(
                 form.getPatientIdNumber(),
                 form.getPatientFirstName(), 
@@ -61,16 +69,17 @@ public class MedicalRequestController {
                 form.getPatientMobile(),
                 form.getPatientCoverageName(),
                 form.getPatientCoveragePlan(),
-                form.getPatientAffiliateNumber(),
-                null // password - can be null for now
+                form.getPatientAffiliateNumber()
         );
         final PatientDto patientDto = patientService.createOrUpdatePatient(patientRequest);
 
+        // TODO: Cuando ya este lo de los estudios, aca meto lo del mail
+        
         // Por ahora, redirigir de vuelta al formulario con éxito
         final ModelAndView mav = new ModelAndView("medical-request-form");
         mav.addObject("medicalRequestForm", new MedicalRequestForm()); // Nuevo form limpio
         mav.addObject("success", "Médico y paciente procesados correctamente");
-        mav.addObject("medicId", medic.getId());
+        mav.addObject("medicId", medicDto.getId());
         mav.addObject("patientId", patientDto.getId());
 
         return mav;

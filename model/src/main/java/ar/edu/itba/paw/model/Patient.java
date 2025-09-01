@@ -19,6 +19,10 @@ public class Patient {
     public Patient() {
     }
 
+    public Patient(UUID id) {
+        this.id = id;
+    }
+
     // Constructor with required fields
     public Patient(User user, String coverageName, String coveragePlan, String affiliateNumber) {
         this.user = user;
