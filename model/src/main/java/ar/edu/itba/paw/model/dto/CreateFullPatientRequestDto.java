@@ -9,7 +9,6 @@ public class CreateFullPatientRequestDto {
     private LocalDate dateOfBirth; // ISO-8601 format (YYYY-MM-DD)
     private String email;
     private String mobile;
-    private String passwordHash;
     private String coverageName;
     private String coveragePlan;
     private String affiliateNumber;
@@ -18,7 +17,7 @@ public class CreateFullPatientRequestDto {
     }
 
     public CreateFullPatientRequestDto(String idNumber, String firstName, String lastName, LocalDate dateOfBirth,
-                                       String email, String mobile, String passwordHash, String coverageName,
+                                       String email, String mobile, String coverageName,
                                        String coveragePlan, String affiliateNumber) {
         this.idNumber = idNumber;
         this.firstName = firstName;
@@ -26,7 +25,6 @@ public class CreateFullPatientRequestDto {
         this.dateOfBirth = dateOfBirth;
         this.email = email;
         this.mobile = mobile;
-        this.passwordHash = passwordHash;
         this.coverageName = coverageName;
         this.coveragePlan = coveragePlan;
         this.affiliateNumber = affiliateNumber;
@@ -78,14 +76,6 @@ public class CreateFullPatientRequestDto {
 
     public void setMobile(String mobile) {
         this.mobile = mobile;
-    }
-
-    public String getPassword() {
-        return passwordHash;
-    }
-
-    public void setPassword(String passwordHash) {
-        this.passwordHash = passwordHash;
     }
 
     public String getCoverageName() {
