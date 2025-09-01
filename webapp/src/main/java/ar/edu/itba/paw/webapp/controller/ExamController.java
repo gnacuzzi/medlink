@@ -138,8 +138,20 @@ public class ExamController {
     }
 
     @GetMapping("/upload-result")
-    public ModelAndView uploadExamResultForm(@ModelAttribute("examResultForm") final ExamResultForm form) {
-        return new ModelAndView("exam-upload-form");
+    public ModelAndView uploadExamResultForm(@RequestParam(value = "examId", required = true) final UUID examId,
+            final ExamResultForm form) {
+        final ModelAndView mav = new ModelAndView("exam-upload-form");
+        final ExamDto exam = examService.findById(examId);
+        if (exam == null) {
+            mav.addObject("error", "Exam not found with id: " + examId);
+        } else {
+            mav.addObject("exam", exam);
+        }
+        if (form != null) {
+            form.setExamId(examId);
+            mav.addObject("examResultForm", form);
+        }
+        return mav;
     }
 
     // POST /exams/upload-result - Upload exam result file
@@ -149,7 +161,7 @@ public class ExamController {
 
         try {
             if (errors.hasErrors()) {
-                return uploadExamResultForm(form);
+                return uploadExamResultForm(form.getExamId(), form);
             }
 
             List<File> resultFiles = new ArrayList<>();
