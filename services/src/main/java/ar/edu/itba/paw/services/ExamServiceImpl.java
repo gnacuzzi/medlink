@@ -77,7 +77,11 @@ public class ExamServiceImpl implements ExamService {
             }
         }
 
-        return MapperService.buildExamDto(examDao.create(exam, orderFolderId, resultFolderId));
+        Exam createdExam = examDao.create(exam, orderFolderId, resultFolderId);
+
+        // TODO: enviar email a paciente
+
+        return MapperService.buildExamDto(createdExam);
     }
 
     @Override
@@ -103,6 +107,8 @@ public class ExamServiceImpl implements ExamService {
             throw new IllegalArgumentException("Exam not found with id: " + examId.toString());
         }
         fileService.create(folderId, resultFiles);
+
+        // TODO: enviar email a médico solo si existe el médico
     }
 
     @Override
