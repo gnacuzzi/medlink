@@ -92,12 +92,20 @@ public class ExamController {
     public ModelAndView requestExamForm(@PathVariable final UUID patientId,
             final ExamForm form) {
         final ModelAndView mav = new ModelAndView("exam-request-form");
+
         List<MedicDto> medics = medicService.findAll(null, null);
+        mav.addObject("medics", medics);
+
+        PatientDto patient = patientService.findById(patientId);
+        if (patient == null) {
+            mav.addObject("error", "Patient not found with id: " + patientId);
+        } else {
+            mav.addObject("patient", patient);
+        }
         if (form != null) {
             form.setPatientId(patientId);
             mav.addObject("examForm", form);
         }
-        mav.addObject("medics", medics);
 
         return mav;
     }
