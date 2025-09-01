@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotNull;
 
 import org.springframework.web.multipart.MultipartFile;
 
@@ -11,10 +12,10 @@ public class ExamForm {
     // @NotBlank(message = "...")
     // private UUID appointmentId;
 
-    @NotBlank(message = "{examForm.medic.required}")
+    @NotNull(message = "{examForm.medic.required}")
     private UUID medicId;
 
-    @NotBlank(message = "{examForm.patient.required}")
+    @NotNull(message = "{examForm.patient.required}")
     private UUID patientId;
 
     @NotBlank(message = "{examForm.description.required}")
@@ -23,7 +24,7 @@ public class ExamForm {
     @NotBlank(message = "{examForm.type.required}")
     private String type;
 
-    @NotBlank(message = "{examForm.orderFiles.required}")
+    @NotNull(message = "{examForm.orderFiles.required}")
     private List<MultipartFile> orderFiles;
 
     // public UUID getAppointmentId() {

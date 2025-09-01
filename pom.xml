@@ -16,6 +16,8 @@
       <jetty.version>9.4.57.v20241219</jetty.version>
       <javax.validation-api.version>2.0.1.Final</javax.validation-api.version>
         <org.hibernate.validator>6.2.4.Final</org.hibernate.validator>
+      <commons-ios.version>2.11.0</commons-ios.version>
+      <commons-fileupload.version>1.5</commons-fileupload.version>
       <javax.mail.version>1.4.7</javax.mail.version>
       <thymeleaf-version>3.0.11.RELEASE</thymeleaf-version>
   </properties>
@@ -82,6 +84,16 @@
             <groupId>org.thymeleaf</groupId>
             <artifactId>thymeleaf-spring4</artifactId>
             <version>${thymeleaf-version}</version>
+        </dependency>
+        <dependency>
+            <groupId>commons-io</groupId>
+            <artifactId>commons-io</artifactId>
+            <version>${commons-ios.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>commons-fileupload</groupId>
+            <artifactId>commons-fileupload</artifactId>
+            <version>${commons-fileupload.version}</version>
         </dependency>
     </dependencies>
   </dependencyManagement>
