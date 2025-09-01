@@ -1,6 +1,5 @@
 package ar.edu.itba.paw.interfaces;
 
-import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.dto.CreateFullMedicRequestDto;
 import ar.edu.itba.paw.model.dto.CreateMedicRequestDto;
 import ar.edu.itba.paw.model.dto.MedicDto;

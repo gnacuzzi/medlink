@@ -2,15 +2,10 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.interfaces.AppointmentDao;
 import ar.edu.itba.paw.interfaces.AppointmentService;
-import ar.edu.itba.paw.interfaces.MedicService;
-import ar.edu.itba.paw.interfaces.PatientService;
-import ar.edu.itba.paw.interfaces.MedicOfficeLocationService;
 import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Patient;
-import ar.edu.itba.paw.model.MedicOfficeLocation;
 import ar.edu.itba.paw.model.dto.AppointmentRow;
-import ar.edu.itba.paw.model.dto.PatientDto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -22,19 +17,10 @@ import java.util.UUID;
 public class AppointmentServiceImpl implements AppointmentService {
 
     private final AppointmentDao appointmentDao;
-    private final MedicService medicService;
-    private final PatientService patientService;
-    private final MedicOfficeLocationService medicOfficeLocationService;
 
     @Autowired
-    public AppointmentServiceImpl(final AppointmentDao appointmentDao,
-            final MedicService medicService,
-            final PatientService patientService,
-            final MedicOfficeLocationService medicOfficeLocationService) {
+    public AppointmentServiceImpl(final AppointmentDao appointmentDao) {
         this.appointmentDao = appointmentDao;
-        this.medicService = medicService;
-        this.patientService = patientService;
-        this.medicOfficeLocationService = medicOfficeLocationService;
     }
 
     @Override
@@ -143,16 +129,5 @@ public class AppointmentServiceImpl implements AppointmentService {
         // appointment.setUpdatedAt(row.getUpdatedAt());
 
         return new Appointment();
-    }
-
-    // Temporary method to convert PatientDto to Patient - should be refactored
-    // later
-    private Patient convertPatientDtoToPatient(PatientDto patientDto) {
-        if (patientDto == null)
-            return null;
-        Patient patient = new Patient(null, patientDto.getCoverageName(),
-                patientDto.getCoveragePlan(), patientDto.getAffiliateNumber());
-        patient.setId(patientDto.getId());
-        return patient;
     }
 }

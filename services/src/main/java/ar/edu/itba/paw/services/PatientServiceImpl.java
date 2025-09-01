@@ -4,7 +4,6 @@ import ar.edu.itba.paw.interfaces.PatientDao;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.model.Patient;
-import ar.edu.itba.paw.model.PatientComplete;
 import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.model.dto.CreateFullPatientRequestDto;
 import ar.edu.itba.paw.model.dto.CreatePatientRequestDto;
@@ -95,18 +94,6 @@ public class PatientServiceImpl implements PatientService {
                                 patient.getUser().getDateOfBirth(), patient.getUser().getEmail(),
                                 patient.getUser().getMobile(), patient.getCoverageName(),
                                 patient.getCoveragePlan(), patient.getAffiliateNumber());
-        }
-
-        // TODO: Move to a Mapper class if needed elsewhere
-        private PatientDto buildPatientDtoFromComplete(PatientComplete patientComplete) {
-                if (patientComplete == null)
-                        return null;
-
-                return new PatientDto(patientComplete.getId(), patientComplete.getIdNumber(),
-                                patientComplete.getFirstName(), patientComplete.getLastName(),
-                                patientComplete.getDateOfBirth(), patientComplete.getEmail(),
-                                patientComplete.getMobile(), patientComplete.getCoverageName(),
-                                patientComplete.getCoveragePlan(), patientComplete.getAffiliateNumber());
         }
 
         // ASK: No sé qué hacer con la password, momentaneamente hay que

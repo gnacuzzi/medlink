@@ -2,7 +2,6 @@ package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.PatientDao;
 import ar.edu.itba.paw.model.Patient;
-import ar.edu.itba.paw.model.PatientComplete;
 import ar.edu.itba.paw.model.User;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,7 +13,6 @@ import org.springframework.stereotype.Repository;
 import javax.sql.DataSource;
 
 import java.sql.Types;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -40,17 +38,17 @@ public class PatientJdbcDao implements PatientDao {
                 rs.getDate("date_of_birth").toLocalDate(), rs.getString("email"), rs.getString("mobile"),
                 rs.getString("password_hash")));
         patient.getUser().setId(rs.getObject("user_id", java.util.UUID.class));
-        
+
         return patient;
     };
 
     // Base SELECT query to fetch patient along with user details
-    private static final String SELECT_QUERY = 
-        "SELECT p.id as patient_id, p.user_id as user_id, p.coverage_name, p.coverage_plan, p.affiliate_number, " +
-        "p.created_at as patient_created_at, p.updated_at as patient_updated_at, " +
-        "u.id_number, u.first_name, u.last_name, u.date_of_birth, u.email, u.mobile, u.password_hash " +
-        "FROM patients p " +
-        "INNER JOIN users u ON p.user_id = u.id";
+    private static final String SELECT_QUERY = "SELECT p.id as patient_id, p.user_id as user_id, p.coverage_name, p.coverage_plan, p.affiliate_number, "
+            +
+            "p.created_at as patient_created_at, p.updated_at as patient_updated_at, " +
+            "u.id_number, u.first_name, u.last_name, u.date_of_birth, u.email, u.mobile, u.password_hash " +
+            "FROM patients p " +
+            "INNER JOIN users u ON p.user_id = u.id";
 
     @Autowired
     public PatientJdbcDao(final DataSource ds) {
@@ -71,7 +69,8 @@ public class PatientJdbcDao implements PatientDao {
     }
 
     @Override
-    public List<Patient> findAll(UUID userId, String affiliateNumber, String idNumber, String coverageName, String medicEmail) {
+    public List<Patient> findAll(UUID userId, String affiliateNumber, String idNumber, String coverageName,
+            String medicEmail) {
         StringBuilder queryBuilder = new StringBuilder(SELECT_QUERY);
         boolean hasConditions = false;
         List<Object> params = new ArrayList<>();

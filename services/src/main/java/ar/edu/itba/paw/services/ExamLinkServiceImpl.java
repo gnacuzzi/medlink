@@ -2,9 +2,7 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.interfaces.ExamLinkDao;
 import ar.edu.itba.paw.interfaces.ExamLinkService;
-import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.model.ExamLink;
-import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.dto.ExamLinkRow;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -17,12 +15,10 @@ import java.util.UUID;
 public class ExamLinkServiceImpl implements ExamLinkService {
 
     private final ExamLinkDao examLinkDao;
-    private final ExamService examService;
 
     @Autowired
-    public ExamLinkServiceImpl(final ExamLinkDao examLinkDao, final ExamService examService) {
+    public ExamLinkServiceImpl(final ExamLinkDao examLinkDao) {
         this.examLinkDao = examLinkDao;
-        this.examService = examService;
     }
 
     @Override
