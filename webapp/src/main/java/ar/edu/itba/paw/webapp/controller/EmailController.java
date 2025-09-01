@@ -12,13 +12,13 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 @RequestMapping("/email-test")
-public class EmailTestController {
+public class EmailController {
 
     @Autowired
     private final EmailService emailService;
 
     @Autowired
-    public EmailTestController(final EmailService emailService) {
+    public EmailController(final EmailService emailService) {
         this.emailService = emailService;
     }
 
