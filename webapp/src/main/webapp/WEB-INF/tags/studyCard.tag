@@ -10,7 +10,7 @@
 <%@ attribute name="status"        required="false" %>
 <%@ attribute name="date"          required="false" %>
 <%@ attribute name="doctor"        required="false" %>
-<%@ attribute name="studyType"     required="false" %>
+<%@ attribute name="studyDescription"     required="false" %>
 <%@ attribute name="results"       required="false" %>
 <%@ attribute name="viewHref"      required="false" %>
 
@@ -47,9 +47,9 @@
           </span>
                 </c:if>
 
-                <c:if test="${not empty studyType}">
+                <c:if test="${not empty studyDescription}">
           <span class="inline-flex items-center gap-1">
-            Type: <c:out value="${studyType}"/>
+            <c:out value="${studyDescription}"/>
           </span>
                 </c:if>
             </div>

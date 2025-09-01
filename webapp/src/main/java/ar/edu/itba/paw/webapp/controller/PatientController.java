@@ -1,7 +1,9 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.dto.CreateFullPatientRequestDto;
+import ar.edu.itba.paw.model.dto.ExamDto;
 import ar.edu.itba.paw.model.dto.PatientDto;
 import ar.edu.itba.paw.webapp.form.PatientForm;
 
@@ -26,10 +28,12 @@ import javax.validation.Valid;
 public class PatientController {
 
     private final PatientService patientService;
+    private final ExamService examService;
 
     @Autowired
-    public PatientController(final PatientService patientService) {
+    public PatientController(final PatientService patientService, final ExamService examService) {
         this.patientService = patientService;
+        this.examService = examService;
     }
 
     // GET /patients
@@ -73,6 +77,9 @@ public class PatientController {
             mav.addObject("error", "Patient not found with id: " + id);
         } else {
             mav.addObject("patient", patient);
+            //confirmar si esto esta bien
+            final List<ExamDto> exams = examService.findAll(null, id, null);
+            mav.addObject("exams", exams);
         }
         return mav;
     }
