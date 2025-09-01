@@ -85,18 +85,25 @@ public class MedicOfficeServiceImpl implements MedicOfficeService {
     }
 
     private MedicOffice buildMedicOfficeFromRow(MedicOfficeRow row) {
-        Medic medic = medicService.findById(row.getMedicId());
-        if (medic == null) {
-            throw new IllegalStateException("Medic not found for medic office: " + row.getId());
-        }
+        // TODO: implement
 
-        MedicOfficeLocation officeLocation = medicOfficeLocationService.findById(row.getOfficeLocationId());
-        if (officeLocation == null) {
-            throw new IllegalStateException("Office location not found for medic office: " + row.getId());
-        }
+        // Medic medic = medicService.findById(row.getMedicId());
+        // if (medic == null) {
+        // throw new IllegalStateException("Medic not found for medic office: " +
+        // row.getId());
+        // }
 
-        MedicOffice medicOffice = new MedicOffice(medic, officeLocation);
-        medicOffice.setId(row.getId());
-        return medicOffice;
+        // MedicOfficeLocation officeLocation =
+        // medicOfficeLocationService.findById(row.getOfficeLocationId());
+        // if (officeLocation == null) {
+        // throw new IllegalStateException("Office location not found for medic office:
+        // " + row.getId());
+        // }
+
+        // MedicOffice medicOffice = new MedicOffice(medic, officeLocation);
+        // medicOffice.setId(row.getId());
+        // return medicOffice;
+
+        return new MedicOffice();
     }
 }

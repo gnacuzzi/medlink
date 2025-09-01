@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.model;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -13,8 +14,8 @@ public class Exam {
     private Medic medic;
     private String description;
     private String type;
-    private byte[] orderFile;
-    private byte[] resultFile;
+    private List<File> orderFiles;
+    private List<File> resultFiles;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -23,21 +24,21 @@ public class Exam {
     }
 
     // Constructor with required fields
-    public Exam(Appointment appointment, String description, byte[] orderFile) {
+    public Exam(Appointment appointment, String description, List<File> orderFiles) {
         this.appointment = appointment;
         this.description = description;
-        this.orderFile = orderFile;
+        this.orderFiles = orderFiles;
     }
 
     // Constructor with all fields
     public Exam(Appointment appointment, Patient patient, Medic medic, String description, String type,
-            byte[] orderFile) {
+            List<File> orderFiles) {
         this.appointment = appointment;
         this.patient = patient;
         this.medic = medic;
         this.description = description;
         this.type = type;
-        this.orderFile = orderFile;
+        this.orderFiles = orderFiles;
     }
 
     // Getters and Setters
@@ -89,20 +90,20 @@ public class Exam {
         this.description = description;
     }
 
-    public byte[] getOrderFile() {
-        return orderFile;
+    public List<File> getOrderFiles() {
+        return orderFiles;
     }
 
-    public void setOrderFile(byte[] orderFile) {
-        this.orderFile = orderFile;
+    public void setOrderFiles(List<File> orderFiles) {
+        this.orderFiles = orderFiles;
     }
 
-    public byte[] getResultFile() {
-        return resultFile;
+    public List<File> getResultFiles() {
+        return resultFiles;
     }
 
-    public void setResultFile(byte[] resultFile) {
-        this.resultFile = resultFile;
+    public void setResultFiles(List<File> resultFiles) {
+        this.resultFiles = resultFiles;
     }
 
     public LocalDateTime getCreatedAt() {

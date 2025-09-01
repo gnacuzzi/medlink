@@ -92,15 +92,20 @@ public class ExamLinkServiceImpl implements ExamLinkService {
     }
 
     private ExamLink buildExamLinkFromRow(ExamLinkRow row) {
-        Exam exam = examService.findById(row.getExamId());
-        if (exam == null) {
-            throw new IllegalStateException("Exam not found for exam link: " + row.getId());
-        }
+        // TODO: implement
 
-        ExamLink examLink = new ExamLink(exam, row.getLink(), row.getExpiresAt());
-        examLink.setId(row.getId());
-        examLink.setCreatedAt(row.getCreatedAt());
-        examLink.setUpdatedAt(row.getUpdatedAt());
-        return examLink;
+        // Exam exam = examService.findById(row.getExamId());
+        // if (exam == null) {
+        // throw new IllegalStateException("Exam not found for exam link: " +
+        // row.getId());
+        // }
+
+        // ExamLink examLink = new ExamLink(exam, row.getLink(), row.getExpiresAt());
+        // examLink.setId(row.getId());
+        // examLink.setCreatedAt(row.getCreatedAt());
+        // examLink.setUpdatedAt(row.getUpdatedAt());
+        // return examLink;
+
+        return new ExamLink();
     }
 }

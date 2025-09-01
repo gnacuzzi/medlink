@@ -2,15 +2,15 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.interfaces.ExamDao;
 import ar.edu.itba.paw.interfaces.ExamService;
-import ar.edu.itba.paw.interfaces.AppointmentService;
-import ar.edu.itba.paw.interfaces.PatientService;
-import ar.edu.itba.paw.interfaces.MedicService;
+import ar.edu.itba.paw.interfaces.FileService;
 import ar.edu.itba.paw.model.Exam;
-import ar.edu.itba.paw.model.Appointment;
+import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.Medic;
-import ar.edu.itba.paw.model.dto.ExamRow;
-import ar.edu.itba.paw.model.dto.PatientDto;
+import ar.edu.itba.paw.model.dto.CreateExamRequestDto;
+import ar.edu.itba.paw.model.dto.ExamDto;
+import ar.edu.itba.paw.model.dto.UpdateExamRequestDto;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -21,154 +21,104 @@ import java.util.UUID;
 public class ExamServiceImpl implements ExamService {
 
     private final ExamDao examDao;
-    private final AppointmentService appointmentService;
-    private final PatientService patientService;
-    private final MedicService medicService;
+    private final FileService fileService;
 
     @Autowired
-    public ExamServiceImpl(final ExamDao examDao, final AppointmentService appointmentService,
-            final PatientService patientService, final MedicService medicService) {
+    public ExamServiceImpl(final ExamDao examDao, final FileService fileService) {
         this.examDao = examDao;
-        this.appointmentService = appointmentService;
-        this.patientService = patientService;
-        this.medicService = medicService;
+        this.fileService = fileService;
     }
 
     @Override
-    public Exam findById(UUID id) {
-        ExamRow row = examDao.findById(id);
+    public ExamDto findById(UUID id) {
+        Exam row = examDao.findById(id);
         if (row == null)
             return null;
-        return buildExamFromRow(row);
+        return MapperService.buildExamDto(row);
     }
 
     @Override
-    public List<Exam> findByAppointment(Appointment appointment) {
-        List<ExamRow> rows = examDao.findByAppointment(appointment);
+    public List<ExamDto> findAll(UUID appointmentId, UUID patientId, String type) {
+
+        if (appointmentId != null && patientId != null) {
+            throw new IllegalArgumentException("Appointment id and patient id cannot be provided together");
+        }
+
+        List<Exam> rows = examDao.findAll(appointmentId, patientId, type);
         return rows.stream()
-                .map(this::buildExamFromRow)
+                .map(MapperService::buildExamDto)
                 .toList();
     }
 
     @Override
-    public List<Exam> findAll() {
-        List<ExamRow> rows = examDao.findAll();
-        return rows.stream()
-                .map(this::buildExamFromRow)
-                .toList();
+    public ExamDto create(final CreateExamRequestDto createExamRequestDto) {
+        // TODO: validar que si pasa appointment, no se pase patientId ni medicId
+
+        Exam exam = new Exam();
+        exam.setPatient(new Patient(createExamRequestDto.getPatientId()));
+        exam.setMedic(new Medic(createExamRequestDto.getMedicId()));
+        exam.setDescription(createExamRequestDto.getDescription());
+        exam.setType(createExamRequestDto.getType());
+
+        UUID orderFolderId = fileService.createFolder();
+        if (orderFolderId == null) {
+            throw new IllegalStateException("Failed to create order folder");
+        }
+
+        UUID resultFolderId = fileService.createFolder();
+        if (resultFolderId == null) {
+            throw new IllegalStateException("Failed to create result folder");
+        }
+
+        for (File orderFile : createExamRequestDto.getOrderFiles()) {
+            File file = fileService.create(orderFolderId, orderFile);
+            if (file == null) {
+                throw new IllegalStateException("Failed to create order file");
+            }
+        }
+
+        return MapperService.buildExamDto(examDao.create(exam, orderFolderId, resultFolderId));
     }
 
     @Override
-    public Exam create(final Appointment appointment, final String description, final String type,
-            final byte[] orderFile) {
-        ExamRow row = examDao.create(appointment, description, type, orderFile);
-        return buildExamFromRow(row);
-    }
-
-    @Override
-    public Exam update(final Exam exam) {
-        // Convert Exam to ExamRow for update
-        ExamRow row = new ExamRow();
-        row.setId(exam.getId());
-        row.setAppointmentId(exam.getAppointment() != null ? exam.getAppointment().getId() : null);
-        row.setPatientId(exam.getPatient() != null ? exam.getPatient().getId() : null);
-        row.setMedicId(exam.getMedic() != null ? exam.getMedic().getId() : null);
-        row.setDescription(exam.getDescription());
-        row.setType(exam.getType());
-        row.setOrderFile(exam.getOrderFile());
-        row.setResultFile(exam.getResultFile());
-        row.setCreatedAt(exam.getCreatedAt());
-        row.setUpdatedAt(exam.getUpdatedAt());
-
-        ExamRow updatedRow = examDao.update(row);
-        return buildExamFromRow(updatedRow);
+    public ExamDto update(UUID id, final UpdateExamRequestDto updateExamRequestDto) {
+        Exam exam = examDao.findById(id);
+        if (exam == null) {
+            throw new IllegalArgumentException("Exam not found with id: " + id.toString());
+        }
+        exam.setDescription(updateExamRequestDto.getDescription());
+        exam.setType(updateExamRequestDto.getType());
+        return MapperService.buildExamDto(examDao.update(id, exam));
     }
 
     @Override
     public void delete(final UUID id) {
         examDao.delete(id);
     }
-    
+
     @Override
-    public Exam createWithoutAppointment(final UUID patientId, final UUID medicId, final String description, 
-            final String type, final byte[] orderFile) {
-        // Validate patient and medic exist
-        PatientDto patientDto = patientService.findById(patientId);
-        if (patientDto == null) {
-            throw new IllegalArgumentException("Patient not found with id: " + patientId);
+    public void addResultFiles(UUID examId, List<File> resultFiles) {
+        final UUID folderId = examDao.getResultsFolderId(examId);
+        if (folderId == null) {
+            throw new IllegalArgumentException("Exam not found with id: " + examId.toString());
         }
-        
-        Medic medic = medicService.findById(medicId);
-        if (medic == null) {
-            throw new IllegalArgumentException("Medic not found with id: " + medicId);
-        }
-        
-        ExamRow row = examDao.createWithoutAppointment(patientId, medicId, description, type, orderFile);
-        return buildExamFromRow(row);
+        fileService.create(folderId, resultFiles);
     }
-    
+
     @Override
-    public Exam uploadResult(final UUID examId, final byte[] resultFile) {
-        // Find existing exam
-        Exam exam = findById(examId);
-        if (exam == null) {
-            throw new IllegalArgumentException("Exam not found with id: " + examId);
+    public void removeResultFile(UUID examId, UUID fileId) {
+        File file = fileService.findById(fileId);
+        if (file == null) {
+            throw new IllegalArgumentException("File not found with id: " + fileId.toString());
         }
-        
-        // Validate file
-        if (resultFile == null || resultFile.length == 0) {
-            throw new IllegalArgumentException("Result file is required");
+        UUID folderId = file.getFolderId();
+        if (folderId == null) {
+            throw new IllegalArgumentException("Folder id not found with file id: " + fileId.toString());
         }
-        
-        // Update exam with result file
-        exam.setResultFile(resultFile);
-        
-        return update(exam);
-    }
-    
-    @Override
-    public List<Exam> findByPatientId(final UUID patientId) {
-        List<ExamRow> rows = examDao.findByPatientId(patientId);
-        return rows.stream()
-                .map(this::buildExamFromRow)
-                .toList();
+        if (!folderId.equals(examDao.getResultsFolderId(examId))) {
+            throw new IllegalArgumentException("Trying to remove file from wrong exam: " + examId.toString());
+        }
+        fileService.delete(fileId);
     }
 
-    private Exam buildExamFromRow(ExamRow row) {
-        Appointment appointment = null;
-        if (row.getAppointmentId() != null) {
-            appointment = appointmentService.findById(row.getAppointmentId());
-            if (appointment == null) {
-                throw new IllegalStateException("Appointment not found for exam: " + row.getId());
-            }
-        }
-
-        PatientDto patientDto = patientService.findById(row.getPatientId());
-        if (patientDto == null) {
-            throw new IllegalStateException("Patient not found for exam: " + row.getId());
-        }
-        Patient patient = convertPatientDtoToPatient(patientDto);
-
-        Medic medic = medicService.findById(row.getMedicId());
-        if (medic == null) {
-            throw new IllegalStateException("Medic not found for exam: " + row.getId());
-        }
-
-        // Create exam with potentially null appointment
-        Exam exam = new Exam(appointment, patient, medic, row.getDescription(), row.getType(), row.getOrderFile());
-        exam.setId(row.getId());
-        exam.setResultFile(row.getResultFile());
-        exam.setCreatedAt(row.getCreatedAt());
-        exam.setUpdatedAt(row.getUpdatedAt());
-        return exam;
-    }
-
-    // Temporary method to convert PatientDto to Patient - should be refactored later
-    private Patient convertPatientDtoToPatient(PatientDto patientDto) {
-        if (patientDto == null) return null;
-        Patient patient = new Patient(null, patientDto.getCoverageName(), 
-                                    patientDto.getCoveragePlan(), patientDto.getAffiliateNumber());
-        patient.setId(patientDto.getId());
-        return patient;
-    }
 }

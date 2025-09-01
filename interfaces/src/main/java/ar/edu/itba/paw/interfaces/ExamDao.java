@@ -1,26 +1,20 @@
 package ar.edu.itba.paw.interfaces;
 
-import ar.edu.itba.paw.model.dto.ExamRow;
-import ar.edu.itba.paw.model.Appointment;
+import ar.edu.itba.paw.model.Exam;
 
 import java.util.List;
 import java.util.UUID;
 
 public interface ExamDao {
-    ExamRow findById(UUID id);
+    Exam findById(UUID id);
 
-    List<ExamRow> findByAppointment(Appointment appointment);
+    List<Exam> findAll(UUID appointmentId, UUID patientId, String type);
 
-    List<ExamRow> findAll();
+    Exam create(Exam exam, UUID orderFolderId, UUID resultFolderId);
 
-    ExamRow create(Appointment appointment, String description, String type, byte[] orderFile);
+    UUID getResultsFolderId(UUID examId);
 
-    ExamRow update(ExamRow examRow);
+    Exam update(UUID id, Exam exam);
 
     void delete(UUID id);
-    
-    // Additional methods for appointment-less exams
-    ExamRow createWithoutAppointment(UUID patientId, UUID medicId, String description, String type, byte[] orderFile);
-    
-    List<ExamRow> findByPatientId(UUID patientId);
 }
