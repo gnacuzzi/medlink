@@ -25,7 +25,7 @@ public class MedicalRequestController {
     private final MedicService medicService;
     private final PatientService patientService;
 
-    @Autowirede
+    @Autowired
     public MedicalRequestController(final MedicService medicService,
             final PatientService patientService) {
         this.medicService = medicService;
