@@ -3,6 +3,7 @@
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 
 <spring:message code="patientForm.title" var="title"/>
 <spring:message code="patientForm.subtitle" var="subtitle"/>
@@ -22,6 +23,9 @@
 
 <spring:message code="patientForm.actions.save" var="i18nSave"/>
 <spring:message code="patientForm.actions.cancel" var="i18nCancel"/>
+
+<jsp:useBean id="now" class="java.util.Date"/>
+<fmt:formatDate value="${now}" pattern="yyyy-MM-dd" var="today"/>
 
 <c:url value="/" var="backUrl"/>
 <c:url value="/patients/create" var="postUrl"/>
@@ -65,7 +69,8 @@
 
                 <paw:formField label="${i18nDob}" forId="dateOfBirth">
                     <form:input path="dateOfBirth" id="dateOfBirth" type="date"
-                                cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                                cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"
+                                max="${today}"/>
                     <form:errors path="dateOfBirth" element="p" cssClass="text-xs text-red-600 mt-1"/>
                 </paw:formField>
 
