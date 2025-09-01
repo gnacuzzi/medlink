@@ -19,9 +19,9 @@
         pageTitle="${patientsTitle}"
         pageSubtitle="${patientsDesc}"
         activeNav="patients"
-        lactionHref="${pageContext.request.contextPath}/medical-request"
+        lactionHref="${pageContext.request.contextPath}/medics/create"
         lactionText="${i18nAddDoctor}"
-        ractionHref="${pageContext.request.contextPath}/patients/new"
+        ractionHref="${pageContext.request.contextPath}/patients/create"
         ractionText="${i18nAddPatient}">
 
     <!-- OJO CON ESTE INPUT ES SOLO PARA VER PERO HAY QUE HACERLO SEGURO -->
