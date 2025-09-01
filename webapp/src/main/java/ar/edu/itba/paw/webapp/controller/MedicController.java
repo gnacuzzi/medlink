@@ -1,11 +1,15 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.interfaces.MedicService;
-import ar.edu.itba.paw.model.Medic;
+import ar.edu.itba.paw.model.dto.CreateFullMedicRequestDto;
+import ar.edu.itba.paw.model.dto.MedicDto;
+import ar.edu.itba.paw.webapp.form.MedicForm;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,6 +18,8 @@ import org.springframework.web.servlet.ModelAndView;
 
 import java.util.List;
 import java.util.UUID;
+
+import javax.validation.Valid;
 
 @Controller
 @RequestMapping("/medics")
@@ -29,28 +35,33 @@ public class MedicController {
     // GET /medics
     @GetMapping({ "", "/" })
     public ModelAndView getMedics(
-            @RequestParam(value = "specialty", required = false) final String specialty,
-            @RequestParam(value = "licenseNumber", required = false) final String licenseNumber) {
-        
+            @RequestParam(value = "specialty", required = false) String specialty,
+            @RequestParam(value = "licenseNumber", required = false) String licenseNumber) {
+
         final ModelAndView mav = new ModelAndView("medics");
-        
-        List<Medic> medics = medicService.findMedicsWithFilters(specialty, licenseNumber);
-        
-        if (licenseNumber != null && !licenseNumber.trim().isEmpty() && medics.isEmpty()) {
+
+        specialty = specialty != null ? specialty.trim() : null;
+        licenseNumber = licenseNumber != null ? licenseNumber.trim() : null;
+
+        List<MedicDto> medics = medicService.findAll(specialty, licenseNumber);
+
+        if (licenseNumber != null && !licenseNumber.isEmpty() && medics.isEmpty()) {
             mav.addObject("error", "Medic not found with license number: " + licenseNumber);
         }
-        
+
         mav.addObject("medics", medics);
-        if (licenseNumber != null) mav.addObject("licenseNumber", licenseNumber);
-        if (specialty != null) mav.addObject("specialty", specialty);
-        
+        if (licenseNumber != null)
+            mav.addObject("licenseNumber", licenseNumber);
+        if (specialty != null)
+            mav.addObject("specialty", specialty);
+
         return mav;
     }
-    
+
     @GetMapping("/{id}")
     public ModelAndView getMedicById(@PathVariable final UUID id) {
         final ModelAndView mav = new ModelAndView("medic");
-        final Medic medic = medicService.findById(id);
+        final MedicDto medic = medicService.findById(id);
         if (medic == null) {
             mav.addObject("error", "Medic not found with id: " + id);
         } else {
@@ -58,41 +69,33 @@ public class MedicController {
         }
         return mav;
     }
-    
-    @PostMapping({ "", "/" })
-    public ModelAndView createMedic(
-            @RequestParam(value = "email", required = false) final String email,
-            @RequestParam(value = "licenseNumber", required = true) final String licenseNumber,
-            @RequestParam(value = "specialty", required = true) final String specialty,
-            @RequestParam(value = "idNumber", required = false) final String idNumber,
-            @RequestParam(value = "firstName", required = false) final String firstName,
-            @RequestParam(value = "lastName", required = false) final String lastName,
-            @RequestParam(value = "mobile", required = false) final String mobile,
-            @RequestParam(value = "passwordHash", required = false) final String passwordHash) {
-        
-        try {
-            final Medic medic = medicService.createOrUpdateMedic(
-                email, licenseNumber, specialty, idNumber, firstName, lastName, mobile);
-            
-            return new ModelAndView("redirect:/medics/" + medic.getId());
-            
-        } catch (Exception e) {
-            final ModelAndView mav = new ModelAndView("medic-form");
-            mav.addObject("error", "Error creating medic: " + e.getMessage());
-            mav.addObject("email", email);
-            mav.addObject("licenseNumber", licenseNumber);
-            mav.addObject("specialty", specialty);
-            mav.addObject("idNumber", idNumber);
-            mav.addObject("firstName", firstName);
-            mav.addObject("lastName", lastName);
-            mav.addObject("mobile", mobile);
-            return mav;
-        }
+
+    @GetMapping("/create")
+    public ModelAndView index(@ModelAttribute("medicForm") final MedicForm form) {
+        return new ModelAndView("medic-form");
     }
-    
-    @GetMapping("/new")
-    public ModelAndView newMedicForm() {
-        final ModelAndView mav = new ModelAndView("medic-form");
+
+    @PostMapping("/create")
+    public ModelAndView createMedic(
+            @Valid @ModelAttribute("medicForm") final MedicForm form, final BindingResult errors) {
+        if (errors.hasErrors()) {
+            return index(form);
+        }
+
+        final CreateFullMedicRequestDto medicRequest = new CreateFullMedicRequestDto(
+                form.getIdNumber(),
+                form.getFirstName(),
+                form.getLastName(),
+                form.getDateOfBirth(),
+                form.getEmail(),
+                form.getMobile(),
+                form.getLicenseNumber(),
+                form.getSpecialty());
+
+        medicService.createOrUpdateMedic(medicRequest);
+
+        final ModelAndView mav = new ModelAndView("redirect:/medics");
+        mav.addObject("success", "Medic created successfully");
         return mav;
     }
 }

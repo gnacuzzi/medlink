@@ -1,24 +1,24 @@
 package ar.edu.itba.paw.interfaces;
 
-import ar.edu.itba.paw.model.dto.MedicRow;
+import ar.edu.itba.paw.model.Medic;
 
 import java.util.List;
 import java.util.UUID;
 
 public interface MedicDao {
-    MedicRow findById(UUID id);
+    Medic findById(UUID id);
 
-    MedicRow findByUserId(UUID userId);
+    Medic findByUserId(UUID userId);
 
-    MedicRow findByLicenseNumber(String licenseNumber);
+    Medic findByLicenseNumber(String licenseNumber);
 
-    List<MedicRow> findBySpecialty(String specialty);
+    List<Medic> findBySpecialty(String specialty);
 
-    List<MedicRow> findAll();
+    List<Medic> findAll(String specialty, String licenseNumber);
 
-    MedicRow create(UUID userId, String licenseNumber, String specialty);
+    Medic create(Medic medic);
 
-    MedicRow update(MedicRow medicRow);
+    Medic update(Medic medic);
 
     void delete(UUID id);
 }

@@ -9,20 +9,18 @@ public class CreateUserRequestDto {
     private LocalDate dateOfBirth;
     private String email;
     private String mobile;
-    private String passwordHash;
 
     public CreateUserRequestDto() {
     }
 
     public CreateUserRequestDto(String idNumber, String firstName, String lastName,
-                                LocalDate dateOfBirth, String email, String mobile, String passwordHash) {
+            LocalDate dateOfBirth, String email, String mobile) {
         this.idNumber = idNumber;
         this.firstName = firstName;
         this.lastName = lastName;
         this.dateOfBirth = dateOfBirth;
         this.email = email;
         this.mobile = mobile;
-        this.passwordHash = passwordHash;
     }
 
     public String getIdNumber() {
@@ -73,13 +71,4 @@ public class CreateUserRequestDto {
         this.mobile = mobile;
     }
 
-    public String getPasswordHash() {
-        return passwordHash;
-    }
-
-    public void setPasswordHash(String passwordHash) {
-        this.passwordHash = passwordHash;
-    }
-
-    
 }
