@@ -1,10 +1,12 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.interfaces.ExamService;
+import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.dto.CreateExamRequestDto;
 import ar.edu.itba.paw.model.dto.ExamDto;
+import ar.edu.itba.paw.model.dto.MedicDto;
 import ar.edu.itba.paw.model.dto.PatientDto;
 import ar.edu.itba.paw.webapp.form.ExamForm;
 import ar.edu.itba.paw.webapp.form.ExamResultForm;
@@ -33,12 +35,15 @@ public class ExamController {
 
     private final ExamService examService;
     private final PatientService patientService;
+    private final MedicService medicService;
 
     @Autowired
     public ExamController(final ExamService examService,
-            final PatientService patientService) {
+            final PatientService patientService,
+            final MedicService medicService) {
         this.examService = examService;
         this.patientService = patientService;
+        this.medicService = medicService;
     }
 
     // GET /exams?patientId=uuid - Get exams by patient ID
@@ -83,19 +88,28 @@ public class ExamController {
         return mav;
     }
 
-    @GetMapping("/request")
-    public ModelAndView requesExamForm(@ModelAttribute("examForm") final ExamForm form) {
-        return new ModelAndView("exam-request-form");
+    @GetMapping("/create/{patientId}")
+    public ModelAndView requestExamForm(@PathVariable final UUID patientId,
+            final ExamForm form) {
+        final ModelAndView mav = new ModelAndView("exam-request-form");
+        List<MedicDto> medics = medicService.findAll(null, null);
+        if (form != null) {
+            form.setPatientId(patientId);
+            mav.addObject("examForm", form);
+        }
+        mav.addObject("medics", medics);
+
+        return mav;
     }
 
     // POST /exams/request - Request new exam (create without appointment)
-    @PostMapping("/request")
+    @PostMapping("/create")
     public ModelAndView requestExam(
             @Valid @ModelAttribute("examForm") final ExamForm form, final BindingResult errors) {
 
         try {
             if (errors.hasErrors()) {
-                return requesExamForm(form);
+                return requestExamForm(form.getPatientId(), form);
             }
 
             List<File> orderFiles = new ArrayList<>();
