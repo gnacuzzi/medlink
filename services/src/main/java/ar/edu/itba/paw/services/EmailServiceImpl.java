@@ -47,6 +47,7 @@ public class EmailServiceImpl implements EmailService {
 
     }
 
+    //chequear esto una vez que se meta el coso de los estudios
     @Async
     @Override
     public void sendExamRequestEmail(String to, Exam exam) {
@@ -58,23 +59,4 @@ public class EmailServiceImpl implements EmailService {
         sendHtmlEmail(to, subject, "examRequestEmailTemplate", userLocale, variables);
     }
 
-    @Async
-    @Override
-    public void sendTestEmail(String to, String subject, String message) {
-        try {
-            final MimeMessage mimeMessage = mailSender.createMimeMessage();
-            final MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, "UTF-8");
-            
-            helper.setTo(to);
-            helper.setSubject(subject);
-            helper.setText(message, false); // false = plain text
-            
-            mailSender.send(mimeMessage);
-            
-            System.err.println("Email enviado exitosamente a: " + to);
-        } catch (MessagingException e) {
-            System.err.println("Error enviando email de prueba: " + e.getMessage());
-            e.printStackTrace();
-        }
-    }
 }

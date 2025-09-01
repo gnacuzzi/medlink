@@ -66,6 +66,8 @@ public class MedicalRequestController {
         );
         final PatientDto patientDto = patientService.createOrUpdatePatient(patientRequest);
 
+        // TODO: Cuando ya este lo de los estudios, aca meto lo del mail
+        
         // Por ahora, redirigir de vuelta al formulario con éxito
         final ModelAndView mav = new ModelAndView("medical-request-form");
         mav.addObject("medicalRequestForm", new MedicalRequestForm()); // Nuevo form limpio

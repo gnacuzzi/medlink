@@ -39,6 +39,8 @@
                   placeholder:text-muted focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20"/>
     </form>
 
+
+
     <div class="space-y-4">
         <c:forEach items="${patients}" var="p">
             <c:url value="/patients/${p.id}" var="detailsUrl"/>
