@@ -61,24 +61,16 @@
                 </div>
             </c:when>
             <c:otherwise>
-                <%--
-                <paw:studyFilesSection>
-                    <c:forEach items="${examObj.resultFiles}" var="f">
-                        <c:choose>
-                            <c:when test="${not empty f.downloadUrl}">
-                                <c:set var="dlUrl" value="${f.downloadUrl}"/>
-                            </c:when>
-                            <c:otherwise>
-                                <c:url value="/exams/${e.id}/files/${f.id}" var="dlUrl"/>
-                            </c:otherwise>
-                        </c:choose>
-
-                        <paw:studyFileItem
-                                fileName="${empty f.fileName ? (empty f.name ? 'file' : f.name) : f.fileName}"
-                                downloadHref="${dlUrl}"/>
-                    </c:forEach>
-                </paw:studyFilesSection>
-                --%>
+                <c:if test="${not empty examObj.resultFiles}">
+                    <paw:studyFilesSection>
+                        <c:forEach items="${examObj.resultFiles}" var="f">
+                            <c:url value="/files/${f.id}" var="dlUrl"/>
+                            <paw:studyFileItem
+                                    fileName="${empty f.filename ? 'file' : f.filename}"
+                                    downloadHref="${dlUrl}"/>
+                        </c:forEach>
+                    </paw:studyFilesSection>
+                </c:if>
             </c:otherwise>
         </c:choose>
     </div>
