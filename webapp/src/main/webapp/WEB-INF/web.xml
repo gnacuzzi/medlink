@@ -46,5 +46,12 @@
         <url-pattern>/</url-pattern>
     </servlet-mapping>
 
+    <!-- Preguntar si es legal -->
+    <error-page>
+        <error-code>404</error-code>
+        <location>/WEB-INF/jsp/error/404.jsp</location>
+    </error-page>
+
+
 
 </web-app>
