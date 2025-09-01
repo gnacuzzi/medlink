@@ -75,12 +75,6 @@
                     <form:errors path="idNumber" element="p" cssClass="text-xs text-red-600 mt-1"/>
                 </paw:formField>
 
-                <paw:formField label="${i18nPassword}" forId="password">
-                    <form:input path="passwordHash" id="password"
-                                cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
-                    <form:errors path="passwordHash" element="p" cssClass="text-xs text-red-600 mt-1"/>
-                </paw:formField>
-
             </paw:formRow>
         </paw:sectionCard>
 

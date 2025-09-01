@@ -97,7 +97,6 @@ public class PatientController {
                 form.getDateOfBirth(),
                 form.getEmail(),
                 form.getMobile(),
-                form.getPasswordHash(),
                 form.getCoverageName(),
                 form.getCoveragePlan(),
                 form.getAffiliateNumber()

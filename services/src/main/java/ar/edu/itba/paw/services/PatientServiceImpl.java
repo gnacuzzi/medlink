@@ -120,8 +120,7 @@ public class PatientServiceImpl implements PatientService {
                     patienteRequest.getLastName(),
                     patienteRequest.getDateOfBirth(),
                     patienteRequest.getEmail(),
-                    patienteRequest.getMobile(),
-                    patienteRequest.getPassword()
+                    patienteRequest.getMobile()
             );
             List<UserDto> users = userService.findAll(null, existingPatient.getUser().getIdNumber());
             if (users.isEmpty()) {
@@ -142,8 +141,7 @@ public class PatientServiceImpl implements PatientService {
                     patienteRequest.getLastName(),
                     patienteRequest.getDateOfBirth(),
                     patienteRequest.getEmail(),
-                    patienteRequest.getMobile(),
-                    patienteRequest.getPassword()
+                    patienteRequest.getMobile()
             );
             UserDto newUser = userService.create(createUserRequestDto);
             Patient newPatient = new Patient(buildUserFromDto(newUser), patienteRequest.getCoverageName(), patienteRequest.getCoveragePlan(), patienteRequest.getAffiliateNumber());
@@ -160,8 +158,7 @@ public class PatientServiceImpl implements PatientService {
                     patienteRequest.getLastName(),
                     patienteRequest.getDateOfBirth(),
                     patienteRequest.getEmail(),
-                    patienteRequest.getMobile(),
-                    patienteRequest.getPassword()
+                    patienteRequest.getMobile()
             );
             userService.update(existingUser.getId(), updateUserRequestDto);
             Patient newPatient = new Patient(buildUserFromDto(existingUser), patienteRequest.getCoverageName(), patienteRequest.getCoveragePlan(), patienteRequest.getAffiliateNumber());

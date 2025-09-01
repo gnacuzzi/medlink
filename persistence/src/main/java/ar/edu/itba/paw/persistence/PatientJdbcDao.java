@@ -27,8 +27,6 @@ public class PatientJdbcDao implements PatientDao {
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert patientJdbcInsert;
 
-    // RowMapper to map SQL result set to Patient object
-    // ASK: Esto debería ir en otra clase? Igual después vamos a usar ORM asi que no lo veo muy relevante
     private final static RowMapper<Patient> ROW_MAPPER = (rs, rowNum) -> {
         Patient patient = new Patient();
         patient.setId(UUID.fromString(rs.getString("patient_id")));

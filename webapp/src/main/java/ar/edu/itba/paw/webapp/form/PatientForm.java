@@ -27,9 +27,6 @@ public class PatientForm {
     @Pattern(regexp = "\\d{8,15}", message = "{patientForm.mobile.invalid}")
     private String mobile;
 
-    @NotBlank(message = "{patientForm.password.required}")
-    private String passwordHash;
-
     @Size(max = 100, message = "{patientForm.coverageName.tooLong}")
     private String coverageName;
 
@@ -85,14 +82,6 @@ public class PatientForm {
 
     public void setMobile(String mobile) {
         this.mobile = mobile;
-    }
-
-    public String getPasswordHash() {
-        return passwordHash;
-    }
-
-    public void setPasswordHash(String passwordHash) {
-        this.passwordHash = passwordHash;
     }
 
     public String getCoverageName() {
