@@ -111,8 +111,9 @@ public class ExamController {
     }
 
     // POST /exams/request - Request new exam (create without appointment)
-    @PostMapping("/create")
+    @PostMapping("/create/{patientId}")
     public ModelAndView requestExam(
+            @PathVariable final UUID patientId,
             @Valid @ModelAttribute("examForm") final ExamForm form, final BindingResult errors) {
 
         try {
