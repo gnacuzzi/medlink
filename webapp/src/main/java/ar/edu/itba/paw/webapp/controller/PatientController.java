@@ -12,8 +12,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.util.List;
@@ -77,13 +77,13 @@ public class PatientController {
         return mav;
     }
     
-    @RequestMapping({ "/new", "/new/" })
+    @GetMapping({ "/create", "/create/" })
     public ModelAndView index(@ModelAttribute("patientForm") final PatientForm form) {
         return new ModelAndView("patient-form");
     }
 
     // POST /patients
-    @RequestMapping(value = "/new", method = { RequestMethod.POST })
+    @PostMapping({ "/create", "/create/" })
     public ModelAndView createPatient(
         @Valid @ModelAttribute("patientForm") final PatientForm form, final BindingResult errors) {
             if(errors.hasErrors()) {

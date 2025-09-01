@@ -24,7 +24,7 @@
 <spring:message code="patientForm.actions.cancel" var="i18nCancel"/>
 
 <c:url value="/" var="backUrl"/>
-<c:url value="/patients/new" var="postUrl"/>
+<c:url value="/patients/create" var="postUrl"/>
 
 <paw:appLayout
         pageTitle="${title}"
