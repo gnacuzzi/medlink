@@ -32,7 +32,7 @@
             <c:forEach items="${exams}" var="s">
                 <paw:studyCard
                         title="${s.type}"
-                        status="${s.resultFiles ? completed : inProgress}"
+                        status="${not empty s.resultFiles ? completed : inProgress}"
                         date="${s.createdAt}"
                         doctor="${s.medic.firstName} ${s.medic.lastName}"
                         studyDescription="${s.description}"

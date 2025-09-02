@@ -15,20 +15,23 @@
 <spring:message code="exam.back"                      var="i18nBack"             text="Back to patient"/>
 <spring:message code="exam.meta.filesCount"           var="i18nFilesCount"       text="files"/>
 
-<c:set var="examObj" value="${exam}"/>
+<c:set var="examObj" value="${exam}" />
 
-<c:set var="pageTitle" value="${empty examObj.type ? (empty examObj.type ? i18nExamTitle : examObj.type) : examObj.type}"/>
+<%-- TODO: arreglar esto --%>
+<c:set var="pageTitle" value="${empty examObj.type ? examObj.type : i18nExamTitle}"/>
 
-<c:set var="patientFullName" value="${examObj.patient.firstName + ' ' + examObj.patient.lastName}"/>
+<c:set var="patientFullName" value="${examObj.patient.firstName} ${examObj.patient.lastName}"/>
 
 
-<c:set var="patientIdVal"
-       value="${empty examObj.patient.id
-               ? (empty examObj.patient.id ? (empty examObj.patient.id ? '' : examObj.patient.id) : examObj.patient.id)
-               : examObj.patient.id}"/>
+<c:set var="patientIdVal" value="${empty examObj.patient.id ? '' : examObj.patient.id}"/>
 
-<c:set var="avatarText"
-       value="${empty patientFullName ? 'ST' : (fn:substring(patientFullName,0,1) + fn:substring(patientFullName, fn:indexOf(patientFullName,' ')+1, fn:indexOf(patientFullName,' ')+2))}"/>
+
+<c:set var="nameParts" value="${fn:split(patientFullName, ' ')}"/>
+<c:set var="firstPart" value="${nameParts[0]}"/>
+<c:set var="lastPart" value="${nameParts[fn:length(nameParts)-1]}"/>
+
+<c:set var="avatarText" value="${fn:substring(examObj.patient.firstName,0,1)}${fn:substring(examObj.patient.lastName,0,1)}"/>
+
 
 <c:choose>
     <c:when test="${not empty patientIdVal}">
@@ -40,11 +43,13 @@
 </c:choose>
 
 
-<c:set var="doctorName" value="${examObj.medic.firstName + ' ' + examObj.medic.lastName}"/>
-<c:set var="descriptionText" value="${empty examObj.description ? examObj.description : examObj.description}"/>
+<c:set var="doctorName" value="${examObj.medic.firstName} ${examObj.medic.lastName}"/>
+
+<c:set var="descriptionText" value="${empty examObj.description ? '' : examObj.description}"/>
 
 
-<paw:appLayout pageTitle="i18nExamTitle"
+
+<paw:appLayout pageTitle="${i18nExamTitle}"
                pageSubtitle="${patient} ${patientFullName}"
                activeNav="patients"
                backHref="${backUrl}"
