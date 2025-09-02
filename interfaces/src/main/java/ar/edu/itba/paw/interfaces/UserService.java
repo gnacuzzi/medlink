@@ -10,17 +10,10 @@ import java.util.UUID;
 public interface UserService {
     UserDto findById(UUID id);
 
-    List<UserDto> findAll(String email, String idNumber);
+    List<UserDto> findAll(String email, String idNumber, String mobile);
 
-    // TODO: Refactorear estos metodos en la implementacion para que usen los DTOs
-    /*
-     * Crea un usuario a partir de los campos obligatorios (idNumber, firstName, lastName, email, mobile, passwordHash)
-     */
     UserDto create(CreateUserRequestDto createUserRequestDto);
 
-    /*
-     * Actualiza un usuario existente
-     */
     UserDto update(UUID id, UpdateUserRequestDto updateUserRequestDto);
 
     void delete(UUID id);

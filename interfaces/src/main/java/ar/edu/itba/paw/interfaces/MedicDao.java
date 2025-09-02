@@ -8,13 +8,7 @@ import java.util.UUID;
 public interface MedicDao {
     Medic findById(UUID id);
 
-    Medic findByUserId(UUID userId);
-
-    Medic findByLicenseNumber(String licenseNumber);
-
-    List<Medic> findBySpecialty(String specialty);
-
-    List<Medic> findAll(String specialty, String licenseNumber);
+    List<Medic> findAll(UUID userId, String specialty, String licenseNumber);
 
     Medic create(Medic medic);
 

@@ -43,7 +43,7 @@ public class MedicController {
         specialty = specialty != null ? specialty.trim() : null;
         licenseNumber = licenseNumber != null ? licenseNumber.trim() : null;
 
-        List<MedicDto> medics = medicService.findAll(specialty, licenseNumber);
+        List<MedicDto> medics = medicService.findAll(null, specialty, licenseNumber);
 
         if (licenseNumber != null && !licenseNumber.isEmpty() && medics.isEmpty()) {
             mav.addObject("error", "Medic not found with license number: " + licenseNumber);
@@ -94,7 +94,7 @@ public class MedicController {
 
         medicService.createOrUpdateMedic(medicRequest);
 
-        final ModelAndView mav = new ModelAndView("redirect:/medics");
+        final ModelAndView mav = new ModelAndView("redirect:/");
         mav.addObject("success", "Medic created successfully");
         return mav;
     }

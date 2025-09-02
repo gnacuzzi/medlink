@@ -93,7 +93,7 @@ public class ExamController {
             final ExamForm form) {
         final ModelAndView mav = new ModelAndView("exam-request-form");
 
-        List<MedicDto> medics = medicService.findAll(null, null);
+        List<MedicDto> medics = medicService.findAll(null, null, null);
         mav.addObject("medics", medics);
 
         PatientDto patient = patientService.findById(patientId);
@@ -130,7 +130,7 @@ public class ExamController {
                     form.getDescription(), form.getType(), orderFiles);
             examService.create(examRequest);
 
-            return new ModelAndView("redirect:/exams?patientId=" + examRequest.getPatientId().toString());
+            return new ModelAndView("redirect:/patients/" + examRequest.getPatientId().toString());
         } catch (Exception e) {
             final ModelAndView mav = new ModelAndView("exam-request-form");
             mav.addObject("error", "Error requesting exam: " + e.getMessage());

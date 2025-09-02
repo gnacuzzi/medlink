@@ -30,8 +30,8 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public List<UserDto> findAll(String email, String idNumber) {
-        List<User> users = userDao.findAll(email, idNumber);
+    public List<UserDto> findAll(String email, String idNumber, String mobile) {
+        List<User> users = userDao.findAll(email, idNumber, mobile);
         return users.stream().map(this::convertToDto).toList();
     }
 
