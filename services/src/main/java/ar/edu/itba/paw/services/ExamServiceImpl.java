@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.interfaces.EmailService;
 import ar.edu.itba.paw.interfaces.ExamDao;
 import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.FileService;
@@ -10,6 +11,7 @@ import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.dto.CreateExamRequestDto;
 import ar.edu.itba.paw.model.dto.ExamDto;
 import ar.edu.itba.paw.model.dto.UpdateExamRequestDto;
+import static java.lang.String.*;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -22,11 +24,13 @@ public class ExamServiceImpl implements ExamService {
 
     private final ExamDao examDao;
     private final FileService fileService;
+    private final EmailService emailService;
 
     @Autowired
-    public ExamServiceImpl(final ExamDao examDao, final FileService fileService) {
+    public ExamServiceImpl(final ExamDao examDao, final FileService fileService, final EmailService emailService) {
         this.examDao = examDao;
         this.fileService = fileService;
+        this.emailService = emailService;
     }
 
     @Override
@@ -79,7 +83,16 @@ public class ExamServiceImpl implements ExamService {
 
         Exam createdExam = examDao.create(exam, orderFolderId, resultFolderId);
 
-        // TODO: enviar email a paciente
+        String patientEmail = null;
+        if (createdExam != null && createdExam.getPatient() != null) {
+            patientEmail = createdExam.getPatient().getUser().getEmail();
+
+        }
+        if (patientEmail != null) {
+            emailService.sendExamRequestEmail(patientEmail, createdExam);
+        }
+
+
 
         return MapperService.buildExamDto(createdExam);
     }
@@ -108,7 +121,18 @@ public class ExamServiceImpl implements ExamService {
         }
         fileService.create(folderId, resultFiles);
 
-        // TODO: enviar email a médico solo si existe el médico
+
+        Exam exam = examDao.findById(examId);
+        String doctorEmail = null;
+        if (exam != null && exam.getMedic() != null) {
+            doctorEmail = exam.getMedic().getUser().getEmail();
+            if (doctorEmail != null) {
+                emailService.sendExamUploadedEmail(doctorEmail, exam);
+            }
+        }
+
+
+
     }
 
     @Override

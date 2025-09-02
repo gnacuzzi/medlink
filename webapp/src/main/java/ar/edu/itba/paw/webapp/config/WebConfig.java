@@ -110,13 +110,11 @@ public class WebConfig implements WebMvcConfigurer {
     public JavaMailSender getJavaMailSender() {
         JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
 
-        // Usar variables de entorno para mayor seguridad
         String emailHost = System.getenv("EMAIL_HOST");
         String emailPort = System.getenv("EMAIL_PORT");
         String emailUsername = System.getenv("GMAIL_USERNAME");
         String emailPassword = System.getenv("GMAIL_PASSWORD");
 
-        // Configuración por defecto para Gmail
         if (emailHost == null) {
             emailHost = "smtp.gmail.com";
         }
@@ -124,10 +122,10 @@ public class WebConfig implements WebMvcConfigurer {
             emailPort = "587";
         }
         if (emailUsername == null) {
-            emailUsername = "contactomedlink@gmail.com"; // Email de la aplicación
+            emailUsername = "contactomedlink@gmail.com";
         }
         if (emailPassword == null) {
-            emailPassword = "rpmt nocy ekiu ymze"; // Contraseña de aplicación
+            emailPassword = "ruybmlmaqcjfqohb";
         }
 
         mailSender.setHost(emailHost);
@@ -138,13 +136,11 @@ public class WebConfig implements WebMvcConfigurer {
         Properties props = mailSender.getJavaMailProperties();
 
         if (emailHost.contains("gmail.com")) {
-            // Configuración específica para Gmail
             props.put("mail.smtp.ssl.protocols", "TLSv1.2");
             props.put("mail.transport.protocol", "smtp");
             props.put("mail.smtp.auth", "true");
             props.put("mail.smtp.starttls.enable", "true");
         } else {
-            // Configuración genérica para otros servicios
             props.put("mail.transport.protocol", "smtp");
             props.put("mail.smtp.auth", "true");
             props.put("mail.smtp.starttls.enable", "true");

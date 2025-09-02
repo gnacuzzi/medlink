@@ -1,18 +1,23 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.interfaces.EmailService;
+import ar.edu.itba.paw.interfaces.ExamLinkService;
 import ar.edu.itba.paw.model.Exam;
+import org.thymeleaf.context.Context;
+import org.thymeleaf.spring4.SpringTemplateEngine;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.thymeleaf.context.Context;
-import org.thymeleaf.spring4.SpringTemplateEngine;
 
 import javax.mail.MessagingException;
 import javax.mail.internet.MimeMessage;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.LocalDateTime;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -24,39 +29,94 @@ public class EmailServiceImpl implements EmailService {
     private JavaMailSender mailSender;
 
     @Autowired
-    private SpringTemplateEngine thymeleafTemplateEngine;
-
-    @Autowired
     private MessageSource messageSource;
 
-    private void sendHtmlEmail(String to, String subject, String template, Locale locale, Map<String, Object> variables) {
-        try{
-            final Context ctx = new Context(locale);
-            ctx.setVariables(variables);
-            final String htmlContent = thymeleafTemplateEngine.process(template, ctx);
+    @Autowired
+    private SpringTemplateEngine templateEngine;
 
-            final MimeMessage message = mailSender.createMimeMessage();
-            final MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setTo(to);
-            helper.setSubject(subject);
-            helper.setText(htmlContent, true);
-            mailSender.send(message);
-        }catch (MessagingException e) {
+    private final ExamLinkService examLinkService;
 
-        }
-
+    @Autowired
+    public EmailServiceImpl(final ExamLinkService examLinkService) {
+        this.examLinkService = examLinkService;
     }
 
-    //chequear esto una vez que se meta el coso de los estudios
+    @Async
+    @Override
+    public void sendExamUploadedEmail(String to, Exam exam) {
+        Locale userLocale = new Locale("es");
+        Object[] subjectArgs = new Object[] { exam.getType() };
+        String subject = messageSource.getMessage("email.exam.uploaded.subject", subjectArgs, userLocale);
+
+        Map<String, Object> examVm = new HashMap<>();
+        Map<String, Object> patientVm = new HashMap<>();
+        patientVm.put("firstName", exam.getPatient().getUser().getFirstName());
+        patientVm.put("lastName", exam.getPatient().getUser().getLastName());
+        examVm.put("patient", patientVm);
+        examVm.put("studyType", exam.getType());
+        examVm.put("examId", exam.getId());
+        // Optional deeplink to the exam in the app (relative URL)
+        examVm.put("actionUrl", "/exams/" + exam.getId());
+        LocalDateTime updatedAt = exam.getUpdatedAt();
+        if (updatedAt != null) {
+            ZonedDateTime zdt = updatedAt.atZone(ZoneId.systemDefault());
+            examVm.put("uploadedDate", Date.from(zdt.toInstant()));
+        }
+
+        Context ctx = new Context(userLocale);
+        ctx.setVariable("exam", examVm);
+
+        String html = templateEngine.process("mail/examUploadedEmailTemplate", ctx);
+        sendHtmlEmail(to, subject, html);
+    }
+
     @Async
     @Override
     public void sendExamRequestEmail(String to, Exam exam) {
-        Locale userLocale = new Locale("es");//(exam.getPatient().getLanguage().toString()); //en realidad va esto pero no tenemos idiomas todavia
-        final String subject = messageSource.getMessage("email.exam.request.subject", null, userLocale);
-        Map<String, Object> variables = new HashMap<>();
-        variables.put("exam", exam);
-        //mas variables?
-        sendHtmlEmail(to, subject, "examRequestEmailTemplate", userLocale, variables);
+        Locale userLocale = new Locale("es");
+        Object[] subjectArgs = new Object[] { exam.getType() };
+        String subject = messageSource.getMessage("email.exam.request.subject", subjectArgs, userLocale);
+
+        // Build template variables, matching the template expectations
+        Map<String, Object> examVm = new HashMap<>();
+        Map<String, Object> patientVm = new HashMap<>();
+        patientVm.put("firstName", exam.getPatient().getUser().getFirstName());
+        patientVm.put("lastName", exam.getPatient().getUser().getLastName());
+        examVm.put("patient", patientVm);
+        examVm.put("studyType", exam.getType());
+        Map<String, Object> medicVm = new HashMap<>();
+        medicVm.put("firstName", exam.getMedic().getUser().getFirstName());
+        medicVm.put("lastName", exam.getMedic().getUser().getLastName());
+        examVm.put("requestingDoctor", medicVm);
+        examVm.put("examId", exam.getId());
+        // Optional deeplink to the exam in the app (relative URL)
+        examVm.put("actionUrl", "/exams/" + exam.getId());
+        LocalDateTime createdAt = exam.getCreatedAt();
+        if (createdAt != null) {
+            ZonedDateTime zdt = createdAt.atZone(ZoneId.systemDefault());
+            examVm.put("requestDate", Date.from(zdt.toInstant()));
+        }
+
+        Context ctx = new Context(userLocale);
+        ctx.setVariable("exam", examVm);
+
+        String html = templateEngine.process("mail/examRequestEmailTemplate", ctx);
+        sendHtmlEmail(to, subject, html);
+    }
+
+
+    private void sendHtmlEmail(String to, String subject, String htmlBody) {
+        try {
+            MimeMessage mimeMessage = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, "UTF-8");
+            helper.setTo(to);
+            helper.setSubject(subject);
+            helper.setText(htmlBody, true);
+            mailSender.send(mimeMessage);
+        } catch (MessagingException e) {
+            // fallback to plain email if HTML fails
+            //sendPlainEmail(to, subject, htmlBody);
+        }
     }
 
 }
