@@ -69,6 +69,16 @@ public class PatientJdbcDao implements PatientDao {
     }
 
     @Override
+    public Patient findByAffiliateNumber(final String affiliateNumber) {
+        final String query = SELECT_QUERY + " WHERE p.affiliate_number = ?";
+        final List<Patient> list = jdbcTemplate.query(query, ROW_MAPPER, affiliateNumber);
+        if (list.isEmpty()) {
+            return null;
+        }
+        return list.getFirst();
+    }
+
+    @Override
     public List<Patient> findAll(UUID userId, String affiliateNumber, String idNumber, String coverageName,
             String medicEmail) {
         StringBuilder queryBuilder = new StringBuilder(SELECT_QUERY);

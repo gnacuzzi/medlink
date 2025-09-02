@@ -3,9 +3,16 @@ package ar.edu.itba.paw.webapp.form;
 import java.time.LocalDate;
 
 import javax.validation.constraints.*;
+
+import ar.edu.itba.paw.webapp.constraints.UniqueAffiliateNumber;
+import ar.edu.itba.paw.webapp.constraints.UniqueEmail;
+import ar.edu.itba.paw.webapp.constraints.UniqueIdNumber;
+import ar.edu.itba.paw.webapp.constraints.UniqueMobile;
 import org.springframework.format.annotation.DateTimeFormat;
 
 public class PatientForm {
+
+    @UniqueIdNumber
     private String idNumber;
 
     @NotBlank(message = "{patientForm.firstName.required}")
@@ -22,9 +29,11 @@ public class PatientForm {
 
     @NotBlank(message = "{patientForm.email.required}")
     @Email(message = "{patientForm.email.invalid}")
+    @UniqueEmail
     private String email;
 
     @Pattern(regexp = "\\d{8,15}", message = "{patientForm.mobile.invalid}")
+    @UniqueMobile
     private String mobile;
 
     @Size(max = 255, message = "{patientForm.coverageName.tooLong}")
@@ -34,6 +43,7 @@ public class PatientForm {
     private String coveragePlan;
 
     @Size(max = 50, message = "{patientForm.affiliateNumber.tooLong}")
+    @UniqueAffiliateNumber
     private String affiliateNumber;
 
     public String getIdNumber() {

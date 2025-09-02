@@ -8,6 +8,8 @@ import java.util.UUID;
 public interface PatientDao {
     Patient findById(UUID id);
 
+    Patient findByAffiliateNumber(String affiliateNumber);
+
     // TODO: Esto deberia ser un solo findAll con filtros opcionales
 
     List<Patient> findAll(UUID userId, String affiliateNumber, String idNumber, String coverageName, String medicEmail);

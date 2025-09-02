@@ -37,6 +37,12 @@ public class PatientServiceImpl implements PatientService {
         }
 
         @Override
+        public PatientDto findByAffiliateNumber(final String affiliateNumber) {
+                Patient patient = patientDao.findByAffiliateNumber(affiliateNumber);
+                return buildPatientDtoFromPatient(patient);
+        }
+
+        @Override
         public List<PatientDto> findAll(final String affiliateNumber, final String idNumber, final String coverageName,
                         final String medicEmail) {
                 List<Patient> patientList = patientDao.findAll(null, affiliateNumber, idNumber, coverageName,

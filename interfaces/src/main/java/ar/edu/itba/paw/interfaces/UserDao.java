@@ -23,4 +23,8 @@ public interface UserDao {
     // ASK: Mismo que patient...finjo demencia con el id?
 
     User delete(UUID id);
+
+    User findByEmail(String email);
+    User findByIdNumber(String idNumber);
+    User findByMobile(String mobile);
 }

@@ -54,6 +54,34 @@ public class UserJdbcDao implements UserDao {
     }
 
     @Override
+    public User findByEmail(final String email) {
+        final List<User> list = jdbcTemplate.query("SELECT * FROM users WHERE email = ?", ROW_MAPPER, email);
+        if (list.isEmpty()) {
+            return null;
+        }
+        return list.getFirst();
+    }
+
+    @Override
+    public User findByIdNumber(final String idNumber) {
+        final List<User> list = jdbcTemplate.query("SELECT * FROM users WHERE id_number = ?", ROW_MAPPER, idNumber);
+        if (list.isEmpty()) {
+            return null;
+        }
+        return list.getFirst();
+    }
+
+    @Override
+    public User findByMobile(final String mobile) {
+        final List<User> list = jdbcTemplate.query("SELECT * FROM users WHERE mobile = ?", ROW_MAPPER, mobile);
+        if (list.isEmpty()) {
+            return null;
+        }
+        return list.getFirst();
+    }
+
+
+    @Override
     public List<User> findAll(final String email, final String idNumber) {
         StringBuilder queryBuilder = new StringBuilder("SELECT * FROM users");
         boolean hasConditions = false;

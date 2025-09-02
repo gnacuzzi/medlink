@@ -20,6 +20,7 @@
       <commons-fileupload.version>1.5</commons-fileupload.version>
       <javax.mail.version>1.4.7</javax.mail.version>
       <thymeleaf-version>3.0.11.RELEASE</thymeleaf-version>
+      <javax.validation-api.version>2.0.1.Final</javax.validation-api.version>
   </properties>
 
   <dependencyManagement>
@@ -94,6 +95,12 @@
             <groupId>commons-fileupload</groupId>
             <artifactId>commons-fileupload</artifactId>
             <version>${commons-fileupload.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>javax.validation</groupId>
+            <artifactId>validation-api</artifactId>
+            <version>${javax.validation-api.version}</version>
         </dependency>
     </dependencies>
   </dependencyManagement>

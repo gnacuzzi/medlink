@@ -11,6 +11,8 @@ import java.util.UUID;
 public interface PatientService {
     PatientDto findById(UUID id);
 
+    PatientDto findByAffiliateNumber(String affiliateNumber);
+
     List<PatientDto> findAll(String affiliateNumber, String idNumber, String coverageName, String medicEmail);
 
     /*

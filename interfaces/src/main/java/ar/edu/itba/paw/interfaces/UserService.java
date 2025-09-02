@@ -24,4 +24,9 @@ public interface UserService {
     UserDto update(UUID id, UpdateUserRequestDto updateUserRequestDto);
 
     void delete(UUID id);
+
+    UserDto findByEmail(String email);
+    UserDto findByIdNumber(String idNumber);
+
+    UserDto findByMobile(String mobile);
 }
