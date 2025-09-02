@@ -93,7 +93,7 @@ public class ExamController {
             final ExamForm form) {
         final ModelAndView mav = new ModelAndView("exam-request-form");
 
-        List<MedicDto> medics = medicService.findAll(null, null);
+        List<MedicDto> medics = medicService.findAll(null, null, null);
         mav.addObject("medics", medics);
 
         PatientDto patient = patientService.findById(patientId);

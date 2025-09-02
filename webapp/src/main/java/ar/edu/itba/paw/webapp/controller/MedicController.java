@@ -43,7 +43,7 @@ public class MedicController {
         specialty = specialty != null ? specialty.trim() : null;
         licenseNumber = licenseNumber != null ? licenseNumber.trim() : null;
 
-        List<MedicDto> medics = medicService.findAll(specialty, licenseNumber);
+        List<MedicDto> medics = medicService.findAll(null, specialty, licenseNumber);
 
         if (licenseNumber != null && !licenseNumber.isEmpty() && medics.isEmpty()) {
             mav.addObject("error", "Medic not found with license number: " + licenseNumber);

@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.webapp.constraints;
 
 import ar.edu.itba.paw.interfaces.UserService;
-import ar.edu.itba.paw.model.dto.UserDto;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import javax.validation.ConstraintValidator;
@@ -18,6 +17,6 @@ public class UniqueMobileValidator implements ConstraintValidator<UniqueMobile, 
 
     @Override
     public boolean isValid(String mobile, ConstraintValidatorContext context) {
-        return userService.findByMobile(mobile) == null;
+        return userService.findAll(null, null, mobile).isEmpty();
     }
 }

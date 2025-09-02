@@ -11,13 +11,7 @@ import java.util.UUID;
 public interface MedicService {
     MedicDto findById(UUID id);
 
-    MedicDto findByUserId(UUID userId);
-
-    MedicDto findByLicenseNumber(String licenseNumber);
-
-    List<MedicDto> findBySpecialty(String specialty);
-
-    List<MedicDto> findAll(String specialty, String licenseNumber);
+    List<MedicDto> findAll(UUID userId, String specialty, String licenseNumber);
 
     MedicDto create(CreateMedicRequestDto createMedicRequestDto);
 

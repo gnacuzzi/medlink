@@ -33,13 +33,7 @@ public class PatientServiceImpl implements PatientService {
         @Override
         public PatientDto findById(final UUID id) {
                 Patient patient = patientDao.findById(id);
-                return buildPatientDtoFromPatient(patient);
-        }
-
-        @Override
-        public PatientDto findByAffiliateNumber(final String affiliateNumber) {
-                Patient patient = patientDao.findByAffiliateNumber(affiliateNumber);
-                return buildPatientDtoFromPatient(patient);
+                return MapperService.buildPatientDto(patient);
         }
 
         @Override
@@ -48,7 +42,7 @@ public class PatientServiceImpl implements PatientService {
                 List<Patient> patientList = patientDao.findAll(null, affiliateNumber, idNumber, coverageName,
                                 medicEmail);
                 return patientList.stream()
-                                .map(this::buildPatientDtoFromPatient)
+                                .map(MapperService::buildPatientDto)
                                 .toList();
         }
 
@@ -70,7 +64,7 @@ public class PatientServiceImpl implements PatientService {
                                 createPatientRequestDto.getCoveragePlan(),
                                 createPatientRequestDto.getAffiliateNumber());
                 Patient createdPatient = patientDao.create(patient);
-                return buildPatientDtoFromPatient(createdPatient);
+                return MapperService.buildPatientDto(createdPatient);
         }
 
         @Override
@@ -82,7 +76,7 @@ public class PatientServiceImpl implements PatientService {
                 existingPatient.setCoverageName(updatePatientRequestDto.getCoverageName());
                 existingPatient.setCoveragePlan(updatePatientRequestDto.getCoveragePlan());
                 existingPatient.setAffiliateNumber(updatePatientRequestDto.getAffiliateNumber());
-                return buildPatientDtoFromPatient(patientDao.update(existingPatient));
+                return MapperService.buildPatientDto(patientDao.update(existingPatient));
         }
 
         @Override
@@ -90,20 +84,6 @@ public class PatientServiceImpl implements PatientService {
                 patientDao.delete(id);
         }
 
-        // TODO: Move to a Mapper class if needed elsewhere
-        private PatientDto buildPatientDtoFromPatient(Patient patient) {
-                if (patient == null)
-                        return null;
-
-                return new PatientDto(patient.getId(), patient.getUser().getIdNumber(),
-                                patient.getUser().getFirstName(), patient.getUser().getLastName(),
-                                patient.getUser().getDateOfBirth(), patient.getUser().getEmail(),
-                                patient.getUser().getMobile(), patient.getCoverageName(),
-                                patient.getCoveragePlan(), patient.getAffiliateNumber());
-        }
-
-        // ASK: No sé qué hacer con la password, momentaneamente hay que
-        // hardcodearla/dejarla nula, no sé cómo implemento las cosas
         @Override
         public PatientDto createOrUpdatePatient(CreateFullPatientRequestDto patienteRequest) {
 
@@ -126,7 +106,7 @@ public class PatientServiceImpl implements PatientService {
                                         patienteRequest.getDateOfBirth(),
                                         patienteRequest.getEmail(),
                                         patienteRequest.getMobile());
-                        List<UserDto> users = userService.findAll(null, existingPatient.getUser().getIdNumber());
+                        List<UserDto> users = userService.findAll(null, existingPatient.getUser().getIdNumber(), null);
                         if (users.isEmpty()) {
                                 throw new IllegalStateException("User not found for existing patient with idNumber: "
                                                 + existingPatient.getUser().getIdNumber());
@@ -138,8 +118,8 @@ public class PatientServiceImpl implements PatientService {
                         existingPatient.setCoveragePlan(patienteRequest.getCoveragePlan());
                         existingPatient.setAffiliateNumber(patienteRequest.getAffiliateNumber());
                         Patient updatedPatient = patientDao.update(existingPatient);
-                        return buildPatientDtoFromPatient(updatedPatient);
-                } else if (userService.findAll(null, patienteRequest.getIdNumber()).isEmpty()) {
+                        return MapperService.buildPatientDto(updatedPatient);
+                } else if (userService.findAll(null, patienteRequest.getIdNumber(), null).isEmpty()) {
                         CreateUserRequestDto createUserRequestDto = new CreateUserRequestDto(
                                         patienteRequest.getIdNumber(),
                                         patienteRequest.getFirstName(),
@@ -152,9 +132,9 @@ public class PatientServiceImpl implements PatientService {
                                         patienteRequest.getCoverageName(),
                                         patienteRequest.getCoveragePlan(), patienteRequest.getAffiliateNumber());
                         Patient createdPatient = patientDao.create(newPatient);
-                        return buildPatientDtoFromPatient(createdPatient);
+                        return MapperService.buildPatientDto(createdPatient);
                 } else {
-                        List<UserDto> existingUsers = userService.findAll(null, patienteRequest.getIdNumber());
+                        List<UserDto> existingUsers = userService.findAll(null, patienteRequest.getIdNumber(), null);
                         if (existingUsers.isEmpty()) {
                                 throw new IllegalStateException(
                                                 "User should exist but was not found with idNumber: "
@@ -172,7 +152,7 @@ public class PatientServiceImpl implements PatientService {
                                         patienteRequest.getCoverageName(), patienteRequest.getCoveragePlan(),
                                         patienteRequest.getAffiliateNumber());
                         Patient createdPatient = patientDao.create(newPatient);
-                        return buildPatientDtoFromPatient(createdPatient);
+                        return MapperService.buildPatientDto(createdPatient);
                 }
 
         }

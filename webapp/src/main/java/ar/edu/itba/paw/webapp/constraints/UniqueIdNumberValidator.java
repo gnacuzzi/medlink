@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.webapp.constraints;
 
 import ar.edu.itba.paw.interfaces.UserService;
-import ar.edu.itba.paw.model.dto.UserDto;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import javax.validation.ConstraintValidator;
@@ -18,6 +17,6 @@ public class UniqueIdNumberValidator implements ConstraintValidator<UniqueIdNumb
 
     @Override
     public boolean isValid(String idNumber, ConstraintValidatorContext context) {
-        return userService.findByIdNumber(idNumber) == null;
+        return userService.findAll(null, idNumber, null).isEmpty();
     }
 }

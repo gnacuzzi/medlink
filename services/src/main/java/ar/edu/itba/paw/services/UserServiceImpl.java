@@ -30,8 +30,8 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public List<UserDto> findAll(String email, String idNumber) {
-        List<User> users = userDao.findAll(email, idNumber);
+    public List<UserDto> findAll(String email, String idNumber, String mobile) {
+        List<User> users = userDao.findAll(email, idNumber, mobile);
         return users.stream().map(this::convertToDto).toList();
     }
 
@@ -62,24 +62,6 @@ public class UserServiceImpl implements UserService {
     @Override
     public void delete(UUID id) {
         userDao.delete(id);
-    }
-
-    @Override
-    public UserDto findByEmail(String email) {
-        User user = userDao.findByEmail(email);
-        return convertToDto(user);
-    }
-
-    @Override
-    public UserDto findByIdNumber(String idNumber) {
-        User user = userDao.findByIdNumber(idNumber);
-        return convertToDto(user);
-    }
-
-    @Override
-    public UserDto findByMobile(String mobile) {
-        User user = userDao.findByMobile(mobile);
-        return convertToDto(user);
     }
 
     private UserDto convertToDto(User user) {

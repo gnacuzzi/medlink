@@ -1,9 +1,6 @@
 package ar.edu.itba.paw.webapp.constraints;
 
 import ar.edu.itba.paw.interfaces.MedicService;
-import ar.edu.itba.paw.interfaces.PatientService;
-import ar.edu.itba.paw.model.dto.MedicDto;
-import ar.edu.itba.paw.model.dto.PatientDto;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import javax.validation.ConstraintValidator;
@@ -20,6 +17,6 @@ public class UniqueLicenseNumberValidator implements ConstraintValidator<UniqueL
 
     @Override
     public boolean isValid(String licenseNumber, ConstraintValidatorContext context) {
-        return medicServiceService.findByLicenseNumber(licenseNumber) == null;
+        return medicServiceService.findAll(null, null, licenseNumber).isEmpty();
     }
 }

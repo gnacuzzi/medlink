@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.webapp.constraints;
 
 import ar.edu.itba.paw.interfaces.PatientService;
-import ar.edu.itba.paw.model.dto.PatientDto;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import javax.validation.ConstraintValidator;
@@ -18,6 +17,6 @@ public class UniqueAffiliateNumberValidator implements ConstraintValidator<Uniqu
 
     @Override
     public boolean isValid(String affiliateNumber, ConstraintValidatorContext context) {
-        return patientService.findByAffiliateNumber(affiliateNumber) == null;
+        return patientService.findAll(affiliateNumber, null, null, null).isEmpty();
     }
 }

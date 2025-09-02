@@ -42,7 +42,6 @@ public class PatientJdbcDao implements PatientDao {
         return patient;
     };
 
-    // Base SELECT query to fetch patient along with user details
     private static final String SELECT_QUERY = "SELECT p.id as patient_id, p.user_id as user_id, p.coverage_name, p.coverage_plan, p.affiliate_number, "
             +
             "p.created_at as patient_created_at, p.updated_at as patient_updated_at, " +
@@ -62,16 +61,6 @@ public class PatientJdbcDao implements PatientDao {
     public Patient findById(final UUID id) {
         final String query = SELECT_QUERY + " WHERE p.id = ?";
         final List<Patient> list = jdbcTemplate.query(query, ROW_MAPPER, id);
-        if (list.isEmpty()) {
-            return null;
-        }
-        return list.getFirst();
-    }
-
-    @Override
-    public Patient findByAffiliateNumber(final String affiliateNumber) {
-        final String query = SELECT_QUERY + " WHERE p.affiliate_number = ?";
-        final List<Patient> list = jdbcTemplate.query(query, ROW_MAPPER, affiliateNumber);
         if (list.isEmpty()) {
             return null;
         }
