@@ -2,12 +2,13 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
+<%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
 
 <spring:message code="request.title" var="i18nTitle"/>
 <spring:message code="request.subtitle" var="i18nSubtitle"/>
 <spring:message code="select.placeholder" var="i18nSelect"/>
 
-<spring:message code="request.patient.name" var="i18nPatientName"/>
+<spring:message code="request.study.section" var="i18nStudyDetails"/>
 <spring:message code="request.physician.name" var="i18nPhysicianName"/>
 
 <spring:message code="request.study.type" var="i18nStudyType"/>
@@ -20,66 +21,64 @@
 <spring:message code="request.upload.none" var="i18nNone"/>
 <spring:message code="request.upload.count" var="i18nCount"/>
 
-<spring:message code="request.actions.submit" var="i18nSubmit"/>
+<spring:message code="patientForm.actions.save" var="i18nSave"/>
+<spring:message code="patientForm.actions.cancel" var="i18nCancel"/>
 
-<paw:appLayout pageTitle="${i18nTitle}" pageSubtitle="${i18nSubtitle}" activeNav="">
-   <form method="post"
-         action="${pageContext.request.contextPath}/exams/create/${param.patientId}"
-         enctype="multipart/form-data"
-         class="space-y-6 bg-white rounded-2xl p-6 shadow w-full max-w-3xl">
+<c:url value="/patients/${patient.id}" var="backUrl"/>
+<%--esta mal la ruta--%>
+<c:url value="/exams/create/${patient.id}" var="postUrl"/>
 
-     <div class="space-y-2">
-       <label class="block text-sm font-medium">${i18nPatientName}</label>
-       <c:choose>
-         <c:when test="${not empty patients}">
-           <div class="relative">
-             <select name="patientId"
-                     class="w-full border rounded-lg p-2 pr-10 appearance-none"
-                     required>
-               <option value="" disabled selected>${i18nSelect}</option>
-               <c:forEach var="p" items="${patients}">
-                 <option value="${p.id}">${p.firstName} ${p.lastName} — ${p.email}</option>
+<paw:appLayout pageTitle="${i18nTitle}" pageSubtitle="${i18nSubtitle}" activeNav="patients"
+               backHref="${backUrl}">
+  <form:form modelAttribute="examForm" action="${postUrl}" method="post" enctype="multipart/form-data"
+                cssClass="w-full max-w-5xl mx-auto space-y-8">
+
+     <form:hidden path="patientId"/>
+
+     <paw:sectionCard title="${i18nStudyDetails}">
+       <div class="space-y-6">
+         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+           <paw:formField label="${i18nPhysicianName}" forId="medicId">
+             <form:select path="medicId" id="medicId"
+                          cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm">
+               <form:option value="" label="${i18nSelect}"/>
+               <c:forEach items="${medics}" var="m">
+                 <form:option value="${m.id}" label="${m.firstName} ${m.lastName}"/>
                </c:forEach>
-             </select>
-             <svg xmlns="http://www.w3.org/2000/svg"
-                  class="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted"
-                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-               <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/>
-             </svg>
-           </div>
-         </c:when>
-         <c:otherwise>
-           <input type="text" name="patientId" class="w-full border rounded-lg p-2"
-                  placeholder="${i18nSelect}" required/>
-         </c:otherwise>
-       </c:choose>
+             </form:select>
+             <form:errors path="medicId" element="p" cssClass="text-xs text-red-600 mt-1"/>
+           </paw:formField>
+
+           <paw:formField label="${i18nStudyType}" forId="type">
+             <form:input path="type" id="type"
+                         cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+             <form:errors path="type" element="p" cssClass="text-xs text-red-600 mt-1"/>
+           </paw:formField>
+         </div>
+
+         <paw:formField label="${i18nIndication}" forId="description">
+           <form:textarea path="description" id="description" rows="4"
+                          cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+           <p class="text-xs text-muted mt-1">${i18nIndicationHelp}</p>
+           <form:errors path="description" element="p" cssClass="text-xs text-red-600 mt-1"/>
+         </paw:formField>
+       </div>
+     </paw:sectionCard>
+
+         <div class="space-y-3">
+           <input id="orderFiles" name="orderFiles" type="file" multiple
+                  class="block w-full text-sm text-muted file:mr-3 file:rounded-lg file:border file:border-border file:bg-soft file:px-4 file:py-2.5 file:text-sm file:font-semibold hover:file:bg-chip"/>
+           <p class="text-xs text-muted">${i18nSupported}</p>
+           <form:errors path="orderFiles" element="p" cssClass="text-xs text-red-600 mt-1"/>
+         </div>
+
+     <div class="flex items-center justify-end gap-3">
+       <a href="${backUrl}" class="px-4 py-2 rounded-xl border border-border bg-white hover:bg-soft text-sm">
+           ${i18nCancel}
+       </a>
+       <button type="submit" class="px-4 py-2 rounded-xl bg-primary text-white text-sm hover:bg-primaryLight">
+           ${i18nSave}
+       </button>
      </div>
-
-     <div class="space-y-2">
-       <label class="block text-sm font-medium">${i18nPhysicianName}</label>
-       <input type="text" name="medicId" class="w-full border rounded-lg p-2"
-              placeholder="UUID" required/>
-     </div>
-
-     <div class="space-y-2">
-       <label class="block text-sm font-medium">${i18nStudyType}</label>
-       <input type="text" name="type" class="w-full border rounded-lg p-2" required/>
-     </div>
-
-     <div class="space-y-1">
-       <label class="block text-sm font-medium">${i18nIndication}</label>
-       <textarea name="description" rows="4" class="w-full border rounded-lg p-2" required></textarea>
-       <p class="text-xs text-muted">${i18nIndicationHelp}</p>
-     </div>
-
-     <paw:uploadDropzonePrescription
-                 inputName="resultFiles"
-                 accept=".pdf,.jpg,.jpeg,.png,.dcm,.zip"
-                 max="10MB" />
-
-     <div class="pt-2">
-       <button type="submit" class="px-4 py-2 rounded-xl bg-primary text-white">${i18nSubmit}</button>
-     </div>
-   </form>
-
+    </form:form>
 </paw:appLayout>
