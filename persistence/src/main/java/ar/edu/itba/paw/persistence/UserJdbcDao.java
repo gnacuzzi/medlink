@@ -54,7 +54,7 @@ public class UserJdbcDao implements UserDao {
     }
 
     @Override
-    public List<User> findAll(final String email, final String idNumber) {
+    public List<User> findAll(final String email, final String idNumber, final String mobile) {
         StringBuilder queryBuilder = new StringBuilder("SELECT * FROM users");
         boolean hasConditions = false;
         List<Object> params = new ArrayList<>();
@@ -71,6 +71,11 @@ public class UserJdbcDao implements UserDao {
             params.add(idNumber);
             types.add(Types.VARCHAR);
             hasConditions = true;
+        }
+        if (mobile != null) {
+            queryBuilder.append(hasConditions ? " AND" : " WHERE").append(" mobile = ?");
+            params.add(mobile);
+            types.add(Types.VARCHAR);
         }
 
         return jdbcTemplate.query(queryBuilder.toString(), params.toArray(), types.stream().mapToInt(i -> i).toArray(), ROW_MAPPER);

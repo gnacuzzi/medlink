@@ -8,19 +8,11 @@ import java.util.UUID;
 public interface UserDao {
     User findById(UUID id);
 
-    List<User> findAll(String email, String idNumber);
+    List<User> findAll(String email, String idNumber, String mobile);
 
-    /*
-     * Crea un usuario a partir de los campos obligatorios (idNumber, firstName, lastName, dateOfBirth, email, mobile, passwordHash)
-     */
     User create(User user);
-    // ASK: Mismo que patient...finjo demencia con el id?
 
-    /*
-     * Actualiza un usuario existente
-     */
     User update(User user);
-    // ASK: Mismo que patient...finjo demencia con el id?
 
     User delete(UUID id);
 }

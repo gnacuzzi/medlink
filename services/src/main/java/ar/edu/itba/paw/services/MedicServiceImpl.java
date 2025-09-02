@@ -35,38 +35,14 @@ public class MedicServiceImpl implements MedicService {
         Medic medic = medicDao.findById(id);
         if (medic == null)
             return null;
-        return buildMedicDto(medic);
+        return MapperService.buildMedicDto(medic);
     }
 
     @Override
-    public MedicDto findByUserId(final UUID userId) {
-        Medic medic = medicDao.findByUserId(userId);
-        if (medic == null)
-            return null;
-        return buildMedicDto(medic);
-    }
-
-    @Override
-    public MedicDto findByLicenseNumber(final String licenseNumber) {
-        Medic medic = medicDao.findByLicenseNumber(licenseNumber);
-        if (medic == null)
-            return null;
-        return buildMedicDto(medic);
-    }
-
-    @Override
-    public List<MedicDto> findBySpecialty(final String specialty) {
-        List<Medic> medics = medicDao.findBySpecialty(specialty);
+    public List<MedicDto> findAll(UUID userId, String specialty, String licenseNumber) {
+        List<Medic> medics = medicDao.findAll(userId, specialty, licenseNumber);
         return medics.stream()
-                .map(this::buildMedicDto)
-                .toList();
-    }
-
-    @Override
-    public List<MedicDto> findAll(String specialty, String licenseNumber) {
-        List<Medic> medics = medicDao.findAll(specialty, licenseNumber);
-        return medics.stream()
-                .map(this::buildMedicDto)
+                .map(MapperService::buildMedicDto)
                 .toList();
     }
 
@@ -78,13 +54,13 @@ public class MedicServiceImpl implements MedicService {
                     "User with id " + createMedicRequestDto.getUserId().toString() + " does not exist");
         }
 
-        if (medicDao.findByUserId(user.getId()) != null) {
+        if (!medicDao.findAll(user.getId(), null, null).isEmpty()) {
             throw new IllegalArgumentException(
                     "Medic with user id " + createMedicRequestDto.getUserId().toString() + " already exists");
         }
 
         Medic medic = new Medic(user, createMedicRequestDto.getLicenseNumber(), createMedicRequestDto.getSpecialty());
-        return buildMedicDto(medicDao.create(medic));
+        return MapperService.buildMedicDto(medicDao.create(medic));
     }
 
     @Override
@@ -92,7 +68,7 @@ public class MedicServiceImpl implements MedicService {
         Medic medic = medicDao.findById(id);
         medic.setLicenseNumber(updateMedicRequestDto.getLicenseNumber());
         medic.setSpecialty(updateMedicRequestDto.getSpecialty());
-        return buildMedicDto(medicDao.update(medic));
+        return MapperService.buildMedicDto(medicDao.update(medic));
     }
 
     @Override
@@ -111,7 +87,7 @@ public class MedicServiceImpl implements MedicService {
          * - If user does not exist, create both user and medic
          */
 
-        List<Medic> existingMedics = medicDao.findAll(null, createFullMedicRequestDto.getLicenseNumber());
+        List<Medic> existingMedics = medicDao.findAll(null, null, createFullMedicRequestDto.getLicenseNumber());
         Medic existingMedic = existingMedics.isEmpty() ? null : existingMedics.get(0);
         if (existingMedic != null) {
             UpdateUserRequestDto updateUserRequestDto = new UpdateUserRequestDto(
@@ -120,7 +96,7 @@ public class MedicServiceImpl implements MedicService {
                     createFullMedicRequestDto.getDateOfBirth(),
                     createFullMedicRequestDto.getEmail(),
                     createFullMedicRequestDto.getMobile());
-            List<UserDto> users = userService.findAll(null, existingMedic.getUser().getIdNumber());
+            List<UserDto> users = userService.findAll(null, existingMedic.getUser().getIdNumber(), null);
             if (users.isEmpty()) {
                 throw new IllegalStateException(
                         "User not found for existing medic with idNumber: " + existingMedic.getUser().getIdNumber());
@@ -130,9 +106,9 @@ public class MedicServiceImpl implements MedicService {
 
             existingMedic.setSpecialty(createFullMedicRequestDto.getSpecialty());
             medicDao.update(existingMedic);
-            return buildMedicDto(existingMedic);
+            return MapperService.buildMedicDto(existingMedic);
         } else {
-            final List<UserDto> existingUsers = userService.findAll(null, createFullMedicRequestDto.getIdNumber());
+            final List<UserDto> existingUsers = userService.findAll(null, createFullMedicRequestDto.getIdNumber(), null);
             final UserDto existingUser = existingUsers.isEmpty() ? null : existingUsers.get(0);
             if (existingUser == null) {
                 CreateUserRequestDto createUserRequestDto = new CreateUserRequestDto(
@@ -146,7 +122,7 @@ public class MedicServiceImpl implements MedicService {
                 Medic newMedic = new Medic(MapperService.buildUserFromDto(newUser),
                         createFullMedicRequestDto.getLicenseNumber(),
                         createFullMedicRequestDto.getSpecialty());
-                return buildMedicDto(medicDao.create(newMedic));
+                return MapperService.buildMedicDto(medicDao.create(newMedic));
             } else {
                 UpdateUserRequestDto updateUserRequestDto = new UpdateUserRequestDto(
                         createFullMedicRequestDto.getFirstName(),
@@ -158,16 +134,9 @@ public class MedicServiceImpl implements MedicService {
                 Medic newMedic = new Medic(MapperService.buildUserFromDto(existingUser),
                         createFullMedicRequestDto.getLicenseNumber(),
                         createFullMedicRequestDto.getSpecialty());
-                return buildMedicDto(medicDao.create(newMedic));
+                return MapperService.buildMedicDto(medicDao.create(newMedic));
             }
         }
-    }
-
-    private MedicDto buildMedicDto(Medic medic) {
-        final User user = medic.getUser();
-        return new MedicDto(
-                medic.getId(), user.getIdNumber(), user.getFirstName(), user.getLastName(), user.getDateOfBirth(),
-                user.getEmail(), user.getMobile(), medic.getLicenseNumber(), medic.getSpecialty());
     }
 
 }

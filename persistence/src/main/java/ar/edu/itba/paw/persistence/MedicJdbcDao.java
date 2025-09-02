@@ -74,39 +74,18 @@ public class MedicJdbcDao implements MedicDao {
     }
 
     @Override
-    public Medic findByUserId(final UUID userId) {
-        final String query = SELECT_QUERY + " WHERE m.user_id = ?";
-        final List<Medic> list = jdbcTemplate.query(query, ROW_MAPPER, userId);
-        if (list.isEmpty()) {
-            return null;
-        }
-        return list.getFirst();
-    }
-
-    @Override
-    public Medic findByLicenseNumber(final String licenseNumber) {
-        final String query = SELECT_QUERY + " WHERE m.license_number = ?";
-        final List<Medic> list = jdbcTemplate.query(query, ROW_MAPPER,
-                licenseNumber);
-        if (list.isEmpty()) {
-            return null;
-        }
-        return list.getFirst();
-    }
-
-    @Override
-    public List<Medic> findBySpecialty(final String specialty) {
-        final String query = SELECT_QUERY + " WHERE m.specialty = ?";
-        return jdbcTemplate.query(query, ROW_MAPPER, specialty);
-    }
-
-    @Override
-    public List<Medic> findAll(final String specialty, final String licenseNumber) {
+    public List<Medic> findAll(final UUID userId, final String specialty, final String licenseNumber) {
         StringBuilder queryBuilder = new StringBuilder(SELECT_QUERY);
         boolean hasConditions = false;
         List<Object> params = new ArrayList<>();
         List<Integer> types = new ArrayList<>();
 
+        if (userId != null) {
+            queryBuilder.append(" WHERE m.user_id = ?");
+            params.add(userId);
+            types.add(Types.OTHER);
+            hasConditions = true;
+        }
         if (specialty != null && !specialty.trim().isEmpty()) {
             queryBuilder.append(" WHERE m.specialty = ?");
             params.add(specialty);
