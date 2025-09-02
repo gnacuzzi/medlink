@@ -7,17 +7,20 @@
 <spring:message code="patient.status.inprogress" var="inProgress"/>
 <spring:message code="patient.status.completed" var="completed"/>
 <spring:message code="coverage.name" var="coverageName"/>
+<spring:message code="index.patients.request" var="patientRequest"/>
 
 <c:url value="/" var="backUrl"/>
 <c:set var="noAge" value="${null}" />
-
+<c:url value="${pageContext.request.contextPath}/exams/create/${patient.id}" var="requestUrl"/>
 
 <paw:appLayout
         pageTitle="${patient.firstName} ${patient.lastName}"
         pageSubtitle="${coverageName} ${patient.coverageName}"
         activeNav="patients"
         backHref="${backUrl}"
-        avatarText="${fn:substring(patient.firstName,0,1)}${fn:substring(patient.lastName,0,1)}">
+        avatarText="${fn:substring(patient.firstName,0,1)}${fn:substring(patient.lastName,0,1)}"
+        ractionText="${patientRequest}"
+        ractionHref="${requestUrl}">
 
     <div class="w-full max-w-5xl mx-auto space-y-6">
 

@@ -8,8 +8,7 @@ import org.springframework.web.servlet.NoHandlerFoundException;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
-
-    /*
+/*
     @ExceptionHandler(Exception.class)
     public ModelAndView handleAny(Exception ex, HttpServletRequest req) {
         ModelAndView mav = new ModelAndView("error/500");
@@ -27,5 +26,5 @@ public class GlobalExceptionHandler {
         return mav;
     }
 
-     */
+ */
 }

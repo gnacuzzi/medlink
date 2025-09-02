@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nueva Solicitud de Estudio - MediLink</title>
+    <title>Nueva Solicitud de Estudio - MedLink</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -42,38 +42,49 @@
 </head>
 <body>
     <div class="header">
-        <h1>MediLink</h1>
+        <h1>MedLink</h1>
         <p>Nueva Solicitud de Estudio</p>
     </div>
-    
+
     <div class="content">
         <p>Hola,</p>
-        
+
         <p>Se ha recibido una nueva solicitud de estudio médico.</p>
-        
+
         <div th:if="${exam != null}">
             <div class="info-row">
                 <span class="label">Paciente:</span>
                 <span th:text="${exam.patient != null ? exam.patient.firstName + ' ' + exam.patient.lastName : 'N/A'}">N/A</span>
             </div>
-            
+            <div class="info-row">
+                <span class="label">Médico Solicitante:</span>
+                <span th:text="${exam.requestingDoctor != null ? exam.requestingDoctor.firstName + ' ' + exam.requestingDoctor.lastName : 'N/A'}">N/A</span>
+            </div>
+
             <div class="info-row">
                 <span class="label">Tipo de Estudio:</span>
                 <span th:text="${exam.studyType != null ? exam.studyType : 'N/A'}">N/A</span>
             </div>
-            
+
             <div class="info-row">
                 <span class="label">Fecha de Solicitud:</span>
                 <span th:text="${exam.requestDate != null ? #dates.format(exam.requestDate, 'dd/MM/yyyy') : 'N/A'}">N/A</span>
             </div>
         </div>
-        
+
         <p>Por favor, revise los detalles de la solicitud en el sistema.</p>
-        
+        <div th:if="${exam.actionUrl != null}">
+            <p>
+                <a th:href="${exam.actionUrl}" style="display:inline-block;background:#0d47a1;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">
+                    Subir estudio
+                </a>
+            </p>
+        </div>
+
         <p>Saludos,<br>
-        Equipo MediLink</p>
+        Equipo MedLink</p>
     </div>
-    
+
     <div class="footer">
         <p>Este es un email automático del sistema MediLink. No responda a este mensaje.</p>
     </div>
