@@ -26,7 +26,6 @@
 <fmt:formatDate value="${now}" pattern="yyyy-MM-dd" var="today"/>
 
 <c:url value="/" var="backUrl"/>
-<c:url value="/medics/create" var="postUrl"/>
 
 <paw:appLayout
         pageTitle="${title}"
@@ -35,7 +34,7 @@
         backHref="${backUrl}"
         metaRight=""
 >
-    <form:form modelAttribute="medicForm" action="${postUrl}" method="post"
+    <form:form modelAttribute="medicForm" method="post"
                cssClass="w-full max-w-5xl mx-auto space-y-6">
 
         <paw:sectionCard title="${i18nSectionMedic}">

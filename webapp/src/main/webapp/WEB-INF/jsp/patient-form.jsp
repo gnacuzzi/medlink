@@ -29,7 +29,6 @@
 <fmt:formatDate value="${now}" pattern="yyyy-MM-dd" var="today"/>
 
 <c:url value="/" var="backUrl"/>
-<c:url value="/patients/create" var="postUrl"/>
 
 <spring:htmlEscape defaultHtmlEscape="true"/>
 
@@ -40,7 +39,7 @@
         backHref="${backUrl}"
         metaRight=""
 >
-    <form:form modelAttribute="patientForm" action="${postUrl}" method="post"
+    <form:form modelAttribute="patientForm" method="post"
                cssClass="w-full max-w-5xl mx-auto space-y-6">
 
         <paw:sectionCard title="${i18nSectionPatient}">
