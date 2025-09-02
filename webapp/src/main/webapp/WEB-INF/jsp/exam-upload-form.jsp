@@ -2,9 +2,19 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
 
 <spring:message code="studyUpload.upload" var="upload"/>
 <spring:message code="studyUpload.upload.description" var="description"/>
+
+
+<spring:message code="request.prescription.supported" var="i18nSupported"/>
+
+<%--TODO: cheauear studytype null--%>
+<c:set var="studytype" value="${empty exam.type ? up : exam.type}"/>
+<c:set var="patientName" value="${exam.patient.firstName} ${exam.patient.lastName}"/>
+<c:set var="doctorName"
+       value="${empty exam.medic ? '-' : (exam.medic.firstName)} ${empty exam.medic ? '' : (exam.medic.lastName)}"/>
 
 <!DOCTYPE html>
 <html lang="en">
@@ -45,7 +55,22 @@
       <p class="mt-2 text-muted">${description}</p>
     </header>
 
-    <paw:uploadDropzone/>
+    <paw:uploadInfo
+            patient="${patientName}"
+            requestedBy="${doctorName}"
+            studyType="${studytype}"/>
+
+    <form:form modelAttribute="examResultForm" method="post" enctype="multipart/form-data"
+               cssClass="w-full max-w-5xl mx-auto space-y-8">
+
+      <div class="space-y-3">
+        <input id="resultFiles" name="resultFiles" type="file" multiple
+               class="block w-full text-sm text-muted file:mr-3 file:rounded-lg file:border file:border-border file:bg-soft file:px-4 file:py-2.5 file:text-sm file:font-semibold hover:file:bg-chip"/>
+        <p class="text-xs text-muted">${i18nSupported}</p>
+        <form:errors path="resultFiles" element="p" cssClass="text-xs text-red-600 mt-1"/>
+      </div>
+
+    </form:form>
 
   </div>
 </main>
