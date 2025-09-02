@@ -94,7 +94,7 @@ public class MedicController {
 
         medicService.createOrUpdateMedic(medicRequest);
 
-        final ModelAndView mav = new ModelAndView("redirect:/medics");
+        final ModelAndView mav = new ModelAndView("redirect:/");
         mav.addObject("success", "Medic created successfully");
         return mav;
     }

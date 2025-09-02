@@ -18,6 +18,7 @@ public class PatientForm {
 
     @NotNull(message = "{patientForm.dateOfBirth.required}")
     @DateTimeFormat(pattern = "yyyy-MM-dd")
+    @PastOrPresent(message = "{patientForm.dateOfBirth.invalid}")
     private LocalDate dateOfBirth; // ISO-8601 format (YYYY-MM-DD)
 
     @NotBlank(message = "{patientForm.email.required}")
