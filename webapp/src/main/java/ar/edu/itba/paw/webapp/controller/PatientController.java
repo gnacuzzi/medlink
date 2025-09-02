@@ -111,7 +111,7 @@ public class PatientController {
 
             patientService.createOrUpdatePatient(patientRequest);
 
-        final ModelAndView mav = new ModelAndView("redirect:/patients");
+        final ModelAndView mav = new ModelAndView("redirect:/");
         mav.addObject("success", "Patient created successfully");
         return mav;
     }

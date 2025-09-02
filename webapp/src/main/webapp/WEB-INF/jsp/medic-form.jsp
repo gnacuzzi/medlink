@@ -3,6 +3,7 @@
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 
 <spring:message code="medicForm.title" var="title"/>
 <spring:message code="medicForm.subtitle" var="subtitle"/>
@@ -58,8 +59,8 @@
                     <form:errors path="email" element="p" cssClass="text-xs text-red-600 mt-1"/>
                 </paw:formField>
 
-                <paw:formField label="${i18nPhone}" forId="phone">
-                    <form:input path="mobile" id="phone" type="tel"
+                <paw:formField label="${i18nPhone}" forId="mobile">
+                    <form:input path="mobile" id="mobile" type="tel"
                                 cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
                     <form:errors path="mobile" element="p" cssClass="text-xs text-red-600 mt-1"/>
                 </paw:formField>
@@ -71,8 +72,8 @@
                     <form:errors path="dateOfBirth" element="p" cssClass="text-xs text-red-600 mt-1"/>
                 </paw:formField>
 
-                <paw:formField label="${i18nDocument}" forId="document">
-                    <form:input path="idNumber" id="document"
+                <paw:formField label="${i18nDocument}" forId="idNumber">
+                    <form:input path="idNumber" id="idNumber"
                                 cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
                     <form:errors path="idNumber" element="p" cssClass="text-xs text-red-600 mt-1"/>
                 </paw:formField>
