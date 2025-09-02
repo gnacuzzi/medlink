@@ -25,12 +25,10 @@
 <spring:message code="patientForm.actions.cancel" var="i18nCancel"/>
 
 <c:url value="/patients/${patient.id}" var="backUrl"/>
-<%--esta mal la ruta--%>
-<c:url value="/exams/create/${patient.id}" var="postUrl"/>
 
 <paw:appLayout pageTitle="${i18nTitle}" pageSubtitle="${i18nSubtitle}" activeNav="patients"
                backHref="${backUrl}">
-  <form:form modelAttribute="examForm" action="${postUrl}" method="post" enctype="multipart/form-data"
+  <form:form modelAttribute="examForm" method="post" enctype="multipart/form-data"
                 cssClass="w-full max-w-5xl mx-auto space-y-8">
 
      <form:hidden path="patientId"/>
