@@ -138,46 +138,61 @@ public class ExamController {
         }
     }
 
-    @GetMapping("/upload-result")
-    public ModelAndView uploadExamResultForm(@RequestParam(value = "examId", required = true) final UUID examId,
-            final ExamResultForm form) {
+    // GET /exams/upload-result/{examId}
+    @GetMapping("/upload-result/{examId}")
+    public ModelAndView uploadExamResultForm(@PathVariable final UUID examId,
+                                             @ModelAttribute("examResultForm") final ExamResultForm form) {
+
         final ModelAndView mav = new ModelAndView("exam-upload-form");
+
         final ExamDto exam = examService.findById(examId);
         if (exam == null) {
             mav.addObject("error", "Exam not found with id: " + examId);
-        } else {
-            mav.addObject("exam", exam);
+            return mav;
         }
-        if (form != null) {
+
+        // Aseguramos que el form tenga el ID del path
+        if (form != null && form.getExamId() == null) {
             form.setExamId(examId);
-            mav.addObject("examResultForm", form);
         }
+        mav.addObject("exam", exam);
+        mav.addObject("examResultForm", form);
+
         return mav;
     }
 
-    // POST /exams/upload-result - Upload exam result file
-    @PostMapping("/upload-result")
-    public ModelAndView uploadExamResult(
-            @Valid @ModelAttribute("examResultForm") final ExamResultForm form, final BindingResult errors) {
+    // POST /exams/upload-result/{examId}
+    @PostMapping("/upload-result/{examId}")
+    public ModelAndView uploadExamResult(@PathVariable final UUID examId,
+                                         @Valid @ModelAttribute("examResultForm") final ExamResultForm form,
+                                         final BindingResult errors) {
+        // Forzamos coherencia: el ID es el del path
+        form.setExamId(examId);
+
+        if (errors.hasErrors()) {
+            return uploadExamResultForm(examId, form);
+        }
 
         try {
-            if (errors.hasErrors()) {
-                return uploadExamResultForm(form.getExamId(), form);
-            }
-
             List<File> resultFiles = new ArrayList<>();
-            for (MultipartFile resultFile : form.getResultFiles()) {
-                resultFiles.add(new File(resultFile.getOriginalFilename(), resultFile.getBytes()));
+            for (MultipartFile mf : form.getResultFiles()) {
+                if (mf != null && !mf.isEmpty()) {
+                    resultFiles.add(new File(mf.getOriginalFilename(), mf.getBytes()));
+                }
             }
 
-            examService.addResultFiles(form.getExamId(), resultFiles);
+            examService.addResultFiles(examId, resultFiles);
 
-            return new ModelAndView("redirect:/exams/" + form.getExamId().toString());
+
         } catch (Exception e) {
             final ModelAndView mav = new ModelAndView("exam-upload-form");
             mav.addObject("error", "Error uploading result: " + e.getMessage());
-            mav.addObject("examId", form.getExamId());
+            mav.addObject("examId", examId);
             return mav;
         }
+        ModelAndView mav = new ModelAndView("exam-upload-form-ok");
+        mav.addObject("examId", examId);
+        mav.addObject("exam", examService.findById(examId));
+        return mav;
     }
 }

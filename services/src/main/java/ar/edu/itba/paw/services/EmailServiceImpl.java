@@ -3,6 +3,7 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.interfaces.EmailService;
 import ar.edu.itba.paw.interfaces.ExamLinkService;
 import ar.edu.itba.paw.model.Exam;
+import org.springframework.beans.factory.annotation.Value;
 import org.thymeleaf.context.Context;
 import org.thymeleaf.spring4.SpringTemplateEngine;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +35,9 @@ public class EmailServiceImpl implements EmailService {
     @Autowired
     private SpringTemplateEngine templateEngine;
 
+    @Value("http://localhost:8080")
+    private String baseURL;
+
     private final ExamLinkService examLinkService;
 
     @Autowired
@@ -56,7 +60,7 @@ public class EmailServiceImpl implements EmailService {
         examVm.put("studyType", exam.getType());
         examVm.put("examId", exam.getId());
         // Optional deeplink to the exam in the app (relative URL)
-        examVm.put("actionUrl", "/exams/" + exam.getId());
+        examVm.put("actionUrl", "/localhost:8080/exams/upload-study/" + exam.getId());
         LocalDateTime updatedAt = exam.getUpdatedAt();
         if (updatedAt != null) {
             ZonedDateTime zdt = updatedAt.atZone(ZoneId.systemDefault());
@@ -90,7 +94,7 @@ public class EmailServiceImpl implements EmailService {
         examVm.put("requestingDoctor", medicVm);
         examVm.put("examId", exam.getId());
         // Optional deeplink to the exam in the app (relative URL)
-        examVm.put("actionUrl", "/exams/" + exam.getId());
+        examVm.put("actionUrl", baseURL + "/exams/upload-result/" + exam.getId());
         LocalDateTime createdAt = exam.getCreatedAt();
         if (createdAt != null) {
             ZonedDateTime zdt = createdAt.atZone(ZoneId.systemDefault());

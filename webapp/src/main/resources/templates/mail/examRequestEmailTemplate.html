@@ -62,7 +62,7 @@
             </div>
 
             <div class="info-row">
-                <span class="label"></span>
+                <span class="label">Tipo de Estudio:</span>
                 <span th:text="${exam.studyType != null ? exam.studyType : 'N/A'}">N/A</span>
             </div>
 
@@ -76,7 +76,7 @@
         <div th:if="${exam.actionUrl != null}">
             <p>
                 <a th:href="${exam.actionUrl}" style="display:inline-block;background:#0d47a1;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">
-                    Ver en el sistema
+                    Subir estudio
                 </a>
             </p>
         </div>

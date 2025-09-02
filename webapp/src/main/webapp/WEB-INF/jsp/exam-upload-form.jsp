@@ -9,6 +9,7 @@
 
 
 <spring:message code="request.prescription.supported" var="i18nSupported"/>
+<spring:message code="studyUpload.upload.submit" var="i18nSave"/>
 
 <%--TODO: cheauear studytype null--%>
 <c:set var="studytype" value="${empty exam.type ? up : exam.type}"/>
@@ -70,7 +71,12 @@
         <form:errors path="resultFiles" element="p" cssClass="text-xs text-red-600 mt-1"/>
       </div>
 
+      <button type="submit" class="px-4 py-2 rounded-xl bg-primary text-white text-sm hover:bg-primaryLight">
+                       ${i18nSave}
+      </button>
     </form:form>
+
+
 
   </div>
 </main>
