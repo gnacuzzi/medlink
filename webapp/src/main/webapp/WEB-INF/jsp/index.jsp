@@ -51,7 +51,6 @@
                     age="${p.age}"
                     email="${p.email}"
                     coverage="${p.coverageName}"
-                    studies="0"
                     detailsHref="${detailsUrl}"/>
         </c:forEach>
 
@@ -61,97 +60,6 @@
         </c:if>
     </div>
 </paw:appLayout>
-
-
-<%-- PATIENT DETAILS PAGE --%>
-<%--
-<%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
-<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
-<%@ taglib prefix="c"   uri="http://java.sun.com/jsp/jstl/core" %>
-<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
-
-<spring:message code="patient.status.inprogress" var="inProgress"/>
-<spring:message code="patient.status.completed" var="completed"/>
-<spring:message code="patient.patientId" var="patientId"/>
-
-
-<paw:appLayout
-        pageTitle="Sarah Johnson"
-        pageSubtitle="${patientId} 000001"
-        activeNav="patients"
-        backHref="<c:url value='/patients'/>"
-        avatarText="SJ"
-        metaRight="3">
-
-    <div class="w-full max-w-5xl mx-auto space-y-6">
-        <paw:patientInfo
-                age="34"
-                phone="+1 (555) 123-4567"
-                email="sarah.johnson@email.com"
-                address="123 Main St, City, State"
-                lastVisit="2024-01-15" />
-
-        <paw:studiesSection>
-            <paw:studyCard
-                    title="Cardiac MRI"
-                    status="${completed}"
-                    date="2024-01-15"
-                    doctor="Dr. Smith"
-                    studyType="MRI"
-                    results="Normal findings"
-                    viewHref="<c:url value='/studyDetails'/>" />
-
-            <paw:studyCard
-                    title="Blood Pressure Monitoring"
-                    status="${inProgress}"
-                    date="2024-01-10"
-                    doctor="Dr. Johnson"
-                    studyType="Monitoring"
-                    results="Pending"
-                    viewHref="<c:url value='/studyDetails'/>" />
-
-            <paw:studyCard
-                    title="ECG Study"
-                    status="${completed}"
-                    date="2024-01-05"
-                    doctor="Dr. Smith"
-                    studyType="ECG"
-                    results="Mild irregularities noted"
-                    viewHref="<c:url value='/studyDetails'/>" />
-        </paw:studiesSection>
-    </div>
-</paw:appLayout>
---%>
-
-<%-- STUDY DETAILS PAGE --%>
-<%--
-<%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
-<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
-<%@ taglib prefix="c"   uri="http://java.sun.com/jsp/jstl/core" %>
-<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
-
-<spring:message code="studyDetails.patient" var="patient"/>
-
-<paw:appLayout
-        pageTitle="Cardiac MRI"
-        pageSubtitle="${patient} Samanta Jones"
-        activeNav="patients"
-        backHref="<c:url value='/patients'/>"
-        avatarText="SJ">
-
-    <div class="w-full max-w-5xl mx-auto space-y-6">
-        <paw:studyOverview
-                description="Comprehensive cardiac MRI to assess heart structure and function"
-                requestingdoctor="2024-01-15"/>
-
-        <paw:studyFilesSection>
-            <paw:studyFileItem fileName="cardiac_mri_images.dcm" downloadHref="/files/cardiac_mri_images.dcm"/>
-            <paw:studyFileItem fileName="detailed_report.pdf" downloadHref="/files/detailed_report.pdf"/>
-            <paw:studyFileItem fileName="measurement_data.xlsx" downloadHref="/files/measurement_data.xlsx"/>
-        </paw:studyFilesSection>
-    </div>
-</paw:appLayout>
--->
 
 <%-- STUDY UPLOAD PAGE --%>
 <%--
