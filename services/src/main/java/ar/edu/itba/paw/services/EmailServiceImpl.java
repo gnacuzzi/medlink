@@ -2,7 +2,9 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.interfaces.EmailService;
 import ar.edu.itba.paw.interfaces.ExamLinkService;
+import ar.edu.itba.paw.interfaces.FileService;
 import ar.edu.itba.paw.model.Exam;
+import ar.edu.itba.paw.model.File;
 import org.springframework.beans.factory.annotation.Value;
 import org.thymeleaf.context.Context;
 import org.thymeleaf.spring4.SpringTemplateEngine;
@@ -15,11 +17,11 @@ import org.springframework.stereotype.Service;
 
 import javax.mail.MessagingException;
 import javax.mail.internet.MimeMessage;
+import javax.mail.internet.MimeBodyPart;
+import javax.mail.internet.MimeMultipart;
+import javax.mail.util.ByteArrayDataSource;
 import java.time.LocalDateTime;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 
 @Service
 public class EmailServiceImpl implements EmailService {
@@ -37,10 +39,13 @@ public class EmailServiceImpl implements EmailService {
     private String baseURL;
 
     private final ExamLinkService examLinkService;
+    //todo: chequear que es legal
+    private final FileService fileService;
 
     @Autowired
-    public EmailServiceImpl(final ExamLinkService examLinkService) {
+    public EmailServiceImpl(final ExamLinkService examLinkService, final FileService fileService) {
         this.examLinkService = examLinkService;
+        this.fileService = fileService;
     }
 
     @Async
@@ -114,7 +119,25 @@ public class EmailServiceImpl implements EmailService {
         ctx.setVariable("exam", examVm);
 
         String html = templateEngine.process("mail/examRequestEmailTemplate", ctx);
-        sendHtmlEmail(to, subject, html);
+        
+        List<File> orderFiles = exam.getOrderFiles();
+        List<File> completeOrderFiles = new ArrayList<>();
+        
+        if (orderFiles != null) {
+            for (File file : orderFiles) {
+
+                if (file.getFile() == null && file.getId() != null) {
+                    File completeFile = fileService.findById(file.getId());
+                    if (completeFile != null && completeFile.getFile() != null) {
+                        completeOrderFiles.add(completeFile);
+                    }
+                } else if (file.getFile() != null) {
+                    completeOrderFiles.add(file);
+                }
+            }
+        }
+        
+        sendHtmlEmailWithAttachments(to, subject, html, completeOrderFiles);
     }
 
 
@@ -127,7 +150,30 @@ public class EmailServiceImpl implements EmailService {
             helper.setText(htmlBody, true);
             mailSender.send(mimeMessage);
         } catch (MessagingException e) {
-            // fallback to plain email if HTML fails
+            //sendPlainEmail(to, subject, htmlBody);
+        }
+    }
+
+    private void sendHtmlEmailWithAttachments(String to, String subject, String htmlBody, List<File> attachments) {
+        try {
+            MimeMessage mimeMessage = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, "UTF-8");
+            helper.setTo(to);
+            helper.setSubject(subject);
+            helper.setText(htmlBody, true);
+            
+            if (attachments != null && !attachments.isEmpty()) {
+                for (File file : attachments) {
+                    if (file != null && file.getFile() != null && file.getFilename() != null) {
+                        helper.addAttachment(file.getFilename(), new ByteArrayDataSource(
+                            file.getFile(), "application/octet-stream"));
+                    }
+                }
+            } else {
+            }
+            
+            mailSender.send(mimeMessage);
+        } catch (MessagingException e) {
             //sendPlainEmail(to, subject, htmlBody);
         }
     }
