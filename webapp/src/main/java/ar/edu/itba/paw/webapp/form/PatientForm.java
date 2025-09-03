@@ -18,11 +18,11 @@ public class PatientForm {
     private String idNumber;
 
     @NotBlank(message = "{patientForm.firstName.required}")
-    @Size(max = 64)
+    @Size(max = 64, message = "{patientForm.firstName.tooLong}")
     private String firstName;
 
     @NotBlank(message = "{patientForm.lastName.required}")
-    @Size(max = 64)
+    @Size(max = 64, message = "{patientForm.lastName.tooLong}")
     private String lastName;
 
     @NotNull(message = "{patientForm.dateOfBirth.required}")

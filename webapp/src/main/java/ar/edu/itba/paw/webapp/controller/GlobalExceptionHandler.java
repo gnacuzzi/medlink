@@ -8,7 +8,7 @@ import org.springframework.web.servlet.NoHandlerFoundException;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
-/*
+
     @ExceptionHandler(Exception.class)
     public ModelAndView handleAny(Exception ex, HttpServletRequest req) {
         ModelAndView mav = new ModelAndView("error/500");
@@ -16,7 +16,7 @@ public class GlobalExceptionHandler {
         mav.addObject("message", ex.getMessage());
         return mav;
     }
-
+/*
     //creo que no esta funcionando esto, preguntar
     @ExceptionHandler(NoHandlerFoundException.class)
     public ModelAndView handle404(HttpServletRequest req) {
