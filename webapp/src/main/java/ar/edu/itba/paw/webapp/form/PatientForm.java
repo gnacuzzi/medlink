@@ -13,6 +13,8 @@ import org.springframework.format.annotation.DateTimeFormat;
 public class PatientForm {
 
     @UniqueIdNumber
+    @Size(max = 8, message = "{patientForm.idNumber.tooLong}")
+    @NotBlank(message = "{patientForm.idNumber.required}")
     private String idNumber;
 
     @NotBlank(message = "{patientForm.firstName.required}")
