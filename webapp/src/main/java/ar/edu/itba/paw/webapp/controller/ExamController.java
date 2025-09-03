@@ -121,6 +121,15 @@ public class ExamController {
                 return requestExamForm(form.getPatientId(), form);
             }
 
+            // Validate that at least one non-empty file was provided
+            boolean hasAnyFile = form.getOrderFiles() != null && form.getOrderFiles().stream()
+                    .anyMatch(f -> f != null && !f.isEmpty());
+            if (!hasAnyFile) {
+                // Add a field error so the view can show a message to the user
+                errors.rejectValue("orderFiles", "examForm.orderFiles.required", "Debes poner un file");
+                return requestExamForm(form.getPatientId(), form);
+            }
+
             List<File> orderFiles = new ArrayList<>();
             for (MultipartFile orderFile : form.getOrderFiles()) {
                 orderFiles.add(new File(orderFile.getOriginalFilename(), orderFile.getBytes()));
