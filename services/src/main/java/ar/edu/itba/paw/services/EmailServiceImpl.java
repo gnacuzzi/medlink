@@ -15,8 +15,6 @@ import org.springframework.stereotype.Service;
 
 import javax.mail.MessagingException;
 import javax.mail.internet.MimeMessage;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import java.time.LocalDateTime;
 import java.util.Date;
 import java.util.HashMap;
@@ -48,36 +46,45 @@ public class EmailServiceImpl implements EmailService {
     @Async
     @Override
     public void sendExamUploadedEmail(String to, Exam exam) {
-        Locale userLocale = new Locale("es");
-        Object[] subjectArgs = new Object[] { exam.getType() };
-        String subject = messageSource.getMessage("email.exam.uploaded.subject", subjectArgs, userLocale);
+            Locale userLocale = Locale.forLanguageTag("es");
+            Object[] subjectArgs = new Object[] { exam.getType() };
+            String subject = messageSource.getMessage("email.exam.uploaded.subject", subjectArgs, userLocale);
 
-        Map<String, Object> examVm = new HashMap<>();
-        Map<String, Object> patientVm = new HashMap<>();
-        patientVm.put("firstName", exam.getPatient().getUser().getFirstName());
-        patientVm.put("lastName", exam.getPatient().getUser().getLastName());
-        examVm.put("patient", patientVm);
-        examVm.put("studyType", exam.getType());
-        examVm.put("examId", exam.getId());
-        // Optional deeplink to the exam in the app (relative URL)
-        examVm.put("actionUrl", "/localhost:8080/exams/upload-study/" + exam.getId());
-        LocalDateTime updatedAt = exam.getUpdatedAt();
-        if (updatedAt != null) {
-            ZonedDateTime zdt = updatedAt.atZone(ZoneId.systemDefault());
-            examVm.put("uploadedDate", Date.from(zdt.toInstant()));
-        }
+            Map<String, Object> examVm = new HashMap<>();
+            Map<String, Object> patientVm = new HashMap<>();
+            patientVm.put("firstName", exam.getPatient().getUser().getFirstName());
+            patientVm.put("lastName", exam.getPatient().getUser().getLastName());
+            examVm.put("patient", patientVm);
+            examVm.put("studyType", exam.getType());
+            examVm.put("examId", exam.getId());
+            Map<String, Object> medicVm = new HashMap<>();
+            medicVm.put("firstName", exam.getMedic().getUser().getFirstName());
+            medicVm.put("lastName", exam.getMedic().getUser().getLastName());
+            examVm.put("requestingDoctor", medicVm);
+            // Add patient note and status fields that the template expects (set to null since not available in model)
+            examVm.put("patientNote", null);
+            examVm.put("status", null);
+            // Optional deeplink to the exam in the app (relative URL)
+            examVm.put("actionUrl", baseURL + "/exams/" + exam.getId());
+            LocalDateTime updatedAt = exam.getUpdatedAt();
+            if (updatedAt != null) {
+                // Adjust for Argentina timezone (GMT-3) - subtract 3 hours
+                LocalDateTime adjustedTime = updatedAt.minusHours(3);
+                Date uploadedDate = java.sql.Timestamp.valueOf(adjustedTime);
+                examVm.put("uploadedAt", uploadedDate);
+            }
 
-        Context ctx = new Context(userLocale);
-        ctx.setVariable("exam", examVm);
+            Context ctx = new Context(userLocale);
+            ctx.setVariable("exam", examVm);
 
-        String html = templateEngine.process("mail/examUploadedEmailTemplate", ctx);
-        sendHtmlEmail(to, subject, html);
+            String html = templateEngine.process("mail/examUploadedEmailTemplate", ctx);
+            sendHtmlEmail(to, subject, html);
     }
 
     @Async
     @Override
     public void sendExamRequestEmail(String to, Exam exam) {
-        Locale userLocale = new Locale("es");
+        Locale userLocale = Locale.forLanguageTag("es");
         Object[] subjectArgs = new Object[] { exam.getType() };
         String subject = messageSource.getMessage("email.exam.request.subject", subjectArgs, userLocale);
 
@@ -97,8 +104,10 @@ public class EmailServiceImpl implements EmailService {
         examVm.put("actionUrl", baseURL + "/exams/upload-result/" + exam.getId());
         LocalDateTime createdAt = exam.getCreatedAt();
         if (createdAt != null) {
-            ZonedDateTime zdt = createdAt.atZone(ZoneId.systemDefault());
-            examVm.put("requestDate", Date.from(zdt.toInstant()));
+            // Adjust for Argentina timezone (GMT-3) - subtract 3 hours
+            LocalDateTime adjustedTime = createdAt.minusHours(3);
+            Date requestDate = java.sql.Timestamp.valueOf(adjustedTime);
+            examVm.put("requestDate", requestDate);
         }
 
         Context ctx = new Context(userLocale);

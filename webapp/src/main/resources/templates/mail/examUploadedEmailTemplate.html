@@ -89,6 +89,15 @@
         </div>
     </div>
 
+    <p>Por favor, revise el estudio subido en el sistema.</p>
+    <div th:if="${exam.actionUrl != null}">
+        <p>
+            <a th:href="${exam.actionUrl}" style="display:inline-block;background:#0d47a1;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">
+                Ver estudio
+            </a>
+        </p>
+    </div>
+
     <p>
         Saludos,<br>
         <span th:text="${appTeamName != null ? appTeamName : (appName != null ? 'Equipo ' + appName : 'Equipo MedLink')}">
