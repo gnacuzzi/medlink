@@ -51,7 +51,6 @@
                     age="${p.age}"
                     email="${p.email}"
                     coverage="${p.coverageName}"
-                    studies="0"
                     detailsHref="${detailsUrl}"/>
         </c:forEach>
 
