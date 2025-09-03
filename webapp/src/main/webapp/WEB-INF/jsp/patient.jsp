@@ -11,7 +11,7 @@
 
 <c:url value="/" var="backUrl"/>
 <c:set var="noAge" value="${null}" />
-<c:url value="${pageContext.request.contextPath}/exams/create/${patient.id}" var="requestUrl"/>
+<c:url value="/exams/create/${patient.id}" var="requestUrl"/>
 
 <paw:appLayout
         pageTitle="${patient.firstName} ${patient.lastName}"
