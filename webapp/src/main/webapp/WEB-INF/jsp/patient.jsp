@@ -33,14 +33,20 @@
 
         <paw:studiesSection>
             <c:forEach items="${exams}" var="s">
+                <c:set var="ymd" value="${fn:substringBefore(s.createdAt, 'T')}" />
+                <c:set var="yyyy" value="${fn:substring(ymd, 0, 4)}" />
+                <c:set var="mm"   value="${fn:substring(ymd, 5, 7)}" />
+                <c:set var="dd"   value="${fn:substring(ymd, 8, 10)}" />
+                <c:set var="dateStr" value="${dd}/${mm}/${yyyy}" />
                 <paw:studyCard
                         title="${s.type}"
                         status="${not empty s.resultFiles ? completed : inProgress}"
-                        date="${s.createdAt}"
+                        date="${dateStr}"
                         doctor="${s.medic.firstName} ${s.medic.lastName}"
                         studyDescription="${s.description}"
                         viewHref="${pageContext.request.contextPath}/exams/${s.id}" />
             </c:forEach>
+
 
             <c:if test="${empty exams}">
                 <div class="text-center py-8 text-muted">
