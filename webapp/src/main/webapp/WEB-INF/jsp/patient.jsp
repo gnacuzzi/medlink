@@ -8,13 +8,14 @@
 <spring:message code="patient.status.completed" var="completed"/>
 <spring:message code="coverage.name" var="coverageName"/>
 <spring:message code="index.patients.request" var="patientRequest"/>
+<spring:message code="patient.details" var="i18nPatientDetails"/>
 
 <c:url value="/" var="backUrl"/>
 <c:set var="noAge" value="${null}" />
 <c:url value="/exams/create/${patient.id}" var="requestUrl"/>
 
 <paw:appLayout
-        pageTitle="${patient.firstName} ${patient.lastName}"
+        pageTitle="${i18nPatientDetails}"
         pageSubtitle="${coverageName} ${patient.coverageName}"
         activeNav="patients"
         backHref="${backUrl}"
@@ -25,6 +26,7 @@
     <div class="w-full max-w-5xl mx-auto space-y-6">
 
         <paw:patientInfo
+                name="${patient.firstName} ${patient.lastName}"
                 age="${patient.age}"
                 phone="${patient.mobile}"
                 email="${patient.email}"
