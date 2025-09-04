@@ -17,8 +17,6 @@ import org.springframework.stereotype.Service;
 
 import javax.mail.MessagingException;
 import javax.mail.internet.MimeMessage;
-import javax.mail.internet.MimeBodyPart;
-import javax.mail.internet.MimeMultipart;
 import javax.mail.util.ByteArrayDataSource;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -82,7 +80,7 @@ public class EmailServiceImpl implements EmailService {
             Context ctx = new Context(userLocale);
             ctx.setVariable("exam", examVm);
 
-            String html = templateEngine.process("mail/examUploadedEmailTemplate", ctx);
+            String html = templateEngine.process("template/mail/examUploadedEmailTemplate", ctx);
             sendHtmlEmail(to, subject, html);
     }
 
@@ -118,7 +116,7 @@ public class EmailServiceImpl implements EmailService {
         Context ctx = new Context(userLocale);
         ctx.setVariable("exam", examVm);
 
-        String html = templateEngine.process("mail/examRequestEmailTemplate", ctx);
+        String html = templateEngine.process("template/mail/examRequestEmailTemplate", ctx);
         
         List<File> orderFiles = exam.getOrderFiles();
         List<File> completeOrderFiles = new ArrayList<>();

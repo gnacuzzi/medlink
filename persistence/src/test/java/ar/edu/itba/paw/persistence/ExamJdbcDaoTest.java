@@ -1,0 +1,118 @@
+package ar.edu.itba.paw.persistence;
+
+import ar.edu.itba.paw.interfaces.ExamDao;
+import ar.edu.itba.paw.interfaces.UserDao;
+import ar.edu.itba.paw.persistence.config.TestConfig;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+
+import javax.sql.DataSource;
+
+
+@RunWith(SpringJUnit4ClassRunner.class)
+@ContextConfiguration(classes = {TestConfig.class})
+public class ExamJdbcDaoTest {
+
+    private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private ExamDao examDao;
+
+    @Autowired
+    private DataSource ds;
+
+    @Before
+    public void setUp() {
+        jdbcTemplate = new JdbcTemplate(ds);
+    }
+
+    @Test
+    public void testCreate(){
+        // 1. Precondiciones
+
+        // 2. Ejercitar la class under class
+
+        //3. Postcondiciones
+    }
+
+    @Test
+    public void testUpdate(){
+        // 1. Precondiciones
+
+        // 2. Ejercitar la class under class
+
+        //3. Postcondiciones
+    }
+
+    @Test
+    public void testDelete(){
+        // 1. Precondiciones
+
+        // 2. Ejercitar la class under class
+
+        //3. Postcondiciones
+    }
+
+    @Test
+    public void testFindById(){
+        // 1. Precondiciones
+
+        // 2. Ejercitar la class under class
+
+        //3. Postcondiciones
+    }
+
+    @Test
+    public void testFindByAppointmentId(){
+        // 1. Precondiciones
+
+        // 2. Ejercitar la class under class
+
+        //3. Postcondiciones
+    }
+
+    @Test
+    public void testFindByPatientId(){
+        // 1. Precondiciones
+
+        // 2. Ejercitar la class under class
+
+        //3. Postcondiciones
+    }
+
+    @Test
+    public void testFindByType(){
+        // 1. Precondiciones
+
+        // 2. Ejercitar la class under class
+
+        //3. Postcondiciones
+    }
+
+
+    @Test
+    public void testGetResultsFolderId(){
+        // 1. Precondiciones
+
+        // 2. Ejercitar la class under class
+
+        //3. Postcondiciones
+    }
+
+
+    @Test
+    public void testLoadFileMetadataFromFolder(){
+        // 1. Precondiciones
+
+        // 2. Ejercitar la class under class
+
+        //3. Postcondiciones
+    }
+
+}
