@@ -1,37 +1,146 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.interfaces.UserDao;
+import ar.edu.itba.paw.model.User;
+import ar.edu.itba.paw.model.dto.CreateUserRequestDto;
+import ar.edu.itba.paw.model.dto.UserDto;
+import org.junit.Before;
+import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.Assert.*;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+
 @RunWith(MockitoJUnitRunner.class)
 public class UserServiceImplTest {
 
+
+    private static final UUID   NON_EXISTENT_USER_ID  = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+
+    private static final UUID   INVALID_USER_ID  = null;
+    private static final String  ID_NUMBER = "DNI1234567";
+    private static final String  FIRST     = "Ada";
+    private static final String  LAST      = "Lovelace";
+    private static final LocalDate DOB     = LocalDate.of(1990, 1, 1);
+    private static final String  EMAIL     = "ada@example.com";
+    private static final String  MOBILE    = "+54-11-5555-0000";
+    private static final String  PWD_HASH  = "$2a$10$hashDeEjemplo";
+    
     @InjectMocks
     private UserServiceImpl us;
 
     @Mock
     private UserDao userDaoMock;
 
-
-    /*
     @Test
-    public void testFindByIdSuccess(){
+    public void testFindByEmailSuccess(){
         // 1. Precondiciones
-        when(userDaoMock.findById(eq(VALID_ID)))
-                .thenReturn(Optional.of(new User(VALID_ID, TEST_USERNAME)));
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        when(userDaoMock.findAll(EMAIL, null, null))
+                .thenReturn(List.of(user));
 
         // 2. Ejercitar la class under class
-        Optional<User> maybeUser = us.findById(VALID_ID);
+        List<UserDto> users = us.findAll(EMAIL, null, null);
+        UserDto maybeUser = users.get(0);
 
         // 3. Postcondiciones
         assertNotNull(maybeUser);
-        assertTrue(maybeUser.isPresent());
-        assertEquals(VALID_ID, maybeUser.get().getId());
+        assertEquals(EMAIL, maybeUser.getEmail());
     }
-     */
+
+    @Test
+    public void testFindByMobileSuccess(){
+        // 1. Precondiciones
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        when(userDaoMock.findAll(null, null, MOBILE))
+                .thenReturn(List.of(user));
+
+        // 2. Ejercitar la class under class
+        List<UserDto> users = us.findAll(null, null, MOBILE);
+        UserDto maybeUser = users.get(0);
+
+        // 3. Postcondiciones
+        assertNotNull(maybeUser);
+        assertEquals(MOBILE, maybeUser.getMobile());
+    }
+
+    @Test
+    public void testFindByIdNumberSuccess(){
+        // 1. Precondiciones
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        when(userDaoMock.findAll(null, ID_NUMBER, null))
+                .thenReturn(List.of(user));
+
+        // 2. Ejercitar la class under class
+        List<UserDto> users = us.findAll(null, ID_NUMBER, null);
+        UserDto maybeUser = users.get(0);
+
+        // 3. Postcondiciones
+        assertNotNull(maybeUser);
+        assertEquals(ID_NUMBER, maybeUser.getIdNumber());
+    }
+
+    @Test
+    public void testFindByIdNotFound(){
+        // 1. Precondiciones
+        when(userDaoMock.findById(eq(NON_EXISTENT_USER_ID)))
+                .thenReturn(null);
+
+        // 2. Ejercitar la class under class
+        UserDto maybeUser = us.findById(NON_EXISTENT_USER_ID);
+
+        // 3. Postcondiciones
+        assertNull(maybeUser);
+    }
+
+    @Test
+    public void testFindByIdIllegalArg(){
+        // 1. Precondiciones
+        when(userDaoMock.findById(eq(INVALID_USER_ID)))
+                .thenReturn(null);
+
+        // 2. Ejercitar la class under class
+        UserDto maybeUser = us.findById(INVALID_USER_ID);
+
+        // 3. Postcondiciones
+        assertNull(maybeUser);
+    }
+
+    @Test
+    public void testCreateSuccess(){
+        // 1. Precondiciones
+        CreateUserRequestDto createRequest = new CreateUserRequestDto();
+        createRequest.setIdNumber(ID_NUMBER);
+        createRequest.setFirstName(FIRST);
+        createRequest.setLastName(LAST);
+        createRequest.setDateOfBirth(DOB);
+        createRequest.setEmail(EMAIL);
+        createRequest.setMobile(MOBILE);
+        
+        User createdUser = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        when(userDaoMock.create(org.mockito.ArgumentMatchers.any(User.class)))
+                .thenReturn(createdUser);
+
+        // 2. Ejercitar la class under class
+        UserDto user = us.create(createRequest);
+
+        // 3. Postcondiciones
+        assertNotNull(user);
+        assertEquals(FIRST, user.getFirstName());
+        assertEquals(LAST, user.getLastName());
+        assertEquals(EMAIL, user.getEmail());
+        assertEquals(MOBILE, user.getMobile());
+        assertEquals(DOB, user.getDateOfBirth());
+        assertEquals(ID_NUMBER, user.getIdNumber());
+    }
 
 
 }

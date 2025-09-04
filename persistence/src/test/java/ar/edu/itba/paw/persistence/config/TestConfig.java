@@ -20,7 +20,7 @@ public class TestConfig {
     @Value("classpath:init.sql")
     private Resource initSql;
 
-    @Value("classpath:schema.sql")
+    @Value("classpath:db/schema.sql")
     private Resource schemaSql;
 
 
