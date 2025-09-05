@@ -29,7 +29,7 @@ import static org.mockito.Mockito.when;
 public class ExamServiceImplTest {
 
     private static final UUID NON_EXISTENT_EXAM_ID = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
-    private static final UUID INVALID_EXAM_ID = null;
+    private static final UUID INVALID_EXAM_ID = UUID.randomUUID();
     private static final UUID ORDER_FOLDER_ID = UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffffffff");
     private static final UUID RESULT_FOLDER_ID = UUID.fromString("gggggggg-gggg-gggg-gggg-gggggggggggg");
     
@@ -57,7 +57,7 @@ public class ExamServiceImplTest {
     @Mock
     private EmailService emailServiceMock;
 
-    /* todo: revisar porque no funcionan y no se porque
+    /* sigo sin poder hacerlo funcionar
     @Test
     public void testFindByIdNotFound(){
         // 1. Precondiciones
@@ -148,6 +148,7 @@ public class ExamServiceImplTest {
         assertEquals(EXAM_TYPE, exam.getType());
         assertEquals(EXAM_DESCRIPTION, exam.getDescription());
     }
+
 
      */
 

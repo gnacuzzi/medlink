@@ -83,8 +83,7 @@ public class MedicServiceImplTest {
                 .thenReturn(List.of(medic));
 
         // 2. Ejercitar la class under class
-        List<MedicDto> medics = medicService.findAll(null, SPECIALTY, null);
-        MedicDto maybeMedic = medics.get(0);
+        MedicDto maybeMedic = medicService.findAll(null, SPECIALTY, null).get(0);
 
         // 3. Postcondiciones
         assertNotNull(maybeMedic);
@@ -101,12 +100,78 @@ public class MedicServiceImplTest {
                 .thenReturn(List.of(medic));
 
         // 2. Ejercitar la class under class
-        List<MedicDto> medics = medicService.findAll(null, null, LICENSE_NUMBER);
-        MedicDto maybeMedic = medics.get(0);
+        MedicDto maybeMedic = medicService.findAll(null, null, LICENSE_NUMBER).get(0);
 
         // 3. Postcondiciones
         assertNotNull(maybeMedic);
         assertEquals(LICENSE_NUMBER, maybeMedic.getLicenseNumber());
+    }
+
+    @Test
+    public void testFindByNonExistentLicenseNumber(){
+        // 1. Precondiciones
+        when(medicDaoMock.findAll(null, null, "NON_EXISTENT_LICENSE"))
+                .thenReturn(List.of());
+
+        // 2. Ejercitar la class under class
+        List<MedicDto> medics = medicService.findAll(null, null, "NON_EXISTENT_LICENSE");
+
+        // 3. Postcondiciones
+        assertTrue(medics.isEmpty());
+    }
+
+    @Test
+    public void testFindByNonExistentSpecialty(){
+        // 1. Precondiciones
+        when(medicDaoMock.findAll(null, "NonExistentSpecialty", null))
+                .thenReturn(List.of());
+
+        // 2. Ejercitar la class under class
+        List<MedicDto> medics = medicService.findAll(null, "NonExistentSpecialty", null);
+
+        // 3. Postcondiciones
+        assertTrue(medics.isEmpty());
+    }
+
+    @Test
+    public void testFindByUserIdSuccess(){
+        // 1. Precondiciones
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        Medic medic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
+
+        when(medicDaoMock.findAll(user.getId(), null, null))
+                .thenReturn(List.of(medic));
+
+        // 2. Ejercitar la class under class
+        MedicDto maybeMedic = medicService.findAll(user.getId(), null, null).get(0);
+
+        // 3. Postcondiciones
+        assertNotNull(maybeMedic);
+        assertEquals(user.getId(), maybeMedic.getId());
+    }
+
+    @Test
+    public void testCreateSuccess(){
+        // 1. Precondiciones
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        CreateMedicRequestDto createMedicRequestDto = new CreateMedicRequestDto(user.getId(), LICENSE_NUMBER, SPECIALTY);
+
+        when(userServiceMock.findById(eq(user.getId())))
+                .thenReturn(new UserDto(user.getId(), user.getIdNumber(), user.getFirstName(), user.getLastName(), user.getDateOfBirth(), user.getEmail(), user.getMobile()));
+
+        when(medicDaoMock.findAll(user.getId(), null, null))
+                .thenReturn(List.of());
+        when(medicDaoMock.create(org.mockito.ArgumentMatchers.any(Medic.class)))
+                .thenReturn(new Medic(user, LICENSE_NUMBER, SPECIALTY));
+
+        // 2. Ejercitar la class under class
+        MedicDto createdMedic = medicService.create(createMedicRequestDto);
+
+        // 3. Postcondiciones
+        assertNotNull(createdMedic);
+        assertEquals(LICENSE_NUMBER, createdMedic.getLicenseNumber());
+        assertEquals(SPECIALTY, createdMedic.getSpecialty());
+        assertEquals(user.getId(), createdMedic.getId());
     }
 
 }

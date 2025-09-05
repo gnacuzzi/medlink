@@ -48,12 +48,24 @@ public class UserServiceImplTest {
                 .thenReturn(List.of(user));
 
         // 2. Ejercitar la class under class
-        List<UserDto> users = us.findAll(EMAIL, null, null);
-        UserDto maybeUser = users.get(0);
+        UserDto maybeUser = us.findAll(EMAIL, null, null).get(0);
 
         // 3. Postcondiciones
         assertNotNull(maybeUser);
         assertEquals(EMAIL, maybeUser.getEmail());
+    }
+
+    @Test
+    public void testFindByEmailIllegalArg(){
+        // 1. Precondiciones
+        when(userDaoMock.findAll("notAnEmail", null, null))
+                .thenReturn(List.of());
+
+        // 2. Ejercitar la class under class
+        List<UserDto> users = us.findAll("notAnEmail", null, null);
+
+        // 3. Postcondiciones
+        assertTrue(users.isEmpty());
     }
 
     @Test
@@ -64,12 +76,24 @@ public class UserServiceImplTest {
                 .thenReturn(List.of(user));
 
         // 2. Ejercitar la class under class
-        List<UserDto> users = us.findAll(null, null, MOBILE);
-        UserDto maybeUser = users.get(0);
+        UserDto maybeUser = us.findAll(null, null, MOBILE).get(0);
 
         // 3. Postcondiciones
         assertNotNull(maybeUser);
         assertEquals(MOBILE, maybeUser.getMobile());
+    }
+
+    @Test
+    public void testFindByMobileIllegalArg(){
+        // 1. Precondiciones
+        when(userDaoMock.findAll(null, null, "notAMobile"))
+                .thenReturn(List.of());
+
+        // 2. Ejercitar la class under class
+        List<UserDto> users = us.findAll(null, null, "notAMobile");
+
+        // 3. Postcondiciones
+        assertTrue(users.isEmpty());
     }
 
     @Test
@@ -80,12 +104,24 @@ public class UserServiceImplTest {
                 .thenReturn(List.of(user));
 
         // 2. Ejercitar la class under class
-        List<UserDto> users = us.findAll(null, ID_NUMBER, null);
-        UserDto maybeUser = users.get(0);
+        UserDto maybeUser = us.findAll(null, ID_NUMBER, null).get(0);
 
         // 3. Postcondiciones
         assertNotNull(maybeUser);
         assertEquals(ID_NUMBER, maybeUser.getIdNumber());
+    }
+
+    @Test
+    public void testFindByIdNumberIllegalArg(){
+        // 1. Precondiciones
+        when(userDaoMock.findAll(null, "notAnIdNumber", null))
+                .thenReturn(List.of());
+
+        // 2. Ejercitar la class under class
+        List<UserDto> users = us.findAll(null, "notAnIdNumber", null);
+
+        // 3. Postcondiciones
+        assertTrue(users.isEmpty());
     }
 
     @Test
@@ -140,6 +176,32 @@ public class UserServiceImplTest {
         assertEquals(MOBILE, user.getMobile());
         assertEquals(DOB, user.getDateOfBirth());
         assertEquals(ID_NUMBER, user.getIdNumber());
+    }
+
+    @Test
+    public void testDelete(){
+        // 1. Precondiciones
+        CreateUserRequestDto createRequest = new CreateUserRequestDto();
+        createRequest.setIdNumber(ID_NUMBER);
+        createRequest.setFirstName(FIRST);
+        createRequest.setLastName(LAST);
+        createRequest.setDateOfBirth(DOB);
+        createRequest.setEmail(EMAIL);
+        createRequest.setMobile(MOBILE);
+
+        User createdUser = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        when(userDaoMock.create(org.mockito.ArgumentMatchers.any(User.class)))
+                .thenReturn(createdUser);
+        UserDto user = us.create(createRequest);
+
+        // 2. Ejercitar la class under class
+        us.delete(user.getId());
+        when(userDaoMock.findById(eq(user.getId())))
+                .thenReturn(null);
+
+        // 3. Postcondiciones
+        assertNull(us.findById(user.getId()));
+
     }
 
 
