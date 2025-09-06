@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.Exam;
+import ar.edu.itba.paw.model.dto.PaginatedResult;
 
 import java.util.List;
 import java.util.UUID;
@@ -9,6 +10,8 @@ public interface ExamDao {
     Exam findById(UUID id);
 
     List<Exam> findAll(UUID appointmentId, UUID patientId, String type);
+
+    PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, int page, int pageSize);
 
     Exam create(Exam exam, UUID orderFolderId, UUID resultFolderId);
 

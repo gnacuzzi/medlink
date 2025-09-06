@@ -47,7 +47,6 @@
                         viewHref="${pageContext.request.contextPath}/exams/${s.id}" />
             </c:forEach>
 
-
             <c:if test="${empty exams}">
                 <div class="text-center py-8 text-muted">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 mx-auto mb-4 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -56,6 +55,13 @@
                     <p class="text-lg font-medium mb-2"><spring:message code="studies.noStudies"/></p>
                     <p class="text-sm"><spring:message code="studies.noStudiesDescription"/></p>
                 </div>
+            </c:if>
+
+            <c:if test="${not empty paginatedExams}">
+                <paw:pagination
+                    paginatedResult="${paginatedExams}"
+                    baseUrl="/patients/${patient.id}"
+                    searchQuery=""/>
             </c:if>
         </paw:studiesSection>
     </div>
