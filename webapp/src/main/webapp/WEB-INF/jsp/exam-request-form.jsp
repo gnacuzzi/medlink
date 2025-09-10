@@ -21,7 +21,7 @@
 <spring:message code="request.upload.none" var="i18nNone"/>
 <spring:message code="request.upload.count" var="i18nCount"/>
 
-<spring:message code="patientForm.actions.save" var="i18nSave"/>
+<spring:message code="patientForm.actions.send" var="i18nSend"/>
 <spring:message code="patientForm.actions.cancel" var="i18nCancel"/>
 
 <c:url value="/patients/${patient.id}" var="backUrl"/>
@@ -75,7 +75,7 @@
            ${i18nCancel}
        </a>
        <button type="submit" class="px-4 py-2 rounded-xl bg-primary text-white text-sm hover:bg-primaryLight">
-           ${i18nSave}
+           ${i18nSend}
        </button>
      </div>
     </form:form>

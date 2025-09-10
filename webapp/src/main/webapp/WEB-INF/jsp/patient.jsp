@@ -8,13 +8,14 @@
 <spring:message code="patient.status.completed" var="completed"/>
 <spring:message code="coverage.name" var="coverageName"/>
 <spring:message code="index.patients.request" var="patientRequest"/>
+<spring:message code="patient.details" var="i18nPatientDetails"/>
 
 <c:url value="/" var="backUrl"/>
 <c:set var="noAge" value="${null}" />
 <c:url value="/exams/create/${patient.id}" var="requestUrl"/>
 
 <paw:appLayout
-        pageTitle="${patient.firstName} ${patient.lastName}"
+        pageTitle="${i18nPatientDetails}"
         pageSubtitle="${coverageName} ${patient.coverageName}"
         activeNav="patients"
         backHref="${backUrl}"
@@ -25,11 +26,32 @@
     <div class="w-full max-w-5xl mx-auto space-y-6">
 
         <paw:patientInfo
+                name="${patient.firstName} ${patient.lastName}"
                 age="${patient.age}"
                 phone="${patient.mobile}"
                 email="${patient.email}"
                 coveragename="${patient.coverageName}"
                 coverageplan="${patient.coveragePlan}" />
+
+        <c:if test="${not empty successMessageCode}">
+            <div id="success-alert"
+                 class="rounded-xl border border-green-300 bg-green-50 text-green-800 px-4 py-3 mb-4 flex items-start gap-2 shadow-sm">
+                <p>
+                    <spring:message code="${successMessageCode}"/>
+                </p>
+            </div>
+            <script>
+                window.addEventListener('DOMContentLoaded', () => {
+                    const el = document.getElementById('success-alert');
+                    if (!el) return;
+                    setTimeout(() => {
+                        el.style.transition = 'opacity .8s ease';
+                        el.style.opacity = '0';
+                        setTimeout(() => el.remove(), 800);
+                    }, 4000); // 4s visible
+                });
+            </script>
+        </c:if>
 
         <paw:studiesSection>
             <c:forEach items="${exams}" var="s">

@@ -54,7 +54,7 @@
                 </paw:formField>
 
                 <paw:formField label="${i18nEmail}" forId="email">
-                    <form:input path="email" id="email" type="email"
+                    <form:input path="email" id="email"
                                 cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
                     <form:errors path="email" element="p" cssClass="text-xs text-red-600 mt-1"/>
                 </paw:formField>

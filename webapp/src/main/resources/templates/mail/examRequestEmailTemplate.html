@@ -15,7 +15,15 @@
 </head>
 <body>
 <div class="header">
-    <h1 th:text="#{app.name}">MedLink</h1>
+    <h1>
+        <a
+                th:href="${appUrl != null ? appUrl : 'http://localhost:8080'}"
+                th:attr="target=${appUrl != null ? '_blank' : null}"
+                rel="noopener noreferrer"
+                th:text="#{app.name}"
+                style="color:#ffffff !important; text-decoration:none !important; display:inline-block; line-height:1.2;"
+        >MedLink</a>
+    </h1>
     <p th:text="#{email.exam.request.subtitle}">New Study Request</p>
 </div>
 

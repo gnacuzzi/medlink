@@ -14,11 +14,12 @@
 <spring:message code="exam.files.empty"               var="i18nNoFiles"          text="There are no files for this study yet."/>
 <spring:message code="exam.back"                      var="i18nBack"             text="Back to patient"/>
 <spring:message code="exam.meta.filesCount"           var="i18nFilesCount"       text="files"/>
+<spring:message code="studyFileSection.order.title"   var="i18nOrderTitle"       text="files"/>
 
 <c:set var="examObj" value="${exam}" />
 
 <%-- TODO: arreglar esto --%>
-<c:set var="pageTitle" value="${empty examObj.type ? examObj.type : i18nExamTitle}"/>
+<c:set var="type" value="${examObj.type}"/>
 
 <c:set var="patientFullName" value="${examObj.patient.firstName} ${examObj.patient.lastName}"/>
 
@@ -57,7 +58,28 @@
 
     <div class="w-full max-w-5xl mx-auto space-y-6">
         <paw:studyOverview description="${descriptionText}"
+                           type="${type}"
                            requestingdoctor="${doctorName}"/>
+
+        <c:choose>
+            <c:when test="${empty examObj.orderFiles}">
+                <div class="text-center py-6 text-muted">
+                    <p class="text-sm">${i18nNoFiles}</p>
+                </div>
+            </c:when>
+            <c:otherwise>
+                <c:if test="${not empty examObj.orderFiles}">
+                    <paw:studyFilesSection title="${i18nOrderTitle}">
+                        <c:forEach items="${examObj.orderFiles}" var="f">
+                            <c:url value="/files/${f.id}" var="dlUrl"/>
+                            <paw:studyFileItem
+                                    fileName="${empty f.filename ? 'file' : f.filename}"
+                                    downloadHref="${dlUrl}"/>
+                        </c:forEach>
+                    </paw:studyFilesSection>
+                </c:if>
+            </c:otherwise>
+        </c:choose>
 
         <c:choose>
             <c:when test="${empty examObj.resultFiles}">

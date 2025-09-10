@@ -3,9 +3,11 @@
 <%@ taglib prefix="spring"  uri="http://www.springframework.org/tags" %>
 
 <spring:message code="studyOverview.title" var="i18ntitle"/>
+<spring:message code="uploadInfo.type" var="i18nType"/>
 <spring:message code="uploadInfo.request" var="i18nRequest"/>
 
 <%@ attribute name="description" required="false" %>
+<%@ attribute name="type" required="false" %>
 <%@ attribute name="requestingdoctor" required="false" %>
 
 <section class="rounded-2xl border border-border bg-soft shadow-sm">
@@ -20,6 +22,15 @@
         <c:if test="${not empty description}">
             <p class="text-ink mb-4"><c:out value="${description}"/></p>
         </c:if>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 text-sm text-ink">
+            <c:if test="${not empty type}">
+                <div>
+                    <div class="text-muted mb-1"><c:out value="${i18nType}"/></div>
+                    <c:out value="${type}"/>
+                </div>
+            </c:if>
+        </div>
 
         <div class="grid grid-cols-1 md:grid-cols-4 gap-6 text-sm text-ink">
             <c:if test="${not empty requestingdoctor}">
