@@ -10,8 +10,8 @@ import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.dto.CreateExamRequestDto;
 import ar.edu.itba.paw.model.dto.ExamDto;
+import ar.edu.itba.paw.model.dto.PaginatedResult;
 import ar.edu.itba.paw.model.dto.UpdateExamRequestDto;
-import static java.lang.String.*;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -52,6 +52,32 @@ public class ExamServiceImpl implements ExamService {
         return rows.stream()
                 .map(MapperService::buildExamDto)
                 .toList();
+    }
+
+    @Override
+    public PaginatedResult<ExamDto> findAllPaginated(UUID appointmentId, UUID patientId, String type, 
+            int page, int pageSize) {
+        
+        if (appointmentId != null && patientId != null) {
+            throw new IllegalArgumentException("Appointment id and patient id cannot be provided together");
+        }
+
+        if (page < 1) {
+            page = 1;
+        }
+        if (pageSize < 1 || pageSize > 100) {
+            pageSize = 10;
+        }
+
+        PaginatedResult<Exam> paginatedExams = examDao.findAllPaginated(appointmentId, patientId, type, page, pageSize);
+        
+        List<ExamDto> examDtos = paginatedExams.getItems().stream()
+                .map(MapperService::buildExamDto)
+                .toList();
+
+        return new PaginatedResult<>(examDtos, paginatedExams.getTotalItems(), 
+                paginatedExams.getPageSize(), paginatedExams.getCurrentPage(), 
+                paginatedExams.getTotalPages());
     }
 
     @Override
