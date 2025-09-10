@@ -23,20 +23,18 @@
 
 
 <section class="rounded-2xl border border-border bg-soft shadow-sm">
-    <!-- Header -->
     <div class="px-5 py-3 border-b border-border flex items-center gap-2">
-        <svg class="h-5 w-5 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5.5 7.5A2.5 2.5 0 018 5h8a2.5 2.5 0 012.5 2.5V18a2 2 0 01-2 2H7a2 2 0 01-2-2V7.5z"/>
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                  d="M12 12a5 5 0 100-10 5 5 0 000 10zm7 9a7 7 0 10-14 0h14z"/>
         </svg>
         <h3 class="text-base font-semibold text-ink">
             <spring:message code="patientinfo.title" text="Información del paciente"/>
         </h3>
     </div>
 
-    <!-- Body: 2 columnas -->
     <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-6">
 
-        <!-- Columna izquierda: Nombre / Email / Cobertura -->
         <div class="space-y-6">
             <div>
                 <div class="text-muted text-sm"><spring:message code="patientinfo.field.name" text="Nombre"/></div>
@@ -60,7 +58,6 @@
             </div>
         </div>
 
-        <!-- Columna derecha: Edad / Teléfono / Plan -->
         <div class="space-y-6">
             <div>
                 <div class="text-muted text-sm"><spring:message code="patientinfo.field.age" text="Edad"/></div>
