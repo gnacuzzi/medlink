@@ -12,6 +12,7 @@ import ar.edu.itba.paw.model.dto.CreateExamRequestDto;
 import ar.edu.itba.paw.model.dto.ExamDto;
 import ar.edu.itba.paw.model.dto.PaginatedResult;
 import ar.edu.itba.paw.model.dto.UpdateExamRequestDto;
+import ar.edu.itba.paw.model.exceptions.*;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,7 +51,7 @@ public class ExamServiceImpl implements ExamService {
 
         if (appointmentId != null && patientId != null) {
             LOGGER.error("Appointment id and patient id cannot be provided together");
-            throw new IllegalArgumentException("Appointment id and patient id cannot be provided together");
+            throw new InvalidParameterException("Appointment id and patient id cannot be provided together");
         }
 
         List<Exam> rows = examDao.findAll(appointmentId, patientId, type);
@@ -64,7 +65,7 @@ public class ExamServiceImpl implements ExamService {
             int page, int pageSize) {
         
         if (appointmentId != null && patientId != null) {
-            throw new IllegalArgumentException("Appointment id and patient id cannot be provided together");
+            throw new InvalidParameterException("Appointment id and patient id cannot be provided together");
         }
 
         if (page < 1) {
@@ -98,20 +99,20 @@ public class ExamServiceImpl implements ExamService {
         UUID orderFolderId = fileService.createFolder();
         if (orderFolderId == null) {
             LOGGER.error("Failed to create order folder for exam creation");
-            throw new IllegalStateException("Failed to create order folder");
+            throw new InvalidParameterException("Failed to create order folder");
         }
 
         UUID resultFolderId = fileService.createFolder();
         if (resultFolderId == null) {
             LOGGER.error("Failed to create result folder for exam creation");
-            throw new IllegalStateException("Failed to create result folder");
+            throw new InvalidParameterException("Failed to create result folder");
         }
 
         for (File orderFile : createExamRequestDto.getOrderFiles()) {
             File file = fileService.create(orderFolderId, orderFile);
             if (file == null) {
                 LOGGER.error("Failed to create order file for exam creation");
-                throw new IllegalStateException("Failed to create order file");
+                throw new InvalidParameterException("Failed to create order file");
             }
         }
 
@@ -136,7 +137,7 @@ public class ExamServiceImpl implements ExamService {
         Exam exam = examDao.findById(id);
         if (exam == null) {
             LOGGER.error("Exam not found with id: {}", id);
-            throw new IllegalArgumentException("Exam not found with id: " + id.toString());
+            throw new ExamNotFoundException("Exam not found with id: " + id.toString());
         }
         exam.setDescription(updateExamRequestDto.getDescription());
         exam.setType(updateExamRequestDto.getType());
@@ -153,7 +154,7 @@ public class ExamServiceImpl implements ExamService {
         final UUID folderId = examDao.getResultsFolderId(examId);
         if (folderId == null) {
             LOGGER.error("Exam not found with id: {}", examId);
-            throw new IllegalArgumentException("Exam not found with id: " + examId.toString());
+            throw new ExamNotFoundException("Exam not found with id: " + examId.toString());
         }
         fileService.create(folderId, resultFiles);
 
@@ -176,16 +177,16 @@ public class ExamServiceImpl implements ExamService {
         File file = fileService.findById(fileId);
         if (file == null) {
             LOGGER.error("File not found with id: {}", fileId);
-            throw new IllegalArgumentException("File not found with id: " + fileId.toString());
+            throw new FileNotFoundException("File not found with id: " + fileId.toString());
         }
         UUID folderId = file.getFolderId();
         if (folderId == null) {
             LOGGER.error("Folder id not found with file id: {}", fileId);
-            throw new IllegalArgumentException("Folder id not found with file id: " + fileId.toString());
+            throw new InvalidParameterException("Folder id not found with file id: " + fileId.toString());
         }
         if (!folderId.equals(examDao.getResultsFolderId(examId))) {
             LOGGER.error("Trying to remove file from wrong exam: {}", examId);
-            throw new IllegalArgumentException("Trying to remove file from wrong exam: " + examId.toString());
+            throw new InvalidParameterException("Trying to remove file from wrong exam: " + examId.toString());
         }
         fileService.delete(fileId);
     }

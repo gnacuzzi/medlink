@@ -1,30 +1,43 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import javax.servlet.http.HttpServletRequest;
+
+import ar.edu.itba.paw.model.exceptions.*;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.NoHandlerFoundException;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
-/*
-    @ExceptionHandler(Exception.class)
-    public ModelAndView handleAny(Exception ex, HttpServletRequest req) {
+
+    @ExceptionHandler({UserNotFoundException.class, MedicNotFoundException.class, 
+                      PatientNotFoundException.class, ExamNotFoundException.class, 
+                      FileNotFoundException.class, PageNotFoundException.class})
+    public ModelAndView handleEntityNotFound(GenericRuntimeException ex, HttpServletRequest req) {
+        ModelAndView mav = new ModelAndView("error/404");
+        mav.addObject("path", req.getRequestURI());
+        mav.addObject("message", ex.getMessage());
+        return mav;
+    }
+
+    @ExceptionHandler({DuplicateEntityException.class, InvalidParameterException.class})
+    public ModelAndView handleBadRequest(GenericRuntimeException ex, HttpServletRequest req) {
         ModelAndView mav = new ModelAndView("error/500");
         mav.addObject("path", req.getRequestURI());
         mav.addObject("message", ex.getMessage());
         return mav;
     }
 
-    //creo que no esta funcionando esto, preguntar
-    @ExceptionHandler(NoHandlerFoundException.class)
-    public ModelAndView handle404(HttpServletRequest req) {
+    @ExceptionHandler({TypeMismatchException.class, MethodArgumentTypeMismatchException.class})
+    public ModelAndView handleTypeMismatch(HttpServletRequest req) {
         ModelAndView mav = new ModelAndView("error/404");
         mav.addObject("path", req.getRequestURI());
-        mav.addObject("message", "The requested resource was not found.");
+        mav.addObject("message", "Invalid parameter format in the URL.");
         return mav;
     }
 
- */
+
 }

@@ -3,6 +3,7 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.interfaces.FileDao;
 import ar.edu.itba.paw.interfaces.FileService;
 import ar.edu.itba.paw.model.File;
+import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 
 import java.util.List;
 import java.util.UUID;
@@ -34,15 +35,15 @@ public class FileServiceImpl implements FileService {
     @Override
     public File create(UUID folderId, File file) {
         if (folderId == null) {
-            throw new IllegalArgumentException("Folder id is required");
+            throw new InvalidParameterException("Folder id is required");
         }
 
         if (file.getFilename() == null || file.getFilename().isEmpty()) {
-            throw new IllegalArgumentException("Filename is required");
+            throw new InvalidParameterException("Filename is required");
         }
 
         if (file.getFile() == null) {
-            throw new IllegalArgumentException("File is required");
+            throw new InvalidParameterException("File is required");
         }
 
         file.setFolderId(folderId);

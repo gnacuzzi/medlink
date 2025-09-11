@@ -13,6 +13,7 @@ import ar.edu.itba.paw.model.dto.PatientDto;
 import ar.edu.itba.paw.model.dto.UpdatePatientRequestDto;
 import ar.edu.itba.paw.model.dto.UpdateUserRequestDto;
 import ar.edu.itba.paw.model.dto.UserDto;
+import ar.edu.itba.paw.model.exceptions.*;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -38,6 +39,9 @@ public class PatientServiceImpl implements PatientService {
         @Override
         public PatientDto findById(final UUID id) {
                 Patient patient = patientDao.findById(id);
+                if (patient == null) {
+                        return null;
+                }
                 return MapperService.buildPatientDto(patient);
         }
 
@@ -80,12 +84,12 @@ public class PatientServiceImpl implements PatientService {
                 User user = MapperService.buildUserFromDto(userService.findById(createPatientRequestDto.getUserId()));
                 if (user == null) {
                         LOGGER.error("User with id {} does not exist", createPatientRequestDto.getUserId());
-                        throw new IllegalArgumentException(
+                        throw new UserNotFoundException(
                                         "User with id " + createPatientRequestDto.getUserId() + " does not exist");
                 }
                 if (!patientDao.findAll(user.getId(), null, null, null, null).isEmpty()) {
                         LOGGER.error("Patient with user id {} already exists", createPatientRequestDto.getUserId());
-                        throw new IllegalArgumentException(
+                        throw new DuplicateEntityException(
                                         "Patient with user id " + createPatientRequestDto.getUserId()
                                                         + " already exists");
                 }
@@ -102,7 +106,7 @@ public class PatientServiceImpl implements PatientService {
                 Patient existingPatient = patientDao.findById(id);
                 if (existingPatient == null) {
                         LOGGER.error("Patient with id {} does not exist", id);
-                        throw new IllegalArgumentException("Patient with id " + id + " does not exist");
+                        throw new PatientNotFoundException("Patient with id " + id + " does not exist");
                 }
                 existingPatient.setCoverageName(updatePatientRequestDto.getCoverageName());
                 existingPatient.setCoveragePlan(updatePatientRequestDto.getCoveragePlan());
@@ -141,7 +145,7 @@ public class PatientServiceImpl implements PatientService {
                         if (users.isEmpty()) {
                                 LOGGER.error("User not found for existing patient with idNumber: {}",
                                                 existingPatient.getUser().getIdNumber());
-                                throw new IllegalStateException("User not found for existing patient with idNumber: "
+                                throw new UserNotFoundException("User not found for existing patient with idNumber: "
                                                 + existingPatient.getUser().getIdNumber());
                         }
                         UUID userId = users.get(0).getId();

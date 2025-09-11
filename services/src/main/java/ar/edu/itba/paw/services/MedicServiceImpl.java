@@ -6,6 +6,7 @@ import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.model.dto.*;
+import ar.edu.itba.paw.model.exceptions.*;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -64,13 +65,13 @@ public class MedicServiceImpl implements MedicService {
         User user = MapperService.buildUserFromDto(userService.findById(createMedicRequestDto.getUserId()));
         if (user == null) {
             LOGGER.error("User with id {} does not exist", createMedicRequestDto.getUserId().toString());
-            throw new IllegalArgumentException(
+            throw new UserNotFoundException(
                     "User with id " + createMedicRequestDto.getUserId().toString() + " does not exist");
         }
 
         if (!medicDao.findAll(user.getId(), null, null).isEmpty()) {
             LOGGER.error("Medic with user id {} already exists", createMedicRequestDto.getUserId().toString());
-            throw new IllegalArgumentException(
+            throw new DuplicateEntityException(
                     "Medic with user id " + createMedicRequestDto.getUserId().toString() + " already exists");
         }
 
@@ -81,6 +82,10 @@ public class MedicServiceImpl implements MedicService {
     @Override
     public MedicDto update(final UUID id, final UpdateMedicRequestDto updateMedicRequestDto) {
         Medic medic = medicDao.findById(id);
+        if (medic == null) {
+            LOGGER.error("Medic with id {} does not exist", id.toString());
+            throw new MedicNotFoundException("Medic with id " + id.toString() + " does not exist");
+        }
         medic.setLicenseNumber(updateMedicRequestDto.getLicenseNumber());
         medic.setSpecialty(updateMedicRequestDto.getSpecialty());
         return MapperService.buildMedicDto(medicDao.update(medic));
@@ -115,7 +120,7 @@ public class MedicServiceImpl implements MedicService {
             if (users.isEmpty()) {
                 LOGGER.error("User not found for existing medic with idNumber: {}",
                         existingMedic.getUser().getIdNumber());
-                throw new IllegalStateException(
+                throw new UserNotFoundException(
                         "User not found for existing medic with idNumber: " + existingMedic.getUser().getIdNumber());
             }
             UUID userId = users.get(0).getId();
