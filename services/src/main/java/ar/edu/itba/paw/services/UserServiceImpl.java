@@ -7,6 +7,8 @@ import ar.edu.itba.paw.model.dto.CreateUserRequestDto;
 import ar.edu.itba.paw.model.dto.UpdateUserRequestDto;
 import ar.edu.itba.paw.model.dto.UserDto;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -15,6 +17,8 @@ import java.util.UUID;
 
 @Service
 public class UserServiceImpl implements UserService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(UserServiceImpl.class);
 
     private final UserDao userDao;
 
@@ -48,6 +52,7 @@ public class UserServiceImpl implements UserService {
     public UserDto update(UUID id, UpdateUserRequestDto updateUserRequestDto) {
         User user = userDao.findById(id);
         if (user == null) {
+            LOGGER.error("User with id {} does not exist", id);
             throw new IllegalArgumentException("User with id " + id + " does not exist");
         }
         user.setFirstName(updateUserRequestDto.getFirstName());

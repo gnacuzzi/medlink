@@ -5,6 +5,8 @@ import ar.edu.itba.paw.model.dto.CreateFullMedicRequestDto;
 import ar.edu.itba.paw.model.dto.MedicDto;
 import ar.edu.itba.paw.webapp.form.MedicForm;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
@@ -25,6 +27,7 @@ import javax.validation.Valid;
 @RequestMapping("/medics")
 public class MedicController {
 
+    private final static Logger LOGGER = LoggerFactory.getLogger(MedicController.class);
     private final MedicService medicService;
 
     @Autowired
@@ -47,6 +50,7 @@ public class MedicController {
 
         if (licenseNumber != null && !licenseNumber.isEmpty() && medics.isEmpty()) {
             mav.addObject("error", "Medic not found with license number: " + licenseNumber);
+            LOGGER.error("No medic found with license number: {}", licenseNumber);
         }
 
         mav.addObject("medics", medics);
@@ -54,7 +58,7 @@ public class MedicController {
             mav.addObject("licenseNumber", licenseNumber);
         if (specialty != null)
             mav.addObject("specialty", specialty);
-
+        LOGGER.info("Retrieved {} medics with specialty '{}' and license number '{}'", medics.size(), specialty, licenseNumber);
         return mav;
     }
 
