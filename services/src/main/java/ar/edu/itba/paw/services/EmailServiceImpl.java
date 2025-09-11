@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.interfaces.EmailService;
-import ar.edu.itba.paw.interfaces.ExamLinkService;
 import ar.edu.itba.paw.interfaces.FileService;
 import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.File;
@@ -38,13 +37,11 @@ public class EmailServiceImpl implements EmailService {
     @Value("http://localhost:8080")
     private String baseURL;
 
-    private final ExamLinkService examLinkService;
     //todo: chequear que es legal
     private final FileService fileService;
 
     @Autowired
-    public EmailServiceImpl(final ExamLinkService examLinkService, final FileService fileService) {
-        this.examLinkService = examLinkService;
+    public EmailServiceImpl(final FileService fileService) {
         this.fileService = fileService;
     }
 
