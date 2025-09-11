@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.interfaces;
 
-import ar.edu.itba.paw.model.dto.AppointmentRow;
+import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Patient;
 
@@ -9,21 +9,21 @@ import java.util.List;
 import java.util.UUID;
 
 public interface AppointmentDao {
-    AppointmentRow findById(UUID id);
+    Appointment findById(UUID id);
 
-    List<AppointmentRow> findByMedic(Medic medic);
+    List<Appointment> findByMedic(Medic medic);
 
-    List<AppointmentRow> findByPatient(Patient patient);
+    List<Appointment> findByPatient(Patient patient);
 
-    List<AppointmentRow> findByDateRange(LocalDateTime startDate, LocalDateTime endDate);
+    List<Appointment> findByDateRange(LocalDateTime startDate, LocalDateTime endDate);
 
-    List<AppointmentRow> findByMedicAndDateRange(Medic medic, LocalDateTime startDate, LocalDateTime endDate);
+    List<Appointment> findByMedicAndDateRange(Medic medic, LocalDateTime startDate, LocalDateTime endDate);
 
-    List<AppointmentRow> findAll();
+    List<Appointment> findAll();
 
-    AppointmentRow create(Medic medic, Patient patient, LocalDateTime appointmentAt, String reason);
+    Appointment create(Medic medic, Patient patient, LocalDateTime appointmentAt, String reason);
 
-    AppointmentRow update(AppointmentRow appointmentRow);
+    Appointment update(Appointment appointment);
 
     void delete(UUID id);
 }

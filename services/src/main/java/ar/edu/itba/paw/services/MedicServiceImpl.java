@@ -13,6 +13,8 @@ import ar.edu.itba.paw.model.dto.MedicDto;
 import ar.edu.itba.paw.model.dto.UpdateMedicRequestDto;
 import ar.edu.itba.paw.model.dto.UpdateUserRequestDto;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -21,6 +23,8 @@ import java.util.UUID;
 
 @Service
 public class MedicServiceImpl implements MedicService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(MedicServiceImpl.class);
     private final MedicDao medicDao;
     private final UserService userService;
 
@@ -50,11 +54,13 @@ public class MedicServiceImpl implements MedicService {
     public MedicDto create(final CreateMedicRequestDto createMedicRequestDto) {
         User user = MapperService.buildUserFromDto(userService.findById(createMedicRequestDto.getUserId()));
         if (user == null) {
+            LOGGER.error("User with id {} does not exist", createMedicRequestDto.getUserId().toString());
             throw new IllegalArgumentException(
                     "User with id " + createMedicRequestDto.getUserId().toString() + " does not exist");
         }
 
         if (!medicDao.findAll(user.getId(), null, null).isEmpty()) {
+            LOGGER.error("Medic with user id {} already exists", createMedicRequestDto.getUserId().toString());
             throw new IllegalArgumentException(
                     "Medic with user id " + createMedicRequestDto.getUserId().toString() + " already exists");
         }
@@ -98,6 +104,8 @@ public class MedicServiceImpl implements MedicService {
                     createFullMedicRequestDto.getMobile());
             List<UserDto> users = userService.findAll(null, existingMedic.getUser().getIdNumber(), null);
             if (users.isEmpty()) {
+                LOGGER.error("User not found for existing medic with idNumber: {}",
+                        existingMedic.getUser().getIdNumber());
                 throw new IllegalStateException(
                         "User not found for existing medic with idNumber: " + existingMedic.getUser().getIdNumber());
             }

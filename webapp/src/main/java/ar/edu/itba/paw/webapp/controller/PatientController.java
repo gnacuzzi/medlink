@@ -4,9 +4,12 @@ import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.dto.CreateFullPatientRequestDto;
 import ar.edu.itba.paw.model.dto.ExamDto;
+import ar.edu.itba.paw.model.dto.PaginatedResult;
 import ar.edu.itba.paw.model.dto.PatientDto;
 import ar.edu.itba.paw.webapp.form.PatientForm;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
@@ -26,6 +29,8 @@ import javax.validation.Valid;
 @Controller
 @RequestMapping("/patients")
 public class PatientController {
+
+    private final static Logger LOGGER = LoggerFactory.getLogger(PatientController.class);
 
     private final PatientService patientService;
     private final ExamService examService;
@@ -59,10 +64,13 @@ public class PatientController {
             if (coverageName != null && !coverageName.trim().isEmpty()) {
                 mav.addObject("coverageName", coverageName);
             }
+            LOGGER.info("Retrieved {} patients with medicEmail '{}', affiliateNumber '{}', coverageName '{}'",
+                        patients.size(), medicEmail, affiliateNumber, coverageName);
             
         } catch (Exception e) {
             mav.addObject("error", "Error retrieving patients: " + e.getMessage());
             mav.addObject("patients", List.of());
+            LOGGER.error("Error retrieving patients", e);
         }
         
         return mav;
@@ -70,16 +78,33 @@ public class PatientController {
     
     // GET /patients/{id}
     @GetMapping("/{id}")
-    public ModelAndView getPatientById(@PathVariable final UUID id) {
+    public ModelAndView getPatientById(@PathVariable final UUID id,
+            @RequestParam(value = "page", defaultValue = "1") final int page,
+            @RequestParam(value = "size", defaultValue = "10") final int size) {
         final ModelAndView mav = new ModelAndView("patient");
         final PatientDto patient = patientService.findById(id);
         if (patient == null) {
             mav.addObject("error", "Patient not found with id: " + id);
         } else {
             mav.addObject("patient", patient);
-            //confirmar si esto esta bien
-            final List<ExamDto> exams = examService.findAll(null, id, null);
-            mav.addObject("exams", exams);
+            
+            try {
+                final PaginatedResult<ExamDto> paginatedExams = examService.findAllPaginated(null, id, null, page, size);
+                
+                mav.addObject("paginatedExams", paginatedExams);
+                mav.addObject("exams", paginatedExams.getItems());
+                
+                mav.addObject("currentPage", paginatedExams.getCurrentPage());
+                mav.addObject("totalPages", paginatedExams.getTotalPages());
+                mav.addObject("totalItems", paginatedExams.getTotalItems());
+                mav.addObject("pageSize", paginatedExams.getPageSize());
+                mav.addObject("hasNext", paginatedExams.hasNext());
+                mav.addObject("hasPrevious", paginatedExams.hasPrevious());
+                
+            } catch (Exception e) {
+                mav.addObject("error", "Error retrieving exams: " + e.getMessage());
+                mav.addObject("exams", List.of());
+            }
         }
         return mav;
     }

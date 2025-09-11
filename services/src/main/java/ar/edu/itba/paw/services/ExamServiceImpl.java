@@ -10,9 +10,11 @@ import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.dto.CreateExamRequestDto;
 import ar.edu.itba.paw.model.dto.ExamDto;
+import ar.edu.itba.paw.model.dto.PaginatedResult;
 import ar.edu.itba.paw.model.dto.UpdateExamRequestDto;
-import static java.lang.String.*;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -21,6 +23,8 @@ import java.util.UUID;
 
 @Service
 public class ExamServiceImpl implements ExamService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(ExamServiceImpl.class);
 
     private final ExamDao examDao;
     private final FileService fileService;
@@ -45,6 +49,7 @@ public class ExamServiceImpl implements ExamService {
     public List<ExamDto> findAll(UUID appointmentId, UUID patientId, String type) {
 
         if (appointmentId != null && patientId != null) {
+            LOGGER.error("Appointment id and patient id cannot be provided together");
             throw new IllegalArgumentException("Appointment id and patient id cannot be provided together");
         }
 
@@ -52,6 +57,32 @@ public class ExamServiceImpl implements ExamService {
         return rows.stream()
                 .map(MapperService::buildExamDto)
                 .toList();
+    }
+
+    @Override
+    public PaginatedResult<ExamDto> findAllPaginated(UUID appointmentId, UUID patientId, String type, 
+            int page, int pageSize) {
+        
+        if (appointmentId != null && patientId != null) {
+            throw new IllegalArgumentException("Appointment id and patient id cannot be provided together");
+        }
+
+        if (page < 1) {
+            page = 1;
+        }
+        if (pageSize < 1 || pageSize > 100) {
+            pageSize = 10;
+        }
+
+        PaginatedResult<Exam> paginatedExams = examDao.findAllPaginated(appointmentId, patientId, type, page, pageSize);
+        
+        List<ExamDto> examDtos = paginatedExams.getItems().stream()
+                .map(MapperService::buildExamDto)
+                .toList();
+
+        return new PaginatedResult<>(examDtos, paginatedExams.getTotalItems(), 
+                paginatedExams.getPageSize(), paginatedExams.getCurrentPage(), 
+                paginatedExams.getTotalPages());
     }
 
     @Override
@@ -66,17 +97,20 @@ public class ExamServiceImpl implements ExamService {
 
         UUID orderFolderId = fileService.createFolder();
         if (orderFolderId == null) {
+            LOGGER.error("Failed to create order folder for exam creation");
             throw new IllegalStateException("Failed to create order folder");
         }
 
         UUID resultFolderId = fileService.createFolder();
         if (resultFolderId == null) {
+            LOGGER.error("Failed to create result folder for exam creation");
             throw new IllegalStateException("Failed to create result folder");
         }
 
         for (File orderFile : createExamRequestDto.getOrderFiles()) {
             File file = fileService.create(orderFolderId, orderFile);
             if (file == null) {
+                LOGGER.error("Failed to create order file for exam creation");
                 throw new IllegalStateException("Failed to create order file");
             }
         }
@@ -101,6 +135,7 @@ public class ExamServiceImpl implements ExamService {
     public ExamDto update(UUID id, final UpdateExamRequestDto updateExamRequestDto) {
         Exam exam = examDao.findById(id);
         if (exam == null) {
+            LOGGER.error("Exam not found with id: {}", id);
             throw new IllegalArgumentException("Exam not found with id: " + id.toString());
         }
         exam.setDescription(updateExamRequestDto.getDescription());
@@ -117,6 +152,7 @@ public class ExamServiceImpl implements ExamService {
     public void addResultFiles(UUID examId, List<File> resultFiles) {
         final UUID folderId = examDao.getResultsFolderId(examId);
         if (folderId == null) {
+            LOGGER.error("Exam not found with id: {}", examId);
             throw new IllegalArgumentException("Exam not found with id: " + examId.toString());
         }
         fileService.create(folderId, resultFiles);
@@ -139,13 +175,16 @@ public class ExamServiceImpl implements ExamService {
     public void removeResultFile(UUID examId, UUID fileId) {
         File file = fileService.findById(fileId);
         if (file == null) {
+            LOGGER.error("File not found with id: {}", fileId);
             throw new IllegalArgumentException("File not found with id: " + fileId.toString());
         }
         UUID folderId = file.getFolderId();
         if (folderId == null) {
+            LOGGER.error("Folder id not found with file id: {}", fileId);
             throw new IllegalArgumentException("Folder id not found with file id: " + fileId.toString());
         }
         if (!folderId.equals(examDao.getResultsFolderId(examId))) {
+            LOGGER.error("Trying to remove file from wrong exam: {}", examId);
             throw new IllegalArgumentException("Trying to remove file from wrong exam: " + examId.toString());
         }
         fileService.delete(fileId);
