@@ -75,9 +75,18 @@ public class HomeController {
         return mav;
     }
     
-    //no se si esto es legal
     @GetMapping("/{path:[^.]*}")
     public ModelAndView handleInvalidPath(@PathVariable String path) {
+        throw new PageNotFoundException();
+    }
+
+    @GetMapping("/{section:[a-zA-Z]+}/{path:[^.]*}")
+    public ModelAndView handleInvalidTwoLevelPath(@PathVariable String section, @PathVariable String path) {
+        throw new PageNotFoundException();
+    }
+
+    @GetMapping("/{level1:[a-zA-Z]+}/{level2:[a-zA-Z]+}/{path:[^.]*}")
+    public ModelAndView handleInvalidThreeLevelPath(@PathVariable String level1, @PathVariable String level2, @PathVariable String path) {
         throw new PageNotFoundException();
     }
 }

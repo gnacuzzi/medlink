@@ -3,8 +3,10 @@ package ar.edu.itba.paw.webapp.controller;
 import javax.servlet.http.HttpServletRequest;
 
 import ar.edu.itba.paw.model.exceptions.*;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.NoHandlerFoundException;
 
@@ -28,4 +30,14 @@ public class GlobalExceptionHandler {
         mav.addObject("message", ex.getMessage());
         return mav;
     }
+
+    @ExceptionHandler({TypeMismatchException.class, MethodArgumentTypeMismatchException.class})
+    public ModelAndView handleTypeMismatch(HttpServletRequest req) {
+        ModelAndView mav = new ModelAndView("error/404");
+        mav.addObject("path", req.getRequestURI());
+        mav.addObject("message", "Invalid parameter format in the URL.");
+        return mav;
+    }
+
+
 }
