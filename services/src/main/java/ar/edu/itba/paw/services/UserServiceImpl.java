@@ -6,6 +6,7 @@ import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.model.dto.CreateUserRequestDto;
 import ar.edu.itba.paw.model.dto.UpdateUserRequestDto;
 import ar.edu.itba.paw.model.dto.UserDto;
+import ar.edu.itba.paw.model.exceptions.UserNotFoundException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -53,7 +54,7 @@ public class UserServiceImpl implements UserService {
         User user = userDao.findById(id);
         if (user == null) {
             LOGGER.error("User with id {} does not exist", id);
-            throw new IllegalArgumentException("User with id " + id + " does not exist");
+            throw new UserNotFoundException("User with id " + id + " does not exist");
         }
         user.setFirstName(updateUserRequestDto.getFirstName());
         user.setLastName(updateUserRequestDto.getLastName());
