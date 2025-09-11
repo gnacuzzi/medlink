@@ -4,6 +4,7 @@ import ar.edu.itba.paw.interfaces.MedicDao;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.User;
 
+import ar.edu.itba.paw.model.dto.PaginatedResult;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -100,6 +101,67 @@ public class MedicJdbcDao implements MedicDao {
 
         final String query = queryBuilder.toString();
         return jdbcTemplate.query(query, params.toArray(), types.stream().mapToInt(i -> i).toArray(), ROW_MAPPER);
+    }
+
+    @Override
+    public PaginatedResult<Medic> findAllPaginated(UUID userId, String specialty, String licenseNumber, int page, int pageSize) {
+        StringBuilder baseQueryBuilder = new StringBuilder(SELECT_QUERY);
+        List<Object> params = new ArrayList<>();
+        List<Integer> types = new ArrayList<>();
+        
+        boolean hasConditions = addFiltersToQuery(baseQueryBuilder, params, types, userId, specialty, licenseNumber);
+        
+        String countQuery = "SELECT COUNT(*) FROM medics m INNER JOIN users u ON m.user_id = u.id";
+        if (hasConditions) {
+            String whereClause = baseQueryBuilder.toString().substring(baseQueryBuilder.toString().indexOf(" WHERE"));
+            countQuery += whereClause;
+        }
+        
+        Integer totalItemsResult = jdbcTemplate.queryForObject(countQuery, params.toArray(), 
+                types.stream().mapToInt(i -> i).toArray(), Integer.class);
+        int totalItems = (totalItemsResult != null) ? totalItemsResult : 0;
+        
+        int totalPages = (int) Math.ceil((double) totalItems / pageSize);
+        int offset = (page - 1) * pageSize;
+        
+        String paginatedQuery = baseQueryBuilder.toString() + 
+                " ORDER BY m.created_at DESC LIMIT ? OFFSET ?";
+        
+        params.add(pageSize);
+        params.add(offset);
+        types.add(Types.INTEGER);
+        types.add(Types.INTEGER);
+        
+        List<Medic> medics = jdbcTemplate.query(paginatedQuery, params.toArray(), 
+                types.stream().mapToInt(i -> i).toArray(), ROW_MAPPER);
+        
+        return new PaginatedResult<>(medics, totalItems, pageSize, page, totalPages);
+    }
+    
+    private boolean addFiltersToQuery(StringBuilder queryBuilder, List<Object> params, List<Integer> types,
+            UUID userId, String specialty, String licenseNumber) {
+        boolean hasConditions = false;
+        
+        if (userId != null) {
+            queryBuilder.append(" WHERE m.user_id = ?");
+            params.add(userId);
+            types.add(Types.OTHER);
+            hasConditions = true;
+        }
+        if (specialty != null && !specialty.trim().isEmpty()) {
+            queryBuilder.append(hasConditions ? " AND" : " WHERE").append(" m.specialty = ?");
+            params.add(specialty);
+            types.add(Types.VARCHAR);
+            hasConditions = true;
+        }
+        if (licenseNumber != null && !licenseNumber.trim().isEmpty()) {
+            queryBuilder.append(hasConditions ? " AND" : " WHERE").append(" m.license_number = ?");
+            params.add(licenseNumber);
+            types.add(Types.VARCHAR);
+            hasConditions = true;
+        }
+        
+        return hasConditions;
     }
 
     @Override

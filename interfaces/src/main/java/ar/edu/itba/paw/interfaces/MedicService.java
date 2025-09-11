@@ -1,9 +1,6 @@
 package ar.edu.itba.paw.interfaces;
 
-import ar.edu.itba.paw.model.dto.CreateFullMedicRequestDto;
-import ar.edu.itba.paw.model.dto.CreateMedicRequestDto;
-import ar.edu.itba.paw.model.dto.MedicDto;
-import ar.edu.itba.paw.model.dto.UpdateMedicRequestDto;
+import ar.edu.itba.paw.model.dto.*;
 
 import java.util.List;
 import java.util.UUID;
@@ -12,6 +9,8 @@ public interface MedicService {
     MedicDto findById(UUID id);
 
     List<MedicDto> findAll(UUID userId, String specialty, String licenseNumber);
+
+    PaginatedResult<MedicDto> findAllPaginated(UUID userId, String specialty, String licenseNumber, int page, int pageSize);
 
     MedicDto create(CreateMedicRequestDto createMedicRequestDto);
 
