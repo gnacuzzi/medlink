@@ -21,28 +21,49 @@
     </div>
 
 
-    <nav class="space-y-1">
+    <nav class="space-y-1" role="navigation">
         <a href="<c:url value='/'/>"
-           class="flex items-center gap-2 px-3 py-2 rounded-lg
-              <c:out value='${active eq "patients" ? "bg-primary text-white" : "hover:bg-chip"}'/>">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0"
-                 fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+           class="group flex items-center gap-2 px-3 py-2 rounded-lg transition-colors
+            no-underline
+            <c:out value='${active eq "patients"
+              ? "bg-primary text-white"
+              : "text-ink hover:bg-chip visited:text-ink focus-visible:bg-chip"}'/>"
+           <c:if test="${active eq 'patients'}">aria-current="page"</c:if>>
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 class="h-5 w-5 shrink-0
+                <c:out value='${active eq "patients"
+                  ? "text-white"
+                  : "text-muted group-hover:text-ink"}'/>"
+                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round"
                       d="M16 14a4 4 0 00-8 0m8 0a4 4 0 01-8 0m8 0v1a4 4 0 01-4 4H8a4 4 0 01-4-4v-1a4 4 0 014-4h8a4 4 0 014 4z"/>
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                <path stroke-linecap="round" stroke-linejoin="round"
                       d="M12 6.75a3 3 0 110-6 3 3 0 010 6z"/>
             </svg>
-            <c:out value='${i18npatients}'/>
+            <c:out value="${i18npatients}"/>
         </a>
+
         <a href="<c:url value='/medics'/>"
-           class="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-chip ${active eq 'medics' ? 'bg-primary text-white' : ''}"
+           class="group flex items-center gap-2 px-3 py-2 rounded-lg transition-colors
+            no-underline
+            <c:out value='${active eq "medics"
+              ? "bg-primary text-white"
+              : "text-ink hover:bg-chip visited:text-ink focus-visible:bg-chip"}'/>"
            <c:if test="${active eq 'medics'}">aria-current="page"</c:if>>
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                      d="M6 4v6a4 4 0 108 0V4M6 10a4 4 0 01-4 4h0a4 4 0 004 4h2a4 4 0 004-4h0M18 8a3 3 0 110 6 3 3 0 010-6zm0 6v3a3 3 0 11-6 0v-2"/>
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 class="h-5 w-5 shrink-0
+                <c:out value='${active eq "medics"
+                  ? "text-white"
+                  : "text-muted group-hover:text-ink"}'/>"
+                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M15.75 7.5a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M4.5 20.25a8.25 8.25 0 0115 0"/>
             </svg>
             <c:out value="${i18nmedics}"/>
         </a>
     </nav>
+
 </div>
 
