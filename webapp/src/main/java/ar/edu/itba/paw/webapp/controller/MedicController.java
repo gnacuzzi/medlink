@@ -39,26 +39,47 @@ public class MedicController {
     @GetMapping({ "", "/" })
     public ModelAndView getMedics(
             @RequestParam(value = "specialty", required = false) String specialty,
-            @RequestParam(value = "licenseNumber", required = false) String licenseNumber) {
+            @RequestParam(value = "licenseNumber", required = false) String licenseNumber,
+            @RequestParam(value = "page", defaultValue = "1") final int page,
+            @RequestParam(value = "size", defaultValue = "10") final int size) {
 
         final ModelAndView mav = new ModelAndView("medics");
 
         specialty = specialty != null ? specialty.trim() : null;
         licenseNumber = licenseNumber != null ? licenseNumber.trim() : null;
 
-        List<MedicDto> medics = medicService.findAll(null, specialty, licenseNumber);
+        try {
+            ar.edu.itba.paw.model.dto.PaginatedResult<ar.edu.itba.paw.model.dto.MedicDto> paginatedMedics = 
+                medicService.findAllPaginated(null, specialty, licenseNumber, page, size);
 
-        if (licenseNumber != null && !licenseNumber.isEmpty() && medics.isEmpty()) {
-            mav.addObject("error", "Medic not found with license number: " + licenseNumber);
-            LOGGER.error("No medic found with license number: {}", licenseNumber);
+            if (licenseNumber != null && !licenseNumber.isEmpty() && paginatedMedics.getItems().isEmpty()) {
+                mav.addObject("error", "Medic not found with license number: " + licenseNumber);
+                LOGGER.error("No medic found with license number: {}", licenseNumber);
+            }
+
+            mav.addObject("paginatedResult", paginatedMedics);
+            mav.addObject("medics", paginatedMedics.getItems());
+            
+            if (licenseNumber != null)
+                mav.addObject("licenseNumber", licenseNumber);
+            if (specialty != null)
+                mav.addObject("specialty", specialty);
+                
+            // Agregar información de paginación al modelo
+            mav.addObject("currentPage", paginatedMedics.getCurrentPage());
+            mav.addObject("totalPages", paginatedMedics.getTotalPages());
+            mav.addObject("totalItems", paginatedMedics.getTotalItems());
+            mav.addObject("pageSize", paginatedMedics.getPageSize());
+            mav.addObject("hasNext", paginatedMedics.hasNext());
+            mav.addObject("hasPrevious", paginatedMedics.hasPrevious());
+            
+            LOGGER.info("Retrieved {} medics with specialty '{}' and license number '{}' (page {}/{})", 
+                paginatedMedics.getItems().size(), specialty, licenseNumber, page, paginatedMedics.getTotalPages());
+        } catch (Exception e) {
+            mav.addObject("medics", java.util.Collections.emptyList());
+            LOGGER.error("Error retrieving paginated medics", e);
         }
-
-        mav.addObject("medics", medics);
-        if (licenseNumber != null)
-            mav.addObject("licenseNumber", licenseNumber);
-        if (specialty != null)
-            mav.addObject("specialty", specialty);
-        LOGGER.info("Retrieved {} medics with specialty '{}' and license number '{}'", medics.size(), specialty, licenseNumber);
+        
         return mav;
     }
 

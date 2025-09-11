@@ -3,6 +3,8 @@
 <%@ attribute name="paginatedResult" required="true" type="ar.edu.itba.paw.model.dto.PaginatedResult" %>
 <%@ attribute name="baseUrl" required="false" type="java.lang.String" %>
 <%@ attribute name="searchQuery" required="false" type="java.lang.String" %>
+<%@ attribute name="specialty" required="false" type="java.lang.String" %>
+<%@ attribute name="licenseNumber" required="false" type="java.lang.String" %>
 
 <c:if test="${paginatedResult.totalItems > 0}">
     <div class="text-center text-sm text-muted mt-4 mb-2">
@@ -27,6 +29,12 @@
                         <c:param name="size" value="${paginatedResult.pageSize}"/>
                         <c:if test="${not empty searchQuery}">
                             <c:param name="q" value="${searchQuery}"/>
+                        </c:if>
+                        <c:if test="${not empty specialty}">
+                            <c:param name="specialty" value="${specialty}"/>
+                        </c:if>
+                        <c:if test="${not empty licenseNumber}">
+                            <c:param name="licenseNumber" value="${licenseNumber}"/>
                         </c:if>
                     </c:url>
                     <a href="${firstPageUrl}" 
@@ -53,6 +61,12 @@
                         <c:param name="size" value="${paginatedResult.pageSize}"/>
                         <c:if test="${not empty searchQuery}">
                             <c:param name="q" value="${searchQuery}"/>
+                        </c:if>
+                        <c:if test="${not empty specialty}">
+                            <c:param name="specialty" value="${specialty}"/>
+                        </c:if>
+                        <c:if test="${not empty licenseNumber}">
+                            <c:param name="licenseNumber" value="${licenseNumber}"/>
                         </c:if>
                     </c:url>
                     <a href="${prevPageUrl}" 
@@ -88,6 +102,12 @@
                         <c:if test="${not empty searchQuery}">
                             <c:param name="q" value="${searchQuery}"/>
                         </c:if>
+                        <c:if test="${not empty specialty}">
+                            <c:param name="specialty" value="${specialty}"/>
+                        </c:if>
+                        <c:if test="${not empty licenseNumber}">
+                            <c:param name="licenseNumber" value="${licenseNumber}"/>
+                        </c:if>
                     </c:url>
                     <a href="${firstPageNumUrl}" 
                        class="px-3 py-2 text-sm border border-border rounded-lg hover:bg-soft transition-colors">1</a>
@@ -110,6 +130,12 @@
                                 <c:if test="${not empty searchQuery}">
                                     <c:param name="q" value="${searchQuery}"/>
                                 </c:if>
+                                <c:if test="${not empty specialty}">
+                                    <c:param name="specialty" value="${specialty}"/>
+                                </c:if>
+                                <c:if test="${not empty licenseNumber}">
+                                    <c:param name="licenseNumber" value="${licenseNumber}"/>
+                                </c:if>
                             </c:url>
                             <a href="${pageNumUrl}" 
                                class="px-3 py-2 text-sm border border-border rounded-lg hover:bg-soft transition-colors">
@@ -129,6 +155,12 @@
                         <c:if test="${not empty searchQuery}">
                             <c:param name="q" value="${searchQuery}"/>
                         </c:if>
+                        <c:if test="${not empty specialty}">
+                            <c:param name="specialty" value="${specialty}"/>
+                        </c:if>
+                        <c:if test="${not empty licenseNumber}">
+                            <c:param name="licenseNumber" value="${licenseNumber}"/>
+                        </c:if>
                     </c:url>
                     <a href="${lastPageNumUrl}" 
                        class="px-3 py-2 text-sm border border-border rounded-lg hover:bg-soft transition-colors">${paginatedResult.totalPages}</a>
@@ -142,6 +174,12 @@
                         <c:param name="size" value="${paginatedResult.pageSize}"/>
                         <c:if test="${not empty searchQuery}">
                             <c:param name="q" value="${searchQuery}"/>
+                        </c:if>
+                        <c:if test="${not empty specialty}">
+                            <c:param name="specialty" value="${specialty}"/>
+                        </c:if>
+                        <c:if test="${not empty licenseNumber}">
+                            <c:param name="licenseNumber" value="${licenseNumber}"/>
                         </c:if>
                     </c:url>
                     <a href="${nextPageUrl}" 
@@ -173,6 +211,12 @@
                         <c:param name="size" value="${paginatedResult.pageSize}"/>
                         <c:if test="${not empty searchQuery}">
                             <c:param name="q" value="${searchQuery}"/>
+                        </c:if>
+                        <c:if test="${not empty specialty}">
+                            <c:param name="specialty" value="${specialty}"/>
+                        </c:if>
+                        <c:if test="${not empty licenseNumber}">
+                            <c:param name="licenseNumber" value="${licenseNumber}"/>
                         </c:if>
                     </c:url>
                     <a href="${lastPageUrl}" 

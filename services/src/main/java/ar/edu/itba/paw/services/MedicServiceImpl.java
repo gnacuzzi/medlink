@@ -5,13 +5,7 @@ import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.User;
-import ar.edu.itba.paw.model.dto.UserDto;
-import ar.edu.itba.paw.model.dto.CreateFullMedicRequestDto;
-import ar.edu.itba.paw.model.dto.CreateMedicRequestDto;
-import ar.edu.itba.paw.model.dto.CreateUserRequestDto;
-import ar.edu.itba.paw.model.dto.MedicDto;
-import ar.edu.itba.paw.model.dto.UpdateMedicRequestDto;
-import ar.edu.itba.paw.model.dto.UpdateUserRequestDto;
+import ar.edu.itba.paw.model.dto.*;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,6 +42,21 @@ public class MedicServiceImpl implements MedicService {
         return medics.stream()
                 .map(MapperService::buildMedicDto)
                 .toList();
+    }
+
+    @Override
+    public PaginatedResult<MedicDto> findAllPaginated(UUID userId, String specialty, String licenseNumber, int page, int pageSize) {
+        if(page < 1){
+            page = 1;
+        }
+        if (pageSize < 1 || pageSize > 100) {
+            pageSize = 10;
+        }
+        PaginatedResult<Medic> paginateMedics = medicDao.findAllPaginated(userId, specialty, licenseNumber, page, pageSize);
+        List<MedicDto> medicDtos = paginateMedics.getItems().stream()
+                .map(MapperService::buildMedicDto)
+                .toList();
+        return new PaginatedResult<>(medicDtos, paginateMedics.getTotalItems(), paginateMedics.getPageSize(), paginateMedics.getCurrentPage(), paginateMedics.getTotalPages());
     }
 
     @Override
