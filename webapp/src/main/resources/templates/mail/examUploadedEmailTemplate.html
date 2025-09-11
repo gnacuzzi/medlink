@@ -46,7 +46,15 @@
 </head>
 <body>
 <div class="header">
-    <h1 th:text="${appName != null ? appName : 'MedLink'}">MedLink</h1>
+    <h1>
+        <a
+                th:href="${appUrl != null ? appUrl : 'http://localhost:8080'}"
+                th:attr="target=${appUrl != null ? '_blank' : null}"
+                rel="noopener noreferrer"
+                th:text="${appName != null ? appName : 'MedLink'}"
+                style="color:#ffffff !important; text-decoration:none !important; display:inline-block; line-height:1.2;"
+        >MedLink</a>
+    </h1>
     <p>Estudio subido por el paciente</p>
 </div>
 
@@ -63,11 +71,6 @@
     </p>
 
     <div th:if="${exam != null}">
-        <div class="info-row">
-            <span class="label">Paciente:</span>
-            <span th:text="${exam.patient != null ? (exam.patient.firstName + ' ' + exam.patient.lastName) : 'N/A'}">N/A</span>
-        </div>
-
         <div class="info-row">
             <span class="label">Tipo de estudio:</span>
             <span th:text="${exam.studyType != null ? exam.studyType : 'N/A'}">N/A</span>

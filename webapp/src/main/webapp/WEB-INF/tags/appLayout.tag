@@ -25,6 +25,10 @@
     <title><c:out value="${empty pageTitle ? title : pageTitle}"/></title>
 
     <link rel="stylesheet" href="<c:url value='/css/component.css'/>">
+    <link rel="icon" type="image/png"
+          href="${pageContext.request.contextPath}/resources/img/favicon.png">
+    <link rel="icon" type="image/x-icon"
+          href="${pageContext.request.contextPath}/resources/img/favicon.ico">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script>

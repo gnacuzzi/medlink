@@ -9,15 +9,15 @@
 
 
 <div class="p-6">
-    <div class="flex items-center gap-2 text-lg font-semibold mb-8 px-2">
-        <svg xmlns="http://www.w3.org/2000/svg"
-             fill="none" viewBox="0 0 24 24"
-             stroke-width="1.5" stroke="currentColor"
-             class="h-6 w-6 text-primary">
-            <path stroke-linecap="round" stroke-linejoin="round"
-                  d="M9 3v6H3v6h6v6h6v-6h6V9h-6V3H9z"/>
-        </svg>
-        <c:out value='${i18nappname}'/>
+    <div class="sidebar-header mb-6">
+        <a href="${pageContext.request.contextPath}/" class="flex items-center">
+            <img src="${pageContext.request.contextPath}/resources/img/favicon.png"
+                 alt="Medlink logo"
+                 class="h-9 w-9 mr-3"/>
+            <span class="text-xl font-semibold text-ink">
+            <c:out value="${i18nappname}"/>
+        </span>
+        </a>
     </div>
 
 

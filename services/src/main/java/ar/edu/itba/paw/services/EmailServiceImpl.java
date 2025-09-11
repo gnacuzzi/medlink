@@ -116,6 +116,7 @@ public class EmailServiceImpl implements EmailService {
         }
 
         Context ctx = new Context(userLocale);
+        ctx.setVariable("appUrl", baseURL);
         ctx.setVariable("exam", examVm);
 
         String html = templateEngine.process("mail/examRequestEmailTemplate", ctx);

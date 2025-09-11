@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -114,7 +115,9 @@ public class ExamController {
     @PostMapping("/create/{patientId}")
     public ModelAndView requestExam(
             @PathVariable final UUID patientId,
-            @Valid @ModelAttribute("examForm") final ExamForm form, final BindingResult errors) {
+            @Valid @ModelAttribute("examForm") final ExamForm form,
+            final BindingResult errors,
+            final RedirectAttributes redirectAttributes) {
 
         try {
             if (errors.hasErrors()) {
@@ -125,8 +128,7 @@ public class ExamController {
             boolean hasAnyFile = form.getOrderFiles() != null && form.getOrderFiles().stream()
                     .anyMatch(f -> f != null && !f.isEmpty());
             if (!hasAnyFile) {
-                // Add a field error so the view can show a message to the user
-                errors.rejectValue("orderFiles", "examForm.orderFiles.required", "Debes poner un file");
+                errors.rejectValue("orderFiles", "examForm.orderFiles.required");
                 return requestExamForm(form.getPatientId(), form);
             }
 
@@ -138,6 +140,8 @@ public class ExamController {
             final CreateExamRequestDto examRequest = new CreateExamRequestDto(form.getPatientId(), form.getMedicId(),
                     form.getDescription(), form.getType(), orderFiles);
             examService.create(examRequest);
+
+            redirectAttributes.addFlashAttribute("successMessageCode", "exam.request.success");
 
             return new ModelAndView("redirect:/patients/" + examRequest.getPatientId().toString());
         } catch (Exception e) {
