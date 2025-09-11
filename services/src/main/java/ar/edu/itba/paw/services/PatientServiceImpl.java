@@ -8,6 +8,7 @@ import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.model.dto.CreateFullPatientRequestDto;
 import ar.edu.itba.paw.model.dto.CreatePatientRequestDto;
 import ar.edu.itba.paw.model.dto.CreateUserRequestDto;
+import ar.edu.itba.paw.model.dto.PaginatedResult;
 import ar.edu.itba.paw.model.dto.PatientDto;
 import ar.edu.itba.paw.model.dto.UpdatePatientRequestDto;
 import ar.edu.itba.paw.model.dto.UpdateUserRequestDto;
@@ -48,6 +49,29 @@ public class PatientServiceImpl implements PatientService {
                 return patientList.stream()
                                 .map(MapperService::buildPatientDto)
                                 .toList();
+        }
+
+        @Override
+        public PaginatedResult<PatientDto> findAllPaginated(final String affiliateNumber, final String idNumber, 
+                        final String coverageName, final String medicEmail, int page, int pageSize) {
+                
+                if (page < 1) {
+                        page = 1;
+                }
+                if (pageSize < 1 || pageSize > 100) {
+                        pageSize = 10;
+                }
+                
+                PaginatedResult<Patient> paginatedPatients = patientDao.findAllPaginated(null, affiliateNumber, 
+                                idNumber, coverageName, medicEmail, page, pageSize);
+                
+                List<PatientDto> patientDtos = paginatedPatients.getItems().stream()
+                                .map(MapperService::buildPatientDto)
+                                .toList();
+                
+                return new PaginatedResult<>(patientDtos, paginatedPatients.getTotalItems(), 
+                                paginatedPatients.getPageSize(), paginatedPatients.getCurrentPage(), 
+                                paginatedPatients.getTotalPages());
         }
 
         @Override

@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.interfaces.PatientService;
+import ar.edu.itba.paw.model.dto.PaginatedResult;
 import ar.edu.itba.paw.model.dto.PatientDto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -25,25 +26,47 @@ public class HomeController {
 
     @GetMapping({ "", "/" })
     public ModelAndView index(
-            @RequestParam(value = "q", required = false) final String searchQuery) {
+            @RequestParam(value = "q", required = false) final String searchQuery,
+            @RequestParam(value = "page", defaultValue = "1") final int page,
+            @RequestParam(value = "size", defaultValue = "10") final int size) {
         final ModelAndView mav = new ModelAndView("index");
         mav.addObject("name", "World");
         try {
-            List<PatientDto> patients;
+            PaginatedResult<PatientDto> paginatedPatients;
+            
             if (searchQuery != null && !searchQuery.trim().isEmpty()) {
-                // Obtener todos los pacientes y filtrar por búsqueda
                 final List<PatientDto> allPatients = patientService.findAll(null, null, null, null);
-                patients = allPatients.stream()
+                List<PatientDto> filteredPatients = allPatients.stream()
                         .filter(p -> p.getFirstName().toLowerCase().contains(searchQuery.toLowerCase()) ||
                                 p.getLastName().toLowerCase().contains(searchQuery.toLowerCase()) ||
                                 p.getEmail().toLowerCase().contains(searchQuery.toLowerCase()))
                         .collect(Collectors.toList());
+                
+                int totalItems = filteredPatients.size();
+                int totalPages = (int) Math.ceil((double) totalItems / size);
+                int startIndex = (page - 1) * size;
+                int endIndex = Math.min(startIndex + size, totalItems);
+                
+                List<PatientDto> pageItems = totalItems > 0 && startIndex < totalItems 
+                    ? filteredPatients.subList(startIndex, endIndex) 
+                    : Collections.emptyList();
+                
+                paginatedPatients = new PaginatedResult<>(pageItems, totalItems, size, page, totalPages);
             } else {
-                // Sin término de búsqueda, obtener todos los pacientes
-                patients = patientService.findAll(null, null, null, null);
+                paginatedPatients = patientService.findAllPaginated(null, null, null, null, page, size);
             }
-            mav.addObject("patients", patients);
+            
+            mav.addObject("paginatedResult", paginatedPatients);
+            mav.addObject("patients", paginatedPatients.getItems());
             mav.addObject("searchQuery", searchQuery);
+            
+            mav.addObject("currentPage", paginatedPatients.getCurrentPage());
+            mav.addObject("totalPages", paginatedPatients.getTotalPages());
+            mav.addObject("totalItems", paginatedPatients.getTotalItems());
+            mav.addObject("pageSize", paginatedPatients.getPageSize());
+            mav.addObject("hasNext", paginatedPatients.hasNext());
+            mav.addObject("hasPrevious", paginatedPatients.hasPrevious());
+            
         } catch (Exception e) {
             mav.addObject("patients", Collections.emptyList());
         }
