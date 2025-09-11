@@ -3,6 +3,7 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.model.dto.CreateFullMedicRequestDto;
 import ar.edu.itba.paw.model.dto.MedicDto;
+import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import ar.edu.itba.paw.webapp.form.MedicForm;
 
 import org.slf4j.Logger;
@@ -88,10 +89,9 @@ public class MedicController {
         final ModelAndView mav = new ModelAndView("medic");
         final MedicDto medic = medicService.findById(id);
         if (medic == null) {
-            mav.addObject("error", "Medic not found with id: " + id);
-        } else {
-            mav.addObject("medic", medic);
+            throw new PageNotFoundException();
         }
+        mav.addObject("medic", medic);
         return mav;
     }
 

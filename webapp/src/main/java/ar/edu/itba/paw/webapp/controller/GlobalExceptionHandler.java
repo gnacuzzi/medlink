@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import javax.servlet.http.HttpServletRequest;
+
+import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.servlet.ModelAndView;
@@ -17,8 +19,9 @@ public class GlobalExceptionHandler {
         return mav;
     }
 
-    //creo que no esta funcionando esto, preguntar
-    @ExceptionHandler(NoHandlerFoundException.class)
+ */
+
+    @ExceptionHandler(PageNotFoundException.class)
     public ModelAndView handle404(HttpServletRequest req) {
         ModelAndView mav = new ModelAndView("error/404");
         mav.addObject("path", req.getRequestURI());
@@ -26,5 +29,5 @@ public class GlobalExceptionHandler {
         return mav;
     }
 
- */
+
 }

@@ -38,6 +38,9 @@ public class PatientServiceImpl implements PatientService {
         @Override
         public PatientDto findById(final UUID id) {
                 Patient patient = patientDao.findById(id);
+                if (patient == null) {
+                        return null;
+                }
                 return MapperService.buildPatientDto(patient);
         }
 

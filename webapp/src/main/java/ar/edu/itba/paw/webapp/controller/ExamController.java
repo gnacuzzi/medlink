@@ -8,6 +8,7 @@ import ar.edu.itba.paw.model.dto.CreateExamRequestDto;
 import ar.edu.itba.paw.model.dto.ExamDto;
 import ar.edu.itba.paw.model.dto.MedicDto;
 import ar.edu.itba.paw.model.dto.PatientDto;
+import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import ar.edu.itba.paw.webapp.form.ExamForm;
 import ar.edu.itba.paw.webapp.form.ExamResultForm;
 
@@ -60,9 +61,7 @@ public class ExamController {
             // Find patient
             final PatientDto patientDto = patientService.findById(patientId);
             if (patientDto == null) {
-                mav.addObject("error", "Patient not found with id: " + patientId);
-                mav.addObject("exams", List.of());
-                return mav;
+                throw new PageNotFoundException();
             }
 
             // Get exams by patient ID using the new service method
@@ -88,12 +87,10 @@ public class ExamController {
         final ModelAndView mav = new ModelAndView("exam");
         final ExamDto exam = examService.findById(id);
         if (exam == null) {
-            mav.addObject("error", "Exam not found with id: " + id);
-            LOGGER.warn("Exam not found with id: {}", id);
-        } else {
-            mav.addObject("exam", exam);
-            LOGGER.info("Retrieved exam with id: {}", id);
+            throw new PageNotFoundException();
         }
+        mav.addObject("exam", exam);
+        LOGGER.info("Retrieved exam with id: {}", id);
         return mav;
     }
 
@@ -107,10 +104,10 @@ public class ExamController {
 
         PatientDto patient = patientService.findById(patientId);
         if (patient == null) {
-            mav.addObject("error", "Patient not found with id: " + patientId);
-        } else {
-            mav.addObject("patient", patient);
+            throw new PageNotFoundException();
         }
+        mav.addObject("patient", patient);
+        
         if (form != null) {
             form.setPatientId(patientId);
             mav.addObject("examForm", form);
@@ -169,8 +166,7 @@ public class ExamController {
 
         final ExamDto exam = examService.findById(examId);
         if (exam == null) {
-            mav.addObject("error", "Exam not found with id: " + examId);
-            return mav;
+            throw new PageNotFoundException();
         }
 
         // Aseguramos que el form tenga el ID del path

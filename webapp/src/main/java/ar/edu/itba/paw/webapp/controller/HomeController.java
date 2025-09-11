@@ -3,11 +3,13 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.dto.PaginatedResult;
 import ar.edu.itba.paw.model.dto.PatientDto;
+import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.util.List;
@@ -71,5 +73,11 @@ public class HomeController {
             mav.addObject("patients", Collections.emptyList());
         }
         return mav;
+    }
+    
+    //no se si esto es legal
+    @GetMapping("/{path:[^.]*}")
+    public ModelAndView handleInvalidPath(@PathVariable String path) {
+        throw new PageNotFoundException();
     }
 }
