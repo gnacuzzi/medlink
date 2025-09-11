@@ -11,6 +11,8 @@ import ar.edu.itba.paw.model.dto.PatientDto;
 import ar.edu.itba.paw.webapp.form.ExamForm;
 import ar.edu.itba.paw.webapp.form.ExamResultForm;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
@@ -33,6 +35,8 @@ import javax.validation.Valid;
 @Controller
 @RequestMapping("/exams")
 public class ExamController {
+
+    private final static Logger LOGGER = LoggerFactory.getLogger(ExamController.class);
 
     private final ExamService examService;
     private final PatientService patientService;
@@ -67,10 +71,12 @@ public class ExamController {
             mav.addObject("exams", exams);
             mav.addObject("patient", patientDto);
             mav.addObject("patientId", patientId);
+            LOGGER.info("Retrieved {} exams for patient ID {}", exams.size(), patientId);
 
         } catch (Exception e) {
             mav.addObject("error", "Error retrieving exams: " + e.getMessage());
             mav.addObject("exams", List.of());
+            LOGGER.error("Error retrieving exams for patient ID {}: {}", patientId, e.getMessage());
         }
 
         return mav;
@@ -83,8 +89,10 @@ public class ExamController {
         final ExamDto exam = examService.findById(id);
         if (exam == null) {
             mav.addObject("error", "Exam not found with id: " + id);
+            LOGGER.warn("Exam not found with id: {}", id);
         } else {
             mav.addObject("exam", exam);
+            LOGGER.info("Retrieved exam with id: {}", id);
         }
         return mav;
     }
@@ -142,11 +150,12 @@ public class ExamController {
             examService.create(examRequest);
 
             redirectAttributes.addFlashAttribute("successMessageCode", "exam.request.success");
-
+            LOGGER.info("Exam requested successfully for patient ID {}", form.getPatientId());
             return new ModelAndView("redirect:/patients/" + examRequest.getPatientId().toString());
         } catch (Exception e) {
             final ModelAndView mav = new ModelAndView("exam-request-form");
             mav.addObject("error", "Error requesting exam: " + e.getMessage());
+            LOGGER.error("Error requesting exam for patient ID {}: {}", form.getPatientId(), e.getMessage());
             return mav;
         }
     }
@@ -195,12 +204,13 @@ public class ExamController {
             }
 
             examService.addResultFiles(examId, resultFiles);
-
+            LOGGER.info("Result files uploaded successfully for exam ID {}", examId);
 
         } catch (Exception e) {
             final ModelAndView mav = new ModelAndView("exam-upload-form");
             mav.addObject("error", "Error uploading result: " + e.getMessage());
             mav.addObject("examId", examId);
+            LOGGER.error("Error uploading result for exam ID {}: {}", examId, e.getMessage());
             return mav;
         }
         ModelAndView mav = new ModelAndView("exam-upload-form-ok");
