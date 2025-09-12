@@ -77,4 +77,36 @@ public class Medic {
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
     }
+
+    // Delegate methods to User for consistency
+    public String getFirstName() {
+        return user != null ? user.getFirstName() : null;
+    }
+
+    public String getLastName() {
+        return user != null ? user.getLastName() : null;
+    }
+
+    public String getEmail() {
+        return user != null ? user.getEmail() : null;
+    }
+
+    public String getMobile() {
+        return user != null ? user.getMobile() : null;
+    }
+
+    public String getIdNumber() {
+        return user != null ? user.getIdNumber() : null;
+    }
+
+    public java.time.LocalDate getDateOfBirth() {
+        return user != null ? user.getDateOfBirth() : null;
+    }
+
+    public Integer getAge() {
+        if (user == null || user.getDateOfBirth() == null) {
+            return null;
+        }
+        return java.time.Period.between(user.getDateOfBirth(), java.time.LocalDate.now()).getYears();
+    }
 }

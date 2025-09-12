@@ -1,4 +1,4 @@
-package ar.edu.itba.paw.model.dto;
+package ar.edu.itba.paw.model;
 
 import java.util.List;
 

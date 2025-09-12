@@ -2,10 +2,10 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.PatientService;
-import ar.edu.itba.paw.model.dto.CreateFullPatientRequestDto;
-import ar.edu.itba.paw.model.dto.ExamDto;
-import ar.edu.itba.paw.model.dto.PaginatedResult;
-import ar.edu.itba.paw.model.dto.PatientDto;
+
+import ar.edu.itba.paw.model.Exam;
+import ar.edu.itba.paw.model.PaginatedResult;
+import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import ar.edu.itba.paw.webapp.form.PatientForm;
 
@@ -52,7 +52,7 @@ public class PatientController {
         final ModelAndView mav = new ModelAndView("patients");
         
         try {
-            final List<PatientDto> patients = patientService.findAll(affiliateNumber, null, coverageName, medicEmail);
+            final List<Patient> patients = patientService.findAll(affiliateNumber, null, coverageName, medicEmail);
             
             mav.addObject("patients", patients);
             
@@ -83,7 +83,7 @@ public class PatientController {
             @RequestParam(value = "page", defaultValue = "1") final int page,
             @RequestParam(value = "size", defaultValue = "5") final int size) {
         final ModelAndView mav = new ModelAndView("patient");
-        final PatientDto patient = patientService.findById(id);
+        final Patient patient = patientService.findById(id);
         if (patient == null) {
             throw new PageNotFoundException();
         }
@@ -91,7 +91,7 @@ public class PatientController {
         mav.addObject("patient", patient);
         
         try {
-            final PaginatedResult<ExamDto> paginatedExams = examService.findAllPaginated(null, id, null, page, size);
+            final PaginatedResult<Exam> paginatedExams = examService.findAllPaginated(null, id, null, page, size);
             
             mav.addObject("paginatedExams", paginatedExams);
             mav.addObject("exams", paginatedExams.getItems());
@@ -124,7 +124,7 @@ public class PatientController {
                 return index(form);
             }
 
-            final CreateFullPatientRequestDto patientRequest = new CreateFullPatientRequestDto(
+            patientService.createOrUpdatePatient(
                 form.getIdNumber(),
                 form.getFirstName(),
                 form.getLastName(),
@@ -135,8 +135,6 @@ public class PatientController {
                 form.getCoveragePlan(),
                 form.getAffiliateNumber()
             );
-
-            patientService.createOrUpdatePatient(patientRequest);
 
         final ModelAndView mav = new ModelAndView("redirect:/");
         mav.addObject("success", "Patient created successfully");
