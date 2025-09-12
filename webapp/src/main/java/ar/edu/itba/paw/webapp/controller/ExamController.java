@@ -148,7 +148,7 @@ public class ExamController {
 
             redirectAttributes.addFlashAttribute("successMessageCode", "exam.request.success");
             LOGGER.info("Exam requested successfully for patient ID {}", form.getPatientId());
-            return new ModelAndView("redirect:/patients/" + examRequest.getPatientId().toString());
+            return new ModelAndView("redirect:/patients/" + examRequest.patientId().toString());
         } catch (Exception e) {
             final ModelAndView mav = new ModelAndView("exam-request-form");
             mav.addObject("error", "Error requesting exam: " + e.getMessage());

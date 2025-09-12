@@ -81,22 +81,22 @@ public class PatientServiceImpl implements PatientService {
         @Override
         public PatientDto create(CreatePatientRequestDto createPatientRequestDto) {
 
-                User user = MapperService.buildUserFromDto(userService.findById(createPatientRequestDto.getUserId()));
+                User user = MapperService.buildUserFromDto(userService.findById(createPatientRequestDto.userId()));
                 if (user == null) {
-                        LOGGER.error("User with id {} does not exist", createPatientRequestDto.getUserId());
+                        LOGGER.error("User with id {} does not exist", createPatientRequestDto.userId());
                         throw new UserNotFoundException(
-                                        "User with id " + createPatientRequestDto.getUserId() + " does not exist");
+                                        "User with id " + createPatientRequestDto.userId() + " does not exist");
                 }
                 if (!patientDao.findAll(user.getId(), null, null, null, null).isEmpty()) {
-                        LOGGER.error("Patient with user id {} already exists", createPatientRequestDto.getUserId());
+                        LOGGER.error("Patient with user id {} already exists", createPatientRequestDto.userId());
                         throw new DuplicateEntityException(
-                                        "Patient with user id " + createPatientRequestDto.getUserId()
+                                        "Patient with user id " + createPatientRequestDto.userId()
                                                         + " already exists");
                 }
 
-                Patient patient = new Patient(user, createPatientRequestDto.getCoverageName(),
-                                createPatientRequestDto.getCoveragePlan(),
-                                createPatientRequestDto.getAffiliateNumber());
+                Patient patient = new Patient(user, createPatientRequestDto.coverageName(),
+                                createPatientRequestDto.coveragePlan(),
+                                createPatientRequestDto.affiliateNumber());
                 Patient createdPatient = patientDao.create(patient);
                 return MapperService.buildPatientDto(createdPatient);
         }
@@ -108,9 +108,9 @@ public class PatientServiceImpl implements PatientService {
                         LOGGER.error("Patient with id {} does not exist", id);
                         throw new PatientNotFoundException("Patient with id " + id + " does not exist");
                 }
-                existingPatient.setCoverageName(updatePatientRequestDto.getCoverageName());
-                existingPatient.setCoveragePlan(updatePatientRequestDto.getCoveragePlan());
-                existingPatient.setAffiliateNumber(updatePatientRequestDto.getAffiliateNumber());
+                existingPatient.setCoverageName(updatePatientRequestDto.coverageName());
+                existingPatient.setCoveragePlan(updatePatientRequestDto.coveragePlan());
+                existingPatient.setAffiliateNumber(updatePatientRequestDto.affiliateNumber());
                 return MapperService.buildPatientDto(patientDao.update(existingPatient));
         }
 
@@ -131,16 +131,16 @@ public class PatientServiceImpl implements PatientService {
                  * - If user does not exist, create both user and patient
                  */
                 // Busco el Patient por idNumber
-                List<Patient> existingPatients = patientDao.findAll(null, null, patienteRequest.getIdNumber(), null,
+                List<Patient> existingPatients = patientDao.findAll(null, null, patienteRequest.idNumber(), null,
                                 null);
                 Patient existingPatient = existingPatients.isEmpty() ? null : existingPatients.get(0);
                 if (existingPatient != null) {
                         UpdateUserRequestDto updateUserRequestDto = new UpdateUserRequestDto(
-                                        patienteRequest.getFirstName(),
-                                        patienteRequest.getLastName(),
-                                        patienteRequest.getDateOfBirth(),
-                                        patienteRequest.getEmail(),
-                                        patienteRequest.getMobile());
+                                        patienteRequest.firstName(),
+                                        patienteRequest.lastName(),
+                                        patienteRequest.dateOfBirth(),
+                                        patienteRequest.email(),
+                                        patienteRequest.mobile());
                         List<UserDto> users = userService.findAll(null, existingPatient.getUser().getIdNumber(), null);
                         if (users.isEmpty()) {
                                 LOGGER.error("User not found for existing patient with idNumber: {}",
@@ -151,45 +151,45 @@ public class PatientServiceImpl implements PatientService {
                         UUID userId = users.get(0).getId();
                         userService.update(userId, updateUserRequestDto);
 
-                        existingPatient.setCoverageName(patienteRequest.getCoverageName());
-                        existingPatient.setCoveragePlan(patienteRequest.getCoveragePlan());
-                        existingPatient.setAffiliateNumber(patienteRequest.getAffiliateNumber());
+                        existingPatient.setCoverageName(patienteRequest.coverageName());
+                        existingPatient.setCoveragePlan(patienteRequest.coveragePlan());
+                        existingPatient.setAffiliateNumber(patienteRequest.affiliateNumber());
                         Patient updatedPatient = patientDao.update(existingPatient);
                         return MapperService.buildPatientDto(updatedPatient);
-                } else if (userService.findAll(null, patienteRequest.getIdNumber(), null).isEmpty()) {
+                } else if (userService.findAll(null, patienteRequest.idNumber(), null).isEmpty()) {
                         CreateUserRequestDto createUserRequestDto = new CreateUserRequestDto(
-                                        patienteRequest.getIdNumber(),
-                                        patienteRequest.getFirstName(),
-                                        patienteRequest.getLastName(),
-                                        patienteRequest.getDateOfBirth(),
-                                        patienteRequest.getEmail(),
-                                        patienteRequest.getMobile());
+                                        patienteRequest.idNumber(),
+                                        patienteRequest.firstName(),
+                                        patienteRequest.lastName(),
+                                        patienteRequest.dateOfBirth(),
+                                        patienteRequest.email(),
+                                        patienteRequest.mobile());
                         UserDto newUser = userService.create(createUserRequestDto);
                         Patient newPatient = new Patient(MapperService.buildUserFromDto(newUser),
-                                        patienteRequest.getCoverageName(),
-                                        patienteRequest.getCoveragePlan(), patienteRequest.getAffiliateNumber());
+                                        patienteRequest.coverageName(),
+                                        patienteRequest.coveragePlan(), patienteRequest.affiliateNumber());
                         Patient createdPatient = patientDao.create(newPatient);
                         return MapperService.buildPatientDto(createdPatient);
                 } else {
-                        List<UserDto> existingUsers = userService.findAll(null, patienteRequest.getIdNumber(), null);
+                        List<UserDto> existingUsers = userService.findAll(null, patienteRequest.idNumber(), null);
                         if (existingUsers.isEmpty()) {
                                 LOGGER.error("User should exist but was not found with idNumber: {}",
-                                                patienteRequest.getIdNumber());
+                                                patienteRequest.idNumber());
                                 throw new IllegalStateException(
                                                 "User should exist but was not found with idNumber: "
-                                                                + patienteRequest.getIdNumber());
+                                                                + patienteRequest.idNumber());
                         }
                         UserDto existingUser = existingUsers.get(0);
                         UpdateUserRequestDto updateUserRequestDto = new UpdateUserRequestDto(
-                                        patienteRequest.getFirstName(),
-                                        patienteRequest.getLastName(),
-                                        patienteRequest.getDateOfBirth(),
-                                        patienteRequest.getEmail(),
-                                        patienteRequest.getMobile());
+                                        patienteRequest.firstName(),
+                                        patienteRequest.lastName(),
+                                        patienteRequest.dateOfBirth(),
+                                        patienteRequest.email(),
+                                        patienteRequest.mobile());
                         userService.update(existingUser.getId(), updateUserRequestDto);
                         Patient newPatient = new Patient(MapperService.buildUserFromDto(existingUser),
-                                        patienteRequest.getCoverageName(), patienteRequest.getCoveragePlan(),
-                                        patienteRequest.getAffiliateNumber());
+                                        patienteRequest.coverageName(), patienteRequest.coveragePlan(),
+                                        patienteRequest.affiliateNumber());
                         Patient createdPatient = patientDao.create(newPatient);
                         return MapperService.buildPatientDto(createdPatient);
                 }
