@@ -10,7 +10,7 @@ import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.dto.CreateExamRequestDto;
 
-import ar.edu.itba.paw.model.dto.PaginatedResult;
+import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.dto.UpdateExamRequestDto;
 import ar.edu.itba.paw.model.exceptions.*;
 

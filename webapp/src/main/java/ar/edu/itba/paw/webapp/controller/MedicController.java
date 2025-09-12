@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.interfaces.MedicService;
+import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.dto.CreateFullMedicRequestDto;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
@@ -50,7 +51,7 @@ public class MedicController {
         licenseNumber = licenseNumber != null ? licenseNumber.trim() : null;
 
         try {
-            ar.edu.itba.paw.model.dto.PaginatedResult<Medic> paginatedMedics = 
+            PaginatedResult<Medic> paginatedMedics =
                 medicService.findAllPaginated(null, specialty, licenseNumber, page, size);
 
             if (licenseNumber != null && !licenseNumber.isEmpty() && paginatedMedics.getItems().isEmpty()) {

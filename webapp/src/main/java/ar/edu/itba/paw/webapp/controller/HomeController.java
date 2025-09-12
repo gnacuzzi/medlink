@@ -1,7 +1,7 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.interfaces.PatientService;
-import ar.edu.itba.paw.model.dto.PaginatedResult;
+import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;

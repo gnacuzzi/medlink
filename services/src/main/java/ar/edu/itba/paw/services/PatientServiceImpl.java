@@ -8,7 +8,7 @@ import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.model.dto.CreateFullPatientRequestDto;
 import ar.edu.itba.paw.model.dto.CreatePatientRequestDto;
 import ar.edu.itba.paw.model.dto.CreateUserRequestDto;
-import ar.edu.itba.paw.model.dto.PaginatedResult;
+import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.dto.UpdatePatientRequestDto;
 import ar.edu.itba.paw.model.dto.UpdateUserRequestDto;
 import ar.edu.itba.paw.model.exceptions.*;

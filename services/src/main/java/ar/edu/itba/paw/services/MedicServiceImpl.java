@@ -4,6 +4,7 @@ import ar.edu.itba.paw.interfaces.MedicDao;
 import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.model.Medic;
+import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.model.dto.*;
 import ar.edu.itba.paw.model.exceptions.*;

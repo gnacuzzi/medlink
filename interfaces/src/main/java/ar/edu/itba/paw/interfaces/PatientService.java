@@ -3,7 +3,7 @@ package ar.edu.itba.paw.interfaces;
 import ar.edu.itba.paw.model.dto.CreateFullPatientRequestDto;
 import ar.edu.itba.paw.model.dto.CreatePatientRequestDto;
 import ar.edu.itba.paw.model.Patient;
-import ar.edu.itba.paw.model.dto.PaginatedResult;
+import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.dto.UpdatePatientRequestDto;
 
 import java.util.List;

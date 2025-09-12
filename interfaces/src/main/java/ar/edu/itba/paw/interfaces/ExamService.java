@@ -3,7 +3,7 @@ package ar.edu.itba.paw.interfaces;
 import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.dto.CreateExamRequestDto;
-import ar.edu.itba.paw.model.dto.PaginatedResult;
+import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.dto.UpdateExamRequestDto;
 
 import java.util.List;

@@ -1,6 +1,6 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
-<%@ attribute name="paginatedResult" required="true" type="ar.edu.itba.paw.model.dto.PaginatedResult" %>
+<%@ attribute name="paginatedResult" required="true" type="ar.edu.itba.paw.model.PaginatedResult" %>
 <%@ attribute name="baseUrl" required="false" type="java.lang.String" %>
 <%@ attribute name="defaultSize" required="false" type="java.lang.String" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>

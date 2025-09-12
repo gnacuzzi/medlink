@@ -4,7 +4,7 @@ import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.dto.CreateFullPatientRequestDto;
 import ar.edu.itba.paw.model.Exam;
-import ar.edu.itba.paw.model.dto.PaginatedResult;
+import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import ar.edu.itba.paw.webapp.form.PatientForm;
