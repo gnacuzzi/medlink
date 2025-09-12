@@ -81,7 +81,7 @@ public class PatientController {
     @GetMapping("/{id}")
     public ModelAndView getPatientById(@PathVariable final UUID id,
             @RequestParam(value = "page", defaultValue = "1") final int page,
-            @RequestParam(value = "size", defaultValue = "10") final int size) {
+            @RequestParam(value = "size", defaultValue = "5") final int size) {
         final ModelAndView mav = new ModelAndView("patient");
         final PatientDto patient = patientService.findById(id);
         if (patient == null) {

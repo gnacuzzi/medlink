@@ -2,9 +2,10 @@
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ attribute name="paginatedResult" required="true" type="ar.edu.itba.paw.model.dto.PaginatedResult" %>
 <%@ attribute name="baseUrl" required="false" type="java.lang.String" %>
-<%@ attribute name="searchQuery" required="false" type="java.lang.String" %>
-<%@ attribute name="specialty" required="false" type="java.lang.String" %>
-<%@ attribute name="licenseNumber" required="false" type="java.lang.String" %>
+<%@ attribute name="defaultSize" required="false" type="java.lang.String" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+
+<c:set var="effectiveSize" value="${empty param.size ? (empty defaultSize ? paginatedResult.pageSize : defaultSize) : param.size}"/>
 
 <c:if test="${paginatedResult.totalItems > 0}">
     <div class="text-center text-sm text-muted mt-4 mb-2">
@@ -13,29 +14,22 @@
     </div>
 </c:if>
 
-<c:if test="${paginatedResult.totalPages > 1}">
+<c:if test="${paginatedResult.totalItems > 0}">
     <c:set var="basePageUrl" value="${empty baseUrl ? '' : baseUrl}"/>
     
-    <div class="flex flex-col sm:flex-row justify-between items-center mt-6 gap-4">
-        <div class="text-sm text-muted sm:hidden">
-            <spring:message code="pagination.page"/> ${paginatedResult.currentPage} <spring:message code="pagination.of"/> ${paginatedResult.totalPages}
-        </div>
-        
-        <div class="flex items-center space-x-1 sm:space-x-2">
+    <div class="flex flex-col gap-4">
+        <c:if test="${paginatedResult.totalPages > 1}">
+            <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div class="text-sm text-muted sm:hidden">
+                    <spring:message code="pagination.page"/> ${paginatedResult.currentPage} <spring:message code="pagination.of"/> ${paginatedResult.totalPages}
+                </div>
+                
+                <div class="flex items-center space-x-1 sm:space-x-2">
             <c:choose>
                 <c:when test="${paginatedResult.hasPrevious()}">
                     <c:url value="${basePageUrl}" var="firstPageUrl">
                         <c:param name="page" value="1"/>
-                        <c:param name="size" value="${paginatedResult.pageSize}"/>
-                        <c:if test="${not empty searchQuery}">
-                            <c:param name="q" value="${searchQuery}"/>
-                        </c:if>
-                        <c:if test="${not empty specialty}">
-                            <c:param name="specialty" value="${specialty}"/>
-                        </c:if>
-                        <c:if test="${not empty licenseNumber}">
-                            <c:param name="licenseNumber" value="${licenseNumber}"/>
-                        </c:if>
+                        <c:param name="size" value="${effectiveSize}"/>
                     </c:url>
                     <a href="${firstPageUrl}" 
                        class="px-2 py-2 text-sm border border-border rounded-lg hover:bg-soft transition-colors"
@@ -58,16 +52,7 @@
                 <c:when test="${paginatedResult.hasPrevious()}">
                     <c:url value="${basePageUrl}" var="prevPageUrl">
                         <c:param name="page" value="${paginatedResult.previousPage}"/>
-                        <c:param name="size" value="${paginatedResult.pageSize}"/>
-                        <c:if test="${not empty searchQuery}">
-                            <c:param name="q" value="${searchQuery}"/>
-                        </c:if>
-                        <c:if test="${not empty specialty}">
-                            <c:param name="specialty" value="${specialty}"/>
-                        </c:if>
-                        <c:if test="${not empty licenseNumber}">
-                            <c:param name="licenseNumber" value="${licenseNumber}"/>
-                        </c:if>
+                        <c:param name="size" value="${effectiveSize}"/>
                     </c:url>
                     <a href="${prevPageUrl}" 
                        class="px-3 py-2 text-sm border border-border rounded-lg hover:bg-soft transition-colors">
@@ -98,15 +83,9 @@
                 <c:if test="${startPage > 1}">
                     <c:url value="${basePageUrl}" var="firstPageNumUrl">
                         <c:param name="page" value="1"/>
-                        <c:param name="size" value="${paginatedResult.pageSize}"/>
-                        <c:if test="${not empty searchQuery}">
-                            <c:param name="q" value="${searchQuery}"/>
-                        </c:if>
-                        <c:if test="${not empty specialty}">
-                            <c:param name="specialty" value="${specialty}"/>
-                        </c:if>
-                        <c:if test="${not empty licenseNumber}">
-                            <c:param name="licenseNumber" value="${licenseNumber}"/>
+                        <c:param name="size" value="${effectiveSize}"/>
+                        <c:if test="${not empty param.q}">
+                            <c:param name="q" value="${param.q}"/>
                         </c:if>
                     </c:url>
                     <a href="${firstPageNumUrl}" 
@@ -126,15 +105,9 @@
                         <c:otherwise>
                             <c:url value="${basePageUrl}" var="pageNumUrl">
                                 <c:param name="page" value="${i}"/>
-                                <c:param name="size" value="${paginatedResult.pageSize}"/>
-                                <c:if test="${not empty searchQuery}">
-                                    <c:param name="q" value="${searchQuery}"/>
-                                </c:if>
-                                <c:if test="${not empty specialty}">
-                                    <c:param name="specialty" value="${specialty}"/>
-                                </c:if>
-                                <c:if test="${not empty licenseNumber}">
-                                    <c:param name="licenseNumber" value="${licenseNumber}"/>
+                                <c:param name="size" value="${effectiveSize}"/>
+                                <c:if test="${not empty param.q}">
+                                    <c:param name="q" value="${param.q}"/>
                                 </c:if>
                             </c:url>
                             <a href="${pageNumUrl}" 
@@ -151,15 +124,9 @@
                     </c:if>
                     <c:url value="${basePageUrl}" var="lastPageNumUrl">
                         <c:param name="page" value="${paginatedResult.totalPages}"/>
-                        <c:param name="size" value="${paginatedResult.pageSize}"/>
-                        <c:if test="${not empty searchQuery}">
-                            <c:param name="q" value="${searchQuery}"/>
-                        </c:if>
-                        <c:if test="${not empty specialty}">
-                            <c:param name="specialty" value="${specialty}"/>
-                        </c:if>
-                        <c:if test="${not empty licenseNumber}">
-                            <c:param name="licenseNumber" value="${licenseNumber}"/>
+                        <c:param name="size" value="${effectiveSize}"/>
+                        <c:if test="${not empty param.q}">
+                            <c:param name="q" value="${param.q}"/>
                         </c:if>
                     </c:url>
                     <a href="${lastPageNumUrl}" 
@@ -171,15 +138,9 @@
                 <c:when test="${paginatedResult.hasNext()}">
                     <c:url value="${basePageUrl}" var="nextPageUrl">
                         <c:param name="page" value="${paginatedResult.nextPage}"/>
-                        <c:param name="size" value="${paginatedResult.pageSize}"/>
-                        <c:if test="${not empty searchQuery}">
-                            <c:param name="q" value="${searchQuery}"/>
-                        </c:if>
-                        <c:if test="${not empty specialty}">
-                            <c:param name="specialty" value="${specialty}"/>
-                        </c:if>
-                        <c:if test="${not empty licenseNumber}">
-                            <c:param name="licenseNumber" value="${licenseNumber}"/>
+                        <c:param name="size" value="${effectiveSize}"/>
+                        <c:if test="${not empty param.q}">
+                            <c:param name="q" value="${param.q}"/>
                         </c:if>
                     </c:url>
                     <a href="${nextPageUrl}" 
@@ -208,15 +169,9 @@
                 <c:when test="${paginatedResult.hasNext()}">
                     <c:url value="${basePageUrl}" var="lastPageUrl">
                         <c:param name="page" value="${paginatedResult.totalPages}"/>
-                        <c:param name="size" value="${paginatedResult.pageSize}"/>
-                        <c:if test="${not empty searchQuery}">
-                            <c:param name="q" value="${searchQuery}"/>
-                        </c:if>
-                        <c:if test="${not empty specialty}">
-                            <c:param name="specialty" value="${specialty}"/>
-                        </c:if>
-                        <c:if test="${not empty licenseNumber}">
-                            <c:param name="licenseNumber" value="${licenseNumber}"/>
+                        <c:param name="size" value="${effectiveSize}"/>
+                        <c:if test="${not empty param.q}">
+                            <c:param name="q" value="${param.q}"/>
                         </c:if>
                     </c:url>
                     <a href="${lastPageUrl}" 
@@ -235,31 +190,46 @@
                     </span>
                 </c:otherwise>
             </c:choose>
-        </div>
+                </div>
+            </div>
+        </c:if>
         
-        <div class="flex items-center space-x-2 text-sm">
-            <label for="pageSize" class="text-muted"><spring:message code="pagination.show"/>:</label>
-            <select id="pageSize" onchange="changePageSize(this.value)" 
-                    class="bg-soft border border-border rounded-lg px-2 py-1 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
-                <option value="5" ${paginatedResult.pageSize == 5 ? 'selected' : ''}>5</option>
-                <option value="10" ${paginatedResult.pageSize == 10 ? 'selected' : ''}>10</option>
-                <option value="25" ${paginatedResult.pageSize == 25 ? 'selected' : ''}>25</option>
-                <option value="50" ${paginatedResult.pageSize == 50 ? 'selected' : ''}>50</option>
-            </select>
-            <span class="text-muted"><spring:message code="pagination.per.page"/></span>
-        </div>
+        <div class="flex justify-center">
+  <form method="get" action="${empty basePageUrl ? '' : basePageUrl}" class="flex items-center space-x-2 text-sm">
+
+    <c:forEach var="e" items="${paramValues}">
+      <c:if test="${e.key ne 'page' && e.key ne 'size'}">
+        <c:forEach var="v" items="${e.value}">
+          <input type="hidden" name="${e.key}" value="${fn:escapeXml(v)}" />
+        </c:forEach>
+      </c:if>
+    </c:forEach>
+
+    <input type="hidden" name="page" value="1"/>
+
+    <label for="pageSize" class="text-muted"><spring:message code="pagination.show"/>:</label>
+    <select id="pageSize" name="size"
+            onchange="this.form.submit()"
+            class="bg-soft border border-border rounded-lg px-2 py-1 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+      <option value="5"  ${effectiveSize == 5  ? 'selected' : ''}>5</option>
+      <option value="10" ${effectiveSize == 10 ? 'selected' : ''}>10</option>
+      <option value="25" ${effectiveSize == 25 ? 'selected' : ''}>25</option>
+      <option value="50" ${effectiveSize == 50 ? 'selected' : ''}>50</option>
+    </select>
+    <span class="text-muted"><spring:message code="pagination.per.page"/></span>
+  </form>
+</div>
     </div>
     
     <script>
-        function changePageSize(newSize) {
-            const url = new URL(window.location);
-            url.searchParams.set('size', newSize);
-            url.searchParams.set('page', '1');
-            const searchQuery = "${searchQuery}";
-            if (searchQuery) {
-                url.searchParams.set('q', searchQuery);
-            }
-            window.location.href = url.toString();
-        }
+        window.addEventListener('pageshow', () => {
+            const sel = document.getElementById('pageSize');
+            if (!sel) return;
+
+            const s = new URLSearchParams(location.search).get('size') ?? '${empty defaultSize ? paginatedResult.pageSize : defaultSize}';
+            if (sel.value !== s) sel.value = s;
+        });
     </script>
+
+
 </c:if>
