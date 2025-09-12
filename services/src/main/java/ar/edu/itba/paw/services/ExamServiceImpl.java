@@ -120,7 +120,7 @@ public class ExamServiceImpl implements ExamService {
 
         String patientEmail = null;
         if (createdExam != null && createdExam.getPatient() != null) {
-            patientEmail = createdExam.getPatient().getUser().getEmail();
+            patientEmail = createdExam.getPatient().getEmail();
 
         }
         if (patientEmail != null) {
@@ -162,7 +162,7 @@ public class ExamServiceImpl implements ExamService {
         Exam exam = examDao.findById(examId);
         String doctorEmail = null;
         if (exam != null && exam.getMedic() != null) {
-            doctorEmail = exam.getMedic().getUser().getEmail();
+            doctorEmail = exam.getMedic().getEmail();
             if (doctorEmail != null) {
                 emailService.sendExamUploadedEmail(doctorEmail, exam);
             }

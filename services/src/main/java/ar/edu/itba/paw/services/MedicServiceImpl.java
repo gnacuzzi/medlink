@@ -116,12 +116,12 @@ public class MedicServiceImpl implements MedicService {
                     createFullMedicRequestDto.dateOfBirth(),
                     createFullMedicRequestDto.email(),
                     createFullMedicRequestDto.mobile());
-            List<UserDto> users = userService.findAll(null, existingMedic.getUser().getIdNumber(), null);
+            List<UserDto> users = userService.findAll(null, existingMedic.getIdNumber(), null);
             if (users.isEmpty()) {
                 LOGGER.error("User not found for existing medic with idNumber: {}",
-                        existingMedic.getUser().getIdNumber());
+                        existingMedic.getIdNumber());
                 throw new UserNotFoundException(
-                        "User not found for existing medic with idNumber: " + existingMedic.getUser().getIdNumber());
+                        "User not found for existing medic with idNumber: " + existingMedic.getIdNumber());
             }
             UUID userId = users.get(0).getId();
             userService.update(userId, updateUserRequestDto);

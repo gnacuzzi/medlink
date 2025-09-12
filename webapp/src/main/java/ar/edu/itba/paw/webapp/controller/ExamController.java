@@ -7,7 +7,7 @@ import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.dto.CreateExamRequestDto;
 import ar.edu.itba.paw.model.dto.ExamDto;
 import ar.edu.itba.paw.model.dto.MedicDto;
-import ar.edu.itba.paw.model.dto.PatientDto;
+import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import ar.edu.itba.paw.webapp.form.ExamForm;
 import ar.edu.itba.paw.webapp.form.ExamResultForm;
@@ -59,8 +59,8 @@ public class ExamController {
 
         try {
             // Find patient
-            final PatientDto patientDto = patientService.findById(patientId);
-            if (patientDto == null) {
+            final Patient patient = patientService.findById(patientId);
+            if (patient == null) {
                 throw new PageNotFoundException();
             }
 
@@ -68,7 +68,7 @@ public class ExamController {
             final List<ExamDto> exams = examService.findAll(null, patientId, null);
 
             mav.addObject("exams", exams);
-            mav.addObject("patient", patientDto);
+            mav.addObject("patient", patient);
             mav.addObject("patientId", patientId);
             LOGGER.info("Retrieved {} exams for patient ID {}", exams.size(), patientId);
 
@@ -102,7 +102,7 @@ public class ExamController {
         List<MedicDto> medics = medicService.findAll(null, null, null);
         mav.addObject("medics", medics);
 
-        PatientDto patient = patientService.findById(patientId);
+        Patient patient = patientService.findById(patientId);
         if (patient == null) {
             throw new PageNotFoundException();
         }

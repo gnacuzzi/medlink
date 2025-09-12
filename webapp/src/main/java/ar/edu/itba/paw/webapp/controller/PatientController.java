@@ -5,7 +5,7 @@ import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.dto.CreateFullPatientRequestDto;
 import ar.edu.itba.paw.model.dto.ExamDto;
 import ar.edu.itba.paw.model.dto.PaginatedResult;
-import ar.edu.itba.paw.model.dto.PatientDto;
+import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import ar.edu.itba.paw.webapp.form.PatientForm;
 
@@ -52,7 +52,7 @@ public class PatientController {
         final ModelAndView mav = new ModelAndView("patients");
         
         try {
-            final List<PatientDto> patients = patientService.findAll(affiliateNumber, null, coverageName, medicEmail);
+            final List<Patient> patients = patientService.findAll(affiliateNumber, null, coverageName, medicEmail);
             
             mav.addObject("patients", patients);
             
@@ -83,7 +83,7 @@ public class PatientController {
             @RequestParam(value = "page", defaultValue = "1") final int page,
             @RequestParam(value = "size", defaultValue = "5") final int size) {
         final ModelAndView mav = new ModelAndView("patient");
-        final PatientDto patient = patientService.findById(id);
+        final Patient patient = patientService.findById(id);
         if (patient == null) {
             throw new PageNotFoundException();
         }

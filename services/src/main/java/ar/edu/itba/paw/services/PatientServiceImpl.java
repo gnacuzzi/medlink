@@ -9,7 +9,6 @@ import ar.edu.itba.paw.model.dto.CreateFullPatientRequestDto;
 import ar.edu.itba.paw.model.dto.CreatePatientRequestDto;
 import ar.edu.itba.paw.model.dto.CreateUserRequestDto;
 import ar.edu.itba.paw.model.dto.PaginatedResult;
-import ar.edu.itba.paw.model.dto.PatientDto;
 import ar.edu.itba.paw.model.dto.UpdatePatientRequestDto;
 import ar.edu.itba.paw.model.dto.UpdateUserRequestDto;
 import ar.edu.itba.paw.model.dto.UserDto;
@@ -37,26 +36,18 @@ public class PatientServiceImpl implements PatientService {
         }
 
         @Override
-        public PatientDto findById(final UUID id) {
-                Patient patient = patientDao.findById(id);
-                if (patient == null) {
-                        return null;
-                }
-                return MapperService.buildPatientDto(patient);
+        public Patient findById(final UUID id) {
+                return patientDao.findById(id);
         }
 
         @Override
-        public List<PatientDto> findAll(final String affiliateNumber, final String idNumber, final String coverageName,
+        public List<Patient> findAll(final String affiliateNumber, final String idNumber, final String coverageName,
                         final String medicEmail) {
-                List<Patient> patientList = patientDao.findAll(null, affiliateNumber, idNumber, coverageName,
-                                medicEmail);
-                return patientList.stream()
-                                .map(MapperService::buildPatientDto)
-                                .toList();
+                return patientDao.findAll(null, affiliateNumber, idNumber, coverageName, medicEmail);
         }
 
         @Override
-        public PaginatedResult<PatientDto> findAllPaginated(final String affiliateNumber, final String idNumber, 
+        public PaginatedResult<Patient> findAllPaginated(final String affiliateNumber, final String idNumber, 
                         final String coverageName, final String medicEmail, int page, int pageSize) {
                 
                 if (page < 1) {
@@ -66,20 +57,12 @@ public class PatientServiceImpl implements PatientService {
                         pageSize = 10;
                 }
                 
-                PaginatedResult<Patient> paginatedPatients = patientDao.findAllPaginated(null, affiliateNumber, 
+                return patientDao.findAllPaginated(null, affiliateNumber, 
                                 idNumber, coverageName, medicEmail, page, pageSize);
-                
-                List<PatientDto> patientDtos = paginatedPatients.getItems().stream()
-                                .map(MapperService::buildPatientDto)
-                                .toList();
-                
-                return new PaginatedResult<>(patientDtos, paginatedPatients.getTotalItems(), 
-                                paginatedPatients.getPageSize(), paginatedPatients.getCurrentPage(), 
-                                paginatedPatients.getTotalPages());
         }
 
         @Override
-        public PatientDto create(CreatePatientRequestDto createPatientRequestDto) {
+        public Patient create(CreatePatientRequestDto createPatientRequestDto) {
 
                 User user = MapperService.buildUserFromDto(userService.findById(createPatientRequestDto.userId()));
                 if (user == null) {
@@ -97,12 +80,11 @@ public class PatientServiceImpl implements PatientService {
                 Patient patient = new Patient(user, createPatientRequestDto.coverageName(),
                                 createPatientRequestDto.coveragePlan(),
                                 createPatientRequestDto.affiliateNumber());
-                Patient createdPatient = patientDao.create(patient);
-                return MapperService.buildPatientDto(createdPatient);
+                return patientDao.create(patient);
         }
 
         @Override
-        public PatientDto update(UUID id, UpdatePatientRequestDto updatePatientRequestDto) {
+        public Patient update(UUID id, UpdatePatientRequestDto updatePatientRequestDto) {
                 Patient existingPatient = patientDao.findById(id);
                 if (existingPatient == null) {
                         LOGGER.error("Patient with id {} does not exist", id);
@@ -111,7 +93,7 @@ public class PatientServiceImpl implements PatientService {
                 existingPatient.setCoverageName(updatePatientRequestDto.coverageName());
                 existingPatient.setCoveragePlan(updatePatientRequestDto.coveragePlan());
                 existingPatient.setAffiliateNumber(updatePatientRequestDto.affiliateNumber());
-                return MapperService.buildPatientDto(patientDao.update(existingPatient));
+                return patientDao.update(existingPatient);
         }
 
         @Override
@@ -120,7 +102,7 @@ public class PatientServiceImpl implements PatientService {
         }
 
         @Override
-        public PatientDto createOrUpdatePatient(CreateFullPatientRequestDto patienteRequest) {
+        public Patient createOrUpdatePatient(CreateFullPatientRequestDto patienteRequest) {
 
                 /*
                  * If patient exists, update patient and user
@@ -141,12 +123,12 @@ public class PatientServiceImpl implements PatientService {
                                         patienteRequest.dateOfBirth(),
                                         patienteRequest.email(),
                                         patienteRequest.mobile());
-                        List<UserDto> users = userService.findAll(null, existingPatient.getUser().getIdNumber(), null);
+                        List<UserDto> users = userService.findAll(null, existingPatient.getIdNumber(), null);
                         if (users.isEmpty()) {
                                 LOGGER.error("User not found for existing patient with idNumber: {}",
-                                                existingPatient.getUser().getIdNumber());
+                                                existingPatient.getIdNumber());
                                 throw new UserNotFoundException("User not found for existing patient with idNumber: "
-                                                + existingPatient.getUser().getIdNumber());
+                                                + existingPatient.getIdNumber());
                         }
                         UUID userId = users.get(0).getId();
                         userService.update(userId, updateUserRequestDto);
@@ -154,8 +136,7 @@ public class PatientServiceImpl implements PatientService {
                         existingPatient.setCoverageName(patienteRequest.coverageName());
                         existingPatient.setCoveragePlan(patienteRequest.coveragePlan());
                         existingPatient.setAffiliateNumber(patienteRequest.affiliateNumber());
-                        Patient updatedPatient = patientDao.update(existingPatient);
-                        return MapperService.buildPatientDto(updatedPatient);
+                        return patientDao.update(existingPatient);
                 } else if (userService.findAll(null, patienteRequest.idNumber(), null).isEmpty()) {
                         CreateUserRequestDto createUserRequestDto = new CreateUserRequestDto(
                                         patienteRequest.idNumber(),
@@ -168,8 +149,7 @@ public class PatientServiceImpl implements PatientService {
                         Patient newPatient = new Patient(MapperService.buildUserFromDto(newUser),
                                         patienteRequest.coverageName(),
                                         patienteRequest.coveragePlan(), patienteRequest.affiliateNumber());
-                        Patient createdPatient = patientDao.create(newPatient);
-                        return MapperService.buildPatientDto(createdPatient);
+                        return patientDao.create(newPatient);
                 } else {
                         List<UserDto> existingUsers = userService.findAll(null, patienteRequest.idNumber(), null);
                         if (existingUsers.isEmpty()) {
@@ -190,8 +170,7 @@ public class PatientServiceImpl implements PatientService {
                         Patient newPatient = new Patient(MapperService.buildUserFromDto(existingUser),
                                         patienteRequest.coverageName(), patienteRequest.coveragePlan(),
                                         patienteRequest.affiliateNumber());
-                        Patient createdPatient = patientDao.create(newPatient);
-                        return MapperService.buildPatientDto(createdPatient);
+                        return patientDao.create(newPatient);
                 }
 
         }

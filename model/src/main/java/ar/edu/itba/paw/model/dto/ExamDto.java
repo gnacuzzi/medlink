@@ -5,12 +5,13 @@ import java.util.List;
 import java.util.UUID;
 
 import ar.edu.itba.paw.model.File;
+import ar.edu.itba.paw.model.Patient;
 
 public class ExamDto {
     private UUID id;
     // TODO: setear appointment
     // private AppointmentDto appointment;
-    private PatientDto patient;
+    private Patient patient;
     private MedicDto medic;
     private String description;
     private String type;
@@ -22,7 +23,7 @@ public class ExamDto {
     public ExamDto() {
     }
 
-    public ExamDto(UUID id, PatientDto patient, MedicDto medic, String description, String type, List<File> orderFiles,
+    public ExamDto(UUID id, Patient patient, MedicDto medic, String description, String type, List<File> orderFiles,
             List<File> resultFiles, LocalDateTime createdAt, LocalDateTime updatedAt) {
         this.id = id;
         this.patient = patient;
@@ -43,11 +44,11 @@ public class ExamDto {
         this.id = id;
     }
 
-    public PatientDto getPatient() {
+    public Patient getPatient() {
         return patient;
     }
 
-    public void setPatient(PatientDto patient) {
+    public void setPatient(Patient patient) {
         this.patient = patient;
     }
 
