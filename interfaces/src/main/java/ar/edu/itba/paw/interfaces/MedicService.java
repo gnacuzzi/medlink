@@ -1,9 +1,9 @@
 package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.PaginatedResult;
-import ar.edu.itba.paw.model.dto.*;
 import ar.edu.itba.paw.model.Medic;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -14,11 +14,12 @@ public interface MedicService {
 
     PaginatedResult<Medic> findAllPaginated(UUID userId, String specialty, String licenseNumber, int page, int pageSize);
 
-    Medic create(CreateMedicRequestDto createMedicRequestDto);
+    Medic create(UUID userId, String licenseNumber, String specialty);
 
-    Medic update(UUID id, UpdateMedicRequestDto updateMedicRequestDto);
+    Medic update(UUID id, String licenseNumber, String specialty);
 
     void delete(UUID id);
 
-    Medic createOrUpdateMedic(CreateFullMedicRequestDto createFullMedicRequestDto);
+    Medic createOrUpdateMedic(String idNumber, String firstName, String lastName, LocalDate dateOfBirth, 
+                             String email, String mobile, String licenseNumber, String specialty);
 }

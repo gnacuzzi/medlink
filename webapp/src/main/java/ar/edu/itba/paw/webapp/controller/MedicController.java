@@ -2,7 +2,6 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.model.PaginatedResult;
-import ar.edu.itba.paw.model.dto.CreateFullMedicRequestDto;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import ar.edu.itba.paw.webapp.form.MedicForm;
@@ -108,7 +107,7 @@ public class MedicController {
             return index(form);
         }
 
-        final CreateFullMedicRequestDto medicRequest = new CreateFullMedicRequestDto(
+        medicService.createOrUpdateMedic(
                 form.getIdNumber(),
                 form.getFirstName(),
                 form.getLastName(),
@@ -117,8 +116,6 @@ public class MedicController {
                 form.getMobile(),
                 form.getLicenseNumber(),
                 form.getSpecialty());
-
-        medicService.createOrUpdateMedic(medicRequest);
 
         final ModelAndView mav = new ModelAndView("redirect:/");
         mav.addObject("success", "Medic created successfully");

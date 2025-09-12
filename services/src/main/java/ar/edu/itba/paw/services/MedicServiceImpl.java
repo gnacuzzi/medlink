@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -52,33 +53,41 @@ public class MedicServiceImpl implements MedicService {
     }
 
     @Override
-    public Medic create(final CreateMedicRequestDto createMedicRequestDto) {
-        User user = userService.findById(createMedicRequestDto.userId());
+    public Medic create(final UUID userId, final String licenseNumber, final String specialty) {
+        // Trim input parameters
+        final String trimmedLicenseNumber = licenseNumber != null ? licenseNumber.trim() : null;
+        final String trimmedSpecialty = specialty != null ? specialty.trim() : null;
+        
+        User user = userService.findById(userId);
         if (user == null) {
-            LOGGER.error("User with id {} does not exist", createMedicRequestDto.userId().toString());
+            LOGGER.error("User with id {} does not exist", userId.toString());
             throw new UserNotFoundException(
-                    "User with id " + createMedicRequestDto.userId().toString() + " does not exist");
+                    "User with id " + userId.toString() + " does not exist");
         }
 
         if (!medicDao.findAll(user.getId(), null, null).isEmpty()) {
-            LOGGER.error("Medic with user id {} already exists", createMedicRequestDto.userId().toString());
+            LOGGER.error("Medic with user id {} already exists", userId.toString());
             throw new DuplicateEntityException(
-                    "Medic with user id " + createMedicRequestDto.userId().toString() + " already exists");
+                    "Medic with user id " + userId.toString() + " already exists");
         }
 
-        Medic medic = new Medic(user, createMedicRequestDto.licenseNumber(), createMedicRequestDto.specialty());
+        Medic medic = new Medic(user, trimmedLicenseNumber, trimmedSpecialty);
         return medicDao.create(medic);
     }
 
     @Override
-    public Medic update(final UUID id, final UpdateMedicRequestDto updateMedicRequestDto) {
+    public Medic update(final UUID id, final String licenseNumber, final String specialty) {
+        // Trim input parameters
+        final String trimmedLicenseNumber = licenseNumber != null ? licenseNumber.trim() : null;
+        final String trimmedSpecialty = specialty != null ? specialty.trim() : null;
+        
         Medic medic = medicDao.findById(id);
         if (medic == null) {
             LOGGER.error("Medic with id {} does not exist", id.toString());
             throw new MedicNotFoundException("Medic with id " + id.toString() + " does not exist");
         }
-        medic.setLicenseNumber(updateMedicRequestDto.licenseNumber());
-        medic.setSpecialty(updateMedicRequestDto.specialty());
+        medic.setLicenseNumber(trimmedLicenseNumber);
+        medic.setSpecialty(trimmedSpecialty);
         return medicDao.update(medic);
     }
 
@@ -88,7 +97,15 @@ public class MedicServiceImpl implements MedicService {
     }
 
     @Override
-    public Medic createOrUpdateMedic(final CreateFullMedicRequestDto createFullMedicRequestDto) {
+    public Medic createOrUpdateMedic(final String idNumber, final String firstName, final String lastName, 
+                                   final LocalDate dateOfBirth, final String email, final String mobile, 
+                                   final String licenseNumber, final String specialty) {
+        // Trim input parameters
+        final String trimmedIdNumber = idNumber != null ? idNumber.trim() : null;
+        final String trimmedEmail = email != null ? email.trim() : null;
+        final String trimmedMobile = mobile != null ? mobile.trim() : null;
+        final String trimmedLicenseNumber = licenseNumber != null ? licenseNumber.trim() : null;
+        final String trimmedSpecialty = specialty != null ? specialty.trim() : null;
 
         /*
          * If medic exists, update medic and user
@@ -98,15 +115,15 @@ public class MedicServiceImpl implements MedicService {
          * - If user does not exist, create both user and medic
          */
 
-        List<Medic> existingMedics = medicDao.findAll(null, null, createFullMedicRequestDto.licenseNumber());
+        List<Medic> existingMedics = medicDao.findAll(null, null, trimmedLicenseNumber);
         Medic existingMedic = existingMedics.isEmpty() ? null : existingMedics.get(0);
         if (existingMedic != null) {
             UpdateUserRequestDto updateUserRequestDto = new UpdateUserRequestDto(
-                    createFullMedicRequestDto.firstName(),
-                    createFullMedicRequestDto.lastName(),
-                    createFullMedicRequestDto.dateOfBirth(),
-                    createFullMedicRequestDto.email(),
-                    createFullMedicRequestDto.mobile());
+                    firstName,
+                    lastName,
+                    dateOfBirth,
+                    trimmedEmail,
+                    trimmedMobile);
             List<User> users = userService.findAll(null, existingMedic.getIdNumber(), null);
             if (users.isEmpty()) {
                 LOGGER.error("User not found for existing medic with idNumber: {}",
@@ -117,35 +134,31 @@ public class MedicServiceImpl implements MedicService {
             UUID userId = users.get(0).getId();
             userService.update(userId, updateUserRequestDto);
 
-            existingMedic.setSpecialty(createFullMedicRequestDto.specialty());
+            existingMedic.setSpecialty(trimmedSpecialty);
             return medicDao.update(existingMedic);
         } else {
-            final List<User> existingUsers = userService.findAll(null, createFullMedicRequestDto.idNumber(), null);
+            final List<User> existingUsers = userService.findAll(null, trimmedIdNumber, null);
             final User existingUser = existingUsers.isEmpty() ? null : existingUsers.get(0);
             if (existingUser == null) {
                 CreateUserRequestDto createUserRequestDto = new CreateUserRequestDto(
-                        createFullMedicRequestDto.idNumber(),
-                        createFullMedicRequestDto.firstName(),
-                        createFullMedicRequestDto.lastName(),
-                        createFullMedicRequestDto.dateOfBirth(),
-                        createFullMedicRequestDto.email(),
-                        createFullMedicRequestDto.mobile());
+                        trimmedIdNumber,
+                        firstName,
+                        lastName,
+                        dateOfBirth,
+                        trimmedEmail,
+                        trimmedMobile);
                 User newUser = userService.create(createUserRequestDto);
-                Medic newMedic = new Medic(newUser,
-                        createFullMedicRequestDto.licenseNumber(),
-                        createFullMedicRequestDto.specialty());
+                Medic newMedic = new Medic(newUser, trimmedLicenseNumber, trimmedSpecialty);
                 return medicDao.create(newMedic);
             } else {
                 UpdateUserRequestDto updateUserRequestDto = new UpdateUserRequestDto(
-                        createFullMedicRequestDto.firstName(),
-                        createFullMedicRequestDto.lastName(),
-                        createFullMedicRequestDto.dateOfBirth(),
-                        createFullMedicRequestDto.email(),
-                        createFullMedicRequestDto.mobile());
+                        firstName,
+                        lastName,
+                        dateOfBirth,
+                        trimmedEmail,
+                        trimmedMobile);
                 userService.update(existingUser.getId(), updateUserRequestDto);
-                Medic newMedic = new Medic(existingUser,
-                        createFullMedicRequestDto.licenseNumber(),
-                        createFullMedicRequestDto.specialty());
+                Medic newMedic = new Medic(existingUser, trimmedLicenseNumber, trimmedSpecialty);
                 return medicDao.create(newMedic);
             }
         }
