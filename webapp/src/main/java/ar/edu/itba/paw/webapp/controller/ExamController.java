@@ -4,7 +4,6 @@ import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.File;
-import ar.edu.itba.paw.model.dto.CreateExamRequestDto;
 import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Patient;
@@ -142,13 +141,17 @@ public class ExamController {
                 orderFiles.add(new File(orderFile.getOriginalFilename(), orderFile.getBytes()));
             }
 
-            final CreateExamRequestDto examRequest = new CreateExamRequestDto(form.getPatientId(), form.getMedicId(),
-                    form.getDescription(), form.getType(), orderFiles);
-            examService.create(examRequest);
+            examService.create(
+                    form.getPatientId(),
+                    form.getMedicId(),
+                    form.getDescription(),
+                    form.getType(),
+                    orderFiles
+            );
 
             redirectAttributes.addFlashAttribute("successMessageCode", "exam.request.success");
             LOGGER.info("Exam requested successfully for patient ID {}", form.getPatientId());
-            return new ModelAndView("redirect:/patients/" + examRequest.patientId().toString());
+            return new ModelAndView("redirect:/patients/" + form.getPatientId().toString());
         } catch (Exception e) {
             final ModelAndView mav = new ModelAndView("exam-request-form");
             mav.addObject("error", "Error requesting exam: " + e.getMessage());

@@ -8,10 +8,8 @@ import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.Medic;
-import ar.edu.itba.paw.model.dto.CreateExamRequestDto;
 
 import ar.edu.itba.paw.model.PaginatedResult;
-import ar.edu.itba.paw.model.dto.UpdateExamRequestDto;
 import ar.edu.itba.paw.model.exceptions.*;
 
 import org.slf4j.Logger;
@@ -73,14 +71,14 @@ public class ExamServiceImpl implements ExamService {
     }
 
     @Override
-    public Exam create(final CreateExamRequestDto createExamRequestDto) {
+    public Exam create(final UUID patientId, UUID medicId, String description, String type, List<File> orderFiles){
         // TODO: validar que si pasa appointment, no se pase patientId ni medicId
 
         Exam exam = new Exam();
-        exam.setPatient(new Patient(createExamRequestDto.patientId()));
-        exam.setMedic(new Medic(createExamRequestDto.medicId()));
-        exam.setDescription(createExamRequestDto.description());
-        exam.setType(createExamRequestDto.type());
+        exam.setPatient(new Patient(patientId));
+        exam.setMedic(new Medic(medicId));
+        exam.setDescription(description);
+        exam.setType(type);
 
         UUID orderFolderId = fileService.createFolder();
         if (orderFolderId == null) {
@@ -94,7 +92,7 @@ public class ExamServiceImpl implements ExamService {
             throw new InvalidParameterException("Failed to create result folder");
         }
 
-        for (File orderFile : createExamRequestDto.orderFiles()) {
+        for (File orderFile : orderFiles) {
             File file = fileService.create(orderFolderId, orderFile);
             if (file == null) {
                 LOGGER.error("Failed to create order file for exam creation");
@@ -119,14 +117,14 @@ public class ExamServiceImpl implements ExamService {
     }
 
     @Override
-    public Exam update(UUID id, final UpdateExamRequestDto updateExamRequestDto) {
+    public Exam update(UUID id, String description, String type) {
         Exam exam = examDao.findById(id);
         if (exam == null) {
             LOGGER.error("Exam not found with id: {}", id);
             throw new ExamNotFoundException("Exam not found with id: " + id.toString());
         }
-        exam.setDescription(updateExamRequestDto.description());
-        exam.setType(updateExamRequestDto.type());
+        exam.setDescription(description);
+        exam.setType(type);
         return examDao.update(id, exam);
     }
 
