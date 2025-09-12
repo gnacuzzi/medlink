@@ -6,7 +6,6 @@ import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.User;
-import ar.edu.itba.paw.model.dto.*;
 import ar.edu.itba.paw.model.exceptions.*;
 
 import org.slf4j.Logger;
@@ -118,12 +117,6 @@ public class MedicServiceImpl implements MedicService {
         List<Medic> existingMedics = medicDao.findAll(null, null, trimmedLicenseNumber);
         Medic existingMedic = existingMedics.isEmpty() ? null : existingMedics.get(0);
         if (existingMedic != null) {
-            UpdateUserRequestDto updateUserRequestDto = new UpdateUserRequestDto(
-                    firstName,
-                    lastName,
-                    dateOfBirth,
-                    trimmedEmail,
-                    trimmedMobile);
             List<User> users = userService.findAll(null, existingMedic.getIdNumber(), null);
             if (users.isEmpty()) {
                 LOGGER.error("User not found for existing medic with idNumber: {}",
@@ -132,7 +125,7 @@ public class MedicServiceImpl implements MedicService {
                         "User not found for existing medic with idNumber: " + existingMedic.getIdNumber());
             }
             UUID userId = users.get(0).getId();
-            userService.update(userId, updateUserRequestDto);
+            userService.update(userId, firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile);
 
             existingMedic.setSpecialty(trimmedSpecialty);
             return medicDao.update(existingMedic);
@@ -140,24 +133,11 @@ public class MedicServiceImpl implements MedicService {
             final List<User> existingUsers = userService.findAll(null, trimmedIdNumber, null);
             final User existingUser = existingUsers.isEmpty() ? null : existingUsers.get(0);
             if (existingUser == null) {
-                CreateUserRequestDto createUserRequestDto = new CreateUserRequestDto(
-                        trimmedIdNumber,
-                        firstName,
-                        lastName,
-                        dateOfBirth,
-                        trimmedEmail,
-                        trimmedMobile);
-                User newUser = userService.create(createUserRequestDto);
+                User newUser = userService.create(trimmedIdNumber, firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile);
                 Medic newMedic = new Medic(newUser, trimmedLicenseNumber, trimmedSpecialty);
                 return medicDao.create(newMedic);
             } else {
-                UpdateUserRequestDto updateUserRequestDto = new UpdateUserRequestDto(
-                        firstName,
-                        lastName,
-                        dateOfBirth,
-                        trimmedEmail,
-                        trimmedMobile);
-                userService.update(existingUser.getId(), updateUserRequestDto);
+                userService.update(existingUser.getId(), firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile);
                 Medic newMedic = new Medic(existingUser, trimmedLicenseNumber, trimmedSpecialty);
                 return medicDao.create(newMedic);
             }

@@ -1,9 +1,8 @@
 package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.User;
-import ar.edu.itba.paw.model.dto.CreateUserRequestDto;
-import ar.edu.itba.paw.model.dto.UpdateUserRequestDto;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -12,9 +11,9 @@ public interface UserService {
 
     List<User> findAll(String email, String idNumber, String mobile);
 
-    User create(CreateUserRequestDto createUserRequestDto);
+    User create(String idNumber, String firstName, String lastName, LocalDate dateOfBirth, String email, String mobile);
 
-    User update(UUID id, UpdateUserRequestDto updateUserRequestDto);
+    User update(UUID id, String firstName, String lastName, LocalDate dateOfBirth, String email, String mobile);
 
     void delete(UUID id);
 }
