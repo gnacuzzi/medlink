@@ -1,11 +1,9 @@
 package ar.edu.itba.paw.interfaces;
 
-import ar.edu.itba.paw.model.dto.CreateFullPatientRequestDto;
-import ar.edu.itba.paw.model.dto.CreatePatientRequestDto;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.PaginatedResult;
-import ar.edu.itba.paw.model.dto.UpdatePatientRequestDto;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -16,11 +14,11 @@ public interface PatientService {
 
     PaginatedResult<Patient> findAllPaginated(String affiliateNumber, String idNumber, String coverageName, String medicEmail, int page, int pageSize);
 
-    Patient create(CreatePatientRequestDto createPatientRequestDto);
+    Patient create(UUID userId, String coverageName, String coveragePlan, String affiliateNumber);
 
-    Patient update(UUID id, UpdatePatientRequestDto updatePatientRequestDto);
+    Patient update(UUID id, String coverageName, String coveragePlan, String affiliateNumber);
 
     void delete(UUID id);
 
-    Patient createOrUpdatePatient(CreateFullPatientRequestDto createFullPatientRequestDto);
+    Patient createOrUpdatePatient(String idNumber, String firstName, String lastName, LocalDate dateOfBirth, String email, String mobile, String coverageName, String coveragePlan, String affiliateNumber);
 }

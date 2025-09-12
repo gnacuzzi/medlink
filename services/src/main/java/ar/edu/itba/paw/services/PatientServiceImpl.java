@@ -5,14 +5,12 @@ import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.User;
-import ar.edu.itba.paw.model.dto.CreateFullPatientRequestDto;
-import ar.edu.itba.paw.model.dto.CreatePatientRequestDto;
 import ar.edu.itba.paw.model.dto.CreateUserRequestDto;
 import ar.edu.itba.paw.model.PaginatedResult;
-import ar.edu.itba.paw.model.dto.UpdatePatientRequestDto;
 import ar.edu.itba.paw.model.dto.UpdateUserRequestDto;
 import ar.edu.itba.paw.model.exceptions.*;
 
+import java.time.LocalDate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,37 +59,42 @@ public class PatientServiceImpl implements PatientService {
         }
 
         @Override
-        public Patient create(CreatePatientRequestDto createPatientRequestDto) {
+        public Patient create(UUID userId, String coverageName, String coveragePlan, String affiliateNumber) {
 
-                User user = userService.findById(createPatientRequestDto.userId());
+                User user = userService.findById(userId);
                 if (user == null) {
-                        LOGGER.error("User with id {} does not exist", createPatientRequestDto.userId());
+                        LOGGER.error("User with id {} does not exist", userId);
                         throw new UserNotFoundException(
-                                        "User with id " + createPatientRequestDto.userId() + " does not exist");
+                                        "User with id " + userId + " does not exist");
                 }
                 if (!patientDao.findAll(user.getId(), null, null, null, null).isEmpty()) {
-                        LOGGER.error("Patient with user id {} already exists", createPatientRequestDto.userId());
+                        LOGGER.error("Patient with user id {} already exists", userId);
                         throw new DuplicateEntityException(
-                                        "Patient with user id " + createPatientRequestDto.userId()
+                                        "Patient with user id " + userId
                                                         + " already exists");
                 }
 
-                Patient patient = new Patient(user, createPatientRequestDto.coverageName(),
-                                createPatientRequestDto.coveragePlan(),
-                                createPatientRequestDto.affiliateNumber());
+                // Trim affiliate number if not null
+                String trimmedAffiliateNumber = affiliateNumber != null ? affiliateNumber.trim() : null;
+
+                Patient patient = new Patient(user, coverageName, coveragePlan, trimmedAffiliateNumber);
                 return patientDao.create(patient);
         }
 
         @Override
-        public Patient update(UUID id, UpdatePatientRequestDto updatePatientRequestDto) {
+        public Patient update(UUID id, String coverageName, String coveragePlan, String affiliateNumber) {
                 Patient existingPatient = patientDao.findById(id);
                 if (existingPatient == null) {
                         LOGGER.error("Patient with id {} does not exist", id);
                         throw new PatientNotFoundException("Patient with id " + id + " does not exist");
                 }
-                existingPatient.setCoverageName(updatePatientRequestDto.coverageName());
-                existingPatient.setCoveragePlan(updatePatientRequestDto.coveragePlan());
-                existingPatient.setAffiliateNumber(updatePatientRequestDto.affiliateNumber());
+                
+                // Trim affiliate number if not null
+                String trimmedAffiliateNumber = affiliateNumber != null ? affiliateNumber.trim() : null;
+                
+                existingPatient.setCoverageName(coverageName);
+                existingPatient.setCoveragePlan(coveragePlan);
+                existingPatient.setAffiliateNumber(trimmedAffiliateNumber);
                 return patientDao.update(existingPatient);
         }
 
@@ -101,7 +104,7 @@ public class PatientServiceImpl implements PatientService {
         }
 
         @Override
-        public Patient createOrUpdatePatient(CreateFullPatientRequestDto patienteRequest) {
+        public Patient createOrUpdatePatient(String idNumber, String firstName, String lastName, LocalDate dateOfBirth, String email, String mobile, String coverageName, String coveragePlan, String affiliateNumber) {
 
                 /*
                  * If patient exists, update patient and user
@@ -111,17 +114,19 @@ public class PatientServiceImpl implements PatientService {
                  * user
                  * - If user does not exist, create both user and patient
                  */
+                
+                // Trim input strings if not null
+                String trimmedIdNumber = idNumber != null ? idNumber.trim() : null;
+                String trimmedEmail = email != null ? email.trim() : null;
+                String trimmedMobile = mobile != null ? mobile.trim() : null;
+                String trimmedAffiliateNumber = affiliateNumber != null ? affiliateNumber.trim() : null;
+                
                 // Busco el Patient por idNumber
-                List<Patient> existingPatients = patientDao.findAll(null, null, patienteRequest.idNumber(), null,
-                                null);
+                List<Patient> existingPatients = patientDao.findAll(null, null, trimmedIdNumber, null, null);
                 Patient existingPatient = existingPatients.isEmpty() ? null : existingPatients.get(0);
                 if (existingPatient != null) {
                         UpdateUserRequestDto updateUserRequestDto = new UpdateUserRequestDto(
-                                        patienteRequest.firstName(),
-                                        patienteRequest.lastName(),
-                                        patienteRequest.dateOfBirth(),
-                                        patienteRequest.email(),
-                                        patienteRequest.mobile());
+                                        firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile);
                         List<User> users = userService.findAll(null, existingPatient.getIdNumber(), null);
                         if (users.isEmpty()) {
                                 LOGGER.error("User not found for existing patient with idNumber: {}",
@@ -132,43 +137,28 @@ public class PatientServiceImpl implements PatientService {
                         UUID userId = users.get(0).getId();
                         userService.update(userId, updateUserRequestDto);
 
-                        existingPatient.setCoverageName(patienteRequest.coverageName());
-                        existingPatient.setCoveragePlan(patienteRequest.coveragePlan());
-                        existingPatient.setAffiliateNumber(patienteRequest.affiliateNumber());
+                        existingPatient.setCoverageName(coverageName);
+                        existingPatient.setCoveragePlan(coveragePlan);
+                        existingPatient.setAffiliateNumber(trimmedAffiliateNumber);
                         return patientDao.update(existingPatient);
-                } else if (userService.findAll(null, patienteRequest.idNumber(), null).isEmpty()) {
+                } else if (userService.findAll(null, trimmedIdNumber, null).isEmpty()) {
                         CreateUserRequestDto createUserRequestDto = new CreateUserRequestDto(
-                                        patienteRequest.idNumber(),
-                                        patienteRequest.firstName(),
-                                        patienteRequest.lastName(),
-                                        patienteRequest.dateOfBirth(),
-                                        patienteRequest.email(),
-                                        patienteRequest.mobile());
+                                        trimmedIdNumber, firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile);
                         User newUser = userService.create(createUserRequestDto);
-                        Patient newPatient = new Patient(newUser,
-                                        patienteRequest.coverageName(),
-                                        patienteRequest.coveragePlan(), patienteRequest.affiliateNumber());
+                        Patient newPatient = new Patient(newUser, coverageName, coveragePlan, trimmedAffiliateNumber);
                         return patientDao.create(newPatient);
                 } else {
-                        List<User> existingUsers = userService.findAll(null, patienteRequest.idNumber(), null);
+                        List<User> existingUsers = userService.findAll(null, trimmedIdNumber, null);
                         if (existingUsers.isEmpty()) {
-                                LOGGER.error("User should exist but was not found with idNumber: {}",
-                                                patienteRequest.idNumber());
+                                LOGGER.error("User should exist but was not found with idNumber: {}", trimmedIdNumber);
                                 throw new IllegalStateException(
-                                                "User should exist but was not found with idNumber: "
-                                                                + patienteRequest.idNumber());
+                                                "User should exist but was not found with idNumber: " + trimmedIdNumber);
                         }
                         User existingUser = existingUsers.get(0);
                         UpdateUserRequestDto updateUserRequestDto = new UpdateUserRequestDto(
-                                        patienteRequest.firstName(),
-                                        patienteRequest.lastName(),
-                                        patienteRequest.dateOfBirth(),
-                                        patienteRequest.email(),
-                                        patienteRequest.mobile());
+                                        firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile);
                         userService.update(existingUser.getId(), updateUserRequestDto);
-                        Patient newPatient = new Patient(existingUser,
-                                        patienteRequest.coverageName(), patienteRequest.coveragePlan(),
-                                        patienteRequest.affiliateNumber());
+                        Patient newPatient = new Patient(existingUser, coverageName, coveragePlan, trimmedAffiliateNumber);
                         return patientDao.create(newPatient);
                 }
 

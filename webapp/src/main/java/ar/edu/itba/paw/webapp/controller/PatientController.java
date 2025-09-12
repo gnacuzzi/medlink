@@ -2,7 +2,7 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.PatientService;
-import ar.edu.itba.paw.model.dto.CreateFullPatientRequestDto;
+
 import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
@@ -124,7 +124,7 @@ public class PatientController {
                 return index(form);
             }
 
-            final CreateFullPatientRequestDto patientRequest = new CreateFullPatientRequestDto(
+            patientService.createOrUpdatePatient(
                 form.getIdNumber(),
                 form.getFirstName(),
                 form.getLastName(),
@@ -135,8 +135,6 @@ public class PatientController {
                 form.getCoveragePlan(),
                 form.getAffiliateNumber()
             );
-
-            patientService.createOrUpdatePatient(patientRequest);
 
         final ModelAndView mav = new ModelAndView("redirect:/");
         mav.addObject("success", "Patient created successfully");
