@@ -30,38 +30,28 @@ public class MedicServiceImpl implements MedicService {
     }
 
     @Override
-    public MedicDto findById(final UUID id) {
-        Medic medic = medicDao.findById(id);
-        if (medic == null)
-            return null;
-        return MapperService.buildMedicDto(medic);
+    public Medic findById(final UUID id) {
+        return medicDao.findById(id);
     }
 
     @Override
-    public List<MedicDto> findAll(UUID userId, String specialty, String licenseNumber) {
-        List<Medic> medics = medicDao.findAll(userId, specialty, licenseNumber);
-        return medics.stream()
-                .map(MapperService::buildMedicDto)
-                .toList();
+    public List<Medic> findAll(UUID userId, String specialty, String licenseNumber) {
+        return medicDao.findAll(userId, specialty, licenseNumber);
     }
 
     @Override
-    public PaginatedResult<MedicDto> findAllPaginated(UUID userId, String specialty, String licenseNumber, int page, int pageSize) {
+    public PaginatedResult<Medic> findAllPaginated(UUID userId, String specialty, String licenseNumber, int page, int pageSize) {
         if(page < 1){
             page = 1;
         }
         if (pageSize < 1 || pageSize > 100) {
             pageSize = 10;
         }
-        PaginatedResult<Medic> paginateMedics = medicDao.findAllPaginated(userId, specialty, licenseNumber, page, pageSize);
-        List<MedicDto> medicDtos = paginateMedics.getItems().stream()
-                .map(MapperService::buildMedicDto)
-                .toList();
-        return new PaginatedResult<>(medicDtos, paginateMedics.getTotalItems(), paginateMedics.getPageSize(), paginateMedics.getCurrentPage(), paginateMedics.getTotalPages());
+        return medicDao.findAllPaginated(userId, specialty, licenseNumber, page, pageSize);
     }
 
     @Override
-    public MedicDto create(final CreateMedicRequestDto createMedicRequestDto) {
+    public Medic create(final CreateMedicRequestDto createMedicRequestDto) {
         User user = MapperService.buildUserFromDto(userService.findById(createMedicRequestDto.userId()));
         if (user == null) {
             LOGGER.error("User with id {} does not exist", createMedicRequestDto.userId().toString());
@@ -76,11 +66,11 @@ public class MedicServiceImpl implements MedicService {
         }
 
         Medic medic = new Medic(user, createMedicRequestDto.licenseNumber(), createMedicRequestDto.specialty());
-        return MapperService.buildMedicDto(medicDao.create(medic));
+        return medicDao.create(medic);
     }
 
     @Override
-    public MedicDto update(final UUID id, final UpdateMedicRequestDto updateMedicRequestDto) {
+    public Medic update(final UUID id, final UpdateMedicRequestDto updateMedicRequestDto) {
         Medic medic = medicDao.findById(id);
         if (medic == null) {
             LOGGER.error("Medic with id {} does not exist", id.toString());
@@ -88,7 +78,7 @@ public class MedicServiceImpl implements MedicService {
         }
         medic.setLicenseNumber(updateMedicRequestDto.licenseNumber());
         medic.setSpecialty(updateMedicRequestDto.specialty());
-        return MapperService.buildMedicDto(medicDao.update(medic));
+        return medicDao.update(medic);
     }
 
     @Override
@@ -97,7 +87,7 @@ public class MedicServiceImpl implements MedicService {
     }
 
     @Override
-    public MedicDto createOrUpdateMedic(final CreateFullMedicRequestDto createFullMedicRequestDto) {
+    public Medic createOrUpdateMedic(final CreateFullMedicRequestDto createFullMedicRequestDto) {
 
         /*
          * If medic exists, update medic and user
@@ -127,8 +117,7 @@ public class MedicServiceImpl implements MedicService {
             userService.update(userId, updateUserRequestDto);
 
             existingMedic.setSpecialty(createFullMedicRequestDto.specialty());
-            medicDao.update(existingMedic);
-            return MapperService.buildMedicDto(existingMedic);
+            return medicDao.update(existingMedic);
         } else {
             final List<UserDto> existingUsers = userService.findAll(null, createFullMedicRequestDto.idNumber(), null);
             final UserDto existingUser = existingUsers.isEmpty() ? null : existingUsers.get(0);
@@ -144,7 +133,7 @@ public class MedicServiceImpl implements MedicService {
                 Medic newMedic = new Medic(MapperService.buildUserFromDto(newUser),
                         createFullMedicRequestDto.licenseNumber(),
                         createFullMedicRequestDto.specialty());
-                return MapperService.buildMedicDto(medicDao.create(newMedic));
+                return medicDao.create(newMedic);
             } else {
                 UpdateUserRequestDto updateUserRequestDto = new UpdateUserRequestDto(
                         createFullMedicRequestDto.firstName(),
@@ -156,7 +145,7 @@ public class MedicServiceImpl implements MedicService {
                 Medic newMedic = new Medic(MapperService.buildUserFromDto(existingUser),
                         createFullMedicRequestDto.licenseNumber(),
                         createFullMedicRequestDto.specialty());
-                return MapperService.buildMedicDto(medicDao.create(newMedic));
+                return medicDao.create(newMedic);
             }
         }
     }

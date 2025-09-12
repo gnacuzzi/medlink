@@ -6,7 +6,7 @@ import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.dto.CreateExamRequestDto;
 import ar.edu.itba.paw.model.dto.ExamDto;
-import ar.edu.itba.paw.model.dto.MedicDto;
+import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import ar.edu.itba.paw.webapp.form.ExamForm;
@@ -99,7 +99,7 @@ public class ExamController {
             final ExamForm form) {
         final ModelAndView mav = new ModelAndView("exam-request-form");
 
-        List<MedicDto> medics = medicService.findAll(null, null, null);
+        List<Medic> medics = medicService.findAll(null, null, null);
         mav.addObject("medics", medics);
 
         Patient patient = patientService.findById(patientId);

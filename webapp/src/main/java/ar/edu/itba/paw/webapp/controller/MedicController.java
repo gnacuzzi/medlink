@@ -2,7 +2,7 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.model.dto.CreateFullMedicRequestDto;
-import ar.edu.itba.paw.model.dto.MedicDto;
+import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import ar.edu.itba.paw.webapp.form.MedicForm;
 
@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
 
-import java.util.List;
+
 import java.util.UUID;
 
 import javax.validation.Valid;
@@ -50,7 +50,7 @@ public class MedicController {
         licenseNumber = licenseNumber != null ? licenseNumber.trim() : null;
 
         try {
-            ar.edu.itba.paw.model.dto.PaginatedResult<ar.edu.itba.paw.model.dto.MedicDto> paginatedMedics = 
+            ar.edu.itba.paw.model.dto.PaginatedResult<Medic> paginatedMedics = 
                 medicService.findAllPaginated(null, specialty, licenseNumber, page, size);
 
             if (licenseNumber != null && !licenseNumber.isEmpty() && paginatedMedics.getItems().isEmpty()) {
@@ -87,7 +87,7 @@ public class MedicController {
     @GetMapping("/{id}")
     public ModelAndView getMedicById(@PathVariable final UUID id) {
         final ModelAndView mav = new ModelAndView("medic");
-        final MedicDto medic = medicService.findById(id);
+        final Medic medic = medicService.findById(id);
         if (medic == null) {
             throw new PageNotFoundException();
         }
