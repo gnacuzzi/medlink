@@ -91,10 +91,10 @@ public class ExamServiceImpl implements ExamService {
         // TODO: validar que si pasa appointment, no se pase patientId ni medicId
 
         Exam exam = new Exam();
-        exam.setPatient(new Patient(createExamRequestDto.getPatientId()));
-        exam.setMedic(new Medic(createExamRequestDto.getMedicId()));
-        exam.setDescription(createExamRequestDto.getDescription());
-        exam.setType(createExamRequestDto.getType());
+        exam.setPatient(new Patient(createExamRequestDto.patientId()));
+        exam.setMedic(new Medic(createExamRequestDto.medicId()));
+        exam.setDescription(createExamRequestDto.description());
+        exam.setType(createExamRequestDto.type());
 
         UUID orderFolderId = fileService.createFolder();
         if (orderFolderId == null) {
@@ -108,7 +108,7 @@ public class ExamServiceImpl implements ExamService {
             throw new InvalidParameterException("Failed to create result folder");
         }
 
-        for (File orderFile : createExamRequestDto.getOrderFiles()) {
+        for (File orderFile : createExamRequestDto.orderFiles()) {
             File file = fileService.create(orderFolderId, orderFile);
             if (file == null) {
                 LOGGER.error("Failed to create order file for exam creation");
@@ -139,8 +139,8 @@ public class ExamServiceImpl implements ExamService {
             LOGGER.error("Exam not found with id: {}", id);
             throw new ExamNotFoundException("Exam not found with id: " + id.toString());
         }
-        exam.setDescription(updateExamRequestDto.getDescription());
-        exam.setType(updateExamRequestDto.getType());
+        exam.setDescription(updateExamRequestDto.description());
+        exam.setType(updateExamRequestDto.type());
         return MapperService.buildExamDto(examDao.update(id, exam));
     }
 

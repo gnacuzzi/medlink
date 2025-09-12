@@ -43,9 +43,9 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserDto create(CreateUserRequestDto createUserRequestDto) {
         // TODO: implement password hash
-        User user = userDao.create(new User(createUserRequestDto.getIdNumber(), createUserRequestDto.getFirstName(),
-                createUserRequestDto.getLastName(), createUserRequestDto.getDateOfBirth(),
-                createUserRequestDto.getEmail(), createUserRequestDto.getMobile(), "hardcoded_password"));
+        User user = userDao.create(new User(createUserRequestDto.idNumber(), createUserRequestDto.firstName(),
+                createUserRequestDto.lastName(), createUserRequestDto.dateOfBirth(),
+                createUserRequestDto.email(), createUserRequestDto.mobile(), "hardcoded_password"));
         return convertToDto(user);
     }
 
@@ -56,10 +56,10 @@ public class UserServiceImpl implements UserService {
             LOGGER.error("User with id {} does not exist", id);
             throw new UserNotFoundException("User with id " + id + " does not exist");
         }
-        user.setFirstName(updateUserRequestDto.getFirstName());
-        user.setLastName(updateUserRequestDto.getLastName());
-        user.setEmail(updateUserRequestDto.getEmail());
-        user.setMobile(updateUserRequestDto.getMobile());
+        user.setFirstName(updateUserRequestDto.firstName());
+        user.setLastName(updateUserRequestDto.lastName());
+        user.setEmail(updateUserRequestDto.email());
+        user.setMobile(updateUserRequestDto.mobile());
         // user.setPasswordHash(updateUserRequestDto.getPasswordHash());
         user = userDao.update(user);
         return convertToDto(user);
