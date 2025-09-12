@@ -5,7 +5,7 @@ import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.model.dto.CreateUserRequestDto;
 import ar.edu.itba.paw.model.dto.UpdateUserRequestDto;
-import ar.edu.itba.paw.model.dto.UserDto;
+
 import ar.edu.itba.paw.model.exceptions.UserNotFoundException;
 
 import org.slf4j.Logger;
@@ -29,28 +29,25 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public UserDto findById(UUID id) {
-        User user = userDao.findById(id);
-        return convertToDto(user);
+    public User findById(UUID id) {
+        return userDao.findById(id);
     }
 
     @Override
-    public List<UserDto> findAll(String email, String idNumber, String mobile) {
-        List<User> users = userDao.findAll(email, idNumber, mobile);
-        return users.stream().map(this::convertToDto).toList();
+    public List<User> findAll(String email, String idNumber, String mobile) {
+        return userDao.findAll(email, idNumber, mobile);
     }
 
     @Override
-    public UserDto create(CreateUserRequestDto createUserRequestDto) {
+    public User create(CreateUserRequestDto createUserRequestDto) {
         // TODO: implement password hash
-        User user = userDao.create(new User(createUserRequestDto.idNumber(), createUserRequestDto.firstName(),
+        return userDao.create(new User(createUserRequestDto.idNumber(), createUserRequestDto.firstName(),
                 createUserRequestDto.lastName(), createUserRequestDto.dateOfBirth(),
                 createUserRequestDto.email(), createUserRequestDto.mobile(), "hardcoded_password"));
-        return convertToDto(user);
     }
 
     @Override
-    public UserDto update(UUID id, UpdateUserRequestDto updateUserRequestDto) {
+    public User update(UUID id, UpdateUserRequestDto updateUserRequestDto) {
         User user = userDao.findById(id);
         if (user == null) {
             LOGGER.error("User with id {} does not exist", id);
@@ -61,26 +58,11 @@ public class UserServiceImpl implements UserService {
         user.setEmail(updateUserRequestDto.email());
         user.setMobile(updateUserRequestDto.mobile());
         // user.setPasswordHash(updateUserRequestDto.getPasswordHash());
-        user = userDao.update(user);
-        return convertToDto(user);
+        return userDao.update(user);
     }
 
     @Override
     public void delete(UUID id) {
         userDao.delete(id);
-    }
-
-    private UserDto convertToDto(User user) {
-        if (user == null) {
-            return null;
-        }
-        return new UserDto(
-                user.getId(),
-                user.getIdNumber(),
-                user.getFirstName(),
-                user.getLastName(),
-                user.getDateOfBirth(),
-                user.getEmail(),
-                user.getMobile());
     }
 }

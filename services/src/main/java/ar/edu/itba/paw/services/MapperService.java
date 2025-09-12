@@ -1,10 +1,9 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.model.Exam;
-import ar.edu.itba.paw.model.Medic;
-import ar.edu.itba.paw.model.User;
+
 import ar.edu.itba.paw.model.dto.ExamDto;
-import ar.edu.itba.paw.model.dto.UserDto;
+
 
 public class MapperService {
     public static ExamDto buildExamDto(Exam exam) {
@@ -13,12 +12,5 @@ public class MapperService {
                 exam.getCreatedAt(), exam.getUpdatedAt());
     }
 
-    public static User buildUserFromDto(UserDto userDto) {
-        if (userDto == null)
-            return null;
-        User user = new User(userDto.getIdNumber(), userDto.getFirstName(), userDto.getLastName(),
-                userDto.getDateOfBirth(), userDto.getEmail(), userDto.getMobile(), null);
-        user.setId(userDto.getId());
-        return user;
-    }
+
 }

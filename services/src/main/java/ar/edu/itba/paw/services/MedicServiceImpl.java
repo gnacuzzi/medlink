@@ -52,7 +52,7 @@ public class MedicServiceImpl implements MedicService {
 
     @Override
     public Medic create(final CreateMedicRequestDto createMedicRequestDto) {
-        User user = MapperService.buildUserFromDto(userService.findById(createMedicRequestDto.userId()));
+        User user = userService.findById(createMedicRequestDto.userId());
         if (user == null) {
             LOGGER.error("User with id {} does not exist", createMedicRequestDto.userId().toString());
             throw new UserNotFoundException(
@@ -106,7 +106,7 @@ public class MedicServiceImpl implements MedicService {
                     createFullMedicRequestDto.dateOfBirth(),
                     createFullMedicRequestDto.email(),
                     createFullMedicRequestDto.mobile());
-            List<UserDto> users = userService.findAll(null, existingMedic.getIdNumber(), null);
+            List<User> users = userService.findAll(null, existingMedic.getIdNumber(), null);
             if (users.isEmpty()) {
                 LOGGER.error("User not found for existing medic with idNumber: {}",
                         existingMedic.getIdNumber());
@@ -119,8 +119,8 @@ public class MedicServiceImpl implements MedicService {
             existingMedic.setSpecialty(createFullMedicRequestDto.specialty());
             return medicDao.update(existingMedic);
         } else {
-            final List<UserDto> existingUsers = userService.findAll(null, createFullMedicRequestDto.idNumber(), null);
-            final UserDto existingUser = existingUsers.isEmpty() ? null : existingUsers.get(0);
+            final List<User> existingUsers = userService.findAll(null, createFullMedicRequestDto.idNumber(), null);
+            final User existingUser = existingUsers.isEmpty() ? null : existingUsers.get(0);
             if (existingUser == null) {
                 CreateUserRequestDto createUserRequestDto = new CreateUserRequestDto(
                         createFullMedicRequestDto.idNumber(),
@@ -129,8 +129,8 @@ public class MedicServiceImpl implements MedicService {
                         createFullMedicRequestDto.dateOfBirth(),
                         createFullMedicRequestDto.email(),
                         createFullMedicRequestDto.mobile());
-                UserDto newUser = userService.create(createUserRequestDto);
-                Medic newMedic = new Medic(MapperService.buildUserFromDto(newUser),
+                User newUser = userService.create(createUserRequestDto);
+                Medic newMedic = new Medic(newUser,
                         createFullMedicRequestDto.licenseNumber(),
                         createFullMedicRequestDto.specialty());
                 return medicDao.create(newMedic);
@@ -142,7 +142,7 @@ public class MedicServiceImpl implements MedicService {
                         createFullMedicRequestDto.email(),
                         createFullMedicRequestDto.mobile());
                 userService.update(existingUser.getId(), updateUserRequestDto);
-                Medic newMedic = new Medic(MapperService.buildUserFromDto(existingUser),
+                Medic newMedic = new Medic(existingUser,
                         createFullMedicRequestDto.licenseNumber(),
                         createFullMedicRequestDto.specialty());
                 return medicDao.create(newMedic);
