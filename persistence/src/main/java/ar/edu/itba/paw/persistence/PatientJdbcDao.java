@@ -3,7 +3,7 @@ package ar.edu.itba.paw.persistence;
 import ar.edu.itba.paw.interfaces.PatientDao;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.User;
-import ar.edu.itba.paw.model.dto.PaginatedResult;
+import ar.edu.itba.paw.model.PaginatedResult;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;

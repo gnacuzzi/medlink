@@ -4,10 +4,9 @@ import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.File;
-import ar.edu.itba.paw.model.dto.CreateExamRequestDto;
-import ar.edu.itba.paw.model.dto.ExamDto;
-import ar.edu.itba.paw.model.dto.MedicDto;
-import ar.edu.itba.paw.model.dto.PatientDto;
+import ar.edu.itba.paw.model.Exam;
+import ar.edu.itba.paw.model.Medic;
+import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import ar.edu.itba.paw.webapp.form.ExamForm;
 import ar.edu.itba.paw.webapp.form.ExamResultForm;
@@ -59,16 +58,16 @@ public class ExamController {
 
         try {
             // Find patient
-            final PatientDto patientDto = patientService.findById(patientId);
-            if (patientDto == null) {
+            final Patient patient = patientService.findById(patientId);
+            if (patient == null) {
                 throw new PageNotFoundException();
             }
 
             // Get exams by patient ID using the new service method
-            final List<ExamDto> exams = examService.findAll(null, patientId, null);
+            final List<Exam> exams = examService.findAll(null, patientId, null);
 
             mav.addObject("exams", exams);
-            mav.addObject("patient", patientDto);
+            mav.addObject("patient", patient);
             mav.addObject("patientId", patientId);
             LOGGER.info("Retrieved {} exams for patient ID {}", exams.size(), patientId);
 
@@ -85,7 +84,7 @@ public class ExamController {
     @GetMapping("/{id}")
     public ModelAndView getExamById(@PathVariable final UUID id) {
         final ModelAndView mav = new ModelAndView("exam");
-        final ExamDto exam = examService.findById(id);
+        final Exam exam = examService.findById(id);
         if (exam == null) {
             throw new PageNotFoundException();
         }
@@ -99,10 +98,10 @@ public class ExamController {
             final ExamForm form) {
         final ModelAndView mav = new ModelAndView("exam-request-form");
 
-        List<MedicDto> medics = medicService.findAll(null, null, null);
+        List<Medic> medics = medicService.findAll(null, null, null);
         mav.addObject("medics", medics);
 
-        PatientDto patient = patientService.findById(patientId);
+        Patient patient = patientService.findById(patientId);
         if (patient == null) {
             throw new PageNotFoundException();
         }
@@ -142,13 +141,17 @@ public class ExamController {
                 orderFiles.add(new File(orderFile.getOriginalFilename(), orderFile.getBytes()));
             }
 
-            final CreateExamRequestDto examRequest = new CreateExamRequestDto(form.getPatientId(), form.getMedicId(),
-                    form.getDescription(), form.getType(), orderFiles);
-            examService.create(examRequest);
+            examService.create(
+                    form.getPatientId(),
+                    form.getMedicId(),
+                    form.getDescription(),
+                    form.getType(),
+                    orderFiles
+            );
 
             redirectAttributes.addFlashAttribute("successMessageCode", "exam.request.success");
             LOGGER.info("Exam requested successfully for patient ID {}", form.getPatientId());
-            return new ModelAndView("redirect:/patients/" + examRequest.patientId().toString());
+            return new ModelAndView("redirect:/patients/" + form.getPatientId().toString());
         } catch (Exception e) {
             final ModelAndView mav = new ModelAndView("exam-request-form");
             mav.addObject("error", "Error requesting exam: " + e.getMessage());
@@ -164,7 +167,7 @@ public class ExamController {
 
         final ModelAndView mav = new ModelAndView("exam-upload-form");
 
-        final ExamDto exam = examService.findById(examId);
+        final Exam exam = examService.findById(examId);
         if (exam == null) {
             throw new PageNotFoundException();
         }

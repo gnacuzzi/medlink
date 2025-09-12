@@ -54,14 +54,14 @@ public class EmailServiceImpl implements EmailService {
 
             Map<String, Object> examVm = new HashMap<>();
             Map<String, Object> patientVm = new HashMap<>();
-            patientVm.put("firstName", exam.getPatient().getUser().getFirstName());
-            patientVm.put("lastName", exam.getPatient().getUser().getLastName());
+            patientVm.put("firstName", exam.getPatient().getFirstName());
+            patientVm.put("lastName", exam.getPatient().getLastName());
             examVm.put("patient", patientVm);
             examVm.put("studyType", exam.getType());
             examVm.put("examId", exam.getId());
             Map<String, Object> medicVm = new HashMap<>();
-            medicVm.put("firstName", exam.getMedic().getUser().getFirstName());
-            medicVm.put("lastName", exam.getMedic().getUser().getLastName());
+            medicVm.put("firstName", exam.getMedic().getFirstName());
+            medicVm.put("lastName", exam.getMedic().getLastName());
             examVm.put("requestingDoctor", medicVm);
             // Add patient note and status fields that the template expects (set to null since not available in model)
             examVm.put("patientNote", null);
@@ -93,13 +93,13 @@ public class EmailServiceImpl implements EmailService {
         // Build template variables, matching the template expectations
         Map<String, Object> examVm = new HashMap<>();
         Map<String, Object> patientVm = new HashMap<>();
-        patientVm.put("firstName", exam.getPatient().getUser().getFirstName());
-        patientVm.put("lastName", exam.getPatient().getUser().getLastName());
+        patientVm.put("firstName", exam.getPatient().getFirstName());
+        patientVm.put("lastName", exam.getPatient().getLastName());
         examVm.put("patient", patientVm);
         examVm.put("studyType", exam.getType());
         Map<String, Object> medicVm = new HashMap<>();
-        medicVm.put("firstName", exam.getMedic().getUser().getFirstName());
-        medicVm.put("lastName", exam.getMedic().getUser().getLastName());
+        medicVm.put("firstName", exam.getMedic().getFirstName());
+        medicVm.put("lastName", exam.getMedic().getLastName());
         examVm.put("requestingDoctor", medicVm);
         examVm.put("examId", exam.getId());
         // Optional deeplink to the exam in the app (relative URL)

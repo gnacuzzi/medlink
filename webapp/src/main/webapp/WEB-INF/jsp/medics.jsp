@@ -52,8 +52,6 @@
     <c:if test="${not empty paginatedResult}">
         <paw:pagination
                 paginatedResult="${paginatedResult}"
-                baseUrl="/medics"
-                specialty="${specialty}"
-                licenseNumber="${licenseNumber}"/>
+                baseUrl="/medics"/>
     </c:if>
 </paw:appLayout>

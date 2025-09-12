@@ -1,8 +1,8 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.interfaces.PatientService;
-import ar.edu.itba.paw.model.dto.PaginatedResult;
-import ar.edu.itba.paw.model.dto.PatientDto;
+import ar.edu.itba.paw.model.PaginatedResult;
+import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -34,11 +34,11 @@ public class HomeController {
         final ModelAndView mav = new ModelAndView("index");
         mav.addObject("name", "World");
         try {
-            PaginatedResult<PatientDto> paginatedPatients;
+            PaginatedResult<Patient> paginatedPatients;
             
             if (searchQuery != null && !searchQuery.trim().isEmpty()) {
-                final List<PatientDto> allPatients = patientService.findAll(null, null, null, null);
-                List<PatientDto> filteredPatients = allPatients.stream()
+                final List<Patient> allPatients = patientService.findAll(null, null, null, null);
+                List<Patient> filteredPatients = allPatients.stream()
                         .filter(p -> p.getFirstName().toLowerCase().contains(searchQuery.toLowerCase()) ||
                                 p.getLastName().toLowerCase().contains(searchQuery.toLowerCase()) ||
                                 p.getEmail().toLowerCase().contains(searchQuery.toLowerCase()))
@@ -49,7 +49,7 @@ public class HomeController {
                 int startIndex = (page - 1) * size;
                 int endIndex = Math.min(startIndex + size, totalItems);
                 
-                List<PatientDto> pageItems = totalItems > 0 && startIndex < totalItems 
+                List<Patient> pageItems = totalItems > 0 && startIndex < totalItems 
                     ? filteredPatients.subList(startIndex, endIndex) 
                     : Collections.emptyList();
                 
