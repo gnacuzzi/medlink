@@ -2,9 +2,8 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.interfaces.UserDao;
 import ar.edu.itba.paw.model.User;
-import ar.edu.itba.paw.model.dto.CreateUserRequestDto;
-import ar.edu.itba.paw.model.dto.UserDto;
-import org.junit.Before;
+
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.InjectMocks;
@@ -48,7 +47,7 @@ public class UserServiceImplTest {
                 .thenReturn(List.of(user));
 
         // 2. Ejercitar la class under class
-        UserDto maybeUser = us.findAll(EMAIL, null, null).get(0);
+        User maybeUser = us.findAll(EMAIL, null, null).get(0);
 
         // 3. Postcondiciones
         assertNotNull(maybeUser);
@@ -62,7 +61,7 @@ public class UserServiceImplTest {
                 .thenReturn(List.of());
 
         // 2. Ejercitar la class under class
-        List<UserDto> users = us.findAll("notAnEmail", null, null);
+        List<User> users = us.findAll("notAnEmail", null, null);
 
         // 3. Postcondiciones
         assertTrue(users.isEmpty());
@@ -76,7 +75,7 @@ public class UserServiceImplTest {
                 .thenReturn(List.of(user));
 
         // 2. Ejercitar la class under class
-        UserDto maybeUser = us.findAll(null, null, MOBILE).get(0);
+        User maybeUser = us.findAll(null, null, MOBILE).get(0);
 
         // 3. Postcondiciones
         assertNotNull(maybeUser);
@@ -90,7 +89,7 @@ public class UserServiceImplTest {
                 .thenReturn(List.of());
 
         // 2. Ejercitar la class under class
-        List<UserDto> users = us.findAll(null, null, "notAMobile");
+        List<User> users = us.findAll(null, null, "notAMobile");
 
         // 3. Postcondiciones
         assertTrue(users.isEmpty());
@@ -104,7 +103,7 @@ public class UserServiceImplTest {
                 .thenReturn(List.of(user));
 
         // 2. Ejercitar la class under class
-        UserDto maybeUser = us.findAll(null, ID_NUMBER, null).get(0);
+        User maybeUser = us.findAll(null, ID_NUMBER, null).get(0);
 
         // 3. Postcondiciones
         assertNotNull(maybeUser);
@@ -118,7 +117,7 @@ public class UserServiceImplTest {
                 .thenReturn(List.of());
 
         // 2. Ejercitar la class under class
-        List<UserDto> users = us.findAll(null, "notAnIdNumber", null);
+        List<User> users = us.findAll(null, "notAnIdNumber", null);
 
         // 3. Postcondiciones
         assertTrue(users.isEmpty());
@@ -131,7 +130,7 @@ public class UserServiceImplTest {
                 .thenReturn(null);
 
         // 2. Ejercitar la class under class
-        UserDto maybeUser = us.findById(NON_EXISTENT_USER_ID);
+        User maybeUser = us.findById(NON_EXISTENT_USER_ID);
 
         // 3. Postcondiciones
         assertNull(maybeUser);
@@ -144,7 +143,7 @@ public class UserServiceImplTest {
                 .thenReturn(null);
 
         // 2. Ejercitar la class under class
-        UserDto maybeUser = us.findById(INVALID_USER_ID);
+        User maybeUser = us.findById(INVALID_USER_ID);
 
         // 3. Postcondiciones
         assertNull(maybeUser);
@@ -153,20 +152,12 @@ public class UserServiceImplTest {
     @Test
     public void testCreateSuccess(){
         // 1. Precondiciones
-        CreateUserRequestDto createRequest = new CreateUserRequestDto();
-        createRequest.setIdNumber(ID_NUMBER);
-        createRequest.setFirstName(FIRST);
-        createRequest.setLastName(LAST);
-        createRequest.setDateOfBirth(DOB);
-        createRequest.setEmail(EMAIL);
-        createRequest.setMobile(MOBILE);
-        
         User createdUser = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
         when(userDaoMock.create(org.mockito.ArgumentMatchers.any(User.class)))
                 .thenReturn(createdUser);
 
         // 2. Ejercitar la class under class
-        UserDto user = us.create(createRequest);
+        User user = us.create(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE);
 
         // 3. Postcondiciones
         assertNotNull(user);
@@ -181,18 +172,10 @@ public class UserServiceImplTest {
     @Test
     public void testDelete(){
         // 1. Precondiciones
-        CreateUserRequestDto createRequest = new CreateUserRequestDto();
-        createRequest.setIdNumber(ID_NUMBER);
-        createRequest.setFirstName(FIRST);
-        createRequest.setLastName(LAST);
-        createRequest.setDateOfBirth(DOB);
-        createRequest.setEmail(EMAIL);
-        createRequest.setMobile(MOBILE);
-
         User createdUser = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
         when(userDaoMock.create(org.mockito.ArgumentMatchers.any(User.class)))
                 .thenReturn(createdUser);
-        UserDto user = us.create(createRequest);
+        User user = us.create(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE);
 
         // 2. Ejercitar la class under class
         us.delete(user.getId());

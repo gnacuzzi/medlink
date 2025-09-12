@@ -4,10 +4,7 @@ import ar.edu.itba.paw.interfaces.MedicDao;
 import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.User;
-import ar.edu.itba.paw.model.dto.CreateMedicRequestDto;
-import ar.edu.itba.paw.model.dto.MedicDto;
-import ar.edu.itba.paw.model.dto.UpdateMedicRequestDto;
-import ar.edu.itba.paw.model.dto.UserDto;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.InjectMocks;
@@ -54,7 +51,7 @@ public class MedicServiceImplTest {
                 .thenReturn(null);
 
         // 2. Ejercitar la class under class
-        MedicDto maybeMedic = medicService.findById(NON_EXISTENT_MEDIC_ID);
+        Medic maybeMedic = medicService.findById(NON_EXISTENT_MEDIC_ID);
 
         // 3. Postcondiciones
         assertNull(maybeMedic);
@@ -67,7 +64,7 @@ public class MedicServiceImplTest {
                 .thenReturn(null);
 
         // 2. Ejercitar la class under class
-        MedicDto maybeMedic = medicService.findById(INVALID_MEDIC_ID);
+        Medic maybeMedic = medicService.findById(INVALID_MEDIC_ID);
 
         // 3. Postcondiciones
         assertNull(maybeMedic);
@@ -83,7 +80,7 @@ public class MedicServiceImplTest {
                 .thenReturn(List.of(medic));
 
         // 2. Ejercitar la class under class
-        MedicDto maybeMedic = medicService.findAll(null, SPECIALTY, null).get(0);
+        Medic maybeMedic = medicService.findAll(null, SPECIALTY, null).get(0);
 
         // 3. Postcondiciones
         assertNotNull(maybeMedic);
@@ -100,7 +97,7 @@ public class MedicServiceImplTest {
                 .thenReturn(List.of(medic));
 
         // 2. Ejercitar la class under class
-        MedicDto maybeMedic = medicService.findAll(null, null, LICENSE_NUMBER).get(0);
+        Medic maybeMedic = medicService.findAll(null, null, LICENSE_NUMBER).get(0);
 
         // 3. Postcondiciones
         assertNotNull(maybeMedic);
@@ -114,7 +111,7 @@ public class MedicServiceImplTest {
                 .thenReturn(List.of());
 
         // 2. Ejercitar la class under class
-        List<MedicDto> medics = medicService.findAll(null, null, "NON_EXISTENT_LICENSE");
+        List<Medic> medics = medicService.findAll(null, null, "NON_EXISTENT_LICENSE");
 
         // 3. Postcondiciones
         assertTrue(medics.isEmpty());
@@ -127,7 +124,7 @@ public class MedicServiceImplTest {
                 .thenReturn(List.of());
 
         // 2. Ejercitar la class under class
-        List<MedicDto> medics = medicService.findAll(null, "NonExistentSpecialty", null);
+        List<Medic> medics = medicService.findAll(null, "NonExistentSpecialty", null);
 
         // 3. Postcondiciones
         assertTrue(medics.isEmpty());
@@ -143,7 +140,7 @@ public class MedicServiceImplTest {
                 .thenReturn(List.of(medic));
 
         // 2. Ejercitar la class under class
-        MedicDto maybeMedic = medicService.findAll(user.getId(), null, null).get(0);
+        Medic maybeMedic = medicService.findAll(user.getId(), null, null).get(0);
 
         // 3. Postcondiciones
         assertNotNull(maybeMedic);
@@ -154,10 +151,9 @@ public class MedicServiceImplTest {
     public void testCreateSuccess(){
         // 1. Precondiciones
         User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
-        CreateMedicRequestDto createMedicRequestDto = new CreateMedicRequestDto(user.getId(), LICENSE_NUMBER, SPECIALTY);
 
         when(userServiceMock.findById(eq(user.getId())))
-                .thenReturn(new UserDto(user.getId(), user.getIdNumber(), user.getFirstName(), user.getLastName(), user.getDateOfBirth(), user.getEmail(), user.getMobile()));
+                .thenReturn(user);
 
         when(medicDaoMock.findAll(user.getId(), null, null))
                 .thenReturn(List.of());
@@ -165,7 +161,7 @@ public class MedicServiceImplTest {
                 .thenReturn(new Medic(user, LICENSE_NUMBER, SPECIALTY));
 
         // 2. Ejercitar la class under class
-        MedicDto createdMedic = medicService.create(createMedicRequestDto);
+        Medic createdMedic = medicService.create(user.getId(), LICENSE_NUMBER, SPECIALTY);
 
         // 3. Postcondiciones
         assertNotNull(createdMedic);

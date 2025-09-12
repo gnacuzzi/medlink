@@ -2,10 +2,10 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.interfaces.PatientDao;
 import ar.edu.itba.paw.interfaces.UserService;
-import ar.edu.itba.paw.model.Medic;
+
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.User;
-import ar.edu.itba.paw.model.dto.*;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.InjectMocks;
@@ -56,7 +56,7 @@ public class PatientServiceImplTest {
                 .thenReturn(List.of(patient));
 
         // 2. Ejercitar la class under class
-        PatientDto maybePatient = patientService.findAll(AFFILIATE_NUMBER, null, null, null).get(0);
+        Patient maybePatient = patientService.findAll(AFFILIATE_NUMBER, null, null, null).get(0);
 
         // 3. Postcondiciones
         assertNotNull(maybePatient);
@@ -73,7 +73,7 @@ public class PatientServiceImplTest {
                 .thenReturn(List.of(patient));
 
         // 2. Ejercitar la class under class
-        PatientDto maybePatient = patientService.findAll(null, ID_NUMBER, null, null).get(0);
+        Patient maybePatient = patientService.findAll(null, ID_NUMBER, null, null).get(0);
 
         // 3. Postcondiciones
         assertNotNull(maybePatient);
@@ -90,7 +90,7 @@ public class PatientServiceImplTest {
                 .thenReturn(List.of(patient));
 
         // 2. Ejercitar la class under class
-        PatientDto maybePatient = patientService.findAll(null, null, COVERAGE_NAME, null).get(0);
+        Patient maybePatient = patientService.findAll(null, null, COVERAGE_NAME, null).get(0);
 
         // 3. Postcondiciones
         assertNotNull(maybePatient);
@@ -107,7 +107,7 @@ public class PatientServiceImplTest {
                 .thenReturn(List.of(patient));
 
         // 2. Ejercitar la class under class
-        PatientDto maybePatient = patientService.findAll(null, null, null, EMAIL).get(0);
+        Patient maybePatient = patientService.findAll(null, null, null, EMAIL).get(0);
 
         // 3. Postcondiciones
         assertNotNull(maybePatient);
@@ -121,7 +121,7 @@ public class PatientServiceImplTest {
                 .thenReturn(List.of());
 
         // 2. Ejercitar la class under class
-        List<PatientDto> patients = patientService.findAll("nonExistentAffiliateNumber", null, null, null);
+        List<Patient> patients = patientService.findAll("nonExistentAffiliateNumber", null, null, null);
 
         // 3. Postcondiciones
         assertTrue(patients.isEmpty());
@@ -134,7 +134,7 @@ public class PatientServiceImplTest {
                 .thenReturn(List.of());
 
         // 2. Ejercitar la class under class
-        List<PatientDto> patients = patientService.findAll(null, "nonExistentIdNumber", null, null);
+        List<Patient> patients = patientService.findAll(null, "nonExistentIdNumber", null, null);
 
         // 3. Postcondiciones
         assertTrue(patients.isEmpty());
@@ -147,7 +147,7 @@ public class PatientServiceImplTest {
                 .thenReturn(List.of());
 
         // 2. Ejercitar la class under class
-        List<PatientDto> patients = patientService.findAll(null, null, "nonExistentCoverageName", null);
+        List<Patient> patients = patientService.findAll(null, null, "nonExistentCoverageName", null);
 
         // 3. Postcondiciones
         assertTrue(patients.isEmpty());
@@ -160,7 +160,7 @@ public class PatientServiceImplTest {
                 .thenReturn(List.of());
 
         // 2. Ejercitar la class under class
-        List<PatientDto> patients = patientService.findAll(null, null, null, "nonExistentEmail");
+        List<Patient> patients = patientService.findAll(null, null, null, "nonExistentEmail");
 
         // 3. Postcondiciones
         assertTrue(patients.isEmpty());
@@ -170,10 +170,9 @@ public class PatientServiceImplTest {
     public void testCreateSuccess(){
         // 1. Precondiciones
         User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
-        CreatePatientRequestDto createPatientRequestDto = new CreatePatientRequestDto(user.getId(), COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
 
         when(userServiceMock.findById(eq(user.getId())))
-                .thenReturn(new UserDto(user.getId(), user.getIdNumber(), user.getFirstName(), user.getLastName(), user.getDateOfBirth(), user.getEmail(), user.getMobile()));
+                .thenReturn(user);
 
         when(patientDaoMock.findAll(user.getId(), null, null, null, null))
                 .thenReturn(List.of());
@@ -182,7 +181,7 @@ public class PatientServiceImplTest {
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         // 2. Ejercitar la class under class
-        PatientDto createdPatient = patientService.create(createPatientRequestDto);
+        Patient createdPatient = patientService.create(user.getId(), COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
 
         // 3. Postcondiciones
         assertNotNull(createdPatient);

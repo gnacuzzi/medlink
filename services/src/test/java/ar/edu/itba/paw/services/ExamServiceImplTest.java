@@ -8,9 +8,7 @@ import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.User;
-import ar.edu.itba.paw.model.dto.CreateExamRequestDto;
-import ar.edu.itba.paw.model.dto.ExamDto;
-import ar.edu.itba.paw.model.dto.UpdateExamRequestDto;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.InjectMocks;
@@ -31,7 +29,7 @@ public class ExamServiceImplTest {
     private static final UUID NON_EXISTENT_EXAM_ID = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
     private static final UUID INVALID_EXAM_ID = UUID.randomUUID();
     private static final UUID ORDER_FOLDER_ID = UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffffffff");
-    private static final UUID RESULT_FOLDER_ID = UUID.fromString("gggggggg-gggg-gggg-gggg-gggggggggggg");
+    private static final UUID RESULT_FOLDER_ID = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
     
     private static final String ID_NUMBER = "DNI1234567";
     private static final String FIRST = "Juan";
@@ -57,7 +55,6 @@ public class ExamServiceImplTest {
     @Mock
     private EmailService emailServiceMock;
 
-    /* sigo sin poder hacerlo funcionar
     @Test
     public void testFindByIdNotFound(){
         // 1. Precondiciones
@@ -65,7 +62,7 @@ public class ExamServiceImplTest {
                 .thenReturn(null);
 
         // 2. Ejercitar la class under class
-        ExamDto maybeExam = examService.findById(NON_EXISTENT_EXAM_ID);
+        Exam maybeExam = examService.findById(NON_EXISTENT_EXAM_ID);
 
         // 3. Postcondiciones
         assertNull(maybeExam);
@@ -78,7 +75,7 @@ public class ExamServiceImplTest {
                 .thenReturn(null);
 
         // 2. Ejercitar la class under class
-        ExamDto maybeExam = examService.findById(INVALID_EXAM_ID);
+        Exam maybeExam = examService.findById(INVALID_EXAM_ID);
 
         // 3. Postcondiciones
         assertNull(maybeExam);
@@ -104,8 +101,8 @@ public class ExamServiceImplTest {
                 .thenReturn(List.of(exam));
 
         // 2. Ejercitar la class under class
-        List<ExamDto> exams = examService.findAll(null, null, EXAM_TYPE);
-        ExamDto maybeExam = exams.get(0);
+        List<Exam> exams = examService.findAll(null, null, EXAM_TYPE);
+        Exam maybeExam = exams.get(0);
 
         // 3. Postcondiciones
         assertNotNull(maybeExam);
@@ -115,10 +112,9 @@ public class ExamServiceImplTest {
     @Test
     public void testCreateSuccess(){
         // 1. Precondiciones
-        CreateExamRequestDto createRequest = new CreateExamRequestDto();
-        createRequest.setType(EXAM_TYPE);
-        createRequest.setDescription(EXAM_DESCRIPTION);
-        createRequest.setOrderFiles(List.of());
+        UUID patientId = UUID.randomUUID();
+        UUID medicId = UUID.randomUUID();
+        List<File> orderFiles = List.of();
         
         when(fileServiceMock.createFolder())
                 .thenReturn(ORDER_FOLDER_ID)
@@ -141,15 +137,12 @@ public class ExamServiceImplTest {
                 .thenReturn(createdExam);
 
         // 2. Ejercitar la class under class
-        ExamDto exam = examService.create(createRequest);
+        Exam exam = examService.create(patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFiles);
 
         // 3. Postcondiciones
         assertNotNull(exam);
         assertEquals(EXAM_TYPE, exam.getType());
         assertEquals(EXAM_DESCRIPTION, exam.getDescription());
     }
-
-
-     */
 
 }
