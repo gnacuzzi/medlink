@@ -10,7 +10,6 @@ public class Appointment {
     private UUID id;
     private Medic medic;
     private Patient patient;
-    private MedicOfficeLocation officeLocation;
     private LocalDateTime appointmentAt;
     private String reason;
     private LocalDateTime createdAt;
@@ -51,14 +50,6 @@ public class Appointment {
 
     public void setPatient(Patient patient) {
         this.patient = patient;
-    }
-
-    public MedicOfficeLocation getOfficeLocation() {
-        return officeLocation;
-    }
-
-    public void setOfficeLocation(MedicOfficeLocation officeLocation) {
-        this.officeLocation = officeLocation;
     }
 
     public LocalDateTime getAppointmentAt() {
