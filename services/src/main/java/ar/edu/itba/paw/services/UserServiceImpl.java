@@ -11,6 +11,8 @@ import ar.edu.itba.paw.model.exceptions.UserNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -22,10 +24,11 @@ public class UserServiceImpl implements UserService {
     private static final Logger LOGGER = LoggerFactory.getLogger(UserServiceImpl.class);
 
     private final UserDao userDao;
-
+    private final PasswordEncoder passwordEncoder;
     @Autowired
-    public UserServiceImpl(final UserDao userDao) {
+    public UserServiceImpl(final UserDao userDao, final PasswordEncoder passwordEncoder) {
         this.userDao = userDao;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
@@ -45,7 +48,7 @@ public class UserServiceImpl implements UserService {
         // TODO: implement password hash
         User user = userDao.create(new User(createUserRequestDto.idNumber(), createUserRequestDto.firstName(),
                 createUserRequestDto.lastName(), createUserRequestDto.dateOfBirth(),
-                createUserRequestDto.email(), createUserRequestDto.mobile(), "hardcoded_password"));
+                createUserRequestDto.email(), createUserRequestDto.mobile(), passwordEncoder.encode(createUserRequestDto.password())));
         return convertToDto(user);
     }
 

@@ -1,17 +1,21 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PatientService;
+import ar.edu.itba.paw.model.dto.CreateFullMedicRequestDto;
+import ar.edu.itba.paw.model.dto.CreateFullPatientRequestDto;
 import ar.edu.itba.paw.model.dto.PaginatedResult;
 import ar.edu.itba.paw.model.dto.PatientDto;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
+import ar.edu.itba.paw.webapp.form.MedicForm;
+import ar.edu.itba.paw.webapp.form.PatientForm;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.ModelAndView;
 
+import javax.validation.Valid;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.Collections;
@@ -20,10 +24,12 @@ import java.util.Collections;
 @RequestMapping("/")
 public class HomeController {
     private final PatientService patientService;
+    private final MedicService medicService;
 
     @Autowired
-    public HomeController(final PatientService patientService) {
+    public HomeController(final PatientService patientService, final MedicService medicService) {
         this.patientService = patientService;
+        this.medicService = medicService;
     }
 
     @GetMapping({ "", "/" })
@@ -89,4 +95,77 @@ public class HomeController {
     public ModelAndView handleInvalidThreeLevelPath(@PathVariable String level1, @PathVariable String level2, @PathVariable String path) {
         throw new PageNotFoundException();
     }
+
+    @RequestMapping("/login")
+    public ModelAndView loginForm(){
+        return new ModelAndView("login");
+    }
+
+    @RequestMapping("/register")
+    public ModelAndView registerForm(){
+        return new ModelAndView("register");
+    }
+
+    @GetMapping("/register/patient")
+    public ModelAndView createPatient(@ModelAttribute("patientForm") final PatientForm form) {
+        return new ModelAndView("patient-form");
+    }
+
+    @PostMapping({ "/create", "/create/" })
+    public ModelAndView createPatient(
+            @Valid @ModelAttribute("patientForm") final PatientForm form, final BindingResult errors) {
+        if(errors.hasErrors()) {
+            return createPatient(form);
+        }
+
+        final CreateFullPatientRequestDto patientRequest = new CreateFullPatientRequestDto(
+                form.getIdNumber(),
+                form.getFirstName(),
+                form.getLastName(),
+                form.getDateOfBirth(),
+                form.getEmail(),
+                form.getMobile(),
+                form.getCoverageName(),
+                form.getCoveragePlan(),
+                form.getAffiliateNumber()
+        );
+
+        patientService.createOrUpdatePatient(patientRequest);
+
+        final ModelAndView mav = new ModelAndView("redirect:/");
+        mav.addObject("success", "Patient created successfully");
+        return mav;
+    }
+
+    @GetMapping("/create")
+    public ModelAndView createMedic(@ModelAttribute("medicForm") final MedicForm form) {
+        return new ModelAndView("medic-form");
+    }
+
+    @PostMapping("/create")
+    public ModelAndView createMedic(
+            @Valid @ModelAttribute("medicForm") final MedicForm form, final BindingResult errors) {
+        if (errors.hasErrors()) {
+            return createMedic(form);
+        }
+
+        final CreateFullMedicRequestDto medicRequest = new CreateFullMedicRequestDto(
+                form.getIdNumber(),
+                form.getFirstName(),
+                form.getLastName(),
+                form.getDateOfBirth(),
+                form.getEmail(),
+                form.getMobile(),
+                form.getLicenseNumber(),
+                form.getSpecialty());
+
+        medicService.createOrUpdateMedic(medicRequest);
+
+        final ModelAndView mav = new ModelAndView("redirect:/");
+        mav.addObject("success", "Medic created successfully");
+        return mav;
+    }
+
+
+
 }
