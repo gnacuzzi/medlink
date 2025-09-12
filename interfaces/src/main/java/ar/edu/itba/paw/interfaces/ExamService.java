@@ -1,25 +1,26 @@
 package ar.edu.itba.paw.interfaces;
 
+import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.File;
-import ar.edu.itba.paw.model.dto.CreateExamRequestDto;
-import ar.edu.itba.paw.model.dto.ExamDto;
-import ar.edu.itba.paw.model.dto.UpdateExamRequestDto;
+import ar.edu.itba.paw.model.PaginatedResult;
 
 import java.util.List;
 import java.util.UUID;
 
 public interface ExamService {
-    ExamDto findById(UUID id);
+    Exam findById(UUID id);
 
-    List<ExamDto> findAll(UUID appointmentId, UUID patientId, String type);
+    List<Exam> findAll(UUID appointmentId, UUID patientId, String type);
 
-    ExamDto create(CreateExamRequestDto createExamRequestDto);
+    PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, int page, int pageSize);
+
+    Exam create(UUID patientId, UUID medicId, String description, String type, List<File> orderFiles);
 
     void addResultFiles(UUID examId, List<File> resultFiles);
 
     void removeResultFile(UUID examId, UUID fileId);
 
-    ExamDto update(UUID id, UpdateExamRequestDto updateExamRequestDto);
+    Exam update(UUID id, String description, String type);
 
     void delete(UUID id);
 }

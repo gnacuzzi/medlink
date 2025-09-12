@@ -6,6 +6,7 @@ import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.model.File;
+import ar.edu.itba.paw.model.PaginatedResult;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -194,6 +195,75 @@ public class ExamJdbcDao implements ExamDao {
 
         return jdbcTemplate.query(query.toString(), params.toArray(), types.stream().mapToInt(i -> i).toArray(),
                 ROW_MAPPER);
+    }
+
+    @Override
+    public PaginatedResult<Exam> findAllPaginated(final UUID appointmentId, final UUID patientId, 
+            final String type, int page, int pageSize) {
+        
+        StringBuilder baseQueryBuilder = new StringBuilder(SELECT_QUERY);
+        List<Object> params = new ArrayList<>();
+        List<Integer> types = new ArrayList<>();
+        
+        boolean hasWhere = addFiltersToQuery(baseQueryBuilder, params, types, appointmentId, patientId, type);
+        
+        String countQuery = "SELECT COUNT(*) FROM exams e " +
+                           "INNER JOIN patients p ON e.patient_id = p.id " +
+                           "INNER JOIN users pu ON p.user_id = pu.id " +
+                           "INNER JOIN medics m ON e.medic_id = m.id " +
+                           "INNER JOIN users mu ON m.user_id = mu.id";
+        
+        if (hasWhere) {
+            String whereClause = baseQueryBuilder.toString().substring(baseQueryBuilder.toString().indexOf(" WHERE"));
+            countQuery += whereClause;
+        }
+        
+        Integer totalItemsResult = jdbcTemplate.queryForObject(countQuery, params.toArray(), 
+                types.stream().mapToInt(i -> i).toArray(), Integer.class);
+        int totalItems = (totalItemsResult != null) ? totalItemsResult : 0;
+        
+        int totalPages = (int) Math.ceil((double) totalItems / pageSize);
+        int offset = (page - 1) * pageSize;
+        
+        String paginatedQuery = baseQueryBuilder.toString() + 
+                " ORDER BY e.created_at DESC LIMIT ? OFFSET ?";
+        
+        params.add(pageSize);
+        params.add(offset);
+        types.add(Types.INTEGER);
+        types.add(Types.INTEGER);
+        
+        List<Exam> exams = jdbcTemplate.query(paginatedQuery, params.toArray(), 
+                types.stream().mapToInt(i -> i).toArray(), ROW_MAPPER);
+        
+        return new PaginatedResult<>(exams, totalItems, pageSize, page, totalPages);
+    }
+    
+    private boolean addFiltersToQuery(StringBuilder queryBuilder, List<Object> params, List<Integer> types,
+            UUID appointmentId, UUID patientId, String type) {
+        boolean hasWhere = false;
+
+        if (appointmentId != null) {
+            queryBuilder.append(" WHERE e.appointment_id = ?");
+            params.add(appointmentId);
+            types.add(Types.OTHER);
+            hasWhere = true;
+        }
+
+        if (patientId != null) {
+            queryBuilder.append(hasWhere ? " AND" : " WHERE").append(" e.patient_id = ?");
+            params.add(patientId);
+            types.add(Types.OTHER);
+            hasWhere = true;
+        }
+
+        if (type != null && !type.trim().isEmpty()) {
+            queryBuilder.append(hasWhere ? " AND" : " WHERE").append(" e.type = ?");
+            params.add(type.trim());
+            types.add(Types.VARCHAR);
+        }
+
+        return hasWhere;
     }
 
     @Override

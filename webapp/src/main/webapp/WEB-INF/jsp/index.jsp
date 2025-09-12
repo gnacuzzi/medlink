@@ -59,4 +59,11 @@
             <div class="text-muted text-sm"><c:out value="${patientsnotfound}"/></div>
         </c:if>
     </div>
+
+    <!-- Paginación -->
+    <c:if test="${not empty paginatedResult}">
+        <paw:pagination
+                paginatedResult="${paginatedResult}"
+                baseUrl="/"/>
+    </c:if>
 </paw:appLayout>

@@ -2,11 +2,15 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.PatientService;
-import ar.edu.itba.paw.model.dto.CreateFullPatientRequestDto;
-import ar.edu.itba.paw.model.dto.ExamDto;
-import ar.edu.itba.paw.model.dto.PatientDto;
+
+import ar.edu.itba.paw.model.Exam;
+import ar.edu.itba.paw.model.PaginatedResult;
+import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import ar.edu.itba.paw.webapp.form.PatientForm;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
@@ -27,6 +31,8 @@ import javax.validation.Valid;
 @RequestMapping("/patients")
 public class PatientController {
 
+    private final static Logger LOGGER = LoggerFactory.getLogger(PatientController.class);
+
     private final PatientService patientService;
     private final ExamService examService;
 
@@ -46,7 +52,7 @@ public class PatientController {
         final ModelAndView mav = new ModelAndView("patients");
         
         try {
-            final List<PatientDto> patients = patientService.findAll(affiliateNumber, null, coverageName, medicEmail);
+            final List<Patient> patients = patientService.findAll(affiliateNumber, null, coverageName, medicEmail);
             
             mav.addObject("patients", patients);
             
@@ -59,10 +65,13 @@ public class PatientController {
             if (coverageName != null && !coverageName.trim().isEmpty()) {
                 mav.addObject("coverageName", coverageName);
             }
+            LOGGER.info("Retrieved {} patients with medicEmail '{}', affiliateNumber '{}', coverageName '{}'",
+                        patients.size(), medicEmail, affiliateNumber, coverageName);
             
         } catch (Exception e) {
             mav.addObject("error", "Error retrieving patients: " + e.getMessage());
             mav.addObject("patients", List.of());
+            LOGGER.error("Error retrieving patients", e);
         }
         
         return mav;
@@ -70,17 +79,35 @@ public class PatientController {
     
     // GET /patients/{id}
     @GetMapping("/{id}")
-    public ModelAndView getPatientById(@PathVariable final UUID id) {
+    public ModelAndView getPatientById(@PathVariable final UUID id,
+            @RequestParam(value = "page", defaultValue = "1") final int page,
+            @RequestParam(value = "size", defaultValue = "5") final int size) {
         final ModelAndView mav = new ModelAndView("patient");
-        final PatientDto patient = patientService.findById(id);
+        final Patient patient = patientService.findById(id);
         if (patient == null) {
-            mav.addObject("error", "Patient not found with id: " + id);
-        } else {
-            mav.addObject("patient", patient);
-            //confirmar si esto esta bien
-            final List<ExamDto> exams = examService.findAll(null, id, null);
-            mav.addObject("exams", exams);
+            throw new PageNotFoundException();
         }
+        
+        mav.addObject("patient", patient);
+        
+        try {
+            final PaginatedResult<Exam> paginatedExams = examService.findAllPaginated(null, id, null, page, size);
+            
+            mav.addObject("paginatedExams", paginatedExams);
+            mav.addObject("exams", paginatedExams.getItems());
+            
+            mav.addObject("currentPage", paginatedExams.getCurrentPage());
+            mav.addObject("totalPages", paginatedExams.getTotalPages());
+            mav.addObject("totalItems", paginatedExams.getTotalItems());
+            mav.addObject("pageSize", paginatedExams.getPageSize());
+            mav.addObject("hasNext", paginatedExams.hasNext());
+            mav.addObject("hasPrevious", paginatedExams.hasPrevious());
+            
+        } catch (Exception e) {
+            mav.addObject("error", "Error retrieving exams: " + e.getMessage());
+            mav.addObject("exams", List.of());
+        }
+        
         return mav;
     }
     
@@ -97,7 +124,7 @@ public class PatientController {
                 return index(form);
             }
 
-            final CreateFullPatientRequestDto patientRequest = new CreateFullPatientRequestDto(
+            patientService.createOrUpdatePatient(
                 form.getIdNumber(),
                 form.getFirstName(),
                 form.getLastName(),
@@ -108,8 +135,6 @@ public class PatientController {
                 form.getCoveragePlan(),
                 form.getAffiliateNumber()
             );
-
-            patientService.createOrUpdatePatient(patientRequest);
 
         final ModelAndView mav = new ModelAndView("redirect:/");
         mav.addObject("success", "Patient created successfully");

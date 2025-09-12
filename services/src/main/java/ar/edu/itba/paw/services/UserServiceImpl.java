@@ -3,18 +3,22 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.interfaces.UserDao;
 import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.model.User;
-import ar.edu.itba.paw.model.dto.CreateUserRequestDto;
-import ar.edu.itba.paw.model.dto.UpdateUserRequestDto;
-import ar.edu.itba.paw.model.dto.UserDto;
 
+import ar.edu.itba.paw.model.exceptions.UserNotFoundException;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
 @Service
 public class UserServiceImpl implements UserService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(UserServiceImpl.class);
 
     private final UserDao userDao;
 
@@ -24,57 +28,51 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public UserDto findById(UUID id) {
-        User user = userDao.findById(id);
-        return convertToDto(user);
+    public User findById(UUID id) {
+        return userDao.findById(id);
     }
 
     @Override
-    public List<UserDto> findAll(String email, String idNumber, String mobile) {
-        List<User> users = userDao.findAll(email, idNumber, mobile);
-        return users.stream().map(this::convertToDto).toList();
+    public List<User> findAll(String email, String idNumber, String mobile) {
+        return userDao.findAll(email, idNumber, mobile);
     }
 
     @Override
-    public UserDto create(CreateUserRequestDto createUserRequestDto) {
+    public User create(final String idNumber, final String firstName, final String lastName, 
+                      final LocalDate dateOfBirth, final String email, final String mobile) {
+        // Trim input parameters
+        final String trimmedIdNumber = idNumber != null ? idNumber.trim() : null;
+        final String trimmedEmail = email != null ? email.trim() : null;
+        final String trimmedMobile = mobile != null ? mobile.trim() : null;
+        
         // TODO: implement password hash
-        User user = userDao.create(new User(createUserRequestDto.getIdNumber(), createUserRequestDto.getFirstName(),
-                createUserRequestDto.getLastName(), createUserRequestDto.getDateOfBirth(),
-                createUserRequestDto.getEmail(), createUserRequestDto.getMobile(), "hardcoded_password"));
-        return convertToDto(user);
+        return userDao.create(new User(trimmedIdNumber, firstName, lastName, dateOfBirth,
+                trimmedEmail, trimmedMobile, "hardcoded_password"));
     }
 
     @Override
-    public UserDto update(UUID id, UpdateUserRequestDto updateUserRequestDto) {
+    public User update(final UUID id, final String firstName, final String lastName, 
+                      final LocalDate dateOfBirth, final String email, final String mobile) {
+        // Trim input parameters
+        final String trimmedEmail = email != null ? email.trim() : null;
+        final String trimmedMobile = mobile != null ? mobile.trim() : null;
+        
         User user = userDao.findById(id);
         if (user == null) {
-            throw new IllegalArgumentException("User with id " + id + " does not exist");
+            LOGGER.error("User with id {} does not exist", id);
+            throw new UserNotFoundException("User with id " + id + " does not exist");
         }
-        user.setFirstName(updateUserRequestDto.getFirstName());
-        user.setLastName(updateUserRequestDto.getLastName());
-        user.setEmail(updateUserRequestDto.getEmail());
-        user.setMobile(updateUserRequestDto.getMobile());
-        // user.setPasswordHash(updateUserRequestDto.getPasswordHash());
-        user = userDao.update(user);
-        return convertToDto(user);
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
+        user.setDateOfBirth(dateOfBirth);
+        user.setEmail(trimmedEmail);
+        user.setMobile(trimmedMobile);
+        // TODO: implement password hash update
+        return userDao.update(user);
     }
 
     @Override
     public void delete(UUID id) {
         userDao.delete(id);
-    }
-
-    private UserDto convertToDto(User user) {
-        if (user == null) {
-            return null;
-        }
-        return new UserDto(
-                user.getId(),
-                user.getIdNumber(),
-                user.getFirstName(),
-                user.getLastName(),
-                user.getDateOfBirth(),
-                user.getEmail(),
-                user.getMobile());
     }
 }

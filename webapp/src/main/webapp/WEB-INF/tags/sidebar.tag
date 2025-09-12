@@ -4,35 +4,66 @@
 <%@ taglib prefix="spring"  uri="http://www.springframework.org/tags" %>
 
 <spring:message code="sidebar.patients" var="i18npatients"/>
+<spring:message code="sidebar.medics" var="i18nmedics"/>
 <spring:message code="sidebar.appname" var="i18nappname"/>
 
 
 <div class="p-6">
-    <div class="flex items-center gap-2 text-lg font-semibold mb-8 px-2">
-        <svg xmlns="http://www.w3.org/2000/svg"
-             fill="none" viewBox="0 0 24 24"
-             stroke-width="1.5" stroke="currentColor"
-             class="h-6 w-6 text-primary">
-            <path stroke-linecap="round" stroke-linejoin="round"
-                  d="M9 3v6H3v6h6v6h6v-6h6V9h-6V3H9z"/>
-        </svg>
-        <c:out value='${i18nappname}'/>
+    <div class="sidebar-header mb-6">
+        <a href="${pageContext.request.contextPath}/" class="flex items-center">
+            <img src="${pageContext.request.contextPath}/resources/img/favicon.png"
+                 alt="Medlink logo"
+                 class="h-9 w-9 mr-3"/>
+            <span class="text-xl font-semibold text-ink">
+            <c:out value="${i18nappname}"/>
+        </span>
+        </a>
     </div>
 
 
-    <nav class="space-y-1">
+    <nav class="space-y-1" role="navigation">
         <a href="<c:url value='/'/>"
-           class="flex items-center gap-2 px-3 py-2 rounded-lg
-              <c:out value='${active eq "patients" ? "bg-primary text-white" : "hover:bg-chip"}'/>">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0"
-                 fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+           class="group flex items-center gap-2 px-3 py-2 rounded-lg transition-colors
+            no-underline
+            <c:out value='${active eq "patients"
+              ? "bg-primary text-white"
+              : "text-ink hover:bg-chip visited:text-ink focus-visible:bg-chip"}'/>"
+           <c:if test="${active eq 'patients'}">aria-current="page"</c:if>>
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 class="h-5 w-5 shrink-0
+                <c:out value='${active eq "patients"
+                  ? "text-white"
+                  : "text-muted group-hover:text-ink"}'/>"
+                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round"
                       d="M16 14a4 4 0 00-8 0m8 0a4 4 0 01-8 0m8 0v1a4 4 0 01-4 4H8a4 4 0 01-4-4v-1a4 4 0 014-4h8a4 4 0 014 4z"/>
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                <path stroke-linecap="round" stroke-linejoin="round"
                       d="M12 6.75a3 3 0 110-6 3 3 0 010 6z"/>
             </svg>
-            <c:out value='${i18npatients}'/>
+            <c:out value="${i18npatients}"/>
+        </a>
+
+        <a href="<c:url value='/medics'/>"
+           class="group flex items-center gap-2 px-3 py-2 rounded-lg transition-colors
+            no-underline
+            <c:out value='${active eq "medics"
+              ? "bg-primary text-white"
+              : "text-ink hover:bg-chip visited:text-ink focus-visible:bg-chip"}'/>"
+           <c:if test="${active eq 'medics'}">aria-current="page"</c:if>>
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 class="h-5 w-5 shrink-0
+                <c:out value='${active eq "medics"
+                  ? "text-white"
+                  : "text-muted group-hover:text-ink"}'/>"
+                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M15.75 7.5a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M4.5 20.25a8.25 8.25 0 0115 0"/>
+            </svg>
+            <c:out value="${i18nmedics}"/>
         </a>
     </nav>
+
 </div>
 

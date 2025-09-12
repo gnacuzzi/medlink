@@ -9,7 +9,8 @@
 
 
 <spring:message code="request.prescription.supported" var="i18nSupported"/>
-<spring:message code="studyUpload.upload.submit" var="i18nSave"/>
+<spring:message code="patientForm.actions.send" var="i18nSend"/>
+
 
 <%--TODO: cheauear studytype null--%>
 <c:set var="studytype" value="${empty exam.type ? up : exam.type}"/>
@@ -22,6 +23,11 @@
 <head>
   <meta charset="UTF-8"/>
   <title>${upload}</title>
+
+  <link rel="icon" type="image/png"
+        href="${pageContext.request.contextPath}/resources/img/favicon.png">
+  <link rel="icon" type="image/x-icon"
+        href="${pageContext.request.contextPath}/resources/img/favicon.ico">
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -72,7 +78,7 @@
       </div>
 
       <button type="submit" class="px-4 py-2 rounded-xl bg-primary text-white text-sm hover:bg-primaryLight">
-                       ${i18nSave}
+                       ${i18nSend}
       </button>
     </form:form>
 
