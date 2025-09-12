@@ -5,7 +5,7 @@ import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.dto.CreateExamRequestDto;
-import ar.edu.itba.paw.model.dto.ExamDto;
+import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
@@ -65,7 +65,7 @@ public class ExamController {
             }
 
             // Get exams by patient ID using the new service method
-            final List<ExamDto> exams = examService.findAll(null, patientId, null);
+            final List<Exam> exams = examService.findAll(null, patientId, null);
 
             mav.addObject("exams", exams);
             mav.addObject("patient", patient);
@@ -85,7 +85,7 @@ public class ExamController {
     @GetMapping("/{id}")
     public ModelAndView getExamById(@PathVariable final UUID id) {
         final ModelAndView mav = new ModelAndView("exam");
-        final ExamDto exam = examService.findById(id);
+        final Exam exam = examService.findById(id);
         if (exam == null) {
             throw new PageNotFoundException();
         }
@@ -164,7 +164,7 @@ public class ExamController {
 
         final ModelAndView mav = new ModelAndView("exam-upload-form");
 
-        final ExamDto exam = examService.findById(examId);
+        final Exam exam = examService.findById(examId);
         if (exam == null) {
             throw new PageNotFoundException();
         }

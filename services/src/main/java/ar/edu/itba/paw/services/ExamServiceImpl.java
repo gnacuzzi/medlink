@@ -9,7 +9,7 @@ import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.dto.CreateExamRequestDto;
-import ar.edu.itba.paw.model.dto.ExamDto;
+
 import ar.edu.itba.paw.model.dto.PaginatedResult;
 import ar.edu.itba.paw.model.dto.UpdateExamRequestDto;
 import ar.edu.itba.paw.model.exceptions.*;
@@ -39,29 +39,23 @@ public class ExamServiceImpl implements ExamService {
     }
 
     @Override
-    public ExamDto findById(UUID id) {
-        Exam row = examDao.findById(id);
-        if (row == null)
-            return null;
-        return MapperService.buildExamDto(row);
+    public Exam findById(UUID id) {
+        return examDao.findById(id);
     }
 
     @Override
-    public List<ExamDto> findAll(UUID appointmentId, UUID patientId, String type) {
+    public List<Exam> findAll(UUID appointmentId, UUID patientId, String type) {
 
         if (appointmentId != null && patientId != null) {
             LOGGER.error("Appointment id and patient id cannot be provided together");
             throw new InvalidParameterException("Appointment id and patient id cannot be provided together");
         }
 
-        List<Exam> rows = examDao.findAll(appointmentId, patientId, type);
-        return rows.stream()
-                .map(MapperService::buildExamDto)
-                .toList();
+        return examDao.findAll(appointmentId, patientId, type);
     }
 
     @Override
-    public PaginatedResult<ExamDto> findAllPaginated(UUID appointmentId, UUID patientId, String type, 
+    public PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, 
             int page, int pageSize) {
         
         if (appointmentId != null && patientId != null) {
@@ -75,19 +69,11 @@ public class ExamServiceImpl implements ExamService {
             pageSize = 10;
         }
 
-        PaginatedResult<Exam> paginatedExams = examDao.findAllPaginated(appointmentId, patientId, type, page, pageSize);
-        
-        List<ExamDto> examDtos = paginatedExams.getItems().stream()
-                .map(MapperService::buildExamDto)
-                .toList();
-
-        return new PaginatedResult<>(examDtos, paginatedExams.getTotalItems(), 
-                paginatedExams.getPageSize(), paginatedExams.getCurrentPage(), 
-                paginatedExams.getTotalPages());
+        return examDao.findAllPaginated(appointmentId, patientId, type, page, pageSize);
     }
 
     @Override
-    public ExamDto create(final CreateExamRequestDto createExamRequestDto) {
+    public Exam create(final CreateExamRequestDto createExamRequestDto) {
         // TODO: validar que si pasa appointment, no se pase patientId ni medicId
 
         Exam exam = new Exam();
@@ -129,11 +115,11 @@ public class ExamServiceImpl implements ExamService {
 
 
 
-        return MapperService.buildExamDto(createdExam);
+        return createdExam;
     }
 
     @Override
-    public ExamDto update(UUID id, final UpdateExamRequestDto updateExamRequestDto) {
+    public Exam update(UUID id, final UpdateExamRequestDto updateExamRequestDto) {
         Exam exam = examDao.findById(id);
         if (exam == null) {
             LOGGER.error("Exam not found with id: {}", id);
@@ -141,7 +127,7 @@ public class ExamServiceImpl implements ExamService {
         }
         exam.setDescription(updateExamRequestDto.description());
         exam.setType(updateExamRequestDto.type());
-        return MapperService.buildExamDto(examDao.update(id, exam));
+        return examDao.update(id, exam);
     }
 
     @Override

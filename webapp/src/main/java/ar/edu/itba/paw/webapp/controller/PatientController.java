@@ -3,7 +3,7 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.dto.CreateFullPatientRequestDto;
-import ar.edu.itba.paw.model.dto.ExamDto;
+import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.dto.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
@@ -91,7 +91,7 @@ public class PatientController {
         mav.addObject("patient", patient);
         
         try {
-            final PaginatedResult<ExamDto> paginatedExams = examService.findAllPaginated(null, id, null, page, size);
+            final PaginatedResult<Exam> paginatedExams = examService.findAllPaginated(null, id, null, page, size);
             
             mav.addObject("paginatedExams", paginatedExams);
             mav.addObject("exams", paginatedExams.getItems());
