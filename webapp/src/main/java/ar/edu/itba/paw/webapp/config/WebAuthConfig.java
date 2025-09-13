@@ -48,7 +48,7 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
                 .sessionManagement()
                 .invalidSessionUrl("/login")
                 .and().authorizeRequests()
-                .antMatchers("/login", "/register", "/register/medic", "register/patient").anonymous()
+                .antMatchers("/login", "/register", "/register/medic", "/register/patient").anonymous()
                 .antMatchers("/patients/**").hasRole("MEDIC")
                 .antMatchers("/medics/**").hasRole("PATIENT")
                 .antMatchers("/exams/**", "/appointments/**").hasAnyRole("PATIENT", "MEDIC")

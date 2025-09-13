@@ -99,10 +99,6 @@ public class HomeController {
         return new ModelAndView("login");
     }
 
-    @RequestMapping("/register")
-    public ModelAndView registerForm(){
-        return new ModelAndView("register");
-    }
 
     @GetMapping("/register/patient")
     public ModelAndView createPatient(@ModelAttribute("patientForm") final PatientForm form) {
