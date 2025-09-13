@@ -1,20 +1,23 @@
 package ar.edu.itba.paw.interfaces;
 
-import ar.edu.itba.paw.model.dto.CreateUserRequestDto;
-import ar.edu.itba.paw.model.dto.UpdateUserRequestDto;
-import ar.edu.itba.paw.model.dto.UserDto;
+import ar.edu.itba.paw.model.User;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
 public interface UserService {
-    UserDto findById(UUID id);
+    User findById(UUID id);
 
-    List<UserDto> findAll(String email, String idNumber, String mobile);
+    List<User> findAll(String email, String idNumber, String mobile);
 
-    UserDto create(CreateUserRequestDto createUserRequestDto);
+    boolean isPatient(UUID id);
 
-    UserDto update(UUID id, UpdateUserRequestDto updateUserRequestDto);
+    boolean isMedic(UUID id);
+
+    User create(String idNumber, String firstName, String lastName, LocalDate dateOfBirth, String email, String mobile);
+
+    User update(UUID id, String firstName, String lastName, LocalDate dateOfBirth, String email, String mobile);
 
     void delete(UUID id);
 }

@@ -64,7 +64,6 @@
     <c:if test="${not empty paginatedResult}">
         <paw:pagination
                 paginatedResult="${paginatedResult}"
-                baseUrl="/"
-                searchQuery="${searchQuery}"/>
+                baseUrl="/"/>
     </c:if>
 </paw:appLayout>

@@ -83,7 +83,8 @@
                 <paw:pagination
                     paginatedResult="${paginatedExams}"
                     baseUrl="/patients/${patient.id}"
-                    searchQuery=""/>
+                    defaultSize="5"
+                />
             </c:if>
         </paw:studiesSection>
     </div>

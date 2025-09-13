@@ -22,21 +22,21 @@ public class PawUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        final User user = userService.findByUsername(username);
+        final User user = userService.findAll(username, null, null).stream().findFirst().orElse(null);
         if (user == null) {
             throw new UsernameNotFoundException("User with email " + username + " not found");
         }
 
         Collection<SimpleGrantedAuthority> authorities = new ArrayList<>();
 
-        if (user.isPatient(user.getId())) {
+        if (userService.isPatient(user.getId())) {
             authorities.add(new SimpleGrantedAuthority("ROLE_PATIENT"));
         }
-        if (user.isMedic(user.getId())) {
+        if (userService.isMedic(user.getId())) {
             authorities.add(new SimpleGrantedAuthority("ROLE_MEDIC"));
         }
 
-        return new PawUserDetails(user.getEmail(), user.getPassword(), authorities);
+        return new PawUserDetails(user.getEmail(), user.getPasswordHash(), authorities);
 
     }
 }

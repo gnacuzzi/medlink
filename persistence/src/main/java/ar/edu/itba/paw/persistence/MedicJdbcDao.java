@@ -4,7 +4,7 @@ import ar.edu.itba.paw.interfaces.MedicDao;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.User;
 
-import ar.edu.itba.paw.model.dto.PaginatedResult;
+import ar.edu.itba.paw.model.PaginatedResult;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;

@@ -16,8 +16,8 @@
     <context-param>
         <param-name>contextConfigLocation</param-name>
         <param-value>
-            ar.edu.itba.paw.config.WebConfig
-            ar.edu.itba.paw.config.WebAuthConfig
+            ar.edu.itba.paw.webapp.config.WebConfig,
+            ar.edu.itba.paw.webapp.config.WebAuthConfig
         </param-value>
     </context-param>
     <listener>
@@ -31,12 +31,6 @@
             <param-name>contextClass</param-name>
             <param-value>
                 org.springframework.web.context.support.AnnotationConfigWebApplicationContext
-            </param-value>
-        </init-param>
-        <init-param>
-            <param-name>contextConfigLocation</param-name>
-            <param-value>
-                ar.edu.itba.paw.webapp.config.WebConfig
             </param-value>
         </init-param>
         <load-on-startup>1</load-on-startup>

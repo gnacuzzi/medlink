@@ -2,10 +2,8 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PatientService;
-import ar.edu.itba.paw.model.dto.CreateFullMedicRequestDto;
-import ar.edu.itba.paw.model.dto.CreateFullPatientRequestDto;
-import ar.edu.itba.paw.model.dto.PaginatedResult;
-import ar.edu.itba.paw.model.dto.PatientDto;
+import ar.edu.itba.paw.model.PaginatedResult;
+import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import ar.edu.itba.paw.webapp.form.MedicForm;
 import ar.edu.itba.paw.webapp.form.PatientForm;
@@ -40,11 +38,11 @@ public class HomeController {
         final ModelAndView mav = new ModelAndView("index");
         mav.addObject("name", "World");
         try {
-            PaginatedResult<PatientDto> paginatedPatients;
+            PaginatedResult<Patient> paginatedPatients;
             
             if (searchQuery != null && !searchQuery.trim().isEmpty()) {
-                final List<PatientDto> allPatients = patientService.findAll(null, null, null, null);
-                List<PatientDto> filteredPatients = allPatients.stream()
+                final List<Patient> allPatients = patientService.findAll(null, null, null, null);
+                List<Patient> filteredPatients = allPatients.stream()
                         .filter(p -> p.getFirstName().toLowerCase().contains(searchQuery.toLowerCase()) ||
                                 p.getLastName().toLowerCase().contains(searchQuery.toLowerCase()) ||
                                 p.getEmail().toLowerCase().contains(searchQuery.toLowerCase()))
@@ -55,7 +53,7 @@ public class HomeController {
                 int startIndex = (page - 1) * size;
                 int endIndex = Math.min(startIndex + size, totalItems);
                 
-                List<PatientDto> pageItems = totalItems > 0 && startIndex < totalItems 
+                List<Patient> pageItems = totalItems > 0 && startIndex < totalItems 
                     ? filteredPatients.subList(startIndex, endIndex) 
                     : Collections.emptyList();
                 
@@ -111,14 +109,14 @@ public class HomeController {
         return new ModelAndView("patient-form");
     }
 
-    @PostMapping({ "/create", "/create/" })
+    @PostMapping("/register/patient")
     public ModelAndView createPatient(
             @Valid @ModelAttribute("patientForm") final PatientForm form, final BindingResult errors) {
         if(errors.hasErrors()) {
             return createPatient(form);
         }
 
-        final CreateFullPatientRequestDto patientRequest = new CreateFullPatientRequestDto(
+        patientService.createOrUpdatePatient(
                 form.getIdNumber(),
                 form.getFirstName(),
                 form.getLastName(),
@@ -130,26 +128,24 @@ public class HomeController {
                 form.getAffiliateNumber()
         );
 
-        patientService.createOrUpdatePatient(patientRequest);
-
         final ModelAndView mav = new ModelAndView("redirect:/");
         mav.addObject("success", "Patient created successfully");
         return mav;
     }
 
-    @GetMapping("/create")
+    @GetMapping("/register/medic")
     public ModelAndView createMedic(@ModelAttribute("medicForm") final MedicForm form) {
         return new ModelAndView("medic-form");
     }
 
-    @PostMapping("/create")
+    @PostMapping("/register/medic")
     public ModelAndView createMedic(
             @Valid @ModelAttribute("medicForm") final MedicForm form, final BindingResult errors) {
         if (errors.hasErrors()) {
             return createMedic(form);
         }
 
-        final CreateFullMedicRequestDto medicRequest = new CreateFullMedicRequestDto(
+        medicService.createOrUpdateMedic(
                 form.getIdNumber(),
                 form.getFirstName(),
                 form.getLastName(),
@@ -158,8 +154,6 @@ public class HomeController {
                 form.getMobile(),
                 form.getLicenseNumber(),
                 form.getSpecialty());
-
-        medicService.createOrUpdateMedic(medicRequest);
 
         final ModelAndView mav = new ModelAndView("redirect:/");
         mav.addObject("success", "Medic created successfully");

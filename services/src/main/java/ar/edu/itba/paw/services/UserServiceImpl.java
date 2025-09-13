@@ -3,9 +3,7 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.interfaces.UserDao;
 import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.model.User;
-import ar.edu.itba.paw.model.dto.CreateUserRequestDto;
-import ar.edu.itba.paw.model.dto.UpdateUserRequestDto;
-import ar.edu.itba.paw.model.dto.UserDto;
+
 import ar.edu.itba.paw.model.exceptions.UserNotFoundException;
 
 import org.slf4j.Logger;
@@ -15,6 +13,7 @@ import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -32,40 +31,47 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public UserDto findById(UUID id) {
-        User user = userDao.findById(id);
-        return convertToDto(user);
+    public User findById(UUID id) {
+        return userDao.findById(id);
     }
 
     @Override
-    public List<UserDto> findAll(String email, String idNumber, String mobile) {
-        List<User> users = userDao.findAll(email, idNumber, mobile);
-        return users.stream().map(this::convertToDto).toList();
+    public List<User> findAll(String email, String idNumber, String mobile) {
+        return userDao.findAll(email, idNumber, mobile);
     }
 
     @Override
-    public UserDto create(CreateUserRequestDto createUserRequestDto) {
+    public User create(final String idNumber, final String firstName, final String lastName, 
+                      final LocalDate dateOfBirth, final String email, final String mobile) {
+        // Trim input parameters
+        final String trimmedIdNumber = idNumber != null ? idNumber.trim() : null;
+        final String trimmedEmail = email != null ? email.trim() : null;
+        final String trimmedMobile = mobile != null ? mobile.trim() : null;
+        
         // TODO: implement password hash
-        User user = userDao.create(new User(createUserRequestDto.idNumber(), createUserRequestDto.firstName(),
-                createUserRequestDto.lastName(), createUserRequestDto.dateOfBirth(),
-                createUserRequestDto.email(), createUserRequestDto.mobile(), passwordEncoder.encode(createUserRequestDto.password())));
-        return convertToDto(user);
+        return userDao.create(new User(trimmedIdNumber, firstName, lastName, dateOfBirth,
+                trimmedEmail, trimmedMobile, passwordEncoder.encode("temporaryPassword")));
     }
 
     @Override
-    public UserDto update(UUID id, UpdateUserRequestDto updateUserRequestDto) {
+    public User update(final UUID id, final String firstName, final String lastName, 
+                      final LocalDate dateOfBirth, final String email, final String mobile) {
+        // Trim input parameters
+        final String trimmedEmail = email != null ? email.trim() : null;
+        final String trimmedMobile = mobile != null ? mobile.trim() : null;
+        
         User user = userDao.findById(id);
         if (user == null) {
             LOGGER.error("User with id {} does not exist", id);
             throw new UserNotFoundException("User with id " + id + " does not exist");
         }
-        user.setFirstName(updateUserRequestDto.firstName());
-        user.setLastName(updateUserRequestDto.lastName());
-        user.setEmail(updateUserRequestDto.email());
-        user.setMobile(updateUserRequestDto.mobile());
-        // user.setPasswordHash(updateUserRequestDto.getPasswordHash());
-        user = userDao.update(user);
-        return convertToDto(user);
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
+        user.setDateOfBirth(dateOfBirth);
+        user.setEmail(trimmedEmail);
+        user.setMobile(trimmedMobile);
+        // TODO: implement password hash update
+        return userDao.update(user);
     }
 
     @Override
@@ -73,17 +79,23 @@ public class UserServiceImpl implements UserService {
         userDao.delete(id);
     }
 
-    private UserDto convertToDto(User user) {
+    @Override
+    public boolean isPatient(UUID id) {
+        User user = userDao.findById(id);
         if (user == null) {
-            return null;
+            LOGGER.error("User with id {} does not exist", id);
+            throw new UserNotFoundException("User with id " + id + " does not exist");
         }
-        return new UserDto(
-                user.getId(),
-                user.getIdNumber(),
-                user.getFirstName(),
-                user.getLastName(),
-                user.getDateOfBirth(),
-                user.getEmail(),
-                user.getMobile());
+        return userDao.isPatient(id);
+    }
+
+    @Override
+    public boolean isMedic(UUID id) {
+        User user = userDao.findById(id);
+        if (user == null) {
+            LOGGER.error("User with id {} does not exist", id);
+            throw new UserNotFoundException("User with id " + id + " does not exist");
+        }
+        return userDao.isMedic(id);
     }
 }
