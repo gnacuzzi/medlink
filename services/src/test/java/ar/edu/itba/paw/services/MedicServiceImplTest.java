@@ -18,6 +18,9 @@ import java.util.UUID;
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+
+import ar.edu.itba.paw.model.exceptions.MedicNotFoundException;
 
 @RunWith(MockitoJUnitRunner.class)
 public class MedicServiceImplTest {
@@ -168,6 +171,59 @@ public class MedicServiceImplTest {
         assertEquals(LICENSE_NUMBER, createdMedic.getLicenseNumber());
         assertEquals(SPECIALTY, createdMedic.getSpecialty());
         assertEquals(user.getId(), createdMedic.getId());
+    }
+
+    @Test
+    public void testUpdateSuccess(){
+        // 1. Precondiciones
+        UUID medicId = UUID.randomUUID();
+        String newLicense = "MP999888";
+        String newSpecialty = "Neurología";
+        
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        Medic existingMedic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
+        existingMedic.setId(medicId);
+
+        Medic updatedMedic = new Medic(user, newLicense, newSpecialty);
+        updatedMedic.setId(medicId);
+
+        when(medicDaoMock.findById(medicId)).thenReturn(existingMedic);
+        when(medicDaoMock.update(org.mockito.ArgumentMatchers.any(Medic.class))).thenReturn(updatedMedic);
+
+        // 2. Ejercitar la class under class
+        Medic result = medicService.update(medicId, newLicense, newSpecialty);
+
+        // 3. Postcondiciones
+        assertNotNull(result);
+        assertEquals(newLicense, result.getLicenseNumber());
+        assertEquals(newSpecialty, result.getSpecialty());
+    }
+
+    @Test
+    public void testUpdateMedicNotFound(){
+        // 1. Precondiciones
+        UUID medicId = UUID.randomUUID();
+        when(medicDaoMock.findById(medicId)).thenReturn(null);
+
+        // 2. Ejercitar la class under class y 3. Postcondiciones
+        try {
+            medicService.update(medicId, "NewLicense", "NewSpecialty");
+            fail("Should have thrown MedicNotFoundException");
+        } catch (MedicNotFoundException e) {
+            assertEquals("Medic with id " + medicId.toString() + " does not exist", e.getMessage());
+        }
+    }
+
+    @Test
+    public void testDeleteSuccess(){
+        // 1. Precondiciones
+        UUID medicId = UUID.randomUUID();
+
+        // 2. Ejercitar la class under class
+        medicService.delete(medicId);
+
+        // 3. Postcondiciones - verify dao.delete was called
+        verify(medicDaoMock).delete(medicId);
     }
 
 }

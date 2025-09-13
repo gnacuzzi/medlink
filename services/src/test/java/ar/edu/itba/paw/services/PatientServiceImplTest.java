@@ -19,6 +19,9 @@ import java.util.UUID;
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+
+import ar.edu.itba.paw.model.exceptions.PatientNotFoundException;
 
 @RunWith(MockitoJUnitRunner.class)
 public class PatientServiceImplTest {
@@ -188,6 +191,61 @@ public class PatientServiceImplTest {
         assertEquals(COVERAGE_NAME, createdPatient.getCoverageName());
         assertEquals(COVERAGE_PLAN, createdPatient.getCoveragePlan());
         assertEquals(AFFILIATE_NUMBER, createdPatient.getAffiliateNumber());
+    }
+
+    @Test
+    public void testUpdateSuccess(){
+        // 1. Precondiciones
+        UUID patientId = UUID.randomUUID();
+        String newCoverageName = "Swiss Medical";
+        String newCoveragePlan = "Plan SMG04";
+        String newAffiliateNumber = "SM987654321";
+        
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        Patient existingPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
+        existingPatient.setId(patientId);
+
+        Patient updatedPatient = new Patient(user, newCoverageName, newCoveragePlan, newAffiliateNumber);
+        updatedPatient.setId(patientId);
+
+        when(patientDaoMock.findById(patientId)).thenReturn(existingPatient);
+        when(patientDaoMock.update(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(updatedPatient);
+
+        // 2. Ejercitar la class under class
+        Patient result = patientService.update(patientId, newCoverageName, newCoveragePlan, newAffiliateNumber);
+
+        // 3. Postcondiciones
+        assertNotNull(result);
+        assertEquals(newCoverageName, result.getCoverageName());
+        assertEquals(newCoveragePlan, result.getCoveragePlan());
+        assertEquals(newAffiliateNumber, result.getAffiliateNumber());
+    }
+
+    @Test
+    public void testUpdatePatientNotFound(){
+        // 1. Precondiciones
+        UUID patientId = UUID.randomUUID();
+        when(patientDaoMock.findById(patientId)).thenReturn(null);
+
+        // 2. Ejercitar la class under class y 3. Postcondiciones
+        try {
+            patientService.update(patientId, "New Coverage", "New Plan", "New Affiliate");
+            fail("Should have thrown PatientNotFoundException");
+        } catch (PatientNotFoundException e) {
+            assertEquals("Patient with id " + patientId.toString() + " does not exist", e.getMessage());
+        }
+    }
+
+    @Test
+    public void testDeleteSuccess(){
+        // 1. Precondiciones
+        UUID patientId = UUID.randomUUID();
+
+        // 2. Ejercitar la class under class
+        patientService.delete(patientId);
+
+        // 3. Postcondiciones - verify dao.delete was called
+        verify(patientDaoMock).delete(patientId);
     }
 
 }

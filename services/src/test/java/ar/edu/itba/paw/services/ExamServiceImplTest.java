@@ -22,6 +22,10 @@ import java.util.UUID;
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+
+import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
+import ar.edu.itba.paw.model.exceptions.ExamNotFoundException;
 
 @RunWith(MockitoJUnitRunner.class)
 public class ExamServiceImplTest {
@@ -143,6 +147,87 @@ public class ExamServiceImplTest {
         assertNotNull(exam);
         assertEquals(EXAM_TYPE, exam.getType());
         assertEquals(EXAM_DESCRIPTION, exam.getDescription());
+    }
+
+    @Test
+    public void testFindAllWithInvalidParametersCombination(){
+        // 1. Precondiciones
+        UUID appointmentId = UUID.randomUUID();
+        UUID patientId = UUID.randomUUID();
+
+        // 2. Ejercitar la class under class y 3. Postcondiciones
+        try {
+            examService.findAll(appointmentId, patientId, null);
+            fail("Should have thrown InvalidParameterException");
+        } catch (InvalidParameterException e) {
+            assertEquals("Appointment id and patient id cannot be provided together", e.getMessage());
+        }
+    }
+
+    @Test
+    public void testUpdateSuccess(){
+        // 1. Precondiciones
+        UUID examId = UUID.randomUUID();
+        String newDescription = "Updated description";
+        String newType = "Updated type";
+        
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        Patient patient = new Patient(user, "OSDE", "Plan 210", "12345678");
+        User medicUser = new User("DNI8765432", "Dr. María", "González",
+                LocalDate.of(1985, 5, 15), "maria@example.com", "+54-11-5555-0001", PWD_HASH);
+        Medic medic = new Medic(medicUser, LICENSE_NUMBER, SPECIALTY);
+
+        Exam existingExam = new Exam();
+        existingExam.setId(examId);
+        existingExam.setPatient(patient);
+        existingExam.setMedic(medic);
+        existingExam.setType(EXAM_TYPE);
+        existingExam.setDescription(EXAM_DESCRIPTION);
+
+        Exam updatedExam = new Exam();
+        updatedExam.setId(examId);
+        updatedExam.setPatient(patient);
+        updatedExam.setMedic(medic);
+        updatedExam.setType(newType);
+        updatedExam.setDescription(newDescription);
+
+        when(examDaoMock.findById(examId)).thenReturn(existingExam);
+        when(examDaoMock.update(eq(examId), org.mockito.ArgumentMatchers.any(Exam.class))).thenReturn(updatedExam);
+
+        // 2. Ejercitar la class under class
+        Exam result = examService.update(examId, newDescription, newType);
+
+        // 3. Postcondiciones
+        assertNotNull(result);
+        assertEquals(newDescription, result.getDescription());
+        assertEquals(newType, result.getType());
+    }
+
+    @Test
+    public void testUpdateExamNotFound(){
+        // 1. Precondiciones
+        UUID examId = UUID.randomUUID();
+        when(examDaoMock.findById(examId)).thenReturn(null);
+
+        // 2. Ejercitar la class under class y 3. Postcondiciones
+        try {
+            examService.update(examId, "New description", "New type");
+            fail("Should have thrown ExamNotFoundException");
+        } catch (ExamNotFoundException e) {
+            assertEquals("Exam not found with id: " + examId.toString(), e.getMessage());
+        }
+    }
+
+    @Test
+    public void testDeleteSuccess(){
+        // 1. Precondiciones
+        UUID examId = UUID.randomUUID();
+
+        // 2. Ejercitar la class under class
+        examService.delete(examId);
+
+        // 3. Postcondiciones - verify dao.delete was called
+        verify(examDaoMock).delete(examId);
     }
 
 }

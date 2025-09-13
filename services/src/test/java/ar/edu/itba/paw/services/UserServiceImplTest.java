@@ -17,6 +17,7 @@ import java.util.UUID;
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 
 @RunWith(MockitoJUnitRunner.class)
 public class UserServiceImplTest {
@@ -185,6 +186,38 @@ public class UserServiceImplTest {
         // 3. Postcondiciones
         assertNull(us.findById(user.getId()));
 
+    }
+
+    @Test
+    public void testUpdateSuccess(){
+        // 1. Precondiciones
+        UUID userId = UUID.randomUUID();
+        String newFirstName = "Carlos";
+        String newLastName = "Rodriguez";
+        LocalDate newDateOfBirth = LocalDate.of(1985, 5, 15);
+        String newEmail = "carlos@example.com";
+        String newMobile = "+54-11-9999-0000";
+        
+        User existingUser = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        existingUser.setId(userId);
+        
+        User updatedUser = new User("DNI9876543", newFirstName, newLastName, 
+                                  newDateOfBirth, newEmail, newMobile, PWD_HASH);
+        updatedUser.setId(userId);
+
+        when(userDaoMock.findById(userId)).thenReturn(existingUser);
+        when(userDaoMock.update(org.mockito.ArgumentMatchers.any(User.class)))
+                .thenReturn(updatedUser);
+
+        // 2. Ejercitar la class under class
+        User result = us.update(userId, newFirstName, newLastName, newDateOfBirth, newEmail, newMobile);
+
+        // 3. Postcondiciones
+        assertNotNull(result);
+        assertEquals(newFirstName, result.getFirstName());
+        assertEquals(newLastName, result.getLastName());
+        assertEquals(newEmail, result.getEmail());
+        assertEquals(newMobile, result.getMobile());
     }
 
 
