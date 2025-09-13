@@ -15,6 +15,7 @@
 <spring:message code="medicForm.email"            var="i18nEmail"          text="Correo electrónico"/>
 <spring:message code="medicForm.phone"            var="i18nPhone"          text="Teléfono"/>
 <spring:message code="medicForm.dob"              var="i18nDob"            text="Fecha de nacimiento"/>
+<spring:message code="patientForm.password"         var="i18nPassword"       text="Contraseña"/>
 <spring:message code="medicForm.document"         var="i18nDocument"       text="Documento"/>
 <spring:message code="medicForm.section.medicdata" var="i18nMedicDataSection" text="Cobertura"/>
 <spring:message code="medicForm.specialty"    var="i18nspecialty"    text="Especialidad"/>
@@ -57,6 +58,12 @@
                     <form:input path="email" id="email"
                                 cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
                     <form:errors path="email" element="p" cssClass="text-xs text-red-600 mt-1"/>
+                </paw:formField>
+
+                <paw:formField label="${i18nPassword}" forId="password">
+                    <form:input path="password" id="password"
+                                cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                    <form:errors path="password" element="p" cssClass="text-xs text-red-600 mt-1"/>
                 </paw:formField>
 
                 <paw:formField label="${i18nPhone}" forId="mobile">

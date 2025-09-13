@@ -125,7 +125,8 @@ public class HomeController {
                 form.getMobile(),
                 form.getCoverageName(),
                 form.getCoveragePlan(),
-                form.getAffiliateNumber()
+                form.getAffiliateNumber(),
+                form.getPassword()
         );
 
         final ModelAndView mav = new ModelAndView("redirect:/");
@@ -153,7 +154,9 @@ public class HomeController {
                 form.getEmail(),
                 form.getMobile(),
                 form.getLicenseNumber(),
-                form.getSpecialty());
+                form.getSpecialty(),
+                form.getPassword()
+        );
 
         final ModelAndView mav = new ModelAndView("redirect:/");
         mav.addObject("success", "Medic created successfully");

@@ -21,5 +21,5 @@ public interface MedicService {
     void delete(UUID id);
 
     Medic createOrUpdateMedic(String idNumber, String firstName, String lastName, LocalDate dateOfBirth, 
-                             String email, String mobile, String licenseNumber, String specialty);
+                             String email, String mobile, String licenseNumber, String specialty, String password);
 }

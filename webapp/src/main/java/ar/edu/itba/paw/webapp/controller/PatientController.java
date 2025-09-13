@@ -111,33 +111,5 @@ public class PatientController {
         return mav;
     }
     
-    @GetMapping({ "/create", "/create/" })
-    public ModelAndView index(@ModelAttribute("patientForm") final PatientForm form) {
-        return new ModelAndView("patient-form");
-    }
 
-    // POST /patients
-    @PostMapping({ "/create", "/create/" })
-    public ModelAndView createPatient(
-        @Valid @ModelAttribute("patientForm") final PatientForm form, final BindingResult errors) {
-            if(errors.hasErrors()) {
-                return index(form);
-            }
-
-            patientService.createOrUpdatePatient(
-                form.getIdNumber(),
-                form.getFirstName(),
-                form.getLastName(),
-                form.getDateOfBirth(),
-                form.getEmail(),
-                form.getMobile(),
-                form.getCoverageName(),
-                form.getCoveragePlan(),
-                form.getAffiliateNumber()
-            );
-
-        final ModelAndView mav = new ModelAndView("redirect:/");
-        mav.addObject("success", "Patient created successfully");
-        return mav;
-    }
 }

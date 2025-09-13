@@ -102,7 +102,7 @@ public class PatientServiceImpl implements PatientService {
         }
 
         @Override
-        public Patient createOrUpdatePatient(String idNumber, String firstName, String lastName, LocalDate dateOfBirth, String email, String mobile, String coverageName, String coveragePlan, String affiliateNumber) {
+        public Patient createOrUpdatePatient(String idNumber, String firstName, String lastName, LocalDate dateOfBirth, String email, String mobile, String coverageName, String coveragePlan, String affiliateNumber, String password) {
 
                 /*
                  * If patient exists, update patient and user
@@ -138,7 +138,7 @@ public class PatientServiceImpl implements PatientService {
                         existingPatient.setAffiliateNumber(trimmedAffiliateNumber);
                         return patientDao.update(existingPatient);
                 } else if (userService.findAll(null, trimmedIdNumber, null).isEmpty()) {
-                        User newUser = userService.create(trimmedIdNumber, firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile);
+                        User newUser = userService.create(trimmedIdNumber, firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile, password);
                         Patient newPatient = new Patient(newUser, coverageName, coveragePlan, trimmedAffiliateNumber);
                         return patientDao.create(newPatient);
                 } else {

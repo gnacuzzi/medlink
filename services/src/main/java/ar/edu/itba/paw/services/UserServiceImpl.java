@@ -42,7 +42,8 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public User create(final String idNumber, final String firstName, final String lastName, 
-                      final LocalDate dateOfBirth, final String email, final String mobile) {
+                      final LocalDate dateOfBirth, final String email, final String mobile,
+                       final String password) {
         // Trim input parameters
         final String trimmedIdNumber = idNumber != null ? idNumber.trim() : null;
         final String trimmedEmail = email != null ? email.trim() : null;
@@ -50,7 +51,7 @@ public class UserServiceImpl implements UserService {
         
         // TODO: implement password hash
         return userDao.create(new User(trimmedIdNumber, firstName, lastName, dateOfBirth,
-                trimmedEmail, trimmedMobile, passwordEncoder.encode("temporaryPassword")));
+                trimmedEmail, trimmedMobile, passwordEncoder.encode(password)));
     }
 
     @Override
