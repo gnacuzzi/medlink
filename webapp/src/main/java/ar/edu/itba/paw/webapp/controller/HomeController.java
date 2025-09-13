@@ -8,6 +8,8 @@ import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import ar.edu.itba.paw.webapp.form.MedicForm;
 import ar.edu.itba.paw.webapp.form.PatientForm;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
@@ -31,51 +33,17 @@ public class HomeController {
     }
 
     @GetMapping({ "", "/" })
-    public ModelAndView index(
-            @RequestParam(value = "q", required = false) final String searchQuery,
-            @RequestParam(value = "page", defaultValue = "1") final int page,
-            @RequestParam(value = "size", defaultValue = "10") final int size) {
+    public ModelAndView index() {
         final ModelAndView mav = new ModelAndView("index");
-        mav.addObject("name", "World");
-        try {
-            PaginatedResult<Patient> paginatedPatients;
-            
-            if (searchQuery != null && !searchQuery.trim().isEmpty()) {
-                final List<Patient> allPatients = patientService.findAll(null, null, null, null);
-                List<Patient> filteredPatients = allPatients.stream()
-                        .filter(p -> p.getFirstName().toLowerCase().contains(searchQuery.toLowerCase()) ||
-                                p.getLastName().toLowerCase().contains(searchQuery.toLowerCase()) ||
-                                p.getEmail().toLowerCase().contains(searchQuery.toLowerCase()))
-                        .collect(Collectors.toList());
-                
-                int totalItems = filteredPatients.size();
-                int totalPages = (int) Math.ceil((double) totalItems / size);
-                int startIndex = (page - 1) * size;
-                int endIndex = Math.min(startIndex + size, totalItems);
-                
-                List<Patient> pageItems = totalItems > 0 && startIndex < totalItems 
-                    ? filteredPatients.subList(startIndex, endIndex) 
-                    : Collections.emptyList();
-                
-                paginatedPatients = new PaginatedResult<>(pageItems, totalItems, size, page, totalPages);
-            } else {
-                paginatedPatients = patientService.findAllPaginated(null, null, null, null, page, size);
-            }
-            
-            mav.addObject("paginatedResult", paginatedPatients);
-            mav.addObject("patients", paginatedPatients.getItems());
-            mav.addObject("searchQuery", searchQuery);
-            
-            mav.addObject("currentPage", paginatedPatients.getCurrentPage());
-            mav.addObject("totalPages", paginatedPatients.getTotalPages());
-            mav.addObject("totalItems", paginatedPatients.getTotalItems());
-            mav.addObject("pageSize", paginatedPatients.getPageSize());
-            mav.addObject("hasNext", paginatedPatients.hasNext());
-            mav.addObject("hasPrevious", paginatedPatients.hasPrevious());
-            
-        } catch (Exception e) {
-            mav.addObject("patients", Collections.emptyList());
+        
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean isPatient = false;
+        if (auth != null && auth.isAuthenticated() && !auth.getName().equals("anonymousUser")) {
+            isPatient = auth.getAuthorities().stream()
+                .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_PATIENT"));
         }
+        
+        mav.addObject("isPatient", isPatient);
         return mav;
     }
     
