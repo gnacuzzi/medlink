@@ -48,7 +48,6 @@ public class TestConfig {
     private DatabasePopulator dataSourcePopulator() {
         final ResourceDatabasePopulator dbp = new ResourceDatabasePopulator();
         dbp.addScript(initSql);
-        dbp.addScript(schemaSql);
         return dbp;
     }
 
