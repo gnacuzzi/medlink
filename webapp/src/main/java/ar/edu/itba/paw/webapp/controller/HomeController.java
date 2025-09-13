@@ -129,7 +129,7 @@ public class HomeController {
                 form.getPassword()
         );
 
-        final ModelAndView mav = new ModelAndView("redirect:/");
+        final ModelAndView mav = new ModelAndView("redirect:/login");
         mav.addObject("success", "Patient created successfully");
         return mav;
     }
@@ -158,7 +158,7 @@ public class HomeController {
                 form.getPassword()
         );
 
-        final ModelAndView mav = new ModelAndView("redirect:/");
+        final ModelAndView mav = new ModelAndView("redirect:/login");
         mav.addObject("success", "Medic created successfully");
         return mav;
     }

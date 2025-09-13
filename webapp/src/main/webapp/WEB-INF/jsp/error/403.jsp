@@ -2,8 +2,8 @@
 <%@ taglib prefix="c"      uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
-<spring:message code="error.403.title"       var="title"      text="Página no encontrada"/>
-<spring:message code="error.403.subtitle"    var="subtitle"   text="La página que buscás no existe o fue movida"/>
+<spring:message code="error.403.title"       var="title"  />
+<spring:message code="error.403.subtitle"    var="subtitle"  />
 <spring:message code="error.actions.back"         var="cta"        text="Volver al inicio"/>
 
 <c:url value="/" var="homeUrl"/>

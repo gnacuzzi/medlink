@@ -48,9 +48,11 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
                 .sessionManagement()
                 .invalidSessionUrl("/login")
                 .and().authorizeRequests()
-                .antMatchers("/login", "/register").anonymous()
+                .antMatchers("/login", "/register", "/register/medic", "register/patient").anonymous()
                 .antMatchers("/patients/**").hasRole("MEDIC")
                 .antMatchers("/medics/**").hasRole("PATIENT")
+                .antMatchers("/exams/**", "/appointments/**").hasAnyRole("PATIENT", "MEDIC")
+                .anyRequest().authenticated()
                 .and().formLogin()
                 .defaultSuccessUrl("/", false)
                 .usernameParameter("j_username")
@@ -65,7 +67,7 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
                 .logoutUrl("/logout")
                 .logoutSuccessUrl("/")
                 .and().exceptionHandling()
-                .accessDeniedPage("/403")
+                .accessDeniedPage("/403")//todo: no estaria funcionando esto
                 .and().csrf().disable();
 
 
