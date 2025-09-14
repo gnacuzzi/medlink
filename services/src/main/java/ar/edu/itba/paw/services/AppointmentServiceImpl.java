@@ -44,7 +44,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     }
 
     @Override
-    public PaginatedResult<Appointment> findAll(Medic medic, Patient patient, LocalDateTime startDate,
+    public PaginatedResult<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate,
             LocalDateTime endDate, int page, int pageSize) {
         if (page < 1) {
             page = 1;
@@ -52,12 +52,12 @@ public class AppointmentServiceImpl implements AppointmentService {
         if (pageSize < 1 || pageSize > 100) {
             pageSize = 10;
         }
-        return appointmentDao.findAll(medic, patient, startDate, endDate, page, pageSize);
+        return appointmentDao.findAll(medicId, patientId, startDate, endDate, page, pageSize);
     }
 
     @Override
-    public Appointment create(Medic medic, Patient patient, LocalDateTime appointmentAt, String reason) {
-        validateAppointmentParameters(medic, patient, appointmentAt, reason);
+    public Appointment create(UUID medicId, UUID patientId, LocalDateTime appointmentAt, String reason) {
+        validateAppointmentParameters(medicId, patientId, appointmentAt, reason);
 
         if (appointmentAt.isBefore(LocalDateTime.now())) {
             throw new InvalidAppointmentTimeException("Cannot schedule appointments in the past");
@@ -66,16 +66,16 @@ public class AppointmentServiceImpl implements AppointmentService {
         DayOfWeek dayOfWeek = appointmentAt.getDayOfWeek();
         LocalTime timeOfDay = appointmentAt.toLocalTime();
 
-        if (!scheduleService.isMedicAvailable(medic.getId(), dayOfWeek, timeOfDay)) {
+        if (!scheduleService.isMedicAvailable(medicId, dayOfWeek, timeOfDay)) {
             throw new InvalidAppointmentTimeException(
                     "Medic is not available at the requested time according to their schedule");
         }
 
-        if (appointmentDao.hasConflictingAppointment(medic.getId(), appointmentAt, null)) {
+        if (appointmentDao.hasConflictingAppointment(medicId, appointmentAt, null)) {
             throw new AppointmentConflictException("Medic already has an appointment at this time");
         }
 
-        return appointmentDao.create(medic, patient, appointmentAt, reason);
+        return appointmentDao.create(medicId, patientId, appointmentAt, reason);
     }
 
     @Override
@@ -89,7 +89,7 @@ public class AppointmentServiceImpl implements AppointmentService {
             throw new AppointmentNotFoundException("Appointment with ID " + appointment.getId() + " does not exist");
         }
 
-        validateAppointmentParameters(appointment.getMedic(), appointment.getPatient(),
+        validateAppointmentParameters(appointment.getMedic().getId(), appointment.getPatient().getId(),
                 appointment.getAppointmentAt(), appointment.getReason());
 
         if (appointment.getAppointmentAt().isBefore(LocalDateTime.now())) {
@@ -127,13 +127,13 @@ public class AppointmentServiceImpl implements AppointmentService {
         appointmentDao.delete(id);
     }
 
-    private void validateAppointmentParameters(Medic medic, Patient patient, LocalDateTime appointmentAt,
+    private void validateAppointmentParameters(UUID medicId, UUID patientId, LocalDateTime appointmentAt,
             String reason) {
-        if (medic == null || medic.getId() == null) {
+        if (medicId == null) {
             throw new InvalidParameterException("Medic and medic ID cannot be null");
         }
 
-        if (patient == null || patient.getId() == null) {
+        if (patientId == null) {
             throw new InvalidParameterException("Patient and patient ID cannot be null");
         }
 

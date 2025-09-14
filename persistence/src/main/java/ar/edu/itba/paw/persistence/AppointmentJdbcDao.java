@@ -162,24 +162,24 @@ public class AppointmentJdbcDao implements AppointmentDao {
     }
 
     @Override
-    public PaginatedResult<Appointment> findAll(Medic medic, Patient patient, LocalDateTime startDate,
+    public PaginatedResult<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate,
             LocalDateTime endDate, int page, int pageSize) {
         StringBuilder queryBuilder = new StringBuilder(SELECT_QUERY + " WHERE 1=1");
         StringBuilder countQueryBuilder = new StringBuilder("SELECT COUNT(*) FROM appointments a WHERE 1=1");
         List<Object> params = new ArrayList<>();
         List<Integer> types = new ArrayList<>();
 
-        if (medic != null && medic.getId() != null) {
+        if (medicId != null) {
             queryBuilder.append(" AND a.medic_id = ?");
             countQueryBuilder.append(" AND a.medic_id = ?");
-            params.add(medic.getId());
+            params.add(medicId);
             types.add(Types.OTHER); // UUID type
         }
 
-        if (patient != null && patient.getId() != null) {
+        if (patientId != null) {
             queryBuilder.append(" AND a.patient_id = ?");
             countQueryBuilder.append(" AND a.patient_id = ?");
-            params.add(patient.getId());
+            params.add(patientId);
             types.add(Types.OTHER); // UUID type
         }
 
@@ -219,10 +219,10 @@ public class AppointmentJdbcDao implements AppointmentDao {
     }
 
     @Override
-    public Appointment create(Medic medic, Patient patient, LocalDateTime appointmentAt, String reason) {
+    public Appointment create(UUID medicId, UUID patientId, LocalDateTime appointmentAt, String reason) {
         final Map<String, Object> args = new HashMap<>();
-        args.put("medic_id", medic.getId());
-        args.put("patient_id", patient.getId());
+        args.put("medic_id", medicId);
+        args.put("patient_id", patientId);
         args.put("appointment_at", appointmentAt);
         args.put("reason", reason);
 
