@@ -76,6 +76,7 @@ public class WebConfig implements WebMvcConfigurer {
         ds.setDriverClass(org.postgresql.Driver.class);
 
         // Para Docker: usar variables de entorno, para local: valores por defecto
+        // TODO: mover esto a application.properties
         String dbHost = System.getenv("DB_HOST") != null ? System.getenv("DB_HOST") : "localhost";
         String dbName = System.getenv("DB_NAME") != null ? System.getenv("DB_NAME") : "paw";
         String dbUser = System.getenv("DB_USER") != null ? System.getenv("DB_USER") : "root";
@@ -126,6 +127,7 @@ public class WebConfig implements WebMvcConfigurer {
             emailUsername = "contactomedlink@gmail.com";
         }
         if (emailPassword == null) {
+            // TODO: mover esto a application.properties
             emailPassword = "ruybmlmaqcjfqohb";
         }
 
@@ -176,6 +178,5 @@ public class WebConfig implements WebMvcConfigurer {
         r.setMaxUploadSizePerFile(5L * 1024 * 1024); // 5 MB por archivo
         return r;
     }
-
 
 }
