@@ -49,6 +49,10 @@ public class PatientForm {
     @UniqueAffiliateNumber
     private String affiliateNumber;
 
+    @NotBlank(message = "{patientForm.password.required}")
+    //todo: add password constraints y cambiar a mensajes de medico
+    private String password;
+
     public String getIdNumber() {
         return idNumber;
     }
@@ -119,6 +123,14 @@ public class PatientForm {
 
     public void setAffiliateNumber(String affiliateNumber) {
         this.affiliateNumber = affiliateNumber;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
     }
 
 }

@@ -11,7 +11,11 @@ public interface UserService {
 
     List<User> findAll(String email, String idNumber, String mobile);
 
-    User create(String idNumber, String firstName, String lastName, LocalDate dateOfBirth, String email, String mobile);
+    boolean isPatient(UUID id);
+
+    boolean isMedic(UUID id);
+
+    User create(String idNumber, String firstName, String lastName, LocalDate dateOfBirth, String email, String mobile, String password);
 
     User update(UUID id, String firstName, String lastName, LocalDate dateOfBirth, String email, String mobile);
 
