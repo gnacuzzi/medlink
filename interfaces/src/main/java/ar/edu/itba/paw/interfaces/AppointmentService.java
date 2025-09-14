@@ -13,6 +13,10 @@ public interface AppointmentService {
 
     PaginatedResult<Appointment> findAll(Medic medic, Patient patient, LocalDateTime startDate, LocalDateTime endDate, int page, int pageSize);
 
+    PaginatedResult<Medic> findAllByPatient(Patient patient, int page, int pageSize);
+
+    PaginatedResult<Patient> findAllByMedic(Medic medic, int page, int pageSize);
+
     Appointment create(Medic medic, Patient patient, LocalDateTime appointmentAt, String reason);
 
     Appointment update(Appointment appointment);

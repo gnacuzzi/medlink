@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 import org.springframework.stereotype.Repository;
 
+import javax.sql.DataSource;
 import java.sql.Types;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -23,8 +24,8 @@ public class AppointmentJdbcDao implements AppointmentDao {
     private final SimpleJdbcInsert jdbcInsert;
 
     @Autowired
-    public AppointmentJdbcDao(final JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
+    public AppointmentJdbcDao(final DataSource ds) {
+        this.jdbcTemplate = new JdbcTemplate(ds);
         this.jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
                 .withTableName("appointments")
                 .usingGeneratedKeyColumns("id")
@@ -106,6 +107,109 @@ public class AppointmentJdbcDao implements AppointmentDao {
                 types.stream().mapToInt(i -> i).toArray(), ROW_MAPPER);
         
         return new PaginatedResult<>(appointments, totalItems, pageSize, page, totalPages);
+    }
+
+    @Override
+    public PaginatedResult<Medic> findAllByPatient(Patient patient, int page, int pageSize) {
+        String countQuery = "SELECT COUNT(DISTINCT m.id) FROM appointments a " +
+                           "JOIN medics m ON a.medic_id = m.id " +
+                           "JOIN users u ON m.user_id = u.id " +
+                           "WHERE a.patient_id = ?";
+        
+        Integer totalItemsResult = jdbcTemplate.queryForObject(countQuery, Integer.class, patient.getId());
+        int totalItems = (totalItemsResult != null) ? totalItemsResult : 0;
+        
+        int totalPages = (int) Math.ceil((double) totalItems / pageSize);
+        int offset = (page - 1) * pageSize;
+        
+        String query = "SELECT DISTINCT m.*, u.first_name, u.last_name, u.email, u.mobile, u.id as user_id " +
+                      "FROM appointments a " +
+                      "JOIN medics m ON a.medic_id = m.id " +
+                      "JOIN users u ON m.user_id = u.id " +
+                      "WHERE a.patient_id = ? " +
+                      "ORDER BY u.first_name, u.last_name " +
+                      "LIMIT ? OFFSET ?";
+        
+        RowMapper<Medic> medicRowMapper = (rs, rowNum) -> {
+            Medic medic = new Medic();
+            medic.setId(UUID.fromString(rs.getString("id")));
+            medic.setLicenseNumber(rs.getString("license_number"));
+            medic.setSpecialty(rs.getString("specialty"));
+            medic.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
+            medic.setUpdatedAt(rs.getTimestamp("updated_at").toLocalDateTime());
+            
+            medic.setName(rs.getString("name"));
+            medic.setAddress(rs.getString("address"));
+            medic.setCity(rs.getString("city"));
+            medic.setPostalCode(rs.getString("postal_code"));
+            medic.setCountry(rs.getString("country"));
+            if (rs.getTime("appointment_duration") != null) {
+                medic.setAppointmentDuration(rs.getTime("appointment_duration").toLocalTime());
+            }
+            
+            User user = new User();
+            user.setId(UUID.fromString(rs.getString("user_id")));
+            user.setFirstName(rs.getString("first_name"));
+            user.setLastName(rs.getString("last_name"));
+            user.setEmail(rs.getString("email"));
+            user.setMobile(rs.getString("mobile"));
+            medic.setUser(user);
+            
+            return medic;
+        };
+        
+        List<Medic> medics = jdbcTemplate.query(query, medicRowMapper, 
+                patient.getId(), pageSize, offset);
+        
+        return new PaginatedResult<>(medics, totalItems, pageSize, page, totalPages);
+    }
+
+    @Override
+    public PaginatedResult<Patient> findAllByMedic(Medic medic, int page, int pageSize) {
+        String countQuery = "SELECT COUNT(DISTINCT p.id) FROM appointments a " +
+                           "JOIN patients p ON a.patient_id = p.id " +
+                           "JOIN users u ON p.user_id = u.id " +
+                           "WHERE a.medic_id = ?";
+        
+        Integer totalItemsResult = jdbcTemplate.queryForObject(countQuery, Integer.class, medic.getId());
+        int totalItems = (totalItemsResult != null) ? totalItemsResult : 0;
+        
+        int totalPages = (int) Math.ceil((double) totalItems / pageSize);
+        int offset = (page - 1) * pageSize;
+        
+        String query = "SELECT DISTINCT p.*, u.first_name, u.last_name, u.email, u.mobile, u.date_of_birth, u.id as user_id " +
+                      "FROM appointments a " +
+                      "JOIN patients p ON a.patient_id = p.id " +
+                      "JOIN users u ON p.user_id = u.id " +
+                      "WHERE a.medic_id = ? " +
+                      "ORDER BY u.first_name, u.last_name " +
+                      "LIMIT ? OFFSET ?";
+        
+        RowMapper<Patient> patientRowMapper = (rs, rowNum) -> {
+            Patient patient = new Patient();
+            patient.setId(UUID.fromString(rs.getString("id")));
+            patient.setCoverageName(rs.getString("coverage_name"));
+            patient.setCoveragePlan(rs.getString("coverage_plan"));
+            patient.setAffiliateNumber(rs.getString("affiliate_number"));
+            patient.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
+            patient.setUpdatedAt(rs.getTimestamp("updated_at").toLocalDateTime());
+            
+            User user = new User();
+            user.setId(UUID.fromString(rs.getString("user_id")));
+            user.setFirstName(rs.getString("first_name"));
+            user.setLastName(rs.getString("last_name"));
+            user.setEmail(rs.getString("email"));
+            user.setMobile(rs.getString("mobile"));
+            user.setDateOfBirth(rs.getDate("date_of_birth").toLocalDate());
+            patient.setUser(user);
+            
+            return patient;
+        };
+        
+        List<Patient> patients = jdbcTemplate.query(query, patientRowMapper, 
+                medic.getId(), pageSize, offset);
+        
+        return new PaginatedResult<>(patients, totalItems, pageSize, page, totalPages);
     }
 
     @Override

@@ -55,6 +55,34 @@ public class AppointmentServiceImpl implements AppointmentService {
     }
 
     @Override
+    public PaginatedResult<Medic> findAllByPatient(Patient patient, int page, int pageSize) {
+        if (patient == null || patient.getId() == null) {
+            throw new InvalidParameterException("Patient and patient ID cannot be null");
+        }
+        if (page < 1) {
+            page = 1;
+        }
+        if (pageSize < 1 || pageSize > 100) {
+            pageSize = 10;
+        }
+        return appointmentDao.findAllByPatient(patient, page, pageSize);
+    }
+
+    @Override
+    public PaginatedResult<Patient> findAllByMedic(Medic medic, int page, int pageSize) {
+        if (medic == null || medic.getId() == null) {
+            throw new InvalidParameterException("Medic and medic ID cannot be null");
+        }
+        if (page < 1) {
+            page = 1;
+        }
+        if (pageSize < 1 || pageSize > 100) {
+            pageSize = 10;
+        }
+        return appointmentDao.findAllByMedic(medic, page, pageSize);
+    }
+
+    @Override
     public Appointment create(Medic medic, Patient patient, LocalDateTime appointmentAt, String reason) {
         validateAppointmentParameters(medic, patient, appointmentAt, reason);
         

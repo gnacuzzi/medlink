@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 import org.springframework.stereotype.Repository;
 
+import javax.sql.DataSource;
 import java.sql.Types;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
@@ -23,8 +24,8 @@ public class ScheduleJdbcDao implements ScheduleDao {
     private final SimpleJdbcInsert jdbcInsert;
 
     @Autowired
-    public ScheduleJdbcDao(final JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
+    public ScheduleJdbcDao(final DataSource ds) {
+        this.jdbcTemplate = new JdbcTemplate();
         this.jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
                 .withTableName("schedules")
                 .usingGeneratedKeyColumns("id")
