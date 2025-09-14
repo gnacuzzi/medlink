@@ -5,6 +5,7 @@ import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
+import ar.edu.itba.paw.model.Schedule;
 import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.model.exceptions.*;
 
@@ -14,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -142,6 +144,57 @@ public class MedicServiceImpl implements MedicService {
                 return medicDao.create(newMedic);
             }
         }
+    }
+
+    @Override
+    public Medic updateOfficeData(UUID medicId, String name, String address, String city, 
+                                 String postalCode, String country, LocalTime appointmentDuration) {
+        if (medicId == null) {
+            throw new InvalidParameterException("Medic ID cannot be null");
+        }
+        
+        Medic existingMedic = medicDao.findById(medicId);
+        if (existingMedic == null) {
+            throw new MedicNotFoundException("Medic with ID " + medicId + " not found");
+        }
+        
+        if (name != null && name.trim().length() > 64) {
+            throw new InvalidParameterException("Name cannot exceed 64 characters");
+        }
+        if (address != null && address.trim().length() > 128) {
+            throw new InvalidParameterException("Address cannot exceed 128 characters");
+        }
+        if (city != null && city.trim().length() > 64) {
+            throw new InvalidParameterException("City cannot exceed 64 characters");
+        }
+        if (postalCode != null && postalCode.trim().length() > 10) {
+            throw new InvalidParameterException("Postal code cannot exceed 10 characters");
+        }
+        if (country != null && country.trim().length() > 64) {
+            throw new InvalidParameterException("Country cannot exceed 64 characters");
+        }
+        
+        return medicDao.updateOfficeData(medicId, 
+            name != null ? name.trim() : null,
+            address != null ? address.trim() : null, 
+            city != null ? city.trim() : null,
+            postalCode != null ? postalCode.trim() : null, 
+            country != null ? country.trim() : null, 
+            appointmentDuration);
+    }
+
+    @Override
+    public List<Schedule> getMedicSchedules(UUID medicId) {
+        if (medicId == null) {
+            throw new InvalidParameterException("Medic ID cannot be null");
+        }
+        
+        Medic existingMedic = medicDao.findById(medicId);
+        if (existingMedic == null) {
+            throw new MedicNotFoundException("Medic with ID " + medicId + " not found");
+        }
+        
+        return medicDao.getMedicSchedules(medicId);
     }
 
 }

@@ -18,4 +18,6 @@ public interface AppointmentDao {
     Appointment update(Appointment appointment);
 
     void delete(UUID id);
+
+    boolean hasConflictingAppointment(UUID medicId, LocalDateTime appointmentAt, UUID excludeAppointmentId);
 }

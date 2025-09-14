@@ -2,7 +2,9 @@ package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
+import ar.edu.itba.paw.model.Schedule;
 
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -18,4 +20,10 @@ public interface MedicDao {
     Medic update(Medic medic);
 
     void delete(UUID id);
+    
+    Medic updateOfficeData(UUID medicId, String name, String address, String city,
+                          String postalCode, String country, LocalTime appointmentDuration);
+    
+    List<Schedule> getMedicSchedules(UUID medicId);
+    
 }

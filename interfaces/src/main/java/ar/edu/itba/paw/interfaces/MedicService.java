@@ -2,8 +2,10 @@ package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Medic;
+import ar.edu.itba.paw.model.Schedule;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,4 +24,10 @@ public interface MedicService {
 
     Medic createOrUpdateMedic(String idNumber, String firstName, String lastName, LocalDate dateOfBirth, 
                              String email, String mobile, String licenseNumber, String specialty, String password);
+    
+    Medic updateOfficeData(UUID medicId, String name, String address, String city,
+                          String postalCode, String country, LocalTime appointmentDuration);
+    
+    List<Schedule> getMedicSchedules(UUID medicId);
+    
 }

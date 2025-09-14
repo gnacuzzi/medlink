@@ -118,8 +118,8 @@ public class AppointmentJdbcDao implements AppointmentDao {
 
         final UUID id = UUID.randomUUID();
         args.put("id", id);
-        return findById(id);
 
+        return findById(id);
     }
 
     @Override
@@ -132,5 +132,24 @@ public class AppointmentJdbcDao implements AppointmentDao {
     @Override
     public void delete(UUID id) {
         jdbcTemplate.update("DELETE FROM appointments WHERE id = ?", id);
+    }
+
+    @Override
+    public boolean hasConflictingAppointment(UUID medicId, LocalDateTime appointmentAt, UUID excludeAppointmentId) {
+        StringBuilder query = new StringBuilder(
+            "SELECT COUNT(*) FROM appointments WHERE medic_id = ? AND appointment_at = ?"
+        );
+        
+        List<Object> params = new ArrayList<>();
+        params.add(medicId);
+        params.add(appointmentAt);
+        
+        if (excludeAppointmentId != null) {
+            query.append(" AND id != ?");
+            params.add(excludeAppointmentId);
+        }
+        
+        Integer count = jdbcTemplate.queryForObject(query.toString(), params.toArray(), Integer.class);
+        return count != null && count > 0;
     }
 }
