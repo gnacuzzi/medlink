@@ -9,7 +9,6 @@ import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
-import java.sql.Types;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.HashMap;
@@ -51,14 +50,14 @@ public class ScheduleJdbcDao implements ScheduleDao {
 
     @Override
     public List<Schedule> findByMedicId(UUID medicId) {
-        return jdbcTemplate.query("SELECT * FROM schedules WHERE medic_id = ? ORDER BY weekday, start_time", 
-                                 ROW_MAPPER, medicId);
+        return jdbcTemplate.query("SELECT * FROM schedules WHERE medic_id = ? ORDER BY weekday, start_time",
+                ROW_MAPPER, medicId);
     }
 
     @Override
     public List<Schedule> findByMedicIdAndWeekday(UUID medicId, DayOfWeek weekday) {
-        return jdbcTemplate.query("SELECT * FROM schedules WHERE medic_id = ? AND weekday = ? ORDER BY start_time", 
-                                 ROW_MAPPER, medicId, weekday.name());
+        return jdbcTemplate.query("SELECT * FROM schedules WHERE medic_id = ? AND weekday = ? ORDER BY start_time",
+                ROW_MAPPER, medicId, weekday.name());
     }
 
     @Override
@@ -72,12 +71,15 @@ public class ScheduleJdbcDao implements ScheduleDao {
         UUID id = UUID.randomUUID();
         args.put("id", id);
 
+        jdbcInsert.execute(args);
+
         return findById(id);
     }
 
     @Override
     public Schedule update(Schedule schedule) {
-        jdbcTemplate.update("UPDATE schedules SET weekday = ?, start_time = ?, end_time = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+        jdbcTemplate.update(
+                "UPDATE schedules SET weekday = ?, start_time = ?, end_time = ? WHERE id = ?",
                 schedule.getWeekday().name(), schedule.getStartTime(), schedule.getEndTime(), schedule.getId());
         return findById(schedule.getId());
     }
@@ -93,16 +95,15 @@ public class ScheduleJdbcDao implements ScheduleDao {
     }
 
     @Override
-    public boolean hasTimeConflict(UUID medicId, DayOfWeek weekday, LocalTime startTime, 
-                                  LocalTime endTime, UUID excludeScheduleId) {
+    public boolean hasTimeConflict(UUID medicId, DayOfWeek weekday, LocalTime startTime,
+            LocalTime endTime, UUID excludeScheduleId) {
         StringBuilder query = new StringBuilder(
-            "SELECT COUNT(*) FROM schedules WHERE medic_id = ? AND weekday = ? " +
-            "AND ((start_time < ? AND end_time > ?) OR (start_time < ? AND end_time > ?) " +
-            "OR (start_time >= ? AND end_time <= ?))"
-        );
-        
-        Object[] params = {medicId, weekday.name(), endTime, startTime, startTime, startTime, startTime, endTime};
-        
+                "SELECT COUNT(*) FROM schedules WHERE medic_id = ? AND weekday = ? " +
+                        "AND ((start_time < ? AND end_time > ?) OR (start_time < ? AND end_time > ?) " +
+                        "OR (start_time >= ? AND end_time <= ?))");
+
+        Object[] params = { medicId, weekday.name(), endTime, startTime, startTime, startTime, startTime, endTime };
+
         if (excludeScheduleId != null) {
             query.append(" AND id != ?");
             Object[] newParams = new Object[params.length + 1];
@@ -110,17 +111,16 @@ public class ScheduleJdbcDao implements ScheduleDao {
             newParams[params.length] = excludeScheduleId;
             params = newParams;
         }
-        
-        Integer count = jdbcTemplate.queryForObject(query.toString(), params, Integer.class);
+
+        Integer count = jdbcTemplate.queryForObject(query.toString(), Integer.class, params);
         return count != null && count > 0;
     }
 
     @Override
     public boolean isMedicAvailableAt(UUID medicId, DayOfWeek weekday, LocalTime time) {
         String query = "SELECT COUNT(*) FROM schedules WHERE medic_id = ? AND weekday = ? AND start_time <= ? AND end_time > ?";
-        Integer count = jdbcTemplate.queryForObject(query, 
-            new Object[]{medicId, weekday.name(), time, time}, 
-            Integer.class);
+        Integer count = jdbcTemplate.queryForObject(query,
+                Integer.class, new Object[] { medicId, weekday.name(), time, time });
         return count != null && count > 0;
     }
 }
