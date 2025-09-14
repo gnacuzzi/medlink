@@ -98,7 +98,7 @@ public class MedicServiceImpl implements MedicService {
     @Override
     public Medic createOrUpdateMedic(final String idNumber, final String firstName, final String lastName, 
                                    final LocalDate dateOfBirth, final String email, final String mobile, 
-                                   final String licenseNumber, final String specialty) {
+                                   final String licenseNumber, final String specialty, final String password) {
         // Trim input parameters
         final String trimmedIdNumber = idNumber != null ? idNumber.trim() : null;
         final String trimmedEmail = email != null ? email.trim() : null;
@@ -133,7 +133,7 @@ public class MedicServiceImpl implements MedicService {
             final List<User> existingUsers = userService.findAll(null, trimmedIdNumber, null);
             final User existingUser = existingUsers.isEmpty() ? null : existingUsers.get(0);
             if (existingUser == null) {
-                User newUser = userService.create(trimmedIdNumber, firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile);
+                User newUser = userService.create(trimmedIdNumber, firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile, password);
                 Medic newMedic = new Medic(newUser, trimmedLicenseNumber, trimmedSpecialty);
                 return medicDao.create(newMedic);
             } else {

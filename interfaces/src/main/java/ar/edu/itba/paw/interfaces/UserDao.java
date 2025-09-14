@@ -10,6 +10,10 @@ public interface UserDao {
 
     List<User> findAll(String email, String idNumber, String mobile);
 
+    boolean isPatient(UUID id);
+
+    boolean isMedic(UUID id);
+
     User create(User user);
 
     User update(User user);
