@@ -94,31 +94,4 @@ public class MedicController {
         mav.addObject("medic", medic);
         return mav;
     }
-
-    @GetMapping("/create")
-    public ModelAndView index(@ModelAttribute("medicForm") final MedicForm form) {
-        return new ModelAndView("medic-form");
-    }
-
-    @PostMapping("/create")
-    public ModelAndView createMedic(
-            @Valid @ModelAttribute("medicForm") final MedicForm form, final BindingResult errors) {
-        if (errors.hasErrors()) {
-            return index(form);
-        }
-
-        medicService.createOrUpdateMedic(
-                form.getIdNumber(),
-                form.getFirstName(),
-                form.getLastName(),
-                form.getDateOfBirth(),
-                form.getEmail(),
-                form.getMobile(),
-                form.getLicenseNumber(),
-                form.getSpecialty());
-
-        final ModelAndView mav = new ModelAndView("redirect:/");
-        mav.addObject("success", "Medic created successfully");
-        return mav;
-    }
 }

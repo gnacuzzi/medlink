@@ -9,6 +9,8 @@ import ar.edu.itba.paw.model.exceptions.UserNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -21,10 +23,11 @@ public class UserServiceImpl implements UserService {
     private static final Logger LOGGER = LoggerFactory.getLogger(UserServiceImpl.class);
 
     private final UserDao userDao;
-
+    private final PasswordEncoder passwordEncoder;
     @Autowired
-    public UserServiceImpl(final UserDao userDao) {
+    public UserServiceImpl(final UserDao userDao, final PasswordEncoder passwordEncoder) {
         this.userDao = userDao;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
@@ -39,7 +42,8 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public User create(final String idNumber, final String firstName, final String lastName, 
-                      final LocalDate dateOfBirth, final String email, final String mobile) {
+                      final LocalDate dateOfBirth, final String email, final String mobile,
+                       final String password) {
         // Trim input parameters
         final String trimmedIdNumber = idNumber != null ? idNumber.trim() : null;
         final String trimmedEmail = email != null ? email.trim() : null;
@@ -47,7 +51,7 @@ public class UserServiceImpl implements UserService {
         
         // TODO: implement password hash
         return userDao.create(new User(trimmedIdNumber, firstName, lastName, dateOfBirth,
-                trimmedEmail, trimmedMobile, "hardcoded_password"));
+                trimmedEmail, trimmedMobile, passwordEncoder.encode(password)));
     }
 
     @Override
@@ -74,5 +78,25 @@ public class UserServiceImpl implements UserService {
     @Override
     public void delete(UUID id) {
         userDao.delete(id);
+    }
+
+    @Override
+    public boolean isPatient(UUID id) {
+        User user = userDao.findById(id);
+        if (user == null) {
+            LOGGER.error("User with id {} does not exist", id);
+            throw new UserNotFoundException("User with id " + id + " does not exist");
+        }
+        return userDao.isPatient(id);
+    }
+
+    @Override
+    public boolean isMedic(UUID id) {
+        User user = userDao.findById(id);
+        if (user == null) {
+            LOGGER.error("User with id {} does not exist", id);
+            throw new UserNotFoundException("User with id " + id + " does not exist");
+        }
+        return userDao.isMedic(id);
     }
 }

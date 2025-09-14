@@ -15,8 +15,10 @@
 
 <%@ attribute name="ractionHref"  required="false" %>
 <%@ attribute name="ractionText"  required="false" %>
+<%@ attribute name="ractionType"  required="false" %> <%-- "logout" for logout button, "add" for add button --%>
 <%@ attribute name="lactionHref"  required="false" %>
 <%@ attribute name="lactionText"  required="false" %>
+<%@ attribute name="lactionType"  required="false" %> <%-- "logout" for logout button, "add" for add button --%>
 
 <header class="border-b border-border bg-soft px-6 md:px-10 py-4">
     <div class="flex items-center justify-between gap-4">
@@ -49,10 +51,24 @@
 
         <div class="flex items-center gap-2">
             <c:if test="${not empty lactionHref}">
-                <paw:addButton href="${lactionHref}" text="${empty lactionText ? i18naddbutton : lactionText}" />
+                <c:choose>
+                    <c:when test="${lactionType eq 'logout'}">
+                        <paw:logoutButton href="${lactionHref}" text="${lactionText}" />
+                    </c:when>
+                    <c:otherwise>
+                        <paw:addButton href="${lactionHref}" text="${empty lactionText ? i18naddbutton : lactionText}" />
+                    </c:otherwise>
+                </c:choose>
             </c:if>
             <c:if test="${not empty ractionHref}">
-                <paw:addButton href="${ractionHref}" text="${empty ractionText ? i18naddbutton : ractionText}" />
+                <c:choose>
+                    <c:when test="${ractionType eq 'logout'}">
+                        <paw:logoutButton href="${ractionHref}" text="${ractionText}" />
+                    </c:when>
+                    <c:otherwise>
+                        <paw:addButton href="${ractionHref}" text="${empty ractionText ? i18naddbutton : ractionText}" />
+                    </c:otherwise>
+                </c:choose>
             </c:if>
         </div>
     </div>
