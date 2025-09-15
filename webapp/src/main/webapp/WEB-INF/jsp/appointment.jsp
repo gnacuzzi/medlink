@@ -13,6 +13,12 @@
                         <spring:message code="appointment.time" var="appointmentTime" />
                         <spring:message code="appointment.duration" var="appointmentDuration" />
                         <spring:message code="appointment.location" var="appointmentLocation" />
+                        <spring:message code="appointment.specialty" var="appointmentSpecialty" />
+                        <spring:message code="appointment.email" var="appointmentEmail" />
+                        <spring:message code="appointment.phone" var="appointmentPhone" />
+                        <spring:message code="appointment.coverage" var="appointmentCoverage" />
+                        <spring:message code="appointment.plan" var="appointmentPlan" />
+                        <spring:message code="appointment.duration.label" var="appointmentDurationLabel" />
 
                         <c:url value="/" var="backUrl" />
 
@@ -83,17 +89,17 @@
                                         <div class="space-y-3">
                                             <div>
                                                 <label
-                                                    class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">Specialty</label>
+                                                    class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">${appointmentSpecialty}</label>
                                                 <p class="text-sm text-ink">${appointment.medic.specialty}</p>
                                             </div>
                                             <div>
                                                 <label
-                                                    class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">Email</label>
+                                                    class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">${appointmentEmail}</label>
                                                 <p class="text-sm text-ink">${appointment.medic.user.email}</p>
                                             </div>
                                             <div>
                                                 <label
-                                                    class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">Phone</label>
+                                                    class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">${appointmentPhone}</label>
                                                 <p class="text-sm text-ink">${appointment.medic.user.mobile}</p>
                                             </div>
                                         </div>
@@ -118,22 +124,22 @@
                                         <div class="space-y-3">
                                             <div>
                                                 <label
-                                                    class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">Email</label>
+                                                    class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">${appointmentEmail}</label>
                                                 <p class="text-sm text-ink">${appointment.patient.user.email}</p>
                                             </div>
                                             <div>
                                                 <label
-                                                    class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">Phone</label>
+                                                    class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">${appointmentPhone}</label>
                                                 <p class="text-sm text-ink">${appointment.patient.user.mobile}</p>
                                             </div>
                                             <div>
                                                 <label
-                                                    class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">Coverage</label>
+                                                    class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">${appointmentCoverage}</label>
                                                 <p class="text-sm text-ink">${appointment.patient.coverageName}</p>
                                             </div>
                                             <div>
                                                 <label
-                                                    class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">Plan</label>
+                                                    class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">${appointmentPlan}</label>
                                                 <p class="text-sm text-ink">${appointment.patient.coveragePlan}</p>
                                             </div>
                                         </div>
