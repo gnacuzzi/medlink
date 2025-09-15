@@ -73,6 +73,7 @@ public class AppointmentController {
                 paginatedAppointments = appointmentService.findAll(roleId, patientId, null, null, page, size);
             }
 
+            mav.addObject("paginatedResult", paginatedAppointments);
             mav.addObject("appointments", paginatedAppointments.getItems());
             mav.addObject("currentPage", paginatedAppointments.getCurrentPage());
             mav.addObject("totalPages", paginatedAppointments.getTotalPages());
