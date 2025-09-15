@@ -171,8 +171,7 @@
 
                                 <!-- Pagination -->
                                 <c:if test="${not empty paginatedResult}">
-                                    <paw:pagination paginatedResult="${paginatedResult}"
-                                        baseUrl="/appointments/medic" />
+                                    <paw:pagination paginatedResult="${paginatedResult}" baseUrl="/appointments" />
                                 </c:if>
 
                             </div>
