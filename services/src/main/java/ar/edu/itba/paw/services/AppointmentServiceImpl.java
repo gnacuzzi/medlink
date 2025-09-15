@@ -13,8 +13,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -142,6 +144,22 @@ public class AppointmentServiceImpl implements AppointmentService {
         if (reason == null || reason.trim().isEmpty()) {
             throw new InvalidParameterException("Appointment reason cannot be null or empty");
         }
-
     }
+
+    @Override
+    public List<Appointment> getMedicAppointmentsByDate(UUID medicId, LocalDate date) {
+        if (medicId == null) {
+            throw new InvalidParameterException("Medic ID cannot be null");
+        }
+        if (date == null) {
+            throw new InvalidParameterException("Date cannot be null");
+        }
+
+        LocalDateTime startOfDay = date.atStartOfDay();
+        LocalDateTime endOfDay = date.atTime(23, 59, 59);
+
+        PaginatedResult<Appointment> result = appointmentDao.findAll(medicId, null, startOfDay, endOfDay, 1, 1000);
+        return result.getItems();
+    }
+
 }

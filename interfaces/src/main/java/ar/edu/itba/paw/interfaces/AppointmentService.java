@@ -3,7 +3,9 @@ package ar.edu.itba.paw.interfaces;
 import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.PaginatedResult;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 public interface AppointmentService {
@@ -17,4 +19,6 @@ public interface AppointmentService {
     Appointment update(Appointment appointment);
 
     void delete(UUID id);
+
+    List<Appointment> getMedicAppointmentsByDate(UUID medicId, LocalDate date);
 }

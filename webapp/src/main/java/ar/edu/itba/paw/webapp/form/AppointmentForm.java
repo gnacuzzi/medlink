@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.webapp.form;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.UUID;
 
 import javax.validation.constraints.NotBlank;
@@ -15,9 +17,13 @@ public class AppointmentForm {
     @NotNull(message = "{appointmentForm.patient.required}")
     private UUID patientId;
 
-    @NotNull(message = "{appointmentForm.appointmentAt.required}")
-    @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
-    private LocalDateTime appointmentAt;
+    @NotNull(message = "{appointmentForm.appointmentDate.required}")
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
+    private LocalDate appointmentDate;
+
+    @NotNull(message = "{appointmentForm.appointmentTime.required}")
+    @DateTimeFormat(pattern = "HH:mm")
+    private LocalTime appointmentTime;
 
     @NotBlank(message = "{appointmentForm.reason.required}")
     private String reason;
@@ -38,12 +44,28 @@ public class AppointmentForm {
         this.patientId = patientId;
     }
 
-    public LocalDateTime getAppointmentAt() {
-        return appointmentAt;
+    public LocalDate getAppointmentDate() {
+        return appointmentDate;
     }
 
-    public void setAppointmentAt(LocalDateTime appointmentAt) {
-        this.appointmentAt = appointmentAt;
+    public void setAppointmentDate(LocalDate appointmentDate) {
+        this.appointmentDate = appointmentDate;
+    }
+
+    public LocalTime getAppointmentTime() {
+        return appointmentTime;
+    }
+
+    public void setAppointmentTime(LocalTime appointmentTime) {
+        this.appointmentTime = appointmentTime;
+    }
+
+    // Helper method to combine date and time into LocalDateTime
+    public LocalDateTime getAppointmentAt() {
+        if (appointmentDate != null && appointmentTime != null) {
+            return LocalDateTime.of(appointmentDate, appointmentTime);
+        }
+        return null;
     }
 
     public String getReason() {
