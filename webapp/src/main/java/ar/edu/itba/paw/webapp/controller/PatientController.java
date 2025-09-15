@@ -1,9 +1,7 @@
 package ar.edu.itba.paw.webapp.controller;
 
-import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.PatientService;
-import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
@@ -31,14 +29,11 @@ public class PatientController {
 
     private final PatientService patientService;
     private final ExamService examService;
-    private final AppointmentService appointmentService;
 
     @Autowired
-    public PatientController(final PatientService patientService, final ExamService examService,
-            final AppointmentService appointmentService) {
+    public PatientController(final PatientService patientService, final ExamService examService) {
         this.patientService = patientService;
         this.examService = examService;
-        this.appointmentService = appointmentService;
     }
 
     // GET /patients
@@ -126,34 +121,6 @@ public class PatientController {
         } catch (Exception e) {
             mav.addObject("error", "Error retrieving exams: " + e.getMessage());
             mav.addObject("exams", List.of());
-        }
-
-        return mav;
-    }
-
-    @GetMapping("/{id}/appointments")
-    public ModelAndView getPatientAppointments(@PathVariable final UUID id,
-            @RequestParam(value = "page", defaultValue = "1") final int page,
-            @RequestParam(value = "size", defaultValue = "10") final int size) {
-        final ModelAndView mav = new ModelAndView("patient-appointments");
-
-        try {
-            PaginatedResult<Appointment> paginatedAppointments = appointmentService.findAll(null, id, null, null, page,
-                    size);
-
-            mav.addObject("appointments", paginatedAppointments.getItems());
-            mav.addObject("currentPage", paginatedAppointments.getCurrentPage());
-            mav.addObject("totalPages", paginatedAppointments.getTotalPages());
-            mav.addObject("totalItems", paginatedAppointments.getTotalItems());
-            mav.addObject("pageSize", paginatedAppointments.getPageSize());
-            mav.addObject("hasNext", paginatedAppointments.hasNext());
-            mav.addObject("hasPrevious", paginatedAppointments.hasPrevious());
-
-            LOGGER.info("Retrieved {} appointments for patient ID: {} (page {}/{})",
-                    paginatedAppointments.getItems().size(), id, page, paginatedAppointments.getTotalPages());
-        } catch (Exception e) {
-            mav.addObject("appointments", java.util.Collections.emptyList());
-            LOGGER.error("Error retrieving appointments", e);
         }
 
         return mav;

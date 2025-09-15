@@ -1,9 +1,7 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.interfaces.MedicService;
-import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.model.PaginatedResult;
-import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import org.slf4j.Logger;
@@ -24,12 +22,10 @@ public class MedicController {
 
     private final static Logger LOGGER = LoggerFactory.getLogger(MedicController.class);
     private final MedicService medicService;
-    private final AppointmentService appointmentService;
 
     @Autowired
-    public MedicController(final MedicService medicService, final AppointmentService appointmentService) {
+    public MedicController(final MedicService medicService) {
         this.medicService = medicService;
-        this.appointmentService = appointmentService;
     }
 
     // GET /medics
@@ -91,31 +87,4 @@ public class MedicController {
         return mav;
     }
 
-    @GetMapping("/{id}/appointments")
-    public ModelAndView getMedicAppointments(@PathVariable final UUID id,
-            @RequestParam(value = "page", defaultValue = "1") final int page,
-            @RequestParam(value = "size", defaultValue = "10") final int size) {
-        final ModelAndView mav = new ModelAndView("medic-appointments");
-
-        try {
-            PaginatedResult<Appointment> paginatedAppointments = appointmentService.findAll(id, null, null, null, page,
-                    size);
-
-            mav.addObject("appointments", paginatedAppointments.getItems());
-            mav.addObject("currentPage", paginatedAppointments.getCurrentPage());
-            mav.addObject("totalPages", paginatedAppointments.getTotalPages());
-            mav.addObject("totalItems", paginatedAppointments.getTotalItems());
-            mav.addObject("pageSize", paginatedAppointments.getPageSize());
-            mav.addObject("hasNext", paginatedAppointments.hasNext());
-            mav.addObject("hasPrevious", paginatedAppointments.hasPrevious());
-
-            LOGGER.info("Retrieved {} appointments for medic ID: {} (page {}/{})",
-                    paginatedAppointments.getItems().size(), id, page, paginatedAppointments.getTotalPages());
-        } catch (Exception e) {
-            mav.addObject("appointments", java.util.Collections.emptyList());
-            LOGGER.error("Error retrieving appointments", e);
-        }
-
-        return mav;
-    }
 }
