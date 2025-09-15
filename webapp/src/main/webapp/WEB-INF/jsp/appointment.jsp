@@ -20,7 +20,7 @@
                         <spring:message code="appointment.plan" var="appointmentPlan" />
                         <spring:message code="appointment.duration.label" var="appointmentDurationLabel" />
 
-                        <c:url value="/" var="backUrl" />
+                        <c:url value="/appointments" var="backUrl" />
 
                         <c:set var="appointmentDateFormatted"
                             value="${appointment.appointmentAt.dayOfMonth}/${appointment.appointmentAt.monthValue}/${appointment.appointmentAt.year}" />
