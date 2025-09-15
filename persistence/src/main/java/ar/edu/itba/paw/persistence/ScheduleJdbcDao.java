@@ -27,8 +27,7 @@ public class ScheduleJdbcDao implements ScheduleDao {
         this.jdbcTemplate = new JdbcTemplate(ds);
         this.jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
                 .withTableName("schedules")
-                .usingGeneratedKeyColumns("id")
-                .usingColumns("medic_id", "weekday", "start_time", "end_time");
+                .usingColumns("id", "medic_id", "weekday", "start_time", "end_time");
     }
 
     private final static RowMapper<Schedule> ROW_MAPPER = (rs, rowNum) -> {
