@@ -20,4 +20,14 @@ public class PawUserDetails extends User {
     public UUID getRoleId() {
         return roleId;
     }
+
+    public boolean isPatient() {
+        return this.getAuthorities().stream()
+                .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_PATIENT"));
+    }
+
+    public boolean isMedic() {
+        return this.getAuthorities().stream()
+                .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_MEDIC"));
+    }
 }

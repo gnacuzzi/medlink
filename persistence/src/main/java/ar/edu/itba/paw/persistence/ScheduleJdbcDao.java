@@ -24,7 +24,7 @@ public class ScheduleJdbcDao implements ScheduleDao {
 
     @Autowired
     public ScheduleJdbcDao(final DataSource ds) {
-        this.jdbcTemplate = new JdbcTemplate();
+        this.jdbcTemplate = new JdbcTemplate(ds);
         this.jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
                 .withTableName("schedules")
                 .usingGeneratedKeyColumns("id")

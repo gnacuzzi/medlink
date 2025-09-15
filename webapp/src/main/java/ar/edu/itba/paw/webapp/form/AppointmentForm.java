@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
+import org.springframework.format.annotation.DateTimeFormat;
 
 public class AppointmentForm {
 
@@ -15,6 +16,7 @@ public class AppointmentForm {
     private UUID patientId;
 
     @NotNull(message = "{appointmentForm.appointmentAt.required}")
+    @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
     private LocalDateTime appointmentAt;
 
     @NotBlank(message = "{appointmentForm.reason.required}")

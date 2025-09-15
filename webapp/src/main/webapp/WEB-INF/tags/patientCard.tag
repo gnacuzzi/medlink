@@ -65,6 +65,7 @@
                 <span class="text-sm text-muted">${studiesLabel}</span>
             </c:if>
 
+
             <paw:viewDetailsButton href="${href}" />
         </div>
     </div>

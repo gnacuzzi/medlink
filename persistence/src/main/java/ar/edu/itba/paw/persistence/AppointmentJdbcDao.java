@@ -26,13 +26,11 @@ public class AppointmentJdbcDao implements AppointmentDao {
     // Base SELECT query to fetch appointment along with medic and patient details
     // (medics and patients also with user details)
     private static final String SELECT_QUERY = "SELECT " +
-            "-- Appointment fields " +
             "a.id as appointment_id, " +
             "a.appointment_at, " +
             "a.reason, " +
             "a.created_at as appointment_created_at, " +
             "a.updated_at as appointment_updated_at, " +
-            "-- Medic fields " +
             "m.id as medic_id, " +
             "m.license_number, " +
             "m.specialty, " +
@@ -44,7 +42,6 @@ public class AppointmentJdbcDao implements AppointmentDao {
             "m.appointment_duration, " +
             "m.created_at as medic_created_at, " +
             "m.updated_at as medic_updated_at, " +
-            "-- Medic User fields " +
             "mu.id as medic_user_id, " +
             "mu.id_number as medic_id_number, " +
             "mu.first_name as medic_first_name, " +
@@ -55,14 +52,12 @@ public class AppointmentJdbcDao implements AppointmentDao {
             "mu.password_hash as medic_password_hash, " +
             "mu.created_at as medic_user_created_at, " +
             "mu.updated_at as medic_user_updated_at, " +
-            "-- Patient fields " +
             "p.id as patient_id, " +
             "p.coverage_name, " +
             "p.coverage_plan, " +
             "p.affiliate_number, " +
             "p.created_at as patient_created_at, " +
             "p.updated_at as patient_updated_at, " +
-            "-- Patient User fields " +
             "pu.id as patient_user_id, " +
             "pu.id_number as patient_id_number, " +
             "pu.first_name as patient_first_name, " +
@@ -84,8 +79,7 @@ public class AppointmentJdbcDao implements AppointmentDao {
         this.jdbcTemplate = new JdbcTemplate(ds);
         this.jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
                 .withTableName("appointments")
-                .usingGeneratedKeyColumns("id")
-                .usingColumns("medic_id", "patient_id", "appointment_at", "reason");
+                .usingColumns("id", "medic_id", "patient_id", "appointment_at", "reason");
     }
 
     private final static RowMapper<Appointment> ROW_MAPPER = (rs, rowNum) -> {

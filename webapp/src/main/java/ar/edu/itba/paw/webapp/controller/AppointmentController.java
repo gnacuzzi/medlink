@@ -58,10 +58,9 @@ public class AppointmentController {
             @RequestParam(value = "size", defaultValue = "10") final int size) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
-        UUID roleId = ((PawUserDetails) auth.getPrincipal()).getRoleId();
-
-        boolean isPatient = auth.getAuthorities().stream()
-                .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_PATIENT"));
+        PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
+        UUID roleId = pawUserDetails.getRoleId();
+        boolean isPatient = pawUserDetails.isPatient();
 
         final ModelAndView mav = new ModelAndView(isPatient ? "patient-appointments" : "medic-appointments");
 
@@ -102,14 +101,23 @@ public class AppointmentController {
         return mav;
     }
 
-    @GetMapping("/create/{medicId}/{patientId}")
-    public ModelAndView requestAppointmentForm(@PathVariable final UUID medicId, @PathVariable final UUID patientId,
+    @GetMapping("/create/{otherRoleId}")
+    public ModelAndView requestAppointmentForm(@PathVariable final UUID otherRoleId,
             final AppointmentForm form, final String error) {
         final ModelAndView mav = new ModelAndView("create-appointment-form");
 
-        if (medicId == null || patientId == null) {
+        if (otherRoleId == null) {
             throw new InvalidPathException("Medic ID and patient ID cannot be null");
         }
+
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
+
+        UUID roleId = pawUserDetails.getRoleId();
+        boolean isPatient = pawUserDetails.isPatient();
+
+        UUID medicId = isPatient ? otherRoleId : roleId;
+        UUID patientId = isPatient ? roleId : otherRoleId;
 
         Medic medic = medicService.findById(medicId);
         if (medic == null) {
@@ -129,6 +137,8 @@ public class AppointmentController {
             mav.addObject("appointmentForm", form);
         }
 
+        mav.addObject("otherRoleId", otherRoleId);
+
         if (error != null) {
             mav.addObject("error", error);
         }
@@ -136,12 +146,12 @@ public class AppointmentController {
         return mav;
     }
 
-    @PostMapping("/create/{medicId}/{patientId}")
-    public ModelAndView createAppointment(@PathVariable final UUID medicId, @PathVariable final UUID patientId,
+    @PostMapping("/create/{otherRoleId}")
+    public ModelAndView createAppointment(@PathVariable final UUID otherRoleId,
             @Valid @ModelAttribute("appointmentForm") final AppointmentForm form, final BindingResult errors) {
         try {
             if (errors.hasErrors()) {
-                return requestAppointmentForm(form.getMedicId(), form.getPatientId(), form, null);
+                return requestAppointmentForm(otherRoleId, form, null);
             }
 
             final Appointment appointment = appointmentService.create(
@@ -154,7 +164,7 @@ public class AppointmentController {
             return new ModelAndView("redirect:/appointments/" + appointment.getId().toString());
         } catch (Exception e) {
             LOGGER.error("Error creating appointment for patient ID {}: {}", form.getPatientId(), e.getMessage());
-            return requestAppointmentForm(medicId, patientId, form, e.getMessage());
+            return requestAppointmentForm(otherRoleId, form, e.getMessage());
         }
     }
 
