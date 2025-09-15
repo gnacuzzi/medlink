@@ -58,6 +58,27 @@
 
                             <div class="w-full max-w-4xl mx-auto space-y-6">
 
+                                <!-- Success Message -->
+                                <c:if test="${not empty successMessageCode}">
+                                    <div id="success-alert"
+                                        class="rounded-xl border border-green-300 bg-green-50 text-green-800 px-4 py-3 mb-4 flex items-start gap-2 shadow-sm">
+                                        <p>
+                                            <spring:message code="${successMessageCode}" />
+                                        </p>
+                                    </div>
+                                    <script>
+                                        window.addEventListener('DOMContentLoaded', () => {
+                                            const el = document.getElementById('success-alert');
+                                            if (!el) return;
+                                            setTimeout(() => {
+                                                el.style.transition = 'opacity .8s ease';
+                                                el.style.opacity = '0';
+                                                setTimeout(() => el.remove(), 800);
+                                            }, 4000); // 4s visible
+                                        });
+                                    </script>
+                                </c:if>
+
                                 <!-- Appointment Info Card -->
                                 <div class="bg-white rounded-xl border border-border shadow-sm p-6">
                                     <div class="flex items-start justify-between mb-4">

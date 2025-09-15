@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.MedicService;
@@ -157,7 +158,8 @@ public class AppointmentController {
 
     @PostMapping("/create/{otherRoleId}")
     public ModelAndView createAppointment(@PathVariable final UUID otherRoleId,
-            @Valid @ModelAttribute("appointmentForm") final AppointmentForm form, final BindingResult errors) {
+            @Valid @ModelAttribute("appointmentForm") final AppointmentForm form, final BindingResult errors,
+            final RedirectAttributes redirectAttributes) {
         try {
             if (errors.hasErrors()) {
                 return requestAppointmentForm(otherRoleId, form, null);
@@ -169,6 +171,7 @@ public class AppointmentController {
                     form.getAppointmentAt(),
                     form.getReason());
 
+            redirectAttributes.addFlashAttribute("successMessageCode", "appointment.create.success");
             LOGGER.info("Appointment created successfully for patient ID {}", form.getPatientId());
             return new ModelAndView("redirect:/appointments/" + appointment.getId().toString());
         } catch (Exception e) {
