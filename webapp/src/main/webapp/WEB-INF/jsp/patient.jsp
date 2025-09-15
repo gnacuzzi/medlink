@@ -10,7 +10,7 @@
 <spring:message code="index.patients.request" var="patientRequest"/>
 <spring:message code="patient.details" var="i18nPatientDetails"/>
 
-<c:url value="/" var="backUrl"/>
+<c:url value="/patients" var="backUrl"/>
 <c:set var="noAge" value="${null}" />
 <c:url value="/exams/create/${patient.id}" var="requestUrl"/>
 

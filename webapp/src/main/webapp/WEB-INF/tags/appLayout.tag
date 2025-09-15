@@ -58,7 +58,7 @@
 <div class="min-h-dvh flex">
 
     <aside class="w-64 shrink-0 border-r border-border bg-soft">
-        <paw:sidebar active="${activeNav}" isPatient="${isPatient}" />
+        <paw:sidebar active="${activeNav}" />
     </aside>
 
     <div class="flex-1 flex flex-col">

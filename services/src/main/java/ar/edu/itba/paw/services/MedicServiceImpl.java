@@ -36,6 +36,16 @@ public class MedicServiceImpl implements MedicService {
     }
 
     @Override
+    public Medic findByEmail(String email) {
+        return medicDao.findByEmail(email);
+    }
+
+    @Override
+    public Medic findByUserId(UUID userId) {
+        return medicDao.findByUserId(userId);
+    }
+
+    @Override
     public List<Medic> findAll(UUID userId, String specialty, String licenseNumber) {
         return medicDao.findAll(userId, specialty, licenseNumber);
     }

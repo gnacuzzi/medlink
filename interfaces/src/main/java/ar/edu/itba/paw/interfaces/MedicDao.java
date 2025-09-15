@@ -9,6 +9,10 @@ import java.util.UUID;
 public interface MedicDao {
     Medic findById(UUID id);
 
+    Medic findByEmail(String email);
+
+    Medic findByUserId(UUID userId);
+
     List<Medic> findAll(UUID userId, String specialty, String licenseNumber);
 
     PaginatedResult<Medic> findAllPaginated(UUID userId, String specialty, String licenseNumber, int page, int pageSize);

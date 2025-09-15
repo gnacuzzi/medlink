@@ -115,7 +115,7 @@ public class PatientController {
         mav.addObject("patient", patient);
         
         try {
-            final PaginatedResult<Exam> paginatedExams = examService.findAllPaginated(null, id, null, page, size);
+            final PaginatedResult<Exam> paginatedExams = examService.findAllPaginated(null, id, null, page, size, null);
             
             mav.addObject("paginatedExams", paginatedExams);
             mav.addObject("exams", paginatedExams.getItems());

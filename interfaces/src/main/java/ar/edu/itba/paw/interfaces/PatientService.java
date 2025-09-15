@@ -12,6 +12,10 @@ public interface PatientService {
 
     List<Patient> findAll(String affiliateNumber, String idNumber, String coverageName, String medicEmail);
 
+    Patient findByUserId(UUID userId);
+
+    Patient findByEmail(String email);
+
     PaginatedResult<Patient> findAllPaginated(String affiliateNumber, String idNumber, String coverageName, String medicEmail, int page, int pageSize);
 
     Patient create(UUID userId, String coverageName, String coveragePlan, String affiliateNumber);

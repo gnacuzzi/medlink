@@ -10,6 +10,10 @@ import java.util.UUID;
 public interface MedicService {
     Medic findById(UUID id);
 
+    Medic findByUserId(UUID userId);
+
+    Medic findByEmail(String email);
+
     List<Medic> findAll(UUID userId, String specialty, String licenseNumber);
 
     PaginatedResult<Medic> findAllPaginated(UUID userId, String specialty, String licenseNumber, int page, int pageSize);

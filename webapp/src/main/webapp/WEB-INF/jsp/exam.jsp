@@ -15,6 +15,7 @@
 <spring:message code="exam.back"                      var="i18nBack"             text="Back to patient"/>
 <spring:message code="exam.meta.filesCount"           var="i18nFilesCount"       text="files"/>
 <spring:message code="studyFileSection.order.title"   var="i18nOrderTitle"       text="files"/>
+<spring:message code="exam.upload.button"             var="i18nUploadButton"     text="Upload Study"/>
 
 <c:set var="examObj" value="${exam}" />
 
@@ -34,27 +35,22 @@
 <c:set var="avatarText" value="${fn:substring(examObj.patient.firstName,0,1)}${fn:substring(examObj.patient.lastName,0,1)}"/>
 
 
-<c:choose>
-    <c:when test="${not empty patientIdVal}">
-        <c:url value="/patients/${patientIdVal}" var="backUrl"/>
-    </c:when>
-    <c:otherwise>
-        <c:url value="/patients" var="backUrl"/>
-    </c:otherwise>
-</c:choose>
-
 
 <c:set var="doctorName" value="${examObj.medic.firstName} ${examObj.medic.lastName}"/>
 
 <c:set var="descriptionText" value="${empty examObj.description ? '' : examObj.description}"/>
 
+<c:url value="/exams/upload-result/${examObj.id}" var="uploadUrl"/>
 
+<c:set var="showUploadButton" value="${isPatient and empty examObj.resultFiles}"/>
 
 <paw:appLayout pageTitle="${i18nExamTitle}"
                pageSubtitle="${patient} ${patientFullName}"
-               activeNav="patients"
-               backHref="${backUrl}"
-               avatarText="${avatarText}">
+               activeNav="${isPatient == true ? 'exams' : 'patients'}"
+               avatarText="${avatarText}"
+               lactionHref="${showUploadButton ? uploadUrl : ''}"
+               lactionText="${showUploadButton ? i18nUploadButton : ''}"
+               lactionType="${showUploadButton ? 'primary' : ''}">
 
     <div class="w-full max-w-5xl mx-auto space-y-6">
         <paw:studyOverview description="${descriptionText}"

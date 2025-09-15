@@ -3,10 +3,7 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PatientService;
-import ar.edu.itba.paw.model.File;
-import ar.edu.itba.paw.model.Exam;
-import ar.edu.itba.paw.model.Medic;
-import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.*;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import ar.edu.itba.paw.webapp.form.ExamForm;
 import ar.edu.itba.paw.webapp.form.ExamResultForm;
@@ -14,6 +11,8 @@ import ar.edu.itba.paw.webapp.form.ExamResultForm;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
 
 @Controller
@@ -52,33 +52,80 @@ public class ExamController {
     }
 
     // GET /exams?patientId=uuid - Get exams by patient ID
-    @GetMapping({ "", "/" })
-    public ModelAndView getExams(@RequestParam(value = "patientId", required = true) final UUID patientId) {
-        final ModelAndView mav = new ModelAndView("exams");
+    @GetMapping({"", "/"})
+    public ModelAndView getExams(
+            @RequestParam(value = "patientId", required = false) final UUID patientId,
+            @RequestParam(value = "medicId", required = false) final UUID medicId,
+            @RequestParam(value = "page", defaultValue = "0") final int page,
+            @RequestParam(value = "size", defaultValue = "10") final int size,
+            final HttpServletRequest request) {
 
-        try {
-            // Find patient
-            final Patient patient = patientService.findById(patientId);
-            if (patient == null) {
-                throw new PageNotFoundException();
+
+        final boolean isPatient = request.isUserInRole("ROLE_PATIENT");
+        final Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+
+        LOGGER.info("User authentication: name={}, isPatient={}, authorities={}",
+                auth != null ? auth.getName() : "null",
+                isPatient,
+                auth != null ? auth.getAuthorities() : "null");
+
+        UUID effectivePatientId;
+
+        if (isPatient) {
+            final String username = auth.getName();
+            LOGGER.info("User is patient, looking up patient record for username: {}", username);
+
+            final Patient me = patientService.findByEmail(username);
+
+            LOGGER.info("Patient lookup result: {}", me != null ? "found" : "not found");
+
+            if (me == null) {
+                LOGGER.error("Patient record not found for username: {}", username);
+                return new ModelAndView("redirect:/");
             }
-
-            // Get exams by patient ID using the new service method
-            final List<Exam> exams = examService.findAll(null, patientId, null);
-
-            mav.addObject("exams", exams);
-            mav.addObject("patient", patient);
-            mav.addObject("patientId", patientId);
-            LOGGER.info("Retrieved {} exams for patient ID {}", exams.size(), patientId);
-
-        } catch (Exception e) {
-            mav.addObject("error", "Error retrieving exams: " + e.getMessage());
-            mav.addObject("exams", List.of());
-            LOGGER.error("Error retrieving exams for patient ID {}: {}", patientId, e.getMessage());
+            
+            effectivePatientId = me.getId();
+            LOGGER.info("Found patient record: id={}, name={} {}", effectivePatientId, me.getFirstName(), me.getLastName());
+        } else {
+            LOGGER.info("User is not patient, using provided patientId: {}", patientId);
+            if (patientId == null) {
+                LOGGER.warn("No patientId provided for non-patient user, redirecting to patients");
+                return new ModelAndView("redirect:/patients");
+            }
+            effectivePatientId = patientId;
         }
 
+        LOGGER.info("Querying exams with effectivePatientId={}, medicId={}, page={}, size={}",
+                effectivePatientId, medicId, page, size);
+
+        final PaginatedResult<Exam> pageResult = examService.findAllPaginated(
+                null,
+                effectivePatientId,
+                null,
+                page < 1 ? 1 : page,
+                size < 1 ? 10 : size > 100 ? 100 : size,
+                medicId
+        );
+        
+        LOGGER.info("Query returned {} exams, totalItems={}, currentPage={}, totalPages={}", 
+                pageResult.getItems().size(), 
+                pageResult.getTotalItems(), 
+                pageResult.getCurrentPage(), 
+                pageResult.getTotalPages());
+
+        final ModelAndView mav = new ModelAndView("exams");
+        mav.addObject("exams", pageResult.getItems());
+        mav.addObject("paginatedResult", pageResult);
+
+        if (!isPatient) {
+            mav.addObject("patientId", effectivePatientId);
+            LOGGER.info("Added patientId to model for non-patient user");
+        }
+
+        LOGGER.info("Returning view 'exams' with {} exam records", pageResult.getItems().size());
         return mav;
     }
+
 
     // GET /exams/{id} - Get specific exam by ID
     @GetMapping("/{id}")
@@ -205,6 +252,9 @@ public class ExamController {
             examService.addResultFiles(examId, resultFiles);
             LOGGER.info("Result files uploaded successfully for exam ID {}", examId);
 
+            // todo: que pasa con este redirect si el usuario no esta logueado
+            return new ModelAndView("redirect:/exams/" + examId.toString());
+
         } catch (Exception e) {
             final ModelAndView mav = new ModelAndView("exam-upload-form");
             mav.addObject("error", "Error uploading result: " + e.getMessage());
@@ -212,9 +262,5 @@ public class ExamController {
             LOGGER.error("Error uploading result for exam ID {}: {}", examId, e.getMessage());
             return mav;
         }
-        ModelAndView mav = new ModelAndView("exam-upload-form-ok");
-        mav.addObject("examId", examId);
-        mav.addObject("exam", examService.findById(examId));
-        return mav;
     }
 }

@@ -54,7 +54,7 @@ public class ExamServiceImpl implements ExamService {
 
     @Override
     public PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, 
-            int page, int pageSize) {
+            int page, int pageSize, UUID medicId) {
         
         if (appointmentId != null && patientId != null) {
             throw new InvalidParameterException("Appointment id and patient id cannot be provided together");
@@ -67,7 +67,7 @@ public class ExamServiceImpl implements ExamService {
             pageSize = 10;
         }
 
-        return examDao.findAllPaginated(appointmentId, patientId, type, page, pageSize);
+        return examDao.findAllPaginated(appointmentId, patientId, type, page, pageSize, medicId);
     }
 
     @Override

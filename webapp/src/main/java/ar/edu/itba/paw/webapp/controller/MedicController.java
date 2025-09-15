@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.MedicService;
+import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
 
 
+import java.util.List;
 import java.util.UUID;
 
 import javax.validation.Valid;
@@ -30,10 +33,13 @@ public class MedicController {
 
     private final static Logger LOGGER = LoggerFactory.getLogger(MedicController.class);
     private final MedicService medicService;
+    private final ExamService examService;
+
 
     @Autowired
-    public MedicController(final MedicService medicService) {
+    public MedicController(final MedicService medicService, final ExamService examService) {
         this.medicService = medicService;
+        this.examService = examService;
     }
 
     // GET /medics
@@ -85,13 +91,34 @@ public class MedicController {
     }
 
     @GetMapping("/{id}")
-    public ModelAndView getMedicById(@PathVariable final UUID id) {
+    public ModelAndView getMedicById(@PathVariable final UUID id,
+            @RequestParam(value = "page", defaultValue = "1") final int page,
+            @RequestParam(value = "size", defaultValue = "5") final int size) {
         final ModelAndView mav = new ModelAndView("medic");
         final Medic medic = medicService.findById(id);
         if (medic == null) {
             throw new PageNotFoundException();
         }
         mav.addObject("medic", medic);
+
+        try {
+            final PaginatedResult<Exam> paginatedExams = examService.findAllPaginated(null,null, null, page, size, id);
+
+            mav.addObject("paginatedExams", paginatedExams);
+            mav.addObject("exams", paginatedExams.getItems());
+
+            mav.addObject("currentPage", paginatedExams.getCurrentPage());
+            mav.addObject("totalPages", paginatedExams.getTotalPages());
+            mav.addObject("totalItems", paginatedExams.getTotalItems());
+            mav.addObject("pageSize", paginatedExams.getPageSize());
+            mav.addObject("hasNext", paginatedExams.hasNext());
+            mav.addObject("hasPrevious", paginatedExams.hasPrevious());
+
+        } catch (Exception e) {
+            mav.addObject("error", "Error retrieving exams: " + e.getMessage());
+            mav.addObject("exams", List.of());
+        }
+
         return mav;
     }
 }
