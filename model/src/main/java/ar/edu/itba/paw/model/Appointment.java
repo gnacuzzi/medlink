@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.model;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.UUID;
 
 /**
@@ -12,6 +13,7 @@ public class Appointment {
     private Patient patient;
     private LocalDateTime appointmentAt;
     private String reason;
+    private LocalTime duration;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -25,6 +27,7 @@ public class Appointment {
         this.patient = patient;
         this.appointmentAt = appointmentAt;
         this.reason = reason;
+        this.duration = medic != null ? medic.getAppointmentDuration() : null;
     }
 
     // Getters and Setters
@@ -66,6 +69,14 @@ public class Appointment {
 
     public void setReason(String reason) {
         this.reason = reason;
+    }
+
+    public LocalTime getDuration() {
+        return duration;
+    }
+
+    public void setDuration(LocalTime duration) {
+        this.duration = duration;
     }
 
     public LocalDateTime getCreatedAt() {

@@ -19,6 +19,10 @@
                         <spring:message code="appointment.coverage" var="appointmentCoverage" />
                         <spring:message code="appointment.plan" var="appointmentPlan" />
                         <spring:message code="appointment.duration.label" var="appointmentDurationLabel" />
+                        <spring:message code="appointment.duration.hour" var="appointmentDurationHour" />
+                        <spring:message code="appointment.duration.hours" var="appointmentDurationHours" />
+                        <spring:message code="appointment.duration.minute" var="appointmentDurationMinute" />
+                        <spring:message code="appointment.duration.minutes" var="appointmentDurationMinutes" />
 
                         <c:url value="/appointments" var="backUrl" />
 
@@ -26,6 +30,25 @@
                             value="${appointment.appointmentAt.dayOfMonth}/${appointment.appointmentAt.monthValue}/${appointment.appointmentAt.year}" />
                         <c:set var="appointmentTimeFormatted"
                             value="${appointment.appointmentAt.hour}:${appointment.appointmentAt.minute < 10 ? '0' : ''}${appointment.appointmentAt.minute}" />
+
+                        <!-- Format duration -->
+                        <c:set var="durationFormatted" value="" />
+                        <c:if test="${not empty appointment.duration}">
+                            <c:choose>
+                                <c:when test="${appointment.duration.hour > 0 and appointment.duration.minute > 0}">
+                                    <c:set var="durationFormatted"
+                                        value="${appointment.duration.hour} ${appointment.duration.hour != 1 ? appointmentDurationHours : appointmentDurationHour} ${appointment.duration.minute} ${appointment.duration.minute != 1 ? appointmentDurationMinutes : appointmentDurationMinute}" />
+                                </c:when>
+                                <c:when test="${appointment.duration.hour > 0}">
+                                    <c:set var="durationFormatted"
+                                        value="${appointment.duration.hour} ${appointment.duration.hour != 1 ? appointmentDurationHours : appointmentDurationHour}" />
+                                </c:when>
+                                <c:when test="${appointment.duration.minute > 0}">
+                                    <c:set var="durationFormatted"
+                                        value="${appointment.duration.minute} ${appointment.duration.minute != 1 ? appointmentDurationMinutes : appointmentDurationMinute}" />
+                                </c:when>
+                            </c:choose>
+                        </c:if>
 
                         <paw:appLayout pageTitle="${appointmentDetails}"
                             pageSubtitle="${appointmentDateFormatted} - ${appointmentTimeFormatted}"
@@ -58,11 +81,11 @@
                                         </div>
 
                                         <!-- Duration -->
-                                        <c:if test="${not empty appointment.medic.appointmentDuration}">
+                                        <c:if test="${not empty durationFormatted}">
                                             <div>
                                                 <label
                                                     class="block text-sm font-medium text-ink mb-1">${appointmentDuration}</label>
-                                                <p class="text-sm text-muted">${appointment.medic.appointmentDuration}
+                                                <p class="text-sm text-muted">${durationFormatted}
                                                 </p>
                                             </div>
                                         </c:if>

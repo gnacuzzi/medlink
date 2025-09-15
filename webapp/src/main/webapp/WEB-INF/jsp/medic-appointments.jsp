@@ -15,6 +15,10 @@
                         <spring:message code="appointment.noappointments" var="noAppointments" />
                         <spring:message code="appointment.noappointments.description" var="noAppointmentsDesc" />
                         <spring:message code="appointment.create.new" var="createNewAppointment" />
+                        <spring:message code="appointment.duration.hour" var="appointmentDurationHour" />
+                        <spring:message code="appointment.duration.hours" var="appointmentDurationHours" />
+                        <spring:message code="appointment.duration.minute" var="appointmentDurationMinute" />
+                        <spring:message code="appointment.duration.minutes" var="appointmentDurationMinutes" />
 
                         <c:url value="/" var="backUrl" />
 
@@ -36,6 +40,26 @@
                                             value="${appointment.appointmentAt.hour}:${appointment.appointmentAt.minute < 10 ? '0' : ''}${appointment.appointmentAt.minute}" />
                                         <c:set var="reasonShort"
                                             value="${fn:length(appointment.reason) > 100 ? fn:substring(appointment.reason, 0, 100).concat('...') : appointment.reason}" />
+
+                                        <!-- Format duration -->
+                                        <c:set var="durationFormatted" value="" />
+                                        <c:if test="${not empty appointment.duration}">
+                                            <c:choose>
+                                                <c:when
+                                                    test="${appointment.duration.hour > 0 and appointment.duration.minute > 0}">
+                                                    <c:set var="durationFormatted"
+                                                        value="${appointment.duration.hour} ${appointment.duration.hour != 1 ? appointmentDurationHours : appointmentDurationHour} ${appointment.duration.minute} ${appointment.duration.minute != 1 ? appointmentDurationMinutes : appointmentDurationMinute}" />
+                                                </c:when>
+                                                <c:when test="${appointment.duration.hour > 0}">
+                                                    <c:set var="durationFormatted"
+                                                        value="${appointment.duration.hour} ${appointment.duration.hour != 1 ? appointmentDurationHours : appointmentDurationHour}" />
+                                                </c:when>
+                                                <c:when test="${appointment.duration.minute > 0}">
+                                                    <c:set var="durationFormatted"
+                                                        value="${appointment.duration.minute} ${appointment.duration.minute != 1 ? appointmentDurationMinutes : appointmentDurationMinute}" />
+                                                </c:when>
+                                            </c:choose>
+                                        </c:if>
 
                                         <div
                                             class="bg-white rounded-xl border border-border shadow-sm hover:shadow-md transition-shadow duration-200">
@@ -74,7 +98,7 @@
                                                             </svg>
                                                             <span>${appointmentDateFormatted}</span>
                                                         </div>
-                                                        <div class="flex items-center gap-2 text-sm text-muted">
+                                                        <div class="flex items-center gap-2 text-sm text-muted mb-1">
                                                             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4"
                                                                 fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                                 <path stroke-linecap="round" stroke-linejoin="round"
@@ -83,6 +107,18 @@
                                                             </svg>
                                                             <span>${appointmentTimeFormatted}</span>
                                                         </div>
+                                                        <c:if test="${not empty durationFormatted}">
+                                                            <div class="flex items-center gap-2 text-xs text-muted">
+                                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3"
+                                                                    fill="none" viewBox="0 0 24 24"
+                                                                    stroke="currentColor">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                                        stroke-width="2"
+                                                                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                                </svg>
+                                                                <span>${durationFormatted}</span>
+                                                            </div>
+                                                        </c:if>
                                                     </div>
                                                 </div>
 
@@ -97,18 +133,6 @@
                                                 <!-- Actions -->
                                                 <div class="flex items-center justify-between">
                                                     <div class="flex items-center gap-4 text-sm text-muted">
-                                                        <c:if test="${not empty appointment.medic.appointmentDuration}">
-                                                            <div class="flex items-center gap-1">
-                                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4"
-                                                                    fill="none" viewBox="0 0 24 24"
-                                                                    stroke="currentColor">
-                                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                                        stroke-width="2"
-                                                                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                                                </svg>
-                                                                <span>${appointment.medic.appointmentDuration}</span>
-                                                            </div>
-                                                        </c:if>
                                                         <div class="flex items-center gap-1">
                                                             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4"
                                                                 fill="none" viewBox="0 0 24 24" stroke="currentColor">

@@ -29,6 +29,7 @@ public class AppointmentJdbcDao implements AppointmentDao {
             "a.id as appointment_id, " +
             "a.appointment_at, " +
             "a.reason, " +
+            "a.duration, " +
             "a.created_at as appointment_created_at, " +
             "a.updated_at as appointment_updated_at, " +
             "m.id as medic_id, " +
@@ -79,7 +80,7 @@ public class AppointmentJdbcDao implements AppointmentDao {
         this.jdbcTemplate = new JdbcTemplate(ds);
         this.jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
                 .withTableName("appointments")
-                .usingColumns("id", "medic_id", "patient_id", "appointment_at", "reason");
+                .usingColumns("id", "medic_id", "patient_id", "appointment_at", "reason", "duration");
     }
 
     private final static RowMapper<Appointment> ROW_MAPPER = (rs, rowNum) -> {
@@ -88,6 +89,7 @@ public class AppointmentJdbcDao implements AppointmentDao {
         appointment.setId(UUID.fromString(rs.getString("appointment_id")));
         appointment.setAppointmentAt(rs.getTimestamp("appointment_at").toLocalDateTime());
         appointment.setReason(rs.getString("reason"));
+        appointment.setDuration(rs.getTime("duration") != null ? rs.getTime("duration").toLocalTime() : null);
         appointment.setCreatedAt(rs.getTimestamp("appointment_created_at").toLocalDateTime());
         appointment.setUpdatedAt(rs.getTimestamp("appointment_updated_at").toLocalDateTime());
 
@@ -214,11 +216,16 @@ public class AppointmentJdbcDao implements AppointmentDao {
 
     @Override
     public Appointment create(UUID medicId, UUID patientId, LocalDateTime appointmentAt, String reason) {
+        // Get medic's appointment duration
+        String durationQuery = "SELECT appointment_duration FROM medics WHERE id = ?";
+        java.sql.Time durationTime = jdbcTemplate.queryForObject(durationQuery, java.sql.Time.class, medicId);
+
         final Map<String, Object> args = new HashMap<>();
         args.put("medic_id", medicId);
         args.put("patient_id", patientId);
         args.put("appointment_at", appointmentAt);
         args.put("reason", reason);
+        args.put("duration", durationTime);
 
         final UUID id = UUID.randomUUID();
         args.put("id", id);
@@ -231,9 +238,9 @@ public class AppointmentJdbcDao implements AppointmentDao {
     @Override
     public Appointment update(Appointment appointment) {
         jdbcTemplate.update(
-                "UPDATE appointments SET medic_id = ?, patient_id = ?, appointment_at = ?, reason = ? WHERE id = ?",
+                "UPDATE appointments SET medic_id = ?, patient_id = ?, appointment_at = ?, reason = ?, duration = ? WHERE id = ?",
                 appointment.getMedic().getId(), appointment.getPatient().getId(), appointment.getAppointmentAt(),
-                appointment.getReason(), appointment.getId());
+                appointment.getReason(), appointment.getDuration(), appointment.getId());
         return findById(appointment.getId());
     }
 

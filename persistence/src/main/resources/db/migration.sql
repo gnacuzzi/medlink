@@ -73,4 +73,14 @@ BEFORE UPDATE ON schedules
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
 
+-- 12) Agregar campo duration a appointments
+ALTER TABLE appointments
+    ADD COLUMN IF NOT EXISTS duration TIME;
+
+-- 13) Setear duration en appointments existentes basado en el medic
+UPDATE appointments a
+SET duration = m.appointment_duration
+FROM medics m
+WHERE m.id = a.medic_id;
+
 COMMIT;
