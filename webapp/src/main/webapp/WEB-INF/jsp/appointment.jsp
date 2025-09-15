@@ -30,7 +30,8 @@
                         <paw:appLayout pageTitle="${appointmentDetails}"
                             pageSubtitle="${appointmentDateFormatted} - ${appointmentTimeFormatted}"
                             activeNav="appointments" backHref="${backUrl}"
-                            avatarText="${fn:substring(appointment.medic.user.firstName,0,1)}${fn:substring(appointment.medic.user.lastName,0,1)}">
+                            avatarText="${fn:substring(appointment.medic.user.firstName,0,1)}${fn:substring(appointment.medic.user.lastName,0,1)}"
+                            isPatient="${isPatient}">
 
                             <div class="w-full max-w-4xl mx-auto space-y-6">
 

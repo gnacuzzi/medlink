@@ -19,7 +19,7 @@
 
                             <paw:appLayout pageTitle="${createAppointment}"
                                 pageSubtitle="Schedule a new medical appointment" activeNav="appointments"
-                                backHref="${backUrl}">
+                                backHref="${backUrl}" isPatient="${isPatient}">
 
                                 <div class="w-full max-w-4xl mx-auto">
 

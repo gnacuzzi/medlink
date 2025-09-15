@@ -97,6 +97,13 @@ public class AppointmentController {
         final ModelAndView mav = new ModelAndView("appointment");
         final Appointment appointment = appointmentService.findById(id);
         mav.addObject("appointment", appointment);
+
+        // Get user role for sidebar navigation
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
+        boolean isPatient = pawUserDetails.isPatient();
+        mav.addObject("isPatient", isPatient);
+
         LOGGER.info("Retrieved appointment with ID: {}", id);
         return mav;
     }
@@ -138,6 +145,7 @@ public class AppointmentController {
         }
 
         mav.addObject("otherRoleId", otherRoleId);
+        mav.addObject("isPatient", isPatient);
 
         if (error != null) {
             mav.addObject("error", error);
