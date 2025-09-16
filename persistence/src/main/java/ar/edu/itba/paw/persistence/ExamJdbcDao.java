@@ -30,7 +30,7 @@ public class ExamJdbcDao implements ExamDao {
     private static final String SELECT_QUERY = "SELECT " +
     // Exam fields
             "e.id as exam_id, e.appointment_id, e.patient_id, e.medic_id, " +
-            "e.description, e.type, e.order_folder_id, e.result_folder_id, " +
+            "e.description, e.type, e.order_folder_id, e.result_folder_id, e.result_response, " +
             "e.created_at as exam_created_at, e.updated_at as exam_updated_at, " +
 
             // Patient fields
@@ -68,6 +68,7 @@ public class ExamJdbcDao implements ExamDao {
         exam.setId(UUID.fromString(rs.getString("exam_id")));
         exam.setDescription(rs.getString("description"));
         exam.setType(rs.getString("type"));
+        exam.setResultResponse(rs.getString("result_response"));
 
         // Cargar solo metadata de archivos (filename), NO el bytearray para mejor
         // performance
