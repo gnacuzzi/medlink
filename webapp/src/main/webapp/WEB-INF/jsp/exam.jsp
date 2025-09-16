@@ -17,6 +17,8 @@
 <spring:message code="studyFileSection.order.title"   var="i18nOrderTitle"       text="files"/>
 <spring:message code="exam.addComment"                var="i18nAddComment"       text="Add Comment"/>
 <spring:message code="exam.comment.label"             var="i18nCommentLabel"     text="Comment"/>
+<spring:message code="exam.updateComment"             var="i18nUpdateComment"    text="Update Comment"/>
+
 
 <c:set var="examObj" value="${exam}" />
 
@@ -103,12 +105,21 @@
             </c:otherwise>
         </c:choose>
 
+        <paw:studyCommentSection observations="${examObj.resultResponse}"/>
+
         <div class="mt-6 pt-6 border-t border-gray-200">
             <div class="flex justify-end">
                 <c:url value="/exams/add-comment/${examObj.id}" var="addCommentUrl"/>
                 <a href="${addCommentUrl}" 
                    class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-primary hover:bg-primaryLight focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
-                    ${i18nAddComment}
+                   <c:choose>
+                       <c:when test="${empty examObj.resultResponse}">
+                           <c:out value="${i18nAddComment}"/>
+                       </c:when>
+                       <c:otherwise>
+                           <c:out value="${i18nUpdateComment}"/>
+                       </c:otherwise>
+                   </c:choose>
                 </a>
             </div>
         </div>
