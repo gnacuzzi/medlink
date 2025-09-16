@@ -17,7 +17,7 @@
 
     <div class="p-5 space-y-4">
         <c:if test="${not empty observations}">
-            <p class="text-ink mb-4"><c:out value="${observations}"/></p>
+            <p class="text-ink mb-4 whitespace-pre-wrap"><c:out value="${observations}"/></p>
         </c:if>
         <c:if test="${empty observations}">
             <p class="text-ink mb-4"><c:out value="${i18nNoComments}"/></p>
