@@ -138,6 +138,43 @@ public class EmailServiceImpl implements EmailService {
         sendHtmlEmailWithAttachments(to, subject, html, completeOrderFiles);
     }
 
+    @Async
+    @Override
+    public void sendExamCommentAddedEmail(String to, Exam exam) {
+        Locale userLocale = Locale.forLanguageTag("es");
+        Object[] subjectArgs = new Object[] { exam.getType() };
+        String subject = messageSource.getMessage("email.exam.comment.subject", subjectArgs, userLocale);
+
+        // Build template variables, matching the template expectations
+        Map<String, Object> examVm = new HashMap<>();
+        Map<String, Object> patientVm = new HashMap<>();
+        patientVm.put("firstName", exam.getPatient().getFirstName());
+        patientVm.put("lastName", exam.getPatient().getLastName());
+        examVm.put("patient", patientVm);
+        examVm.put("studyType", exam.getType());
+        Map<String, Object> medicVm = new HashMap<>();
+        medicVm.put("firstName", exam.getMedic().getFirstName());
+        medicVm.put("lastName", exam.getMedic().getLastName());
+        examVm.put("requestingDoctor", medicVm);
+        examVm.put("examId", exam.getId());
+        examVm.put("observations", exam.getResultResponse());
+        // Optional deeplink to the exam in the app (relative URL)
+        examVm.put("actionUrl", baseURL + "/exams/" + exam.getId());
+        LocalDateTime updatedAt = exam.getUpdatedAt();
+        if (updatedAt != null) {
+            // Adjust for Argentina timezone (GMT-3) - subtract 3 hours
+            LocalDateTime adjustedTime = updatedAt.minusHours(3);
+            Date commentDate = java.sql.Timestamp.valueOf(adjustedTime);
+            examVm.put("commentDate", commentDate);
+        }
+
+        Context ctx = new Context(userLocale);
+        ctx.setVariable("appUrl", baseURL);
+        ctx.setVariable("exam", examVm);
+
+        String html = templateEngine.process("mail/examCommentAddedEmailTemplate", ctx);
+        sendHtmlEmail(to, subject, html);
+    }
 
     private void sendHtmlEmail(String to, String subject, String htmlBody) {
         try {

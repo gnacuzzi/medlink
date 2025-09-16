@@ -132,7 +132,17 @@ public class ExamServiceImpl implements ExamService {
         if (resultResponse != null) {
             exam.setResultResponse(resultResponse);
         }
-        return examDao.update(id, exam);
+        Exam updatedExam = examDao.update(id, exam);
+        
+        // Si se actualizó el resultResponse, enviar email al paciente
+        if (resultResponse != null && updatedExam != null && updatedExam.getPatient() != null) {
+            String patientEmail = updatedExam.getPatient().getEmail();
+            if (patientEmail != null) {
+                emailService.sendExamCommentAddedEmail(patientEmail, updatedExam);
+            }
+        }
+        
+        return updatedExam;
     }
 
     @Override
