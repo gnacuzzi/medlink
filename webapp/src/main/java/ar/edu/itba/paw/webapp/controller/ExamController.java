@@ -230,9 +230,15 @@ public class ExamController {
             throw new PageNotFoundException();
         }
 
-        // Aseguramos que el form tenga el ID del path
-        if (form != null && form.getExamId() == null) {
-            form.setExamId(examId);
+        // Aseguramos que el form tenga el ID del path y el comentario existente si lo hay
+        if (form != null) {
+            if (form.getExamId() == null) {
+                form.setExamId(examId);
+            }
+            // Si estoy modificando arego el comentario existente para poder editarlo
+            if (form.getComment() == null && exam.getResultResponse() != null && !exam.getResultResponse().trim().isEmpty()) {
+                form.setComment(exam.getResultResponse());
+            }
         }
         mav.addObject("exam", exam);
         mav.addObject("examCommentForm", form);
