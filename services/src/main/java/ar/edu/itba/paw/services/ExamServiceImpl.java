@@ -117,14 +117,21 @@ public class ExamServiceImpl implements ExamService {
     }
 
     @Override
-    public Exam update(UUID id, String description, String type) {
+    public Exam update(UUID id, String description, String type, String resultResponse) {
         Exam exam = examDao.findById(id);
         if (exam == null) {
             LOGGER.error("Exam not found with id: {}", id);
             throw new ExamNotFoundException("Exam not found with id: " + id.toString());
         }
-        exam.setDescription(description);
-        exam.setType(type);
+        if (description != null) {
+            exam.setDescription(description);
+        }
+        if (type != null) {
+            exam.setType(type);
+        }
+        if (resultResponse != null) {
+            exam.setResultResponse(resultResponse);
+        }
         return examDao.update(id, exam);
     }
 

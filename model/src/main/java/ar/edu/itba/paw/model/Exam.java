@@ -16,6 +16,7 @@ public class Exam {
     private String type;
     private List<File> orderFiles;
     private List<File> resultFiles;
+    private String resultResponse;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -106,6 +107,14 @@ public class Exam {
         this.resultFiles = resultFiles;
     }
 
+    public String getResultResponse() {
+        return resultResponse;
+    }
+
+    public void setResultResponse(String resultResponse) {
+        this.resultResponse = resultResponse;
+    }
+
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
@@ -121,4 +130,5 @@ public class Exam {
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
     }
+
 }

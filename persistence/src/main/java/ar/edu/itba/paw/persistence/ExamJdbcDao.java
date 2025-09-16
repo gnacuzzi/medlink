@@ -288,9 +288,10 @@ public class ExamJdbcDao implements ExamDao {
     @Override
     public Exam update(final UUID id, final Exam exam) {
         jdbcTemplate.update(
-                "UPDATE exams SET description = ?, type = ? WHERE id = ?",
+                "UPDATE exams SET description = ?, type = ?, result_response = ? WHERE id = ?",
                 exam.getDescription(),
                 exam.getType(),
+                exam.getResultResponse(),
                 id);
 
         return findById(id);

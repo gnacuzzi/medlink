@@ -20,7 +20,7 @@ public interface ExamService {
 
     void removeResultFile(UUID examId, UUID fileId);
 
-    Exam update(UUID id, String description, String type);
+    Exam update(UUID id, String description, String type, String resultResponse);
 
     void delete(UUID id);
 }
