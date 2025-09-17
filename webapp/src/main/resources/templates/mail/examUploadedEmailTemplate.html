@@ -60,9 +60,7 @@
 <body>
     <div class="header">
         <h1>
-            <a th:href="${appUrl != null ? appUrl : 'http://localhost:8080'}" target="_blank"
-                th:attr="target=${appUrl != null ? '_blank' : null}" rel="noopener noreferrer"
-                th:text="${appName != null ? appName : 'MedLink'}"
+            <a href="http://localhost:8080" target="_blank" rel="noopener noreferrer" th:text="#{app.name}"
                 style="color:#ffffff !important; text-decoration:none !important; display:inline-block; line-height:1.2;">MedLink</a>
         </h1>
         <p th:text="#{email.exam.uploaded.subtitle}">Estudio subido por el paciente</p>
