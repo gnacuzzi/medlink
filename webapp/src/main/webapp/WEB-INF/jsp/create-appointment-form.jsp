@@ -174,8 +174,7 @@
                                                                 value="${not empty errors.getFieldError('reason')}" />
                                                             <form:textarea path="reason" id="reason" rows="3"
                                                                 class="w-full bg-soft border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 ${reasonError ? 'border-red-300' : ''}"
-                                                                placeholder="Please describe the reason for your appointment...">
-                                                            </form:textarea>
+                                                                placeholder="Please describe the reason for your appointment..." />
                                                             <c:if test="${reasonError}">
                                                                 <p class="mt-1 text-sm text-red-600">
                                                                     ${errors.getFieldError('reason').defaultMessage}</p>
@@ -293,7 +292,7 @@
 
                                 <script>
                                     // Available slots data from server
-                                    const availableSlots = ${ availableSlotsJson != null ? availableSlotsJson : '[]'};
+                                    const availableSlots = <c:choose><c:when test="${availableSlotsJson != null}">${availableSlotsJson}</c:when><c:otherwise>[]</c:otherwise></c:choose>;
                                     const medicId = '${medic.id}';
 
                                     // Time slot selection functionality
@@ -326,14 +325,13 @@
                                                 slots.forEach(slot => {
                                                     const slotElement = document.createElement('div');
                                                     slotElement.className = `time-slot p-3 rounded-lg border text-center cursor-pointer transition-colors ${slot.available
-                                                            ? 'border-primary bg-primary/10 text-primary hover:bg-primary hover:text-white'
-                                                            : 'border-gray-300 bg-gray-100 text-gray-500 cursor-not-allowed'
+                                                        ? 'border-primary bg-primary/10 text-primary hover:bg-primary hover:text-white'
+                                                        : 'border-gray-300 bg-gray-100 text-gray-500 cursor-not-allowed'
                                                         }`;
 
-                                                    slotElement.innerHTML = `
-                            <div class="text-sm font-medium">${slot.startTime} - ${slot.endTime}</div>
-                            ${!slot.available ? `<div class="text-xs mt-1">${slot.reason || 'Unavailable'}</div>` : ''}
-                        `;
+                                                    slotElement.innerHTML =
+                                                        '<div class="text-sm font-medium">' + slot.startTime + ' - ' + slot.endTime + '</div>' +
+                                                        (!slot.available ? '<div class="text-xs mt-1">' + (slot.reason || 'Unavailable') + '</div>' : '');
 
                                                     if (slot.available) {
                                                         slotElement.addEventListener('click', () => selectTimeSlot(slotElement, slot));
