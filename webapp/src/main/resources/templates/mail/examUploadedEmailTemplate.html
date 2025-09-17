@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nuevo estudio disponible - MedLink</title>
+    <title th:text="|#{email.exam.uploaded.title} - #{app.name}|">Nuevo estudio disponible - MedLink</title>
     <style>
         body {
           font-family: Arial, sans-serif;
@@ -48,72 +48,69 @@
 <div class="header">
     <h1>
         <a
-                th:href="${appUrl != null ? appUrl : 'http://localhost:8080'}"
-                th:attr="target=${appUrl != null ? '_blank' : null}"
+                href="http://localhost:8080"
+                target="_blank"
                 rel="noopener noreferrer"
-                th:text="${appName != null ? appName : 'MedLink'}"
+                th:text="#{app.name}"
                 style="color:#ffffff !important; text-decoration:none !important; display:inline-block; line-height:1.2;"
         >MedLink</a>
     </h1>
-    <p>Estudio subido por el paciente</p>
+    <p th:text="#{email.exam.uploaded.subtitle}">Estudio subido por el paciente</p>
 </div>
 
 <div class="content">
     <p>
-        Hola
-        <span th:text="${exam != null && exam.requestingDoctor != null ? (exam.requestingDoctor.firstName + ' ' + exam.requestingDoctor.lastName) : ''}"></span>,
+        <span th:text="#{email.greeting}">Hola,</span>
+        <span th:text="${exam != null && exam.requestingDoctor != null ? (exam.requestingDoctor.firstName + ' ' + exam.requestingDoctor.lastName) : ''}"></span>
     </p>
 
     <p>
-        El paciente
+        <span th:text="#{email.exam.uploaded.body1}">El paciente</span>
         <strong th:text="${exam != null && exam.patient != null ? (exam.patient.firstName + ' ' + exam.patient.lastName) : 'N/A'}">N/A</strong>
-        subió un nuevo estudio para su revisión.
+        <span th:text="#{email.exam.uploaded.body2}">subió un nuevo estudio para su revisión.</span>
     </p>
 
     <div th:if="${exam != null}">
         <div class="info-row">
-            <span class="label">Tipo de estudio:</span>
+            <span class="label" th:text="#{email.study.type}">Tipo de estudio:</span>
             <span th:text="${exam.studyType != null ? exam.studyType : 'N/A'}">N/A</span>
         </div>
 
         <div class="info-row">
-            <span class="label">Fecha de subida:</span>
+            <span class="label" th:text="#{email.study.uploaded.date}">Fecha de subida:</span>
             <span th:text="${exam.uploadedAt != null ? #dates.format(exam.uploadedAt, 'dd/MM/yyyy HH:mm') : 'N/A'}">N/A</span>
         </div>
 
         <div class="info-row" th:if="${exam.patientNote != null}">
-            <span class="label">Comentario del paciente:</span>
+            <span class="label" th:text="#{email.study.note}">Comentario del paciente:</span>
             <span th:text="${exam.patientNote}">—</span>
         </div>
 
         <div class="info-row" th:if="${exam.status != null}">
-            <span class="label">Estado:</span>
+            <span class="label" th:text="#{email.study.status}">Estado:</span>
             <span th:text="${exam.status}">Pendiente de revisión</span>
         </div>
     </div>
 
-    <p>Por favor, revise el estudio subido en el sistema.</p>
+    <p th:text="#{email.exam.review.details}">Por favor, revise el estudio subido en el sistema.</p>
     <div th:if="${exam.actionUrl != null}">
         <p>
             <a th:href="${exam.actionUrl}" style="display:inline-block;background:#0d47a1;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">
-                Ver estudio
+                <span th:text="#{email.exam.view.button}">Ver estudio</span>
             </a>
         </p>
     </div>
 
     <p>
-        Saludos,<br>
-        <span th:text="${appTeamName != null ? appTeamName : (appName != null ? 'Equipo ' + appName : 'Equipo MedLink')}">
-        Equipo MedLink
-      </span>
+        <span th:text="#{email.closing}">Saludos,</span><br>
+        <span th:text="#{app.team}">Equipo MedLink</span>
     </p>
 </div>
 
 <div class="footer">
     <p>
-        Este es un email automático del sistema
-        <span th:text="${appName != null ? appName : 'MedLink'}">MedLink</span>.
-        No responda a este mensaje.
+        <span th:text="#{email.automatic.message}">Este es un email automático del sistema MedLink.</span>
+        <span th:text="#{email.automatic.noreply}">No responda a este mensaje.</span>
     </p>
 </div>
 </body>
