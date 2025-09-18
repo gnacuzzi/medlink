@@ -28,6 +28,17 @@
 <c:set var="patientIdVal" value="${empty examObj.patient.id ? '' : examObj.patient.id}"/>
 
 
+<c:choose>
+    <c:when test="${not empty patientIdVal}">
+        <c:url value="/patients/${patientIdVal}" var="backUrl"/>
+    </c:when>
+    <c:otherwise>
+        <c:url value="/patients" var="backUrl"/>
+    </c:otherwise>
+</c:choose>
+
+
+
 <c:set var="nameParts" value="${fn:split(patientFullName, ' ')}"/>
 <c:set var="firstPart" value="${nameParts[0]}"/>
 <c:set var="lastPart" value="${nameParts[fn:length(nameParts)-1]}"/>
@@ -48,6 +59,7 @@
                pageSubtitle="${patient} ${patientFullName}"
                activeNav="${isPatient == true ? 'exams' : 'patients'}"
                avatarText="${avatarText}"
+               backHref="${backUrl}"
                lactionHref="${showUploadButton ? uploadUrl : ''}"
                lactionText="${showUploadButton ? i18nUploadButton : ''}"
                lactionType="${showUploadButton ? 'primary' : ''}">
@@ -67,10 +79,14 @@
                 <c:if test="${not empty examObj.orderFiles}">
                     <paw:studyFilesSection title="${i18nOrderTitle}">
                         <c:forEach items="${examObj.orderFiles}" var="f">
-                            <c:url value="/files/${f.id}" var="dlUrl"/>
+                            <c:url value="/files/${f.id}" var="viewUrl"/>
+                            <c:url value="/files/${f.id}" var="dlUrl">
+                                <c:param name="download" value="true"/>
+                            </c:url>
                             <paw:studyFileItem
                                     fileName="${empty f.filename ? 'file' : f.filename}"
-                                    downloadHref="${dlUrl}"/>
+                                    downloadHref="${dlUrl}"
+                                    viewHref="${viewUrl}"/>
                         </c:forEach>
                     </paw:studyFilesSection>
                 </c:if>
@@ -87,10 +103,14 @@
                 <c:if test="${not empty examObj.resultFiles}">
                     <paw:studyFilesSection>
                         <c:forEach items="${examObj.resultFiles}" var="f">
-                            <c:url value="/files/${f.id}" var="dlUrl"/>
+                            <c:url value="/files/${f.id}" var="viewUrl"/>
+                            <c:url value="/files/${f.id}" var="dlUrl">
+                                <c:param name="download" value="true"/>
+                            </c:url>
                             <paw:studyFileItem
                                     fileName="${empty f.filename ? 'file' : f.filename}"
-                                    downloadHref="${dlUrl}"/>
+                                    downloadHref="${dlUrl}"
+                                    viewHref="${viewUrl}"/>
                         </c:forEach>
                     </paw:studyFilesSection>
                 </c:if>
