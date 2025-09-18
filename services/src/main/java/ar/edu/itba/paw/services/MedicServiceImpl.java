@@ -85,12 +85,24 @@ public class MedicServiceImpl implements MedicService {
             LOGGER.error("Medic with id {} does not exist", id.toString());
             throw new MedicNotFoundException("Medic with id " + id.toString() + " does not exist");
         }
-        medic.setLicenseNumber(trimmedLicenseNumber);
-        medic.setSpecialty(trimmedSpecialty);
-        medic.setAddress(address);
-        medic.setCity(city);
-        medic.setPostalCode(postalCode);
-        medic.setCountry(country);
+        if (trimmedLicenseNumber != null) {
+            medic.setLicenseNumber(trimmedLicenseNumber);
+        }
+        if (trimmedSpecialty != null) {
+            medic.setSpecialty(trimmedSpecialty);
+        }
+        if (address != null) {
+            medic.setAddress(address);
+        }
+        if (city != null) {
+            medic.setCity(city);
+        }
+        if (postalCode != null) {
+            medic.setPostalCode(postalCode);
+        }
+        if (country != null) {
+            medic.setCountry(country);
+        }
 
         return medicDao.update(medic);
     }

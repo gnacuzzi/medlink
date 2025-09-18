@@ -27,6 +27,7 @@ public class MedicJdbcDao implements MedicDao {
 
     // Base SELECT query to fetch medic along with user details
     private static final String SELECT_QUERY = "SELECT m.id as medic_id, m.license_number, m.specialty, " +
+            "m.address, m.city, m.postal_code, m.country, " +
             "m.created_at as medic_created_at, m.updated_at as medic_updated_at, " +
             "m.user_id, u.id_number, u.first_name, u.last_name, u.date_of_birth, u.email, u.mobile, u.password_hash, " +
             "u.created_at as user_created_at, u.updated_at as user_updated_at " +
@@ -51,6 +52,10 @@ public class MedicJdbcDao implements MedicDao {
         medic.setUser(user);
         medic.setLicenseNumber(rs.getString("license_number"));
         medic.setSpecialty(rs.getString("specialty"));
+        medic.setAddress(rs.getString("address"));
+        medic.setCity(rs.getString("city"));
+        medic.setPostalCode(rs.getString("postal_code"));
+        medic.setCountry(rs.getString("country"));
         medic.setCreatedAt(rs.getTimestamp("medic_created_at").toLocalDateTime());
         medic.setUpdatedAt(rs.getTimestamp("medic_updated_at").toLocalDateTime());
         return medic;
