@@ -3,16 +3,16 @@ package ar.edu.itba.paw.webapp.form;
 import javax.validation.constraints.Size;
 
 public class OfficeInfoForm {
-    @Size(max = 255, message = "{officeForm.address.tooLong}")
+    @Size(max = 128, message = "{officeForm.address.tooLong}")
     private String address;
     
-    @Size(max = 100, message = "{officeForm.city.tooLong}")
+    @Size(max = 64, message = "{officeForm.city.tooLong}")
     private String city;
     
-    @Size(max = 20, message = "{officeForm.postalCode.tooLong}")
+    @Size(max = 10, message = "{officeForm.postalCode.tooLong}")
     private String postalCode;
     
-    @Size(max = 100, message = "{officeForm.country.tooLong}")
+    @Size(max = 64, message = "{officeForm.country.tooLong}")
     private String country;
 
     public OfficeInfoForm() {
