@@ -223,16 +223,36 @@ public class ExamController {
     // GET /exams/upload-result/{examId}
     @GetMapping("/upload-result/{examId}")
     public ModelAndView uploadExamResultForm(@PathVariable final UUID examId,
-                                             @ModelAttribute("examResultForm") final ExamResultForm form) {
-
-        final ModelAndView mav = new ModelAndView("exam-upload-form");
+                                             @ModelAttribute("examResultForm") final ExamResultForm form,
+                                             @ModelAttribute("isPatient") final Boolean isPatient,
+                                             @ModelAttribute("currentUsername") final String currentUsername) {
 
         final Exam exam = examService.findById(examId);
         if (exam == null) {
             throw new PageNotFoundException();
         }
 
-        // Aseguramos que el form tenga el ID del path
+        if (exam.getResultFiles() != null && !exam.getResultFiles().isEmpty()) {
+            LOGGER.warn("User {} tried to access upload form for exam {} that already has result files", 
+                       currentUsername, examId);
+            return new ModelAndView("redirect:/exams/" + examId.toString());
+        }
+
+        if (!Boolean.TRUE.equals(isPatient)) {
+            LOGGER.warn("Non-patient user {} tried to access result upload form for exam {}", 
+                       currentUsername, examId);
+            throw new PageNotFoundException();
+        }
+
+        final Patient currentPatient = patientService.findByEmail(currentUsername);
+        if (currentPatient == null || !currentPatient.getId().equals(exam.getPatient().getId())) {
+            LOGGER.warn("Patient {} tried to access upload form for exam {} that doesn't belong to them", 
+                       currentUsername, examId);
+            throw new PageNotFoundException();
+        }
+
+        final ModelAndView mav = new ModelAndView("exam-upload-form");
+
         if (form != null && form.getExamId() == null) {
             form.setExamId(examId);
         }
@@ -246,12 +266,37 @@ public class ExamController {
     @PostMapping("/upload-result/{examId}")
     public ModelAndView uploadExamResult(@PathVariable final UUID examId,
                                          @Valid @ModelAttribute("examResultForm") final ExamResultForm form,
-                                         final BindingResult errors) {
-        // Forzamos coherencia: el ID es el del path
+                                         final BindingResult errors,
+                                         @ModelAttribute("isPatient") final Boolean isPatient,
+                                         @ModelAttribute("currentUsername") final String currentUsername) {
         form.setExamId(examId);
 
+        final Exam exam = examService.findById(examId);
+        if (exam == null) {
+            throw new PageNotFoundException();
+        }
+
+        if (exam.getResultFiles() != null && !exam.getResultFiles().isEmpty()) {
+            LOGGER.warn("User {} tried to upload results for exam {} that already has result files", 
+                       currentUsername, examId);
+            return new ModelAndView("redirect:/exams/" + examId.toString());
+        }
+
+        if (!Boolean.TRUE.equals(isPatient)) {
+            LOGGER.warn("Non-patient user {} tried to upload results for exam {}", 
+                       currentUsername, examId);
+            throw new PageNotFoundException();
+        }
+
+        final Patient currentPatient = patientService.findByEmail(currentUsername);
+        if (currentPatient == null || !currentPatient.getId().equals(exam.getPatient().getId())) {
+            LOGGER.warn("Patient {} tried to upload results for exam {} that doesn't belong to them", 
+                       currentUsername, examId);
+            throw new PageNotFoundException();
+        }
+
         if (errors.hasErrors()) {
-            return uploadExamResultForm(examId, form);
+            return uploadExamResultForm(examId, form, isPatient, currentUsername);
         }
 
         try {
@@ -263,15 +308,15 @@ public class ExamController {
             }
 
             examService.addResultFiles(examId, resultFiles);
-            LOGGER.info("Result files uploaded successfully for exam ID {}", examId);
+            LOGGER.info("Result files uploaded successfully for exam ID {} by patient {}", examId, currentUsername);
 
-            // todo: que pasa con este redirect si el usuario no esta logueado
             return new ModelAndView("redirect:/exams/" + examId.toString());
 
         } catch (Exception e) {
             final ModelAndView mav = new ModelAndView("exam-upload-form");
             mav.addObject("error", "Error uploading result: " + e.getMessage());
-            mav.addObject("examId", examId);
+            mav.addObject("exam", exam);
+            mav.addObject("examResultForm", form);
             LOGGER.error("Error uploading result for exam ID {}: {}", examId, e.getMessage());
             return mav;
         }
