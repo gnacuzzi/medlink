@@ -75,7 +75,7 @@ public class MedicServiceImpl implements MedicService {
     }
 
     @Override
-    public Medic update(final UUID id, final String licenseNumber, final String specialty) {
+    public Medic update(final UUID id, final String licenseNumber, final String specialty, final String address, final String city, final String postalCode, final String country) {
         // Trim input parameters
         final String trimmedLicenseNumber = licenseNumber != null ? licenseNumber.trim() : null;
         final String trimmedSpecialty = specialty != null ? specialty.trim() : null;
@@ -87,6 +87,11 @@ public class MedicServiceImpl implements MedicService {
         }
         medic.setLicenseNumber(trimmedLicenseNumber);
         medic.setSpecialty(trimmedSpecialty);
+        medic.setAddress(address);
+        medic.setCity(city);
+        medic.setPostalCode(postalCode);
+        medic.setCountry(country);
+
         return medicDao.update(medic);
     }
 

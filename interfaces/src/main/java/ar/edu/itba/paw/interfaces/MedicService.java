@@ -16,7 +16,7 @@ public interface MedicService {
 
     Medic create(UUID userId, String licenseNumber, String specialty);
 
-    Medic update(UUID id, String licenseNumber, String specialty);
+    Medic update(UUID id, String licenseNumber, String specialty, String address, String city, String postalCode, String country);
 
     void delete(UUID id);
 

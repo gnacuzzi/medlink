@@ -181,8 +181,8 @@ public class MedicJdbcDao implements MedicDao {
 
     @Override
     public Medic update(final Medic medic) {
-        jdbcTemplate.update("UPDATE medics SET license_number = ?, specialty = ? WHERE id = ?",
-                medic.getLicenseNumber(), medic.getSpecialty(), medic.getId());
+        jdbcTemplate.update("UPDATE medics SET license_number = ?, specialty = ?, address = ?, city = ?, postal_code = ?, country = ? WHERE id = ?",
+                medic.getLicenseNumber(), medic.getSpecialty(), medic.getAddress(), medic.getCity(), medic.getPostalCode(), medic.getCountry(), medic.getId());
         return findById(medic.getId());
     }
 
