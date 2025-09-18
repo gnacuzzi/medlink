@@ -39,28 +39,14 @@
             <div>
                 <div class="text-muted text-sm"><spring:message code="officeinfo.field.address" text="Dirección"/></div>
                 <div class="text-ink font-semibold">
-                    <c:choose>
-                        <c:when test="${not empty address}">
-                            <c:out value="${address}"/>
-                        </c:when>
-                        <c:otherwise>
-                            <span class="text-muted italic">No especificada</span>
-                        </c:otherwise>
-                    </c:choose>
+                    <c:out value="${address}"/>
                 </div>
             </div>
 
             <div>
                 <div class="text-muted text-sm"><spring:message code="officeinfo.field.city" text="Ciudad"/></div>
                 <div class="text-ink font-semibold">
-                    <c:choose>
-                        <c:when test="${not empty city}">
-                            <c:out value="${city}"/>
-                        </c:when>
-                        <c:otherwise>
-                            <span class="text-muted italic">No especificada</span>
-                        </c:otherwise>
-                    </c:choose>
+                    <c:out value="${city}"/>
                 </div>
             </div>
         </div>
@@ -69,28 +55,14 @@
             <div>
                 <div class="text-muted text-sm"><spring:message code="officeinfo.field.postalCode" text="Código postal"/></div>
                 <div class="text-ink font-semibold">
-                    <c:choose>
-                        <c:when test="${not empty postalCode}">
-                            <c:out value="${postalCode}"/>
-                        </c:when>
-                        <c:otherwise>
-                            <span class="text-muted italic">No especificado</span>
-                        </c:otherwise>
-                    </c:choose>
+                    <c:out value="${postalCode}"/>
                 </div>
             </div>
 
             <div>
                 <div class="text-muted text-sm"><spring:message code="officeinfo.field.country" text="País"/></div>
                 <div class="text-ink font-semibold">
-                    <c:choose>
-                        <c:when test="${not empty country}">
-                            <c:out value="${country}"/>
-                        </c:when>
-                        <c:otherwise>
-                            <span class="text-muted italic">No especificado</span>
-                        </c:otherwise>
-                    </c:choose>
+                    <c:out value="${country}"/>
                 </div>
             </div>
         </div>

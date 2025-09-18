@@ -17,6 +17,11 @@
 <spring:message code="officeForm.actions.save" var="i18nSave" text="Guardar cambios"/>
 <spring:message code="officeForm.actions.cancel" var="i18nCancel" text="Cancelar"/>
 
+<spring:message code="officeForm.placeholder.address" var="i18nAddressPlaceholder" text="Ej: Av. Corrientes 1234"/>
+<spring:message code="officeForm.placeholder.city" var="i18nCityPlaceholder" text="Ej: Buenos Aires"/>
+<spring:message code="officeForm.placeholder.postalCode" var="i18nPostalCodePlaceholder" text="Ej: 1043"/>
+<spring:message code="officeForm.placeholder.country" var="i18nCountryPlaceholder" text="Ej: Argentina"/>
+
 <c:url value="/profile" var="backUrl"/>
 
 <paw:appLayout
@@ -35,28 +40,28 @@
                     <paw:formField label="${i18nAddress}" forId="address">
                         <form:input path="address" id="address"
                                     cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"
-                                    placeholder="Ej: Av. Corrientes 1234"/>
+                                    placeholder="${i18nAddressPlaceholder}"/>
                         <form:errors path="address" element="p" cssClass="text-xs text-red-600 mt-1"/>
                     </paw:formField>
 
                     <paw:formField label="${i18nCity}" forId="city">
                         <form:input path="city" id="city"
                                     cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"
-                                    placeholder="Ej: Buenos Aires"/>
+                                    placeholder="${i18nCityPlaceholder}"/>
                         <form:errors path="city" element="p" cssClass="text-xs text-red-600 mt-1"/>
                     </paw:formField>
 
                     <paw:formField label="${i18nPostalCode}" forId="postalCode">
                         <form:input path="postalCode" id="postalCode"
                                     cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"
-                                    placeholder="Ej: 1043"/>
+                                    placeholder="${i18nPostalCodePlaceholder}"/>
                         <form:errors path="postalCode" element="p" cssClass="text-xs text-red-600 mt-1"/>
                     </paw:formField>
 
                     <paw:formField label="${i18nCountry}" forId="country">
                         <form:input path="country" id="country"
                                     cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"
-                                    placeholder="Ej: Argentina"/>
+                                    placeholder="${i18nCountryPlaceholder}"/>
                         <form:errors path="country" element="p" cssClass="text-xs text-red-600 mt-1"/>
                     </paw:formField>
 
