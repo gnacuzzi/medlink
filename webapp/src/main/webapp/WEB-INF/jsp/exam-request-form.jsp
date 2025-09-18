@@ -36,16 +36,7 @@
      <paw:sectionCard title="${i18nStudyDetails}">
        <div class="space-y-6">
          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-           <paw:formField label="${i18nPhysicianName}" forId="medicId">
-             <form:select path="medicId" id="medicId"
-                          cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm">
-               <form:option value="" label="${i18nSelect}"/>
-               <c:forEach items="${medics}" var="m">
-                 <form:option value="${m.id}" label="${m.firstName} ${m.lastName}"/>
-               </c:forEach>
-             </form:select>
-             <form:errors path="medicId" element="p" cssClass="text-xs text-red-600 mt-1"/>
-           </paw:formField>
+           <form:hidden path="medicId"/>
 
            <paw:formField label="${i18nStudyType}" forId="type">
              <form:input path="type" id="type"

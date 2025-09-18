@@ -11,8 +11,6 @@ import ar.edu.itba.paw.webapp.form.ExamResultForm;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,7 +27,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
 
 @Controller
@@ -58,29 +55,22 @@ public class ExamController {
             @RequestParam(value = "medicId", required = false) final UUID medicId,
             @RequestParam(value = "page", defaultValue = "0") final int page,
             @RequestParam(value = "size", defaultValue = "10") final int size,
-            final HttpServletRequest request) {
+            @ModelAttribute("isPatient") final Boolean isPatient,
+            @ModelAttribute("currentUsername") final String currentUsername) {
 
-
-        final boolean isPatient = request.isUserInRole("ROLE_PATIENT");
-        final Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-
-        LOGGER.info("User authentication: name={}, isPatient={}, authorities={}",
-                auth != null ? auth.getName() : "null",
-                isPatient,
-                auth != null ? auth.getAuthorities() : "null");
+        LOGGER.info("User authentication: username={}, isPatient={}", currentUsername, isPatient);
 
         UUID effectivePatientId;
 
-        if (isPatient) {
-            final String username = auth.getName();
-            LOGGER.info("User is patient, looking up patient record for username: {}", username);
+        if (Boolean.TRUE.equals(isPatient)) {
+            LOGGER.info("User is patient, looking up patient record for username: {}", currentUsername);
 
-            final Patient me = patientService.findByEmail(username);
+            final Patient me = patientService.findByEmail(currentUsername);
 
             LOGGER.info("Patient lookup result: {}", me != null ? "found" : "not found");
 
             if (me == null) {
-                LOGGER.error("Patient record not found for username: {}", username);
+                LOGGER.error("Patient record not found for username: {}", currentUsername);
                 return new ModelAndView("redirect:/");
             }
             
@@ -117,7 +107,7 @@ public class ExamController {
         mav.addObject("exams", pageResult.getItems());
         mav.addObject("paginatedResult", pageResult);
 
-        if (!isPatient) {
+        if (!Boolean.TRUE.equals(isPatient)) {
             mav.addObject("patientId", effectivePatientId);
             LOGGER.info("Added patientId to model for non-patient user");
         }
@@ -142,21 +132,39 @@ public class ExamController {
 
     @GetMapping("/create/{patientId}")
     public ModelAndView requestExamForm(@PathVariable final UUID patientId,
-            final ExamForm form) {
+            final ExamForm form,
+            @ModelAttribute("isPatient") final Boolean isPatient,
+            @ModelAttribute("currentUsername") final String currentUsername) {
         final ModelAndView mav = new ModelAndView("exam-request-form");
 
-        List<Medic> medics = medicService.findAll(null, null, null);
-        mav.addObject("medics", medics);
+        if (Boolean.TRUE.equals(isPatient)) {
+            LOGGER.warn("Patient user {} tried to access exam creation form", currentUsername);
+            throw new PageNotFoundException();
+        }
+
+        final Medic currentMedic = medicService.findByEmail(currentUsername);
+        if (currentMedic == null) {
+            LOGGER.error("Medic record not found for username: {}", currentUsername);
+            throw new PageNotFoundException();
+        }
 
         Patient patient = patientService.findById(patientId);
         if (patient == null) {
             throw new PageNotFoundException();
         }
+        
         mav.addObject("patient", patient);
+        mav.addObject("currentMedic", currentMedic);
         
         if (form != null) {
             form.setPatientId(patientId);
+            form.setMedicId(currentMedic.getId());
             mav.addObject("examForm", form);
+        } else {
+            ExamForm newForm = new ExamForm();
+            newForm.setPatientId(patientId);
+            newForm.setMedicId(currentMedic.getId());
+            mav.addObject("examForm", newForm);
         }
 
         return mav;
@@ -168,19 +176,24 @@ public class ExamController {
             @PathVariable final UUID patientId,
             @Valid @ModelAttribute("examForm") final ExamForm form,
             final BindingResult errors,
-            final RedirectAttributes redirectAttributes) {
+            final RedirectAttributes redirectAttributes,
+            @ModelAttribute("isPatient") final Boolean isPatient,
+            @ModelAttribute("currentUsername") final String currentUsername) {
 
         try {
-            if (errors.hasErrors()) {
-                return requestExamForm(form.getPatientId(), form);
+            if (Boolean.TRUE.equals(isPatient)) {
+                throw new PageNotFoundException();
             }
 
-            // Validate that at least one non-empty file was provided
+            if (errors.hasErrors()) {
+                return requestExamForm(form.getPatientId(), form, isPatient, currentUsername);
+            }
+
             boolean hasAnyFile = form.getOrderFiles() != null && form.getOrderFiles().stream()
                     .anyMatch(f -> f != null && !f.isEmpty());
             if (!hasAnyFile) {
                 errors.rejectValue("orderFiles", "examForm.orderFiles.required");
-                return requestExamForm(form.getPatientId(), form);
+                return requestExamForm(form.getPatientId(), form, isPatient, currentUsername);
             }
 
             List<File> orderFiles = new ArrayList<>();
@@ -200,7 +213,7 @@ public class ExamController {
             LOGGER.info("Exam requested successfully for patient ID {}", form.getPatientId());
             return new ModelAndView("redirect:/patients/" + form.getPatientId().toString());
         } catch (Exception e) {
-            final ModelAndView mav = new ModelAndView("exam-request-form");
+            final ModelAndView mav = requestExamForm(form.getPatientId(), form, isPatient, currentUsername);
             mav.addObject("error", "Error requesting exam: " + e.getMessage());
             LOGGER.error("Error requesting exam for patient ID {}: {}", form.getPatientId(), e.getMessage());
             return mav;
