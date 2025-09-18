@@ -8,19 +8,17 @@
 <spring:message code="profile.subtitle" var="i18nProfileSubtitle" text="Información personal y profesional"/>
 <spring:message code="profile.actions.edit" var="i18nEditProfile" text="Editar"/>
 
-<c:url value="/medics" var="backUrl"/>
 <c:url value="/profile/edit-office-info" var="editOfficeUrl"/>
 
 <paw:appLayout
         pageTitle="${i18nProfileTitle}"
         pageSubtitle="${i18nProfileSubtitle}"
-        activeNav="home"
+        activeNav="profile"
         backHref="${backUrl}"
         avatarText="${fn:substring(medic.firstName,0,1)}${fn:substring(medic.lastName,0,1)}">
 
   <div class="w-full max-w-5xl mx-auto space-y-6">
 
-    <!-- Información del médico -->
     <paw:medicInfo
             name="${medic.firstName} ${medic.lastName}"
             phone="${medic.mobile}"
@@ -29,7 +27,6 @@
             licensenumber="${medic.licenseNumber}"
             />
 
-    <!-- Información de la oficina -->
     <paw:officeInfo
             address="${medic.address}"
             city="${medic.city}"

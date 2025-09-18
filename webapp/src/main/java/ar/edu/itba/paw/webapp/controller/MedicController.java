@@ -9,6 +9,8 @@ import ar.edu.itba.paw.webapp.form.MedicForm;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -45,6 +47,15 @@ public class MedicController {
             @RequestParam(value = "size", defaultValue = "10") final int size) {
 
         final ModelAndView mav = new ModelAndView("medics");
+
+        // Determinar si el usuario es paciente
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean isPatient = false;
+        if (auth != null && auth.isAuthenticated() && !auth.getName().equals("anonymousUser")) {
+            isPatient = auth.getAuthorities().stream()
+                .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_PATIENT"));
+        }
+        mav.addObject("isPatient", isPatient);
 
         specialty = specialty != null ? specialty.trim() : null;
         licenseNumber = licenseNumber != null ? licenseNumber.trim() : null;
@@ -87,6 +98,16 @@ public class MedicController {
     @GetMapping("/{id}")
     public ModelAndView getMedicById(@PathVariable final UUID id) {
         final ModelAndView mav = new ModelAndView("medic");
+        
+        // Determinar si el usuario es paciente
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean isPatient = false;
+        if (auth != null && auth.isAuthenticated() && !auth.getName().equals("anonymousUser")) {
+            isPatient = auth.getAuthorities().stream()
+                .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_PATIENT"));
+        }
+        mav.addObject("isPatient", isPatient);
+        
         final Medic medic = medicService.findById(id);
         if (medic == null) {
             throw new PageNotFoundException();

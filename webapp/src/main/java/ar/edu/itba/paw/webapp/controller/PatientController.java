@@ -12,6 +12,8 @@ import ar.edu.itba.paw.webapp.form.PatientForm;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -55,6 +57,15 @@ public class PatientController {
             @RequestParam(value = "size", defaultValue = "5") final int size) {
         
         final ModelAndView mav = new ModelAndView("patients");
+
+        // Determinar si el usuario es paciente
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean isPatient = false;
+        if (auth != null && auth.isAuthenticated() && !auth.getName().equals("anonymousUser")) {
+            isPatient = auth.getAuthorities().stream()
+                .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_PATIENT"));
+        }
+        mav.addObject("isPatient", isPatient);
 
         mav.addObject("name", "World");
         try {
@@ -107,6 +118,16 @@ public class PatientController {
             @RequestParam(value = "page", defaultValue = "1") final int page,
             @RequestParam(value = "size", defaultValue = "5") final int size) {
         final ModelAndView mav = new ModelAndView("patient");
+        
+        // Determinar si el usuario es paciente
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean isPatient = false;
+        if (auth != null && auth.isAuthenticated() && !auth.getName().equals("anonymousUser")) {
+            isPatient = auth.getAuthorities().stream()
+                .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_PATIENT"));
+        }
+        mav.addObject("isPatient", isPatient);
+        
         final Patient patient = patientService.findById(id);
         if (patient == null) {
             throw new PageNotFoundException();

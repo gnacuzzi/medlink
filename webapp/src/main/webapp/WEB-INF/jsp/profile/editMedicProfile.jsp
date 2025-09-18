@@ -27,7 +27,7 @@
 <paw:appLayout
         pageTitle="${title}"
         pageSubtitle="${subtitle}"
-        activeNav="home"
+        activeNav="profile"
         backHref="${backUrl}"
         avatarText="${fn:substring(medic.firstName,0,1)}${fn:substring(medic.lastName,0,1)}">
 
