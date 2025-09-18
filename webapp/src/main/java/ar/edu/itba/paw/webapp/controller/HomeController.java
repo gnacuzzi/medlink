@@ -2,7 +2,8 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PatientService;
-import ar.edu.itba.paw.model.PaginatedResult;
+import ar.edu.itba.paw.interfaces.ExamService;
+import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import ar.edu.itba.paw.webapp.form.MedicForm;
@@ -17,19 +18,26 @@ import org.springframework.web.servlet.ModelAndView;
 
 import javax.validation.Valid;
 import java.util.List;
-import java.util.stream.Collectors;
 import java.util.Collections;
+import java.util.UUID;
+import ar.edu.itba.paw.model.Medic;
+import ar.edu.itba.paw.model.User;
 
 @Controller
 @RequestMapping("/")
 public class HomeController {
     private final PatientService patientService;
     private final MedicService medicService;
+    private final ExamService examService;
+    private final UserService userService;
 
     @Autowired
-    public HomeController(final PatientService patientService, final MedicService medicService) {
+    public HomeController(final PatientService patientService, final MedicService medicService, 
+                         final ExamService examService, final UserService userService) {
         this.patientService = patientService;
         this.medicService = medicService;
+        this.examService = examService;
+        this.userService = userService;
     }
 
     @GetMapping({ "", "/" })
@@ -38,12 +46,111 @@ public class HomeController {
         
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         boolean isPatient = false;
+        boolean isMedic = false;
+        boolean isAuthenticated = false;
+        Medic currentMedic = null;
+        Patient currentPatient = null;
+        
         if (auth != null && auth.isAuthenticated() && !auth.getName().equals("anonymousUser")) {
+            isAuthenticated = true;
             isPatient = auth.getAuthorities().stream()
                 .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_PATIENT"));
+            isMedic = auth.getAuthorities().stream()
+                .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_MEDIC"));
+
+            String email = auth.getName();
+            try {
+                List<User> users = userService.findAll(email, null, null);
+                if (users != null && !users.isEmpty()) {
+                    User currentUser = users.getFirst();
+                    if (currentUser != null) {
+                        if (isMedic && userService.isMedic(currentUser.getId())) {
+                            List<Medic> medics = medicService.findAll(currentUser.getId(), null, null);
+                            if (medics != null && !medics.isEmpty()) {
+                                currentMedic = medics.getFirst();
+                            }
+                        } else if (isPatient && userService.isPatient(currentUser.getId())) {
+                            List<Patient> patients = patientService.findAll(null, currentUser.getIdNumber(), null, null);
+                            if (patients != null && !patients.isEmpty()) {
+                                for (Patient patient : patients) {
+                                    if (patient.getUser().getId().equals(currentUser.getId())) {
+                                        currentPatient = patient;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            }
         }
         
+        mav.addObject("isAuthenticated", isAuthenticated);
         mav.addObject("isPatient", isPatient);
+        mav.addObject("isMedic", isMedic);
+
+        try {
+            if (isMedic && currentMedic != null) {
+                final UUID currentMedicId = currentMedic.getId();
+                
+                int doctorPatientsCount = (int) examService.findAll(null, null, null).stream()
+                    .filter(e -> e.getMedic() != null && e.getMedic().getId() != null && e.getMedic().getId().equals(currentMedicId))
+                    .map(e -> e.getPatient().getId())
+                    .distinct()
+                    .count();
+                mav.addObject("doctorPatientsCount", doctorPatientsCount);
+
+                List<ar.edu.itba.paw.model.Exam> pendingExams = examService.findAll(null, null, null).stream()
+                    .filter(e -> e.getMedic() != null && e.getMedic().getId() != null && e.getMedic().getId().equals(currentMedicId))
+                    .filter(e -> e.getResultFiles() == null || e.getResultFiles().isEmpty())
+                    .limit(5)
+                    .toList();
+                mav.addObject("pendingExams", pendingExams);
+                mav.addObject("pendingExamsCount", pendingExams.size());
+
+                // For now, we'll set empty appointments until the service is available
+                mav.addObject("pendingAppointments", Collections.emptyList());
+                mav.addObject("pendingAppointmentsCount", 0);
+
+            } else if (isPatient && currentPatient != null) {
+                final UUID currentPatientId = currentPatient.getId();
+                
+                List<ar.edu.itba.paw.model.Exam> patientExams = examService.findAll(null, null, null).stream()
+                    .filter(e -> e.getPatient() != null && e.getPatient().getId() != null && e.getPatient().getId().equals(currentPatientId))
+                    .limit(10)
+                    .toList();
+                mav.addObject("patientExams", patientExams);
+
+                List<ar.edu.itba.paw.model.Exam> recentExams = patientExams.stream()
+                    .limit(5)
+                    .toList();
+                mav.addObject("recentExams", recentExams);
+
+                List<ar.edu.itba.paw.model.Exam> pendingPatientExams = patientExams.stream()
+                    .filter(e -> e.getResultFiles() == null || e.getResultFiles().isEmpty())
+                    .limit(5)
+                    .toList();
+                mav.addObject("pendingPatientExams", pendingPatientExams);
+
+            } else {
+                mav.addObject("pendingExams", Collections.emptyList());
+                mav.addObject("pendingExamsCount", 0);
+                mav.addObject("pendingAppointmentsCount", 0);
+                mav.addObject("pendingAppointments", Collections.emptyList());
+                mav.addObject("patientExams", Collections.emptyList());
+                mav.addObject("recentExams", Collections.emptyList());
+                mav.addObject("pendingPatientExams", Collections.emptyList());
+            }
+        } catch (Exception ignored) {
+            mav.addObject("pendingExams", Collections.emptyList());
+            mav.addObject("pendingExamsCount", 0);
+            mav.addObject("pendingAppointmentsCount", 0);
+            mav.addObject("pendingAppointments", Collections.emptyList());
+            mav.addObject("patientExams", Collections.emptyList());
+            mav.addObject("recentExams", Collections.emptyList());
+            mav.addObject("pendingPatientExams", Collections.emptyList());
+        }
         return mav;
     }
     
