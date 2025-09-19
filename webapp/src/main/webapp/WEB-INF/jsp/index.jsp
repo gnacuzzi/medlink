@@ -2,10 +2,34 @@
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
 <spring:message code="index.home" var="homeTitle"/>
 <spring:message code="index.logout" var="i18nLogout"/>
+<spring:message code="home.stats.myPatients" var="i18nMyPatients"/>
+<spring:message code="home.stats.pendingStudies" var="i18nPendingStudies"/>
+<spring:message code="home.pending.studies.empty" var="i18nNoPendingStudies"/>
+<spring:message code="exam.status.pending" var="i18nPending"/>
+<spring:message code="home.pending.studies.empty.description" var="i18nAllStudiesCompleted"/>
+<spring:message code="home.stats.pendingAppointments" var="i18nPendingAppointments"/>
+<spring:message code="home.pending.appointments.empty" var="i18nNoPendingAppointments"/>
+<spring:message code="home.pending.appointments.empty.description" var="i18nNoPendingAppointmentsDescription"/>
+
+<%--<spring:message code:"appointment.status.pending" var="i18nAppointmentPending"/>--%>
+
+<spring:message code="login.title" var="i18nLogIn"/>
+<spring:message code="register.patient.title" var="i18nRegister"/>
+<spring:message code="home.welcome.title" var="i18nWelcomeTitle"/>
+<spring:message code="home.welcome.description" var="i18nWelcomeDescription"/>
+<spring:message code="register.patient.title" var="i18nRegisterPatient"/>
+<spring:message code="register.medic.title" var="i18nRegisterMedic"/>
+
+<spring:message code="app.team" var="i18nAppTeam"/>
+
+
+
+
 
 <c:choose>
   <c:when test="${isAuthenticated}">
@@ -26,15 +50,20 @@
                   <div class="flex items-center justify-between">
                     <div>
                       <p class="text-sm text-muted font-medium">
-                        <spring:message code="home.stats.myPatients" text="Mis Pacientes"/>
+                        <c:out value="${i18nMyPatients}"/>
                       </p>
                       <p class="text-3xl font-bold text-ink mt-2">
                         <c:out value="${doctorPatientsCount != null ? doctorPatientsCount : 0}"/>
                       </p>
                     </div>
-                    <div class="h-12 w-12 bg-primary/10 rounded-full flex items-center justify-center">
-                      <svg class="h-6 w-6 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                    <div class="h-12 w-12 bg-primary/10 rounded-full flex items-center justify-center border border-primary/20">
+                      <svg xmlns="http://www.w3.org/2000/svg"
+                           class="h-6 w-6 text-primary"
+                           viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                                              d="M16 14a4 4 0 00-8 0m8 0a4 4 0 01-8 0m8 0v1a4 4 0 01-4 4H8a4 4 0 01-4-4v-1a4 4 0 014-4h8a4 4 0 014 4z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                                              d="M12 6.75a3 3 0 110-6 3 3 0 010 6z"/>
                       </svg>
                     </div>
                   </div>
@@ -44,7 +73,7 @@
                   <div class="flex items-center justify-between">
                     <div>
                       <p class="text-sm text-muted font-medium">
-                        <spring:message code="home.stats.pendingStudies" text="Estudios Pendientes"/>
+                        <c:out value="${i18nPendingStudies}"/>
                       </p>
                       <p class="text-3xl font-bold text-ink mt-2">
                         <c:out value="${pendingExamsCount != null ? pendingExamsCount : 0}"/>
@@ -62,7 +91,7 @@
                   <div class="flex items-center justify-between">
                     <div>
                       <p class="text-sm text-muted font-medium">
-                        <spring:message code="home.stats.pendingAppointments" text="Citas Pendientes"/>
+                        <c:out value="${i18nPendingAppointments}"/>
                       </p>
                       <p class="text-3xl font-bold text-ink mt-2">
                         <c:out value="${pendingAppointmentsCount != null ? pendingAppointmentsCount : 0}"/>
@@ -81,7 +110,7 @@
               <div class="mb-8">
                 <div class="flex items-center justify-between mb-4">
                   <h2 class="text-xl font-semibold text-ink">
-                    <spring:message code="home.pending.studies" text="Estudios Pendientes"/>
+                    <c:out value="${i18nPendingStudies}"/>
                   </h2>
                 </div>
 
@@ -96,10 +125,10 @@
                             </svg>
                           </div>
                           <p class="text-muted text-lg font-medium mb-2">
-                            <spring:message code="home.pending.studies.empty" text="No hay estudios pendientes"/>
+                            <c:out value="${i18nNoPendingStudies}"/>
                           </p>
                           <p class="text-muted text-sm">
-                            <spring:message code="home.pending.studies.empty.description" text="Todos los estudios están completados"/>
+                            <c:out value="${i18nAllStudiesCompleted}"/>
                           </p>
                         </div>
                       </c:when>
@@ -115,7 +144,7 @@
                                       <c:out value="${empty ex.type ? 'Estudio' : ex.type}"/>
                                     </h3>
                                     <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-orange-100 text-orange-800">
-                                      <spring:message code="exam.status.pending" text="Pendiente"/>
+                                      <c:out value="${i18nPending}"/>
                                     </span>
                                   </div>
                                   
@@ -131,7 +160,12 @@
                                       <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 002-2V7H3v12a2 2 0 002 2z"/>
                                       </svg>
-                                      <c:out value="${ex.createdAt}"/>
+                                      <c:set var="ymd" value="${fn:substringBefore(ex.createdAt, 'T')}" />
+                                      <c:set var="yyyy" value="${fn:substring(ymd, 0, 4)}" />
+                                      <c:set var="mm"   value="${fn:substring(ymd, 5, 7)}" />
+                                      <c:set var="dd"   value="${fn:substring(ymd, 8, 10)}" />
+                                      <c:set var="dateStr" value="${dd}/${mm}/${yyyy}" />
+                                      <c:out value="${dateStr}"/>
                                     </span>
                                   </div>
                                   
@@ -155,11 +189,12 @@
                 </div>
               </div>
 
+              <%--
               <!-- Pending Appointments Section -->
               <div class="mb-8">
                 <div class="flex items-center justify-between mb-4">
                   <h2 class="text-xl font-semibold text-ink">
-                    <spring:message code="home.pending.appointments" text="Citas Pendientes"/>
+                    <c:out value="${i18nPendingAppointments}"/>
                   </h2>
                 </div>
 
@@ -174,10 +209,10 @@
                             </svg>
                           </div>
                           <p class="text-muted text-lg font-medium mb-2">
-                            <spring:message code="home.pending.appointments.empty" text="No hay citas pendientes"/>
+                            <c:out value="${i18nNoPendingAppointments}"/>
                           </p>
                           <p class="text-muted text-sm">
-                            <spring:message code="home.pending.appointments.empty.description" text="No tienes citas programadas"/>
+                            <c:out value="${i18nNoPendingAppointmentsDescription}"/>
                           </p>
                         </div>
                       </c:when>
@@ -193,7 +228,7 @@
                                       <c:out value="${appointment.patient.user.firstName} ${appointment.patient.user.lastName}"/>
                                     </h3>
                                     <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-blue-100 text-blue-800">
-                                      <spring:message code="appointment.status.pending" text="Pendiente"/>
+                                        <c:out value="${i18nAppointmentPending}"/>
                                     </span>
                                   </div>
                                   
@@ -234,10 +269,30 @@
                   </div>
                 </div>
               </div>
+              --%>
             </c:if>
 
             <c:if test="${isPatient}">
               <!-- ====== Patient Dashboard ====== -->
+              <div class="px-6 pt-2 pb-8">
+                  <div class="grid grid-cols-1 gap-4">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex items-center justify-between">
+                      <div>
+                        <p class="text-sm text-muted font-medium">
+                            <c:out value="${i18nPendingStudies}"/>
+                        </p>
+                        <p class="text-3xl font-bold text-ink mt-2">
+                          <c:out value="${pendingCount != null ? pendingCount : 0}"/>
+                        </p>
+                      </div>
+                      <div class="h-12 w-12 bg-orange-100 rounded-full flex items-center justify-center">
+                        <svg class="h-6 w-6 text-orange-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
+                </div>
             </c:if>
 
     </paw:appLayout>
@@ -248,7 +303,7 @@
     <html>
     <head>
         <meta charset="UTF-8">
-        <title><spring:message code="home.welcome.title" text="Bienvenido a MedLink"/></title>
+        <title><c:out value="${i18nWelcomeTitle}"/></title>
         <link rel="stylesheet" href="<c:url value='/css/component.css'/>">
         <link rel="icon" type="image/png" href="${pageContext.request.contextPath}/resources/img/favicon.png">
         <link rel="icon" type="image/x-icon" href="${pageContext.request.contextPath}/resources/img/favicon.ico">
@@ -285,10 +340,10 @@
                         </div>
                         <div class="flex items-center space-x-4">
                             <a href="<c:url value='/login'/>" class="btn btn--tertiary">
-                                <spring:message code="login.title" text="Iniciar Sesión"/>
+                                <c:out value="${i18nLogIn}"/>
                             </a>
                             <a href="<c:url value='/register/patient'/>" class="btn btn--primary">
-                                <spring:message code="register.patient.title" text="Registrarse"/>
+                                <c:out value="${i18nRegister}"/>
                             </a>
                         </div>
                     </div>
@@ -299,17 +354,17 @@
             <section class="py-20 bg-gradient-to-br from-primary to-primaryLight text-white">
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
                     <h1 class="text-5xl font-bold mb-6">
-                        <spring:message code="home.welcome.title" text="Bienvenido a MedLink"/>
+                        <c:out value="${i18nWelcomeTitle}"/>
                     </h1>
                     <p class="text-xl text-primaryLight/90 mb-8 max-w-3xl mx-auto">
-                        <spring:message code="home.welcome.description" text="Gestiona tus estudios médicos, citas y historial clínico de manera segura y eficiente."/>
+                        <c:out value="${i18nWelcomeDescription}"/>
                     </p>
                     <div class="flex flex-col sm:flex-row gap-4 justify-center">
                         <a href="<c:url value='/register/patient'/>" class="btn btn--secondary btn-lg">
-                            <spring:message code="register.patient.title" text="Soy Paciente"/>
+                            <c:out value="${i18nRegisterPatient}"/>
                         </a>
                         <a href="<c:url value='/register/medic'/>" class="btn btn--tertiary btn-lg">
-                            <spring:message code="register.medic.title" text="Soy Médico"/>
+                            <c:out value="${i18nRegisterMedic}"/>
                         </a>
                     </div>
                 </div>
@@ -324,7 +379,7 @@
                             <span class="text-xl font-bold">MedLink</span>
                         </div>
                         <p class="text-muted">
-                            <spring:message code="app.team" text="© 2025 MedLink Team. Todos los derechos reservados."/>
+                            <c:out value="${i18nAppTeam}"/>
                         </p>
                     </div>
                 </div>
