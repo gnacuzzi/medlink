@@ -4,17 +4,22 @@ import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import ar.edu.itba.paw.webapp.form.MedicForm;
 import ar.edu.itba.paw.webapp.form.PatientForm;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.WebAuthenticationDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.ModelAndView;
 
+import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -25,11 +30,15 @@ import java.util.Collections;
 public class HomeController {
     private final PatientService patientService;
     private final MedicService medicService;
+    private final AuthenticationManager authenticationManager;
 
     @Autowired
-    public HomeController(final PatientService patientService, final MedicService medicService) {
+    public HomeController(final PatientService patientService, 
+                         final MedicService medicService,
+                         final AuthenticationManager authenticationManager) {
         this.patientService = patientService;
         this.medicService = medicService;
+        this.authenticationManager = authenticationManager;
     }
 
     @GetMapping({ "", "/" })
@@ -75,12 +84,14 @@ public class HomeController {
 
     @PostMapping("/register/patient")
     public ModelAndView createPatient(
-            @Valid @ModelAttribute("patientForm") final PatientForm form, final BindingResult errors) {
+            @Valid @ModelAttribute("patientForm") final PatientForm form, 
+            final BindingResult errors,
+            final HttpServletRequest request) {
         if(errors.hasErrors()) {
             return createPatient(form);
         }
 
-        patientService.createOrUpdatePatient(
+        Patient patient = patientService.createOrUpdatePatient(
                 form.getIdNumber(),
                 form.getFirstName(),
                 form.getLastName(),
@@ -93,9 +104,9 @@ public class HomeController {
                 form.getPassword()
         );
 
-        final ModelAndView mav = new ModelAndView("redirect:/login");
-        mav.addObject("success", "Patient created successfully");
-        return mav;
+        autoLogin(form.getEmail(), form.getPassword(), request);
+
+        return new ModelAndView("redirect:/");
     }
 
     @GetMapping("/register/medic")
@@ -105,12 +116,14 @@ public class HomeController {
 
     @PostMapping("/register/medic")
     public ModelAndView createMedic(
-            @Valid @ModelAttribute("medicForm") final MedicForm form, final BindingResult errors) {
+            @Valid @ModelAttribute("medicForm") final MedicForm form, 
+            final BindingResult errors,
+            final HttpServletRequest request) {
         if (errors.hasErrors()) {
             return createMedic(form);
         }
 
-        medicService.createOrUpdateMedic(
+        Medic medic = medicService.createOrUpdateMedic(
                 form.getIdNumber(),
                 form.getFirstName(),
                 form.getLastName(),
@@ -122,9 +135,25 @@ public class HomeController {
                 form.getPassword()
         );
 
-        final ModelAndView mav = new ModelAndView("redirect:/login");
-        mav.addObject("success", "Medic created successfully");
-        return mav;
+        autoLogin(form.getEmail(), form.getPassword(), request);
+
+        return new ModelAndView("redirect:/");
+    }
+
+    private void autoLogin(String email, String password, HttpServletRequest request) {
+        try {
+            UsernamePasswordAuthenticationToken token = new UsernamePasswordAuthenticationToken(email, password);
+            token.setDetails(new WebAuthenticationDetails(request));
+            
+            Authentication authentication = authenticationManager.authenticate(token);
+            SecurityContextHolder.getContext().setAuthentication(authentication);
+            
+            if (request.getSession(false) == null) {
+                request.getSession(true);
+            }
+        } catch (Exception e) {
+            //todo: tirar una excepcion para manejar el error
+        }
     }
 
 
