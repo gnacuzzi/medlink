@@ -238,14 +238,6 @@
 
             <c:if test="${isPatient}">
               <!-- ====== Patient Dashboard ====== -->
-              <div class="text-center py-12">
-                <h2 class="text-2xl font-semibold text-ink mb-4">
-                  <spring:message code="home.patient.welcome" text="Bienvenido, Paciente"/>
-                </h2>
-                <p class="text-muted">
-                  <spring:message code="home.patient.description" text="Accede a tus estudios y historial médico"/>
-                </p>
-              </div>
             </c:if>
 
     </paw:appLayout>
