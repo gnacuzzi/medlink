@@ -8,6 +8,7 @@
 <%@ attribute name="pageTitle" required="false" %>
 <%@ attribute name="pageSubtitle" required="false" %>
 <%@ attribute name="activeNav" required="false" %>
+<%@ attribute name="isPatient" required="false" type="java.lang.Boolean" %>
 
 <%@ attribute name="backHref"    required="false" %>
 <%@ attribute name="avatarText"  required="false" %>
@@ -15,8 +16,10 @@
 
 <%@ attribute name="ractionHref"  required="false" %>
 <%@ attribute name="ractionText"  required="false" %>
+<%@ attribute name="ractionType"  required="false" %>
 <%@ attribute name="lactionHref"  required="false" %>
 <%@ attribute name="lactionText"  required="false" %>
+<%@ attribute name="lactionType"  required="false" %>
 
 <!DOCTYPE html>
 <html>
@@ -55,7 +58,7 @@
 <div class="min-h-dvh flex">
 
     <aside class="w-64 shrink-0 border-r border-border bg-soft">
-        <paw:sidebar active="${activeNav}" />
+        <paw:sidebar active="${activeNav}" isPatient="${isPatient}" />
     </aside>
 
     <div class="flex-1 flex flex-col">
@@ -66,8 +69,10 @@
                     metaRight="${metaRight}"
                     lactionHref="${lactionHref}"
                     lactionText="${lactionText}"
+                    lactionType="${lactionType}"
                     ractionHref="${ractionHref}"
-                    ractionText="${ractionText}"/>
+                    ractionText="${ractionText}"
+                    ractionType="${ractionType}"/>
 
         <main class="p-6 md:p-8">
             <div class="w-full max-w-6xl mx-auto">

@@ -45,6 +45,10 @@ public class MedicForm {
     @UniqueLicenseNumber
     private String licenseNumber;
 
+    @NotBlank(message = "{patientForm.password.required}")
+    //todo: add password constraints
+    private String password;
+
     public String getIdNumber() {
         return idNumber;
     }
@@ -107,6 +111,14 @@ public class MedicForm {
 
     public void setLicenseNumber(String licenseNumber) {
         this.licenseNumber = licenseNumber;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
     }
 
 }

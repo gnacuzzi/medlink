@@ -126,4 +126,18 @@ public class UserJdbcDao implements UserDao {
         jdbcTemplate.update("DELETE FROM users WHERE id = ?", id);
         return user;
     }
+
+    @Override
+    public boolean isPatient(final UUID id) {
+        final String sql = "SELECT COUNT(*) FROM patients WHERE user_id = ?";
+        Integer count = jdbcTemplate.queryForObject(sql, Integer.class, id);
+        return count != null && count > 0;
+    }
+
+    @Override
+    public boolean isMedic(final UUID id) {
+        final String sql = "SELECT COUNT(*) FROM medics WHERE user_id = ?";
+        Integer count = jdbcTemplate.queryForObject(sql, Integer.class, id);
+        return count != null && count > 0;
+    }
 }

@@ -1,17 +1,21 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
+import ar.edu.itba.paw.webapp.form.MedicForm;
+import ar.edu.itba.paw.webapp.form.PatientForm;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.ModelAndView;
 
+import javax.validation.Valid;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.Collections;
@@ -20,58 +24,26 @@ import java.util.Collections;
 @RequestMapping("/")
 public class HomeController {
     private final PatientService patientService;
+    private final MedicService medicService;
 
     @Autowired
-    public HomeController(final PatientService patientService) {
+    public HomeController(final PatientService patientService, final MedicService medicService) {
         this.patientService = patientService;
+        this.medicService = medicService;
     }
 
     @GetMapping({ "", "/" })
-    public ModelAndView index(
-            @RequestParam(value = "q", required = false) final String searchQuery,
-            @RequestParam(value = "page", defaultValue = "1") final int page,
-            @RequestParam(value = "size", defaultValue = "10") final int size) {
+    public ModelAndView index() {
         final ModelAndView mav = new ModelAndView("index");
-        mav.addObject("name", "World");
-        try {
-            PaginatedResult<Patient> paginatedPatients;
-            
-            if (searchQuery != null && !searchQuery.trim().isEmpty()) {
-                final List<Patient> allPatients = patientService.findAll(null, null, null, null);
-                List<Patient> filteredPatients = allPatients.stream()
-                        .filter(p -> p.getFirstName().toLowerCase().contains(searchQuery.toLowerCase()) ||
-                                p.getLastName().toLowerCase().contains(searchQuery.toLowerCase()) ||
-                                p.getEmail().toLowerCase().contains(searchQuery.toLowerCase()))
-                        .collect(Collectors.toList());
-                
-                int totalItems = filteredPatients.size();
-                int totalPages = (int) Math.ceil((double) totalItems / size);
-                int startIndex = (page - 1) * size;
-                int endIndex = Math.min(startIndex + size, totalItems);
-                
-                List<Patient> pageItems = totalItems > 0 && startIndex < totalItems 
-                    ? filteredPatients.subList(startIndex, endIndex) 
-                    : Collections.emptyList();
-                
-                paginatedPatients = new PaginatedResult<>(pageItems, totalItems, size, page, totalPages);
-            } else {
-                paginatedPatients = patientService.findAllPaginated(null, null, null, null, page, size);
-            }
-            
-            mav.addObject("paginatedResult", paginatedPatients);
-            mav.addObject("patients", paginatedPatients.getItems());
-            mav.addObject("searchQuery", searchQuery);
-            
-            mav.addObject("currentPage", paginatedPatients.getCurrentPage());
-            mav.addObject("totalPages", paginatedPatients.getTotalPages());
-            mav.addObject("totalItems", paginatedPatients.getTotalItems());
-            mav.addObject("pageSize", paginatedPatients.getPageSize());
-            mav.addObject("hasNext", paginatedPatients.hasNext());
-            mav.addObject("hasPrevious", paginatedPatients.hasPrevious());
-            
-        } catch (Exception e) {
-            mav.addObject("patients", Collections.emptyList());
+        
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean isPatient = false;
+        if (auth != null && auth.isAuthenticated() && !auth.getName().equals("anonymousUser")) {
+            isPatient = auth.getAuthorities().stream()
+                .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_PATIENT"));
         }
+        
+        mav.addObject("isPatient", isPatient);
         return mav;
     }
     
@@ -89,4 +61,72 @@ public class HomeController {
     public ModelAndView handleInvalidThreeLevelPath(@PathVariable String level1, @PathVariable String level2, @PathVariable String path) {
         throw new PageNotFoundException();
     }
+
+    @RequestMapping("/login")
+    public ModelAndView loginForm(){
+        return new ModelAndView("login");
+    }
+
+
+    @GetMapping("/register/patient")
+    public ModelAndView createPatient(@ModelAttribute("patientForm") final PatientForm form) {
+        return new ModelAndView("patient-form");
+    }
+
+    @PostMapping("/register/patient")
+    public ModelAndView createPatient(
+            @Valid @ModelAttribute("patientForm") final PatientForm form, final BindingResult errors) {
+        if(errors.hasErrors()) {
+            return createPatient(form);
+        }
+
+        patientService.createOrUpdatePatient(
+                form.getIdNumber(),
+                form.getFirstName(),
+                form.getLastName(),
+                form.getDateOfBirth(),
+                form.getEmail(),
+                form.getMobile(),
+                form.getCoverageName(),
+                form.getCoveragePlan(),
+                form.getAffiliateNumber(),
+                form.getPassword()
+        );
+
+        final ModelAndView mav = new ModelAndView("redirect:/login");
+        mav.addObject("success", "Patient created successfully");
+        return mav;
+    }
+
+    @GetMapping("/register/medic")
+    public ModelAndView createMedic(@ModelAttribute("medicForm") final MedicForm form) {
+        return new ModelAndView("medic-form");
+    }
+
+    @PostMapping("/register/medic")
+    public ModelAndView createMedic(
+            @Valid @ModelAttribute("medicForm") final MedicForm form, final BindingResult errors) {
+        if (errors.hasErrors()) {
+            return createMedic(form);
+        }
+
+        medicService.createOrUpdateMedic(
+                form.getIdNumber(),
+                form.getFirstName(),
+                form.getLastName(),
+                form.getDateOfBirth(),
+                form.getEmail(),
+                form.getMobile(),
+                form.getLicenseNumber(),
+                form.getSpecialty(),
+                form.getPassword()
+        );
+
+        final ModelAndView mav = new ModelAndView("redirect:/login");
+        mav.addObject("success", "Medic created successfully");
+        return mav;
+    }
+
+
+
 }

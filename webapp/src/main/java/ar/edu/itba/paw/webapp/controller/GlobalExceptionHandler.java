@@ -6,6 +6,7 @@ import ar.edu.itba.paw.model.exceptions.*;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.NoHandlerFoundException;
@@ -37,6 +38,11 @@ public class GlobalExceptionHandler {
         mav.addObject("path", req.getRequestURI());
         mav.addObject("message", "Invalid parameter format in the URL.");
         return mav;
+    }
+
+    @RequestMapping("/403")
+    public ModelAndView forbidden() {
+        return new ModelAndView("error/403");
     }
 
 
