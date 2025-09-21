@@ -3,6 +3,7 @@ package ar.edu.itba.paw.persistence;
 import ar.edu.itba.paw.interfaces.UserDao;
 import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.persistence.config.TestConfig;
+import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -13,22 +14,15 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.test.jdbc.JdbcTestUtils;
 
 import javax.sql.DataSource;
-import java.sql.Date;
 import java.time.LocalDate;
-import java.util.List;
-import java.util.UUID;
 
 import static org.junit.Assert.assertEquals;
-import static org.springframework.test.util.AssertionErrors.assertNotNull;
-import static org.springframework.test.util.AssertionErrors.assertNull;
+import static org.junit.Assert.assertNotNull;
 
 @RunWith(SpringJUnit4ClassRunner.class)
 @ContextConfiguration(classes = {TestConfig.class})
 public class UserJdbcDaoTest {
 
-    private static final String TABLE = "users";
-
-    private static final UUID    USER_ID   = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
     private static final String  ID_NUMBER = "DNI1234567";
     private static final String  FIRST     = "Ada";
     private static final String  LAST      = "Lovelace";
@@ -57,62 +51,93 @@ public class UserJdbcDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under class
+        User user = userDao.create(new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH));
 
         //3. Postcondiciones
+        assertNotNull(user);
+        assertEquals(1, JdbcTestUtils.countRowsInTable(jdbcTemplate, "users"));
+        assertEquals(ID_NUMBER, user.getIdNumber());
+        assertEquals(FIRST, user.getFirstName());
+        assertEquals(LAST, user.getLastName());
+        assertEquals(DOB, user.getDateOfBirth());
+        assertEquals(EMAIL, user.getEmail());
+        assertEquals(MOBILE, user.getMobile());
     }
 
     @Test
-    public void testUpdate(){
-        // 1. Precondiciones
+    public void testFindByEmail() {
+        // 1) Precondiciones
+        userDao.create(new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH));
 
-        // 2. Ejercitar la class under class
+        // 2) Ejercitar
+        User user = userDao.findAll(EMAIL, null, null).stream().findFirst().orElse(null);
 
-        //3. Postcondiciones
+        // 3) Postcondiciones
+        assertNotNull(user);
+        assertEquals(EMAIL, user.getEmail());
     }
 
     @Test
-    public void testDelete(){
-        // 1. Precondiciones
+    public void testFindByInvalidEmail(){
+        // 1) Precondiciones
+        userDao.create(new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH));
 
-        // 2. Ejercitar la class under class
+        // 2) Ejercitar
+        User user = userDao.findAll(EMAIL+"invalid email!", null, null).stream().findFirst().orElse(null);
 
-        //3. Postcondiciones
+        // 3) Postcondiciones
+        Assert.assertNull(user);
     }
 
-    @Test
-    public void testFindById(){
-        // 1. Precondiciones
-
-        // 2. Ejercitar la class under class
-
-        //3. Postcondiciones
-    }
-
-    @Test
-    public void testFindByEmail(){
-        // 1. Precondiciones
-
-        // 2. Ejercitar la class under class
-
-        //3. Postcondiciones
-    }
 
     @Test
     public void testFindByIdNumber(){
         // 1. Precondiciones
+        userDao.create(new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH));
 
         // 2. Ejercitar la class under class
+        User user = userDao.findAll(null, ID_NUMBER, null).stream().findFirst().orElse(null);
 
         //3. Postcondiciones
+        assertNotNull(user);
+        assertEquals(ID_NUMBER, user.getIdNumber());
+    }
+
+    @Test
+    public void testFindByInvalidIdNumber(){
+        // 1. Precondiciones
+        userDao.create(new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH));
+
+        // 2. Ejercitar la class under class
+        User user = userDao.findAll(null, ID_NUMBER+"invalid id number!", null).stream().findFirst().orElse(null);
+
+        //3. Postcondiciones
+        Assert.assertNull(user);
     }
 
     @Test
     public void testFindByMobile() {
         // 1. Precondiciones
+        userDao.create(new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH));
 
         // 2. Ejercitar la class under class
+        User user = userDao.findAll(null, null, MOBILE).stream().findFirst().orElse(null);
 
         //3. Postcondiciones
+        assertNotNull(user);
+        assertEquals(MOBILE, user.getMobile());
+    }
+
+    @Test
+    public void testFindByInvalidMobile(){
+        // 1. Precondiciones
+        userDao.create(new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH));
+
+        // 2. Ejercitar la class under class
+        User user = userDao.findAll(null, null, MOBILE+"invalid mobile!").stream().findFirst().orElse(null);
+
+        //3. Postcondiciones
+        Assert.assertNull(user);
     }
 
 }

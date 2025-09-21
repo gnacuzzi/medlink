@@ -27,8 +27,8 @@ CREATE TABLE IF NOT EXISTS users (
   email                     varchar(80) not null unique,
   mobile                    varchar(20) not null unique,
   password_hash             text not null,
-  created_at                timestamp,
-  updated_at                timestamp,
+  created_at                timestamp default now(),
+  updated_at                timestamp default now(),
   primary key (id)
 );
 
@@ -38,8 +38,8 @@ CREATE TABLE IF NOT EXISTS patients (
   coverage_name             varchar(255) not null,
   coverage_plan             varchar(255) not null,
   affiliate_number          varchar(50) not null unique,
-  created_at                timestamp,
-  updated_at                timestamp,
+  created_at                timestamp default now(),
+  updated_at                timestamp default now(),
   primary key (id),
   foreign key (user_id) references users(id) on delete restrict
 );
