@@ -27,7 +27,7 @@ public class MedicJdbcDao implements MedicDao {
 
     // Base SELECT query to fetch medic along with user details
     private static final String SELECT_QUERY = "SELECT m.id as medic_id, m.license_number, m.specialty, " +
-            "m.address, m.city, m.postal_code, m.country, " +
+            "m.address, m.city, m.postal_code, m.country, m.appointment_duration, " +
             "m.created_at as medic_created_at, m.updated_at as medic_updated_at, " +
             "m.user_id, u.id_number, u.first_name, u.last_name, u.date_of_birth, u.email, u.mobile, u.password_hash, " +
             "u.created_at as user_created_at, u.updated_at as user_updated_at " +
@@ -56,6 +56,11 @@ public class MedicJdbcDao implements MedicDao {
         medic.setCity(rs.getString("city"));
         medic.setPostalCode(rs.getString("postal_code"));
         medic.setCountry(rs.getString("country"));
+        
+        // Handle appointment_duration which might be null
+        java.sql.Time appointmentTime = rs.getTime("appointment_duration");
+        medic.setAppointmentDuration(appointmentTime != null ? appointmentTime.toString() : null);
+        
         medic.setCreatedAt(rs.getTimestamp("medic_created_at").toLocalDateTime());
         medic.setUpdatedAt(rs.getTimestamp("medic_updated_at").toLocalDateTime());
         return medic;
@@ -186,8 +191,19 @@ public class MedicJdbcDao implements MedicDao {
 
     @Override
     public Medic update(final Medic medic) {
-        jdbcTemplate.update("UPDATE medics SET license_number = ?, specialty = ?, address = ?, city = ?, postal_code = ?, country = ? WHERE id = ?",
-                medic.getLicenseNumber(), medic.getSpecialty(), medic.getAddress(), medic.getCity(), medic.getPostalCode(), medic.getCountry(), medic.getId());
+        // Convert appointmentDuration string to Time object for database storage
+        java.sql.Time appointmentTime = null;
+        if (medic.getAppointmentDuration() != null && !medic.getAppointmentDuration().trim().isEmpty()) {
+            try {
+                appointmentTime = java.sql.Time.valueOf(medic.getAppointmentDuration() + ":00");
+            } catch (IllegalArgumentException e) {
+                // Handle invalid time format gracefully
+                appointmentTime = null;
+            }
+        }
+        
+        jdbcTemplate.update("UPDATE medics SET license_number = ?, specialty = ?, address = ?, city = ?, postal_code = ?, country = ?, appointment_duration = ? WHERE id = ?",
+                medic.getLicenseNumber(), medic.getSpecialty(), medic.getAddress(), medic.getCity(), medic.getPostalCode(), medic.getCountry(), appointmentTime, medic.getId());
         return findById(medic.getId());
     }
 

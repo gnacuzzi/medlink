@@ -22,6 +22,7 @@ import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import ar.edu.itba.paw.webapp.form.OfficeInfoForm;
+import ar.edu.itba.paw.webapp.form.AppointmentDurationForm;
 
 @Controller
 @RequestMapping("/profile")
@@ -111,8 +112,63 @@ public class ProfileController {
 
 
 
-        redirectAttributes.addFlashAttribute("successMessageCode", "exam.comment.success");
-        LOGGER.info("Comment added successfully for exam ID {}", roleId);
+        redirectAttributes.addFlashAttribute("successMessageCode", "officeinfo.update.success");
+        LOGGER.info("Office info updated successfully for medic ID {}", roleId);
+
+        return new ModelAndView("redirect:/profile");
+    }
+
+    @GetMapping("/edit-appointment-duration")
+    public ModelAndView editAppointmentDurationForm(@ModelAttribute("appointmentDurationForm") final AppointmentDurationForm form) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+
+        PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
+        UUID roleId = pawUserDetails.getRoleId();
+        boolean isPatient = pawUserDetails.isPatient();
+
+        final ModelAndView mav = new ModelAndView(isPatient ? "error/404" : "profile/editAppointmentDuration");
+
+        if (!isPatient) {
+            LOGGER.debug("Showing edit appointment duration form for medic with id {}", roleId);
+            Medic medic = medicService.findById(roleId);
+            
+            // Pre-populate form with existing data
+            if (medic != null && medic.getAppointmentDuration() != null) {
+                form.setAppointmentDuration(medic.getAppointmentDuration());
+            }
+            
+            mav.addObject("medic", medic);
+            mav.addObject("appointmentDurationForm", form);
+        } else {
+            LOGGER.debug("Showing 404 page until we implement patient profile");
+        }
+
+        return mav;
+    }
+
+    @PostMapping("/edit-appointment-duration")
+    public ModelAndView editAppointmentDurationSubmit(@Valid @ModelAttribute("appointmentDurationForm") final AppointmentDurationForm form,
+                                   final BindingResult errors, final RedirectAttributes redirectAttributes) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+
+        PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
+        UUID roleId = pawUserDetails.getRoleId();
+        boolean isPatient = pawUserDetails.isPatient();
+
+        if (errors.hasErrors()) {
+            LOGGER.debug("There were errors in the form submitted for medic with id {}", roleId);
+            return editAppointmentDurationForm(form);
+        }
+
+        if (!isPatient) {
+            LOGGER.debug("Submitting edit appointment duration form for medic with id {}", roleId);
+            medicService.updateAppointmentDuration(roleId, form.getAppointmentDuration());
+        } else {
+            LOGGER.debug("Showing 404 page until we implement patient profile");
+        }
+
+        redirectAttributes.addFlashAttribute("successMessageCode", "appointmentduration.update.success");
+        LOGGER.info("Appointment duration updated successfully for medic ID {}", roleId);
 
         return new ModelAndView("redirect:/profile");
     }

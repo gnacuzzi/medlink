@@ -15,6 +15,7 @@ public class Medic {
     private String city;
     private String postalCode;
     private String country;
+    private String appointmentDuration;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     
@@ -96,6 +97,14 @@ public class Medic {
 
     public void setCountry(String country) {
         this.country = country;
+    }
+
+    public String getAppointmentDuration() {
+        return appointmentDuration;
+    }
+
+    public void setAppointmentDuration(String appointmentDuration) {
+        this.appointmentDuration = appointmentDuration;
     }
 
     public LocalDateTime getCreatedAt() {

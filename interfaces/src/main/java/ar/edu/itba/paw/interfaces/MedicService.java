@@ -18,6 +18,8 @@ public interface MedicService {
 
     Medic update(UUID id, String licenseNumber, String specialty, String address, String city, String postalCode, String country);
 
+    Medic updateAppointmentDuration(UUID id, String appointmentDuration);
+
     void delete(UUID id);
 
     Medic createOrUpdateMedic(String idNumber, String firstName, String lastName, LocalDate dateOfBirth, 
