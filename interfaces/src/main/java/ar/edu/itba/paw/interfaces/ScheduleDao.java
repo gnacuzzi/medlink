@@ -1,0 +1,30 @@
+package ar.edu.itba.paw.interfaces;
+
+import ar.edu.itba.paw.model.Schedule;
+
+import java.time.DayOfWeek;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.UUID;
+
+public interface ScheduleDao {
+    
+    Schedule findById(UUID id);
+    
+    List<Schedule> findByMedicId(UUID medicId);
+    
+    List<Schedule> findByMedicIdAndWeekday(UUID medicId, DayOfWeek weekday);
+    
+    Schedule create(UUID medicId, DayOfWeek weekday, LocalTime startTime, LocalTime endTime);
+    
+    Schedule update(Schedule schedule);
+    
+    void delete(UUID id);
+    
+    void deleteByMedicId(UUID medicId);
+
+    boolean hasTimeConflict(UUID medicId, DayOfWeek weekday, LocalTime startTime, 
+                           LocalTime endTime, UUID excludeScheduleId);
+
+    boolean isMedicAvailableAt(UUID medicId, DayOfWeek weekday, LocalTime time);
+}

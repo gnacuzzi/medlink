@@ -31,8 +31,23 @@ public class PatientServiceImpl implements PatientService {
         }
 
         @Override
+        public Patient findByUserId(final UUID userId) {
+                return patientDao.findByUserId(userId);
+        }
+
+        @Override
         public Patient findById(final UUID id) {
                 return patientDao.findById(id);
+        }
+
+        @Override
+        public Patient findByUserId(UUID userId) {
+                return patientDao.findByUserId(userId);
+        }
+
+        @Override
+        public Patient findByEmail(String email) {
+                return patientDao.findByEmail(email);
         }
 
         @Override
@@ -42,17 +57,17 @@ public class PatientServiceImpl implements PatientService {
         }
 
         @Override
-        public PaginatedResult<Patient> findAllPaginated(final String affiliateNumber, final String idNumber, 
+        public PaginatedResult<Patient> findAllPaginated(final String affiliateNumber, final String idNumber,
                         final String coverageName, final String medicEmail, int page, int pageSize) {
-                
+
                 if (page < 1) {
                         page = 1;
                 }
                 if (pageSize < 1 || pageSize > 100) {
                         pageSize = 10;
                 }
-                
-                return patientDao.findAllPaginated(null, affiliateNumber, 
+
+                return patientDao.findAllPaginated(null, affiliateNumber,
                                 idNumber, coverageName, medicEmail, page, pageSize);
         }
 
@@ -86,10 +101,10 @@ public class PatientServiceImpl implements PatientService {
                         LOGGER.error("Patient with id {} does not exist", id);
                         throw new PatientNotFoundException("Patient with id " + id + " does not exist");
                 }
-                
+
                 // Trim affiliate number if not null
                 String trimmedAffiliateNumber = affiliateNumber != null ? affiliateNumber.trim() : null;
-                
+
                 existingPatient.setCoverageName(coverageName);
                 existingPatient.setCoveragePlan(coveragePlan);
                 existingPatient.setAffiliateNumber(trimmedAffiliateNumber);
@@ -102,7 +117,9 @@ public class PatientServiceImpl implements PatientService {
         }
 
         @Override
-        public Patient createOrUpdatePatient(String idNumber, String firstName, String lastName, LocalDate dateOfBirth, String email, String mobile, String coverageName, String coveragePlan, String affiliateNumber, String password) {
+        public Patient createOrUpdatePatient(String idNumber, String firstName, String lastName, LocalDate dateOfBirth,
+                        String email, String mobile, String coverageName, String coveragePlan, String affiliateNumber,
+                        String password) {
 
                 /*
                  * If patient exists, update patient and user
@@ -112,13 +129,13 @@ public class PatientServiceImpl implements PatientService {
                  * user
                  * - If user does not exist, create both user and patient
                  */
-                
+
                 // Trim input strings if not null
                 String trimmedIdNumber = idNumber != null ? idNumber.trim() : null;
                 String trimmedEmail = email != null ? email.trim() : null;
                 String trimmedMobile = mobile != null ? mobile.trim() : null;
                 String trimmedAffiliateNumber = affiliateNumber != null ? affiliateNumber.trim() : null;
-                
+
                 // Busco el Patient por idNumber
                 List<Patient> existingPatients = patientDao.findAll(null, null, trimmedIdNumber, null, null);
                 Patient existingPatient = existingPatients.isEmpty() ? null : existingPatients.get(0);
@@ -138,7 +155,8 @@ public class PatientServiceImpl implements PatientService {
                         existingPatient.setAffiliateNumber(trimmedAffiliateNumber);
                         return patientDao.update(existingPatient);
                 } else if (userService.findAll(null, trimmedIdNumber, null).isEmpty()) {
-                        User newUser = userService.create(trimmedIdNumber, firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile, password);
+                        User newUser = userService.create(trimmedIdNumber, firstName, lastName, dateOfBirth,
+                                        trimmedEmail, trimmedMobile, password);
                         Patient newPatient = new Patient(newUser, coverageName, coveragePlan, trimmedAffiliateNumber);
                         return patientDao.create(newPatient);
                 } else {
@@ -146,11 +164,14 @@ public class PatientServiceImpl implements PatientService {
                         if (existingUsers.isEmpty()) {
                                 LOGGER.error("User should exist but was not found with idNumber: {}", trimmedIdNumber);
                                 throw new IllegalStateException(
-                                                "User should exist but was not found with idNumber: " + trimmedIdNumber);
+                                                "User should exist but was not found with idNumber: "
+                                                                + trimmedIdNumber);
                         }
                         User existingUser = existingUsers.get(0);
-                        userService.update(existingUser.getId(), firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile);
-                        Patient newPatient = new Patient(existingUser, coverageName, coveragePlan, trimmedAffiliateNumber);
+                        userService.update(existingUser.getId(), firstName, lastName, dateOfBirth, trimmedEmail,
+                                        trimmedMobile);
+                        Patient newPatient = new Patient(existingUser, coverageName, coveragePlan,
+                                        trimmedAffiliateNumber);
                         return patientDao.create(newPatient);
                 }
 

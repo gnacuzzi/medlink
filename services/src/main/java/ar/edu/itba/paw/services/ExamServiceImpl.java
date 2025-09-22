@@ -54,7 +54,7 @@ public class ExamServiceImpl implements ExamService {
 
     @Override
     public PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, 
-            int page, int pageSize) {
+            int page, int pageSize, UUID medicId) {
         
         if (appointmentId != null && patientId != null) {
             throw new InvalidParameterException("Appointment id and patient id cannot be provided together");
@@ -67,7 +67,7 @@ public class ExamServiceImpl implements ExamService {
             pageSize = 10;
         }
 
-        return examDao.findAllPaginated(appointmentId, patientId, type, page, pageSize);
+        return examDao.findAllPaginated(appointmentId, patientId, type, page, pageSize, medicId);
     }
 
     @Override
@@ -117,15 +117,32 @@ public class ExamServiceImpl implements ExamService {
     }
 
     @Override
-    public Exam update(UUID id, String description, String type) {
+    public Exam update(UUID id, String description, String type, String resultResponse) {
         Exam exam = examDao.findById(id);
         if (exam == null) {
             LOGGER.error("Exam not found with id: {}", id);
             throw new ExamNotFoundException("Exam not found with id: " + id.toString());
         }
-        exam.setDescription(description);
-        exam.setType(type);
-        return examDao.update(id, exam);
+        if (description != null) {
+            exam.setDescription(description);
+        }
+        if (type != null) {
+            exam.setType(type);
+        }
+        if (resultResponse != null) {
+            exam.setResultResponse(resultResponse);
+        }
+        Exam updatedExam = examDao.update(id, exam);
+        
+        // Si se actualizó el resultResponse, enviar email al paciente
+        if (resultResponse != null && updatedExam != null && updatedExam.getPatient() != null) {
+            String patientEmail = updatedExam.getPatient().getEmail();
+            if (patientEmail != null) {
+                emailService.sendExamCommentAddedEmail(patientEmail, updatedExam);
+            }
+        }
+        
+        return updatedExam;
     }
 
     @Override
