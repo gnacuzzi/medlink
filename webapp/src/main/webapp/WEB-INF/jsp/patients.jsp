@@ -15,8 +15,6 @@
 
 
                     <paw:appLayout pageTitle="${patientsTitle}" pageSubtitle="${patientsDesc}" activeNav="patients"
-                        lactionHref="${pageContext.request.contextPath}/medics/create" lactionText="${i18nAddDoctor}"
-                        ractionHref="${pageContext.request.contextPath}/patients/create" ractionText="${i18nAddPatient}"
                         isPatient="false">
 
                         <form method="get" action="${pageContext.request.contextPath}/"

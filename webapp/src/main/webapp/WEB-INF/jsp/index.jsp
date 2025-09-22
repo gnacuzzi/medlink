@@ -35,7 +35,6 @@
             <c:choose>
               <c:when test="${isAuthenticated}">
                 <paw:appLayout pageTitle="${homeTitle}" activeNav="home" isPatient="${isPatient}"
-                  ractionHref="${pageContext.request.contextPath}/logout" ractionText="${i18nLogout}"
                   ractionType="logout">
 
                   <c:if test="${isMedic}">

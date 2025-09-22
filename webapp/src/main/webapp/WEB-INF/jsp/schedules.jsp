@@ -31,7 +31,7 @@
                         <c:url value="/schedules/create" var="createUrl" />
 
                         <paw:appLayout pageTitle="${scheduleTitle}" pageSubtitle="${scheduleSubtitle}"
-                            activeNav="schedules" backHref="${backUrl}" ractionHref="${createUrl}"
+                            activeNav="schedules" ractionHref="${createUrl}"
                             ractionText="${createNewSchedule}" isPatient="false">
 
                             <div class="w-full max-w-7xl mx-auto space-y-6">
