@@ -1,0 +1,29 @@
+package ar.edu.itba.paw.interfaces;
+
+import ar.edu.itba.paw.model.Schedule;
+
+import java.time.DayOfWeek;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.UUID;
+
+public interface ScheduleService {
+    
+    Schedule findById(UUID id);
+    
+    List<Schedule> getMedicSchedules(UUID medicId);
+    
+    List<Schedule> getMedicSchedulesForDay(UUID medicId, DayOfWeek weekday);
+    
+    Schedule createSchedule(UUID medicId, DayOfWeek weekday, LocalTime startTime, LocalTime endTime);
+    
+    Schedule updateSchedule(UUID scheduleId, DayOfWeek weekday, LocalTime startTime, LocalTime endTime);
+    
+    void deleteSchedule(UUID scheduleId);
+    
+    void updateAllMedicSchedules(UUID medicId, List<Schedule> newSchedules);
+    
+    boolean isMedicAvailable(UUID medicId, DayOfWeek weekday, LocalTime time);
+    
+    void validateSchedules(UUID medicId, List<Schedule> schedules);
+}

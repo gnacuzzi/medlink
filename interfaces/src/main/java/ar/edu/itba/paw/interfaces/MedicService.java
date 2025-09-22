@@ -2,8 +2,10 @@ package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Medic;
+import ar.edu.itba.paw.model.Schedule;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -16,14 +18,24 @@ public interface MedicService {
 
     List<Medic> findAll(UUID userId, String specialty, String licenseNumber);
 
-    PaginatedResult<Medic> findAllPaginated(UUID userId, String specialty, String licenseNumber, int page, int pageSize);
+    PaginatedResult<Medic> findAllPaginated(UUID userId, String specialty, String licenseNumber, int page,
+            int pageSize);
 
     Medic create(UUID userId, String licenseNumber, String specialty);
 
-    Medic update(UUID id, String licenseNumber, String specialty);
+    Medic update(UUID id, String licenseNumber, String specialty, String address, String city, String postalCode,
+            String country);
+
+    Medic updateAppointmentDuration(UUID id, String appointmentDuration);
 
     void delete(UUID id);
 
-    Medic createOrUpdateMedic(String idNumber, String firstName, String lastName, LocalDate dateOfBirth, 
-                             String email, String mobile, String licenseNumber, String specialty, String password);
+    Medic createOrUpdateMedic(String idNumber, String firstName, String lastName, LocalDate dateOfBirth,
+            String email, String mobile, String licenseNumber, String specialty, String password);
+
+    Medic updateOfficeData(UUID medicId, String name, String address, String city,
+            String postalCode, String country, LocalTime appointmentDuration);
+
+    List<Schedule> getMedicSchedules(UUID medicId);
+
 }

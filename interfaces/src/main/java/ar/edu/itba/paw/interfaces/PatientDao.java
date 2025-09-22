@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.UUID;
 
 public interface PatientDao {
+    Patient findByUserId(UUID userId);
+
     Patient findById(UUID id);
 
     Patient findByEmail(String email);
@@ -15,7 +17,8 @@ public interface PatientDao {
 
     List<Patient> findAll(UUID userId, String affiliateNumber, String idNumber, String coverageName, String medicEmail);
 
-    PaginatedResult<Patient> findAllPaginated(UUID userId, String affiliateNumber, String idNumber, String coverageName, String medicEmail, int page, int pageSize);
+    PaginatedResult<Patient> findAllPaginated(UUID userId, String affiliateNumber, String idNumber, String coverageName,
+            String medicEmail, int page, int pageSize);
 
     Patient create(Patient patient);
 

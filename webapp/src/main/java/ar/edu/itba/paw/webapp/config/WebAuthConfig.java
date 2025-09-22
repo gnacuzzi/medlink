@@ -14,6 +14,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configuration.WebSecurityConfigurerAdapter;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.authentication.AuthenticationManager;
 
 import java.io.IOException;
 import java.util.concurrent.TimeUnit;
@@ -29,11 +30,15 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
     @Autowired
     private PawUserDetailsService userDetailsService;
 
-
-
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    @Override
+    public AuthenticationManager authenticationManagerBean() throws Exception {
+        return super.authenticationManagerBean();
     }
 
     @Override
@@ -49,7 +54,7 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
                 .invalidSessionUrl("/login")
                 .and().authorizeRequests()
                 .antMatchers("/login", "/register", "/register/medic", "/register/patient").anonymous()
-                .antMatchers("/patients/**").hasRole("MEDIC")
+                .antMatchers("/patients/**", "/schedules/**").hasRole("MEDIC")
                 .antMatchers("/medics/**").hasRole("PATIENT")
                 .antMatchers("/exams/**", "/appointments/**", "/files/**").hasAnyRole("PATIENT", "MEDIC")
                 .anyRequest().authenticated()
@@ -67,14 +72,13 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
                 .logoutUrl("/logout")
                 .logoutSuccessUrl("/")
                 .and().exceptionHandling()
-                .accessDeniedPage("/403")//todo: no estaria funcionando esto
+                .accessDeniedPage("/403")// todo: no estaria funcionando esto
                 .and().csrf().disable()
                 .headers()
                 .frameOptions().sameOrigin()
                 .and()
                 .headers()
                 .contentSecurityPolicy("frame-ancestors 'self'");
-
 
     }
 

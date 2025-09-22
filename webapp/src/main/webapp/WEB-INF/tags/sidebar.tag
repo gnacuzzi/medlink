@@ -6,12 +6,16 @@
 
 <spring:message code="sidebar.patients" var="i18npatients"/>
 <spring:message code="sidebar.medics" var="i18nmedics"/>
+<spring:message code="sidebar.appointments" var="i18nappointments"/>
+<spring:message code="sidebar.schedules" var="i18nschedules"/>
 <spring:message code="sidebar.home" var="i18nhome"/>
 <spring:message code="sidebar.appname" var="i18nappname"/>
 <spring:message code="sidebar.exams" var="i18nexams" text="Exams"/>
+<spring:message code="sidebar.profile" var="i18nprofile"/>
+<spring:message code="logout.button" var="i18nlogout"/>
 
 
-<div class="p-6">
+<div class="h-full flex flex-col p-6">
     <div class="sidebar-header mb-6">
         <a href="${pageContext.request.contextPath}/" class="flex items-center">
             <img src="${pageContext.request.contextPath}/resources/img/favicon.png"
@@ -45,8 +49,50 @@
             <c:out value="${i18nhome}"/>
         </a>
 
+        <!-- Appointments - Visible para médicos y pacientes -->
+        <a href="<c:url value='/appointments'/>"
+           class="group flex items-center gap-2 px-3 py-2 rounded-lg transition-colors
+            no-underline
+            <c:out value='${active eq "appointments"
+              ? "bg-primary text-white"
+              : "text-ink hover:bg-chip visited:text-ink focus-visible:bg-chip"}'/>"
+           <c:if test="${active eq 'appointments'}">aria-current="page"</c:if>>
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 class="h-5 w-5 shrink-0
+                <c:out value='${active eq "appointments"
+                  ? "text-white"
+                  : "text-muted group-hover:text-ink"}'/>"
+                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+            <c:out value="${i18nappointments}"/>
+        </a>
+
+        <!-- Schedules - Solo visible para médicos (no pacientes) -->
+        <c:if test="${empty isPatient or not isPatient}">
+        <a href="<c:url value='/schedules'/>"
+           class="group flex items-center gap-2 px-3 py-2 rounded-lg transition-colors
+            no-underline
+            <c:out value='${active eq "schedules"
+              ? "bg-primary text-white"
+              : "text-ink hover:bg-chip visited:text-ink focus-visible:bg-chip"}'/>"
+           <c:if test="${active eq 'schedules'}">aria-current="page"</c:if>>
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 class="h-5 w-5 shrink-0
+                <c:out value='${active eq "schedules"
+                  ? "text-white"
+                  : "text-muted group-hover:text-ink"}'/>"
+                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <c:out value="${i18nschedules}"/>
+        </a>
+        </c:if>
+        
         <!-- Pacientes - Solo visible para médicos (no pacientes) -->
-        <c:if test="${isPatient != true}">
+        <c:if test="${not isPatient}">
         <a href="<c:url value='/patients'/>"
            class="group flex items-center gap-2 px-3 py-2 rounded-lg transition-colors
             no-underline
@@ -115,6 +161,54 @@
         </a>
         </c:if>
     </nav>
+
+    <!-- Sección inferior - Solo visible para médicos -->
+    <c:if test="${not isPatient}">
+    <div class="mt-auto pt-4 border-t border-border space-y-2">
+        <!-- Botón de Perfil -->
+        <a href="<c:url value='/profile'/>"
+           class="group flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors
+            no-underline font-medium
+            <c:out value='${active eq "profile"
+              ? "bg-primary text-white"
+              : "text-ink hover:text-primary hover:bg-primary/5 visited:text-ink focus-visible:bg-primary/5"}'/>"
+           <c:if test="${active eq 'profile'}">aria-current="page"</c:if>>
+            <div class="flex items-center justify-center w-7 h-7 rounded-full 
+                <c:out value='${active eq "profile"
+                  ? "bg-white/15"
+                  : "bg-primary/10"}'/> shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     class="w-4 h-4
+                    <c:out value='${active eq "profile"
+                      ? "text-white"
+                      : "text-primary"}'/>"
+                     viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M17.982 18.725A7.488 7.488 0 0012 15.75a7.488 7.488 0 00-5.982 2.975m11.963 0a9 9 0 10-11.963 0m11.963 0A8.966 8.966 0 0112 21a8.966 8.966 0 01-5.982-2.275M15 9.75a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+            </div>
+            <span class="text-sm"><c:out value="${i18nprofile}"/></span>
+        </a>
+
+        <!-- Botón de Logout -->
+        <form action="<c:url value='/logout'/>" method="post" class="w-full">
+            <button type="submit" 
+                    class="group flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors
+                     w-full text-left font-medium
+                     text-ink hover:text-red-600 hover:bg-red-50/80 focus-visible:bg-red-50/80 visited:text-ink">
+                <div class="flex items-center justify-center w-7 h-7 rounded-full bg-red-50 group-hover:bg-red-100 shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         class="w-4 h-4 text-red-500 group-hover:text-red-600"
+                         viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                              d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75"/>
+                    </svg>
+                </div>
+                <span class="text-sm"><c:out value="${i18nlogout}"/></span>
+            </button>
+        </form>
+    </div>
+    </c:if>
 
 </div>
 
