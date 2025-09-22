@@ -200,13 +200,13 @@ public class ExamJdbcDao implements ExamDao {
 
     @Override
     public PaginatedResult<Exam> findAllPaginated(final UUID appointmentId, final UUID patientId, 
-            final String type, int page, int pageSize) {
+            final String type, int page, int pageSize, final UUID medicId) {
         
         StringBuilder baseQueryBuilder = new StringBuilder(SELECT_QUERY);
         List<Object> params = new ArrayList<>();
         List<Integer> types = new ArrayList<>();
         
-        boolean hasWhere = addFiltersToQuery(baseQueryBuilder, params, types, appointmentId, patientId, type);
+        boolean hasWhere = addFiltersToQuery(baseQueryBuilder, params, types, appointmentId, patientId, type, medicId);
         
         String countQuery = "SELECT COUNT(*) FROM exams e " +
                            "INNER JOIN patients p ON e.patient_id = p.id " +
@@ -241,7 +241,7 @@ public class ExamJdbcDao implements ExamDao {
     }
     
     private boolean addFiltersToQuery(StringBuilder queryBuilder, List<Object> params, List<Integer> types,
-            UUID appointmentId, UUID patientId, String type) {
+            UUID appointmentId, UUID patientId, String type, UUID medicId) {
         boolean hasWhere = false;
 
         if (appointmentId != null) {
@@ -254,6 +254,13 @@ public class ExamJdbcDao implements ExamDao {
         if (patientId != null) {
             queryBuilder.append(hasWhere ? " AND" : " WHERE").append(" e.patient_id = ?");
             params.add(patientId);
+            types.add(Types.OTHER);
+            hasWhere = true;
+        }
+
+        if (medicId != null) {
+            queryBuilder.append(hasWhere ? " AND" : " WHERE").append(" e.medic_id = ?");
+            params.add(medicId);
             types.add(Types.OTHER);
             hasWhere = true;
         }

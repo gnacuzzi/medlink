@@ -12,7 +12,7 @@ public interface ExamService {
 
     List<Exam> findAll(UUID appointmentId, UUID patientId, String type);
 
-    PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, int page, int pageSize);
+    PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, int page, int pageSize, UUID medicId);
 
     Exam create(UUID patientId, UUID medicId, String description, String type, List<File> orderFiles);
 

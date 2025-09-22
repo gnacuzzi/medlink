@@ -8,11 +8,17 @@ import java.util.List;
 import java.util.UUID;
 
 public interface PatientService {
+
+    Patient findByUserId(UUID userId);
+
     Patient findById(UUID id);
 
     List<Patient> findAll(String affiliateNumber, String idNumber, String coverageName, String medicEmail);
 
-    PaginatedResult<Patient> findAllPaginated(String affiliateNumber, String idNumber, String coverageName, String medicEmail, int page, int pageSize);
+    Patient findByEmail(String email);
+
+    PaginatedResult<Patient> findAllPaginated(String affiliateNumber, String idNumber, String coverageName,
+            String medicEmail, int page, int pageSize);
 
     Patient create(UUID userId, String coverageName, String coveragePlan, String affiliateNumber);
 
@@ -20,5 +26,7 @@ public interface PatientService {
 
     void delete(UUID id);
 
-    Patient createOrUpdatePatient(String idNumber, String firstName, String lastName, LocalDate dateOfBirth, String email, String mobile, String coverageName, String coveragePlan, String affiliateNumber, String password);
+    Patient createOrUpdatePatient(String idNumber, String firstName, String lastName, LocalDate dateOfBirth,
+            String email, String mobile, String coverageName, String coveragePlan, String affiliateNumber,
+            String password);
 }

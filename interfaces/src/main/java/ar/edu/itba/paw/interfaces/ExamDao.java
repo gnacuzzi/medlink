@@ -11,7 +11,7 @@ public interface ExamDao {
 
     List<Exam> findAll(UUID appointmentId, UUID patientId, String type);
 
-    PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, int page, int pageSize);
+    PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, int page, int pageSize, UUID medicId);
 
     Exam create(Exam exam, UUID orderFolderId, UUID resultFolderId);
 
