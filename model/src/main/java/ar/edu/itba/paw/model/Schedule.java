@@ -6,11 +6,11 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * Model representing a medic's office schedule
+ * Model representing a medic's schedule
  */
 public class Schedule {
     private UUID id;
-    private MedicOffice medicOffice;
+    private UUID medicId;
     private DayOfWeek weekday;
     private LocalTime startTime;
     private LocalTime endTime;
@@ -22,8 +22,8 @@ public class Schedule {
     }
 
     // Constructor with required fields
-    public Schedule(MedicOffice medicOffice, DayOfWeek weekday, LocalTime startTime, LocalTime endTime) {
-        this.medicOffice = medicOffice;
+    public Schedule(UUID medicId, DayOfWeek weekday, LocalTime startTime, LocalTime endTime) {
+        this.medicId = medicId;
         this.weekday = weekday;
         this.startTime = startTime;
         this.endTime = endTime;
@@ -38,12 +38,12 @@ public class Schedule {
         this.id = id;
     }
 
-    public MedicOffice getMedicOffice() {
-        return medicOffice;
+    public UUID getMedicId() {
+        return medicId;
     }
 
-    public void setMedicOffice(MedicOffice medicOffice) {
-        this.medicOffice = medicOffice;
+    public void setMedicId(UUID medicId) {
+        this.medicId = medicId;
     }
 
     public DayOfWeek getWeekday() {

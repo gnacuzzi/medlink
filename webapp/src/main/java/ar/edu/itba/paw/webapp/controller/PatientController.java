@@ -2,23 +2,20 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.PatientService;
-
 import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
-import ar.edu.itba.paw.webapp.form.PatientForm;
-
+import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
 
@@ -26,8 +23,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
-
-import javax.validation.Valid;
 
 @Controller
 @RequestMapping("/patients")
@@ -53,7 +48,14 @@ public class PatientController {
             @RequestParam(value = "search", required = false) final String searchQuery,
             @RequestParam(value = "page", defaultValue = "1") final int page,
             @RequestParam(value = "size", defaultValue = "5") final int size) {
-        
+
+        // Verificar que el usuario es médico
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
+        if (pawUserDetails.isPatient()) {
+            throw new PageNotFoundException();
+        }
+
         final ModelAndView mav = new ModelAndView("patients");
 
         mav.addObject("name", "World");
@@ -97,10 +99,9 @@ public class PatientController {
             mav.addObject("patients", Collections.emptyList());
         }
 
-        
         return mav;
     }
-    
+
     // GET /patients/{id}
     @GetMapping("/{id}")
     public ModelAndView getPatientById(@PathVariable final UUID id,
@@ -111,29 +112,28 @@ public class PatientController {
         if (patient == null) {
             throw new PageNotFoundException();
         }
-        
+
         mav.addObject("patient", patient);
-        
+
         try {
             final PaginatedResult<Exam> paginatedExams = examService.findAllPaginated(null, id, null, page, size);
-            
+
             mav.addObject("paginatedExams", paginatedExams);
             mav.addObject("exams", paginatedExams.getItems());
-            
+
             mav.addObject("currentPage", paginatedExams.getCurrentPage());
             mav.addObject("totalPages", paginatedExams.getTotalPages());
             mav.addObject("totalItems", paginatedExams.getTotalItems());
             mav.addObject("pageSize", paginatedExams.getPageSize());
             mav.addObject("hasNext", paginatedExams.hasNext());
             mav.addObject("hasPrevious", paginatedExams.hasPrevious());
-            
+
         } catch (Exception e) {
             mav.addObject("error", "Error retrieving exams: " + e.getMessage());
             mav.addObject("exams", List.of());
         }
-        
+
         return mav;
     }
-    
 
 }

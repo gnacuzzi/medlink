@@ -11,6 +11,15 @@ public class Medic {
     private User user;
     private String licenseNumber;
     private String specialty;
+    
+    // Campos de oficina
+    private String name;
+    private String address;
+    private String city;
+    private String postalCode;
+    private String country;
+    private java.time.LocalTime appointmentDuration; // Duración de cada turno
+    
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -76,6 +85,55 @@ public class Medic {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    // Getters y setters para campos de oficina
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public void setAddress(String address) {
+        this.address = address;
+    }
+
+    public String getCity() {
+        return city;
+    }
+
+    public void setCity(String city) {
+        this.city = city;
+    }
+
+    public String getPostalCode() {
+        return postalCode;
+    }
+
+    public void setPostalCode(String postalCode) {
+        this.postalCode = postalCode;
+    }
+
+    public String getCountry() {
+        return country;
+    }
+
+    public void setCountry(String country) {
+        this.country = country;
+    }
+
+    public java.time.LocalTime getAppointmentDuration() {
+        return appointmentDuration;
+    }
+
+    public void setAppointmentDuration(java.time.LocalTime appointmentDuration) {
+        this.appointmentDuration = appointmentDuration;
     }
 
     // Delegate methods to User for consistency
