@@ -7,6 +7,7 @@ import ar.edu.itba.paw.model.*;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import ar.edu.itba.paw.webapp.form.ExamForm;
 import ar.edu.itba.paw.webapp.form.ExamResultForm;
+import ar.edu.itba.paw.webapp.form.ExamCommentForm;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -321,4 +322,71 @@ public class ExamController {
             return mav;
         }
     }
+
+    // GET /exams/add-comment/{examId}
+    @GetMapping("/add-comment/{examId}")
+    public ModelAndView addCommentForm(@PathVariable final UUID examId,
+                                       @ModelAttribute("examCommentForm") final ExamCommentForm form) {
+        final ModelAndView mav = new ModelAndView("exam-comment-form");
+
+        final Exam exam = examService.findById(examId);
+        if (exam == null) {
+            throw new PageNotFoundException();
+        }
+
+        // Aseguramos que el form tenga el ID del path y el comentario existente si lo hay
+        if (form != null) {
+            if (form.getExamId() == null) {
+                form.setExamId(examId);
+            }
+            // Si estoy modificando arego el comentario existente para poder editarlo
+            if (form.getComment() == null && exam.getResultResponse() != null && !exam.getResultResponse().trim().isEmpty()) {
+                form.setComment(exam.getResultResponse());
+            }
+        }
+        mav.addObject("exam", exam);
+        mav.addObject("examCommentForm", form);
+
+        return mav;
+    }
+
+    // POST /exams/add-comment/{examId}
+    @PostMapping("/add-comment/{examId}")
+    public ModelAndView addComment(@PathVariable final UUID examId,
+                                   @Valid @ModelAttribute("examCommentForm") final ExamCommentForm form,
+                                   final BindingResult errors,
+                                   final RedirectAttributes redirectAttributes) {
+        // Forzamos coherencia: el ID es el del path
+        form.setExamId(examId);
+
+        if (errors.hasErrors()) {
+            return addCommentForm(examId, form);
+        }
+
+        try {
+            // Obtenemos el examen actual para preservar los valores existentes
+            final Exam currentExam = examService.findById(examId);
+            if (currentExam == null) {
+                throw new PageNotFoundException();
+            }
+
+            // Llamamos al método update con los valores actuales y el nuevo comentario
+            examService.update(examId, 
+                             currentExam.getDescription(), 
+                             currentExam.getType(), 
+                             form.getComment());
+
+            redirectAttributes.addFlashAttribute("successMessageCode", "exam.comment.success");
+            LOGGER.info("Comment added successfully for exam ID {}", examId);
+            
+            return new ModelAndView("redirect:/exams/" + examId);
+        } catch (Exception e) {
+            final ModelAndView mav = new ModelAndView("exam-comment-form");
+            mav.addObject("error", "Error adding comment: " + e.getMessage());
+            mav.addObject("examId", examId);
+            LOGGER.error("Error adding comment for exam ID {}: {}", examId, e.getMessage());
+            return mav;
+        }
+    }
+
 }
