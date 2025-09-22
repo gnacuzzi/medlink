@@ -49,23 +49,7 @@ public class PatientController {
             @RequestParam(value = "page", defaultValue = "1") final int page,
             @RequestParam(value = "size", defaultValue = "5") final int size) {
 
-        // Verificar que el usuario es médico
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
-        if (pawUserDetails.isPatient()) {
-            throw new PageNotFoundException();
-        }
-
         final ModelAndView mav = new ModelAndView("patients");
-
-        // Determinar si el usuario es paciente
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        boolean isPatient = false;
-        if (auth != null && auth.isAuthenticated() && !auth.getName().equals("anonymousUser")) {
-            isPatient = auth.getAuthorities().stream()
-                .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_PATIENT"));
-        }
-        mav.addObject("isPatient", isPatient);
 
         mav.addObject("name", "World");
         try {
@@ -117,16 +101,16 @@ public class PatientController {
             @RequestParam(value = "page", defaultValue = "1") final int page,
             @RequestParam(value = "size", defaultValue = "5") final int size) {
         final ModelAndView mav = new ModelAndView("patient");
-        
+
         // Determinar si el usuario es paciente
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         boolean isPatient = false;
         if (auth != null && auth.isAuthenticated() && !auth.getName().equals("anonymousUser")) {
             isPatient = auth.getAuthorities().stream()
-                .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_PATIENT"));
+                    .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_PATIENT"));
         }
         mav.addObject("isPatient", isPatient);
-        
+
         final Patient patient = patientService.findById(id);
         if (patient == null) {
             throw new PageNotFoundException();
@@ -135,7 +119,7 @@ public class PatientController {
         mav.addObject("patient", patient);
 
         try {
-            final PaginatedResult<Exam> paginatedExams = examService.findAllPaginated(null, id, null, page, size);
+            final PaginatedResult<Exam> paginatedExams = examService.findAllPaginated(null, id, null, page, size, null);
 
             mav.addObject("paginatedExams", paginatedExams);
             mav.addObject("exams", paginatedExams.getItems());

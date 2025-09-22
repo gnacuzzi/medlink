@@ -11,7 +11,7 @@
                     <spring:message code="patient.details" var="i18nPatientDetails" />
                     <spring:message code="appointment.create.new" var="createAppointment" />
 
-                    <c:url value="/" var="backUrl" />
+                    <c:url value="/patients" var="backUrl" />
                     <c:set var="noAge" value="${null}" />
                     <c:url value="/exams/create/${patient.id}" var="requestUrl" />
                     <c:url value="/appointments/create/${patient.id}" var="createAppointmentUrl" />

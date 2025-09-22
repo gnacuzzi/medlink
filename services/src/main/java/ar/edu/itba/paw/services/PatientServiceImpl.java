@@ -41,6 +41,16 @@ public class PatientServiceImpl implements PatientService {
         }
 
         @Override
+        public Patient findByUserId(UUID userId) {
+                return patientDao.findByUserId(userId);
+        }
+
+        @Override
+        public Patient findByEmail(String email) {
+                return patientDao.findByEmail(email);
+        }
+
+        @Override
         public List<Patient> findAll(final String affiliateNumber, final String idNumber, final String coverageName,
                         final String medicEmail) {
                 return patientDao.findAll(null, affiliateNumber, idNumber, coverageName, medicEmail);

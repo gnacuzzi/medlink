@@ -14,6 +14,8 @@ public interface MedicService {
 
     Medic findByUserId(UUID userId);
 
+    Medic findByEmail(String email);
+
     List<Medic> findAll(UUID userId, String specialty, String licenseNumber);
 
     PaginatedResult<Medic> findAllPaginated(UUID userId, String specialty, String licenseNumber, int page,
@@ -21,7 +23,8 @@ public interface MedicService {
 
     Medic create(UUID userId, String licenseNumber, String specialty);
 
-    Medic update(UUID id, String licenseNumber, String specialty, String address, String city, String postalCode, String country);
+    Medic update(UUID id, String licenseNumber, String specialty, String address, String city, String postalCode,
+            String country);
 
     Medic updateAppointmentDuration(UUID id, String appointmentDuration);
 

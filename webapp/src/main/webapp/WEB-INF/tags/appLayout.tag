@@ -57,8 +57,8 @@
 <body class="bg-surface text-ink">
 <div class="flex h-screen">
 
-    <aside class="w-64 shrink-0 border-r border-border bg-soft sticky top-0 h-screen overflow-y-auto">
-        <paw:sidebar active="${activeNav}" isPatient="${isPatient}" />
+    <aside class="w-64 shrink-0 border-r border-border bg-soft">
+        <paw:sidebar active="${activeNav}" />
     </aside>
 
     <div class="flex-1 flex flex-col min-h-0">

@@ -15,6 +15,7 @@
 <spring:message code="exam.back"                      var="i18nBack"             text="Back to patient"/>
 <spring:message code="exam.meta.filesCount"           var="i18nFilesCount"       text="files"/>
 <spring:message code="studyFileSection.order.title"   var="i18nOrderTitle"       text="files"/>
+<spring:message code="exam.upload.button"             var="i18nUploadButton"     text="Upload Study"/>
 
 <c:set var="examObj" value="${exam}" />
 
@@ -27,13 +28,6 @@
 <c:set var="patientIdVal" value="${empty examObj.patient.id ? '' : examObj.patient.id}"/>
 
 
-<c:set var="nameParts" value="${fn:split(patientFullName, ' ')}"/>
-<c:set var="firstPart" value="${nameParts[0]}"/>
-<c:set var="lastPart" value="${nameParts[fn:length(nameParts)-1]}"/>
-
-<c:set var="avatarText" value="${fn:substring(examObj.patient.firstName,0,1)}${fn:substring(examObj.patient.lastName,0,1)}"/>
-
-
 <c:choose>
     <c:when test="${not empty patientIdVal}">
         <c:url value="/patients/${patientIdVal}" var="backUrl"/>
@@ -44,17 +38,31 @@
 </c:choose>
 
 
+
+<c:set var="nameParts" value="${fn:split(patientFullName, ' ')}"/>
+<c:set var="firstPart" value="${nameParts[0]}"/>
+<c:set var="lastPart" value="${nameParts[fn:length(nameParts)-1]}"/>
+
+<c:set var="avatarText" value="${fn:substring(examObj.patient.firstName,0,1)}${fn:substring(examObj.patient.lastName,0,1)}"/>
+
+
+
 <c:set var="doctorName" value="${examObj.medic.firstName} ${examObj.medic.lastName}"/>
 
 <c:set var="descriptionText" value="${empty examObj.description ? '' : examObj.description}"/>
 
+<c:url value="/exams/upload-result/${examObj.id}" var="uploadUrl"/>
 
+<c:set var="showUploadButton" value="${isPatient and empty examObj.resultFiles}"/>
 
 <paw:appLayout pageTitle="${i18nExamTitle}"
                pageSubtitle="${patient} ${patientFullName}"
-               activeNav="patients"
+               activeNav="${isPatient == true ? 'exams' : 'patients'}"
+               avatarText="${avatarText}"
                backHref="${backUrl}"
-               avatarText="${avatarText}">
+               lactionHref="${showUploadButton ? uploadUrl : ''}"
+               lactionText="${showUploadButton ? i18nUploadButton : ''}"
+               lactionType="${showUploadButton ? 'primary' : ''}">
 
     <div class="w-full max-w-5xl mx-auto space-y-6">
         <paw:studyOverview description="${descriptionText}"
@@ -71,10 +79,14 @@
                 <c:if test="${not empty examObj.orderFiles}">
                     <paw:studyFilesSection title="${i18nOrderTitle}">
                         <c:forEach items="${examObj.orderFiles}" var="f">
-                            <c:url value="/files/${f.id}" var="dlUrl"/>
+                            <c:url value="/files/${f.id}" var="viewUrl"/>
+                            <c:url value="/files/${f.id}" var="dlUrl">
+                                <c:param name="download" value="true"/>
+                            </c:url>
                             <paw:studyFileItem
                                     fileName="${empty f.filename ? 'file' : f.filename}"
-                                    downloadHref="${dlUrl}"/>
+                                    downloadHref="${dlUrl}"
+                                    viewHref="${viewUrl}"/>
                         </c:forEach>
                     </paw:studyFilesSection>
                 </c:if>
@@ -91,10 +103,14 @@
                 <c:if test="${not empty examObj.resultFiles}">
                     <paw:studyFilesSection>
                         <c:forEach items="${examObj.resultFiles}" var="f">
-                            <c:url value="/files/${f.id}" var="dlUrl"/>
+                            <c:url value="/files/${f.id}" var="viewUrl"/>
+                            <c:url value="/files/${f.id}" var="dlUrl">
+                                <c:param name="download" value="true"/>
+                            </c:url>
                             <paw:studyFileItem
                                     fileName="${empty f.filename ? 'file' : f.filename}"
-                                    downloadHref="${dlUrl}"/>
+                                    downloadHref="${dlUrl}"
+                                    viewHref="${viewUrl}"/>
                         </c:forEach>
                     </paw:studyFilesSection>
                 </c:if>

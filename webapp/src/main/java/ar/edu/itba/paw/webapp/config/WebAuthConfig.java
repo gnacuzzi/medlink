@@ -56,7 +56,7 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
                 .antMatchers("/login", "/register", "/register/medic", "/register/patient").anonymous()
                 .antMatchers("/patients/**", "/schedules/**").hasRole("MEDIC")
                 .antMatchers("/medics/**").hasRole("PATIENT")
-                .antMatchers("/exams/**", "/appointments/**").hasAnyRole("PATIENT", "MEDIC")
+                .antMatchers("/exams/**", "/appointments/**", "/files/**").hasAnyRole("PATIENT", "MEDIC")
                 .anyRequest().authenticated()
                 .and().formLogin()
                 .defaultSuccessUrl("/", false)
@@ -73,7 +73,12 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
                 .logoutSuccessUrl("/")
                 .and().exceptionHandling()
                 .accessDeniedPage("/403")// todo: no estaria funcionando esto
-                .and().csrf().disable();
+                .and().csrf().disable()
+                .headers()
+                .frameOptions().sameOrigin()
+                .and()
+                .headers()
+                .contentSecurityPolicy("frame-ancestors 'self'");
 
     }
 
