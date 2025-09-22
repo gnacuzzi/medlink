@@ -10,32 +10,32 @@ import java.util.List;
 import java.util.UUID;
 
 public interface MedicService {
-    Medic findById(UUID id);
+        Medic findById(UUID id);
 
-    Medic findByUserId(UUID userId);
+        Medic findByUserId(UUID userId);
 
-    Medic findByEmail(String email);
+        Medic findByEmail(String email);
 
-    List<Medic> findAll(UUID userId, String specialty, String licenseNumber);
+        List<Medic> findAll(UUID userId, String specialty, String licenseNumber);
 
-    PaginatedResult<Medic> findAllPaginated(UUID userId, String specialty, String licenseNumber, int page,
-            int pageSize);
+        PaginatedResult<Medic> findAllPaginated(UUID userId, String specialty, String licenseNumber, int page,
+                        int pageSize);
 
-    Medic create(UUID userId, String licenseNumber, String specialty);
+        Medic create(UUID userId, String licenseNumber, String specialty);
 
-    Medic update(UUID id, String licenseNumber, String specialty, String address, String city, String postalCode,
-            String country);
+        Medic update(UUID id, String licenseNumber, String specialty, String address, String city, String postalCode,
+                        String country);
 
-    Medic updateAppointmentDuration(UUID id, String appointmentDuration);
+        Medic updateAppointmentDuration(UUID id, LocalTime appointmentDuration);
 
-    void delete(UUID id);
+        void delete(UUID id);
 
-    Medic createOrUpdateMedic(String idNumber, String firstName, String lastName, LocalDate dateOfBirth,
-            String email, String mobile, String licenseNumber, String specialty, String password);
+        Medic createOrUpdateMedic(String idNumber, String firstName, String lastName, LocalDate dateOfBirth,
+                        String email, String mobile, String licenseNumber, String specialty, String password);
 
-    Medic updateOfficeData(UUID medicId, String name, String address, String city,
-            String postalCode, String country, LocalTime appointmentDuration);
+        Medic updateOfficeData(UUID medicId, String name, String address, String city,
+                        String postalCode, String country, LocalTime appointmentDuration);
 
-    List<Schedule> getMedicSchedules(UUID medicId);
+        List<Schedule> getMedicSchedules(UUID medicId);
 
 }

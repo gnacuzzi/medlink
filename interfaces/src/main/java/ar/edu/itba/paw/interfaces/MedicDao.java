@@ -10,28 +10,26 @@ import java.util.UUID;
 
 public interface MedicDao {
 
-    Medic findByUserId(UUID userId);
+        Medic findByUserId(UUID userId);
 
-    Medic findById(UUID id);
+        Medic findById(UUID id);
 
-    Medic findByEmail(String email);
+        Medic findByEmail(String email);
 
-    Medic findByUserId(UUID userId);
+        List<Medic> findAll(UUID userId, String specialty, String licenseNumber);
 
-    List<Medic> findAll(UUID userId, String specialty, String licenseNumber);
+        PaginatedResult<Medic> findAllPaginated(UUID userId, String specialty, String licenseNumber, int page,
+                        int pageSize);
 
-    PaginatedResult<Medic> findAllPaginated(UUID userId, String specialty, String licenseNumber, int page,
-            int pageSize);
+        Medic create(Medic medic);
 
-    Medic create(Medic medic);
+        Medic update(Medic medic);
 
-    Medic update(Medic medic);
+        void delete(UUID id);
 
-    void delete(UUID id);
+        Medic updateOfficeData(UUID medicId, String name, String address, String city,
+                        String postalCode, String country, LocalTime appointmentDuration);
 
-    Medic updateOfficeData(UUID medicId, String name, String address, String city,
-            String postalCode, String country, LocalTime appointmentDuration);
-
-    List<Schedule> getMedicSchedules(UUID medicId);
+        List<Schedule> getMedicSchedules(UUID medicId);
 
 }

@@ -108,16 +108,6 @@ public class MedicJdbcDao implements MedicDao {
     }
 
     @Override
-    public Medic findByUserId(UUID userId) {
-        final String query = SELECT_QUERY + " WHERE m.user_id = ?";
-        final List<Medic> list = jdbcTemplate.query(query, ROW_MAPPER, userId);
-        if (list.isEmpty()) {
-            return null;
-        }
-        return list.getFirst();
-    }
-
-    @Override
     public List<Medic> findAll(final UUID userId, final String specialty, final String licenseNumber) {
         StringBuilder queryBuilder = new StringBuilder(SELECT_QUERY);
         boolean hasConditions = false;

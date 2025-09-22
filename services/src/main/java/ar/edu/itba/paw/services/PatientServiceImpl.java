@@ -41,11 +41,6 @@ public class PatientServiceImpl implements PatientService {
         }
 
         @Override
-        public Patient findByUserId(UUID userId) {
-                return patientDao.findByUserId(userId);
-        }
-
-        @Override
         public Patient findByEmail(String email) {
                 return patientDao.findByEmail(email);
         }

@@ -48,11 +48,6 @@ public class MedicServiceImpl implements MedicService {
     }
 
     @Override
-    public Medic findByUserId(UUID userId) {
-        return medicDao.findByUserId(userId);
-    }
-
-    @Override
     public List<Medic> findAll(UUID userId, String specialty, String licenseNumber) {
         return medicDao.findAll(userId, specialty, licenseNumber);
     }
@@ -93,7 +88,8 @@ public class MedicServiceImpl implements MedicService {
     }
 
     @Override
-    public Medic update(final UUID id, final String licenseNumber, final String specialty, final String address, final String city, final String postalCode, final String country) {
+    public Medic update(final UUID id, final String licenseNumber, final String specialty, final String address,
+            final String city, final String postalCode, final String country) {
         // Trim input parameters
         final String trimmedLicenseNumber = licenseNumber != null ? licenseNumber.trim() : null;
         final String trimmedSpecialty = specialty != null ? specialty.trim() : null;
@@ -126,13 +122,13 @@ public class MedicServiceImpl implements MedicService {
     }
 
     @Override
-    public Medic updateAppointmentDuration(final UUID id, final String appointmentDuration) {
+    public Medic updateAppointmentDuration(final UUID id, final LocalTime appointmentDuration) {
         Medic medic = medicDao.findById(id);
         if (medic == null) {
             LOGGER.error("Medic with id {} does not exist", id.toString());
             throw new MedicNotFoundException("Medic with id " + id.toString() + " does not exist");
         }
-        
+
         medic.setAppointmentDuration(appointmentDuration);
         return medicDao.update(medic);
     }
