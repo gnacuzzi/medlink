@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.DayOfWeek;
@@ -237,38 +236,57 @@ public class AppointmentController {
 
             int durationMinutes = medic.getAppointmentDuration().toSecondOfDay() / 60;
 
-            // Generate time slots
+            // Generate time slots efficiently - only in free time between appointments
             List<TimeSlotDto> slots = new ArrayList<>();
 
             for (Schedule schedule : daySchedules) {
-                LocalTime currentTime = schedule.getStartTime();
-                LocalTime endTime = schedule.getEndTime();
-
-                while (currentTime.plusMinutes(durationMinutes).isBefore(endTime) ||
-                        currentTime.plusMinutes(durationMinutes).equals(endTime)) {
-
-                    LocalTime slotEnd = currentTime.plusMinutes(durationMinutes);
-                    LocalDateTime slotStartDateTime = LocalDateTime.of(date, currentTime);
-                    LocalDateTime slotEndDateTime = LocalDateTime.of(date, slotEnd);
-
-                    // Check if this slot conflicts with existing appointments
-                    boolean isAvailable = true;
-                    String reason = null;
-
-                    for (Appointment appointment : existingAppointments) {
-                        LocalDateTime aptStart = appointment.getAppointmentAt();
-                        LocalDateTime aptEnd = aptStart.plusMinutes(durationMinutes);
-
-                        // Check for overlap
-                        if (slotStartDateTime.isBefore(aptEnd) && slotEndDateTime.isAfter(aptStart)) {
-                            isAvailable = false;
-                            reason = "Appointment already scheduled";
-                            break;
+                LocalTime scheduleStart = schedule.getStartTime();
+                LocalTime scheduleEnd = schedule.getEndTime();
+                
+                // Convert existing appointments to time periods for this schedule
+                List<TimePeriod> occupiedPeriods = new ArrayList<>();
+                for (Appointment appointment : existingAppointments) {
+                    LocalTime aptTime = appointment.getAppointmentAt().toLocalTime();
+                    
+                    // Only consider appointments within this schedule period
+                    if (aptTime.isBefore(scheduleEnd) && aptTime.plusMinutes(60).isAfter(scheduleStart)) {
+                        int appointmentDurationMinutes = appointment.getDuration() != null 
+                            ? appointment.getDuration().toSecondOfDay() / 60 
+                            : durationMinutes;
+                        
+                        LocalTime aptStart = aptTime.isBefore(scheduleStart) ? scheduleStart : aptTime;
+                        LocalTime aptEnd = aptTime.plusMinutes(appointmentDurationMinutes);
+                        aptEnd = aptEnd.isAfter(scheduleEnd) ? scheduleEnd : aptEnd;
+                        
+                        if (aptStart.isBefore(aptEnd)) {
+                            occupiedPeriods.add(new TimePeriod(aptStart, aptEnd));
                         }
                     }
-
-                    slots.add(new TimeSlotDto(currentTime, slotEnd, isAvailable, reason));
-                    currentTime = currentTime.plusMinutes(30); // 30-minute intervals
+                }
+                
+                // Sort occupied periods by start time
+                occupiedPeriods.sort((a, b) -> a.start.compareTo(b.start));
+                
+                // Generate slots in free periods
+                LocalTime currentTime = scheduleStart;
+                
+                for (TimePeriod occupied : occupiedPeriods) {
+                    // Generate slots before this occupied period
+                    while (currentTime.plusMinutes(durationMinutes).compareTo(occupied.start) <= 0) {
+                        LocalTime slotEnd = currentTime.plusMinutes(durationMinutes);
+                        slots.add(new TimeSlotDto(currentTime, slotEnd, true, null));
+                        currentTime = currentTime.plusMinutes(durationMinutes);
+                    }
+                    
+                    // Skip to after the occupied period
+                    currentTime = occupied.end.isAfter(currentTime) ? occupied.end : currentTime;
+                }
+                
+                // Generate remaining slots after the last occupied period
+                while (currentTime.plusMinutes(durationMinutes).compareTo(scheduleEnd) <= 0) {
+                    LocalTime slotEnd = currentTime.plusMinutes(durationMinutes);
+                    slots.add(new TimeSlotDto(currentTime, slotEnd, true, null));
+                    currentTime = currentTime.plusMinutes(durationMinutes);
                 }
             }
 
@@ -307,5 +325,16 @@ public class AppointmentController {
     private Date toUtilDate(LocalDate d) {
         return Date.from(d.atStartOfDay(ZoneId.systemDefault()).toInstant());
     }   
+
+    // Helper class to represent time periods for slot calculation
+    private static class TimePeriod {
+        public final LocalTime start;
+        public final LocalTime end;
+        
+        public TimePeriod(LocalTime start, LocalTime end) {
+            this.start = start;
+            this.end = end;
+        }
+    }
 
 }
