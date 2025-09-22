@@ -79,29 +79,26 @@ public class ScheduleController {
         }
     }
 
-    @GetMapping("/create")
+        @GetMapping("/create")
     public ModelAndView requestScheduleForm(final ScheduleForm form) {
-        final ModelAndView mav = new ModelAndView("create-schedule-form");
-
-        try {
-            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-            PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
-            if (!pawUserDetails.isMedic()) {
-                throw new PageNotFoundException();
-            }
-
-            UUID medicId = pawUserDetails.getRoleId();
-            if (medicId == null) {
-                throw new MedicNotFoundException("Medic with ID " + medicId + " not found");
-            }
-
-            List<Schedule> schedules = scheduleService.getMedicSchedules(medicId);
-            mav.addObject("schedules", schedules);
-        } catch (Exception e) {
-            mav.addObject("schedules", List.of());
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        
+        if (auth == null || !(auth.getPrincipal() instanceof PawUserDetails)) {
+            return new ModelAndView("redirect:/login");
         }
 
-        mav.addObject("scheduleForm", form);
+        PawUserDetails userDetails = (PawUserDetails) auth.getPrincipal();
+        
+        if (!userDetails.isMedic()) {
+            return new ModelAndView("redirect:/403");
+        }
+
+        UUID medicId = userDetails.getRoleId();
+        List<Schedule> schedules = scheduleService.getMedicSchedules(medicId);
+
+        ModelAndView mav = new ModelAndView("create-schedule-form");
+        mav.addObject("schedules", schedules);
+        
         return mav;
     }
 
@@ -109,8 +106,15 @@ public class ScheduleController {
     public ModelAndView createSchedule(@Valid @ModelAttribute("scheduleForm") final ScheduleForm form,
             final BindingResult errors,
             final RedirectAttributes redirectAttributes) {
+        
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        
+        if (auth == null) {
+            throw new PageNotFoundException();
+        }
+        
         PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
+        
         if (!pawUserDetails.isMedic()) {
             throw new PageNotFoundException();
         }
@@ -122,17 +126,9 @@ public class ScheduleController {
 
         try {
             if (errors.hasErrors()) {
-                final ModelAndView mav = new ModelAndView("create-schedule-form");
-                mav.addObject("scheduleForm", form);
-                mav.addObject("errors", errors);
-
-                // Get existing schedules for preview
-                List<Schedule> schedules = scheduleService.getMedicSchedules(medicId);
-                mav.addObject("schedules", schedules);
-
-                return mav;
+                return requestScheduleForm(form);
             }
-
+            
             scheduleService.createSchedule(
                     medicId,
                     form.getWeekday(),
@@ -140,21 +136,10 @@ public class ScheduleController {
                     form.getEndTime());
 
             redirectAttributes.addFlashAttribute("successMessageCode", "schedule.create.success");
-            LOGGER.info("Schedule created successfully for medic ID {}", medicId.toString());
             return new ModelAndView("redirect:/schedules/create");
         } catch (Exception e) {
-            final ModelAndView mav = new ModelAndView("create-schedule-form");
+            final ModelAndView mav = requestScheduleForm(form);
             mav.addObject("error", "Error creating schedule: " + e.getMessage());
-            mav.addObject("scheduleForm", form);
-
-            // Get existing schedules for preview
-            try {
-                List<Schedule> schedules = scheduleService.getMedicSchedules(medicId);
-                mav.addObject("schedules", schedules);
-            } catch (Exception ex) {
-                mav.addObject("schedules", List.of());
-            }
-
             LOGGER.error("Error creating schedule for medic ID {}: {}", medicId.toString(), e.getMessage());
             return mav;
         }
@@ -167,7 +152,6 @@ public class ScheduleController {
         try {
             scheduleService.deleteSchedule(id);
             redirectAttributes.addFlashAttribute("successMessageCode", "schedule.delete.success");
-            LOGGER.info("Schedule deleted successfully for ID {}", id);
 
             // Redirect based on the source page
             if ("create".equals(from)) {

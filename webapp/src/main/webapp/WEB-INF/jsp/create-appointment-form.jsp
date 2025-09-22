@@ -1,10 +1,10 @@
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
-    <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
-        <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
-            <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
-                <%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
-                    <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
-                        <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 
                             <spring:message code="appointment.create" var="createAppointment" />
                             <spring:message code="appointment.medic" var="appointmentMedic" />
@@ -107,6 +107,10 @@
                                             <form:form modelAttribute="appointmentForm" method="post"
                                                 action="${pageContext.request.contextPath}/appointments/create/${otherRoleId}"
                                                 class="space-y-6">
+                                                
+                                                <form:hidden path="medicId"/>
+                                                <form:hidden path="patientId"/>
+                                                
                                                 <div class="bg-white rounded-xl border border-border shadow-sm p-6">
                                                     <h3 class="text-lg font-semibold text-ink mb-6">Appointment Details
                                                     </h3>
@@ -124,11 +128,11 @@
                                                                 class="w-full bg-soft border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 ${appointmentDateError ? 'border-red-300' : ''}">
                                                                 <option value="">Select a date...</option>
                                                                 <c:forEach items="${availableDates}" var="date">
-                                                                    <option value="${date}"
-                                                                        ${appointmentForm.appointmentDate==date
-                                                                        ? 'selected' : '' }>
-                                                                        <fmt:formatDate value="${date}"
-                                                                            pattern="EEEE, MMMM d, yyyy" />
+                                                                    <!-- value en ISO yyyy-MM-dd para el fetch -->
+                                                                    <fmt:formatDate value="${date}" pattern="yyyy-MM-dd" var="dateValue"/>
+                                                                    <option value="${dateValue}" ${appointmentForm.appointmentDate == dateValue ? 'selected' : ''}>
+                                                                    <!-- label “humano” -->
+                                                                    <fmt:formatDate value="${date}" pattern="EEEE, MMMM d, yyyy"/>
                                                                     </option>
                                                                 </c:forEach>
                                                             </form:select>
@@ -140,22 +144,18 @@
                                                         </div>
 
                                                         <!-- Time Slot Selection -->
-                                                        <div id="timeSlotSection"
-                                                            class="${empty appointmentForm.appointmentDate ? 'hidden' : ''}">
-                                                            <label class="block text-sm font-medium text-ink mb-2">
+                                                        <div>
+                                                            <label for="appointmentTime" class="block text-sm font-medium text-ink mb-2">
                                                                 ${appointmentTime} <span class="text-red-500">*</span>
                                                             </label>
                                                             <c:set var="appointmentTimeError"
                                                                 value="${not empty errors.getFieldError('appointmentTime')}" />
 
-                                                            <!-- Hidden input for selected time -->
-                                                            <form:input type="hidden" path="appointmentTime"
-                                                                id="appointmentTime" />
-
-                                                            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3"
-                                                                id="timeSlotsContainer">
-                                                                <!-- Time slots will be populated by JavaScript -->
-                                                            </div>
+                                                            <form:select path="appointmentTime" id="appointmentTime"
+                                                                class="w-full bg-soft border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 ${appointmentTimeError ? 'border-red-300' : ''}">
+                                                                <option value="">Select a time...</option>
+                                                                <!-- Las opciones se llenarán dinámicamente con JavaScript -->
+                                                            </form:select>
 
                                                             <c:if test="${appointmentTimeError}">
                                                                 <p class="mt-1 text-sm text-red-600">
@@ -290,87 +290,57 @@
                                     </div>
                                 </div>
 
+                                <!-- Datos de slots en elementos hidden para JavaScript -->
+                                <div id="slotData" style="display: none;">
+                                    <c:forEach items="${availableSlots}" var="dateSlots">
+                                        <div class="date-slots" data-date="${dateSlots.key}">
+                                            <c:forEach items="${dateSlots.value}" var="slot">
+                                                <c:if test="${slot.available}">
+                                                    <span class="slot" data-start="${slot.startTime}" data-end="${slot.endTime}"></span>
+                                                </c:if>
+                                            </c:forEach>
+                                        </div>
+                                    </c:forEach>
+                                </div>
+
+                                <!-- JavaScript para manejar cambio de fecha -->
                                 <script>
-                                    // Available slots data from server
-                                    const availableSlots = <c:choose><c:when test="${availableSlotsJson != null}">${availableSlotsJson}</c:when><c:otherwise>[]</c:otherwise></c:choose>;
-                                    const medicId = '${medic.id}';
+                                    // Función para actualizar slots de tiempo
+                                    function updateTimeSlots() {
+                                        const dateSelect = document.getElementById('appointmentDate');
+                                        const timeSelect = document.getElementById('appointmentTime');
+                                        const selectedDate = dateSelect.value;
 
-                                    // Time slot selection functionality
-                                    function updateTimeSlots(selectedDate) {
-                                        const container = document.getElementById('timeSlotsContainer');
-                                        const timeSlotSection = document.getElementById('timeSlotSection');
+                                        // Limpiar opciones existentes
+                                        timeSelect.innerHTML = '<option value="">Select a time...</option>';
 
-                                        if (!selectedDate) {
-                                            timeSlotSection.classList.add('hidden');
-                                            return;
-                                        }
-
-                                        // Show time slot section
-                                        timeSlotSection.classList.remove('hidden');
-
-                                        // Show loading state
-                                        container.innerHTML = '<div class="col-span-full text-center text-muted py-4">Loading available slots...</div>';
-
-                                        // Fetch slots for the selected date
-                                        fetch(`/appointments/slots/${medicId}?date=${selectedDate}`)
-                                            .then(response => response.json())
-                                            .then(slots => {
-                                                container.innerHTML = '';
-
-                                                if (slots.length === 0) {
-                                                    container.innerHTML = '<div class="col-span-full text-center text-muted py-4">No available slots for this date</div>';
-                                                    return;
-                                                }
-
+                                        if (selectedDate) {
+                                            // Buscar slots para la fecha seleccionada
+                                            const dateSlotDiv = document.querySelector('[data-date="' + selectedDate + '"]');
+                                            if (dateSlotDiv) {
+                                                const slots = dateSlotDiv.querySelectorAll('.slot');
                                                 slots.forEach(slot => {
-                                                    const slotElement = document.createElement('div');
-                                                    slotElement.className = `time-slot p-3 rounded-lg border text-center cursor-pointer transition-colors ${slot.available
-                                                        ? 'border-primary bg-primary/10 text-primary hover:bg-primary hover:text-white'
-                                                        : 'border-gray-300 bg-gray-100 text-gray-500 cursor-not-allowed'
-                                                        }`;
-
-                                                    slotElement.innerHTML =
-                                                        '<div class="text-sm font-medium">' + slot.startTime + ' - ' + slot.endTime + '</div>' +
-                                                        (!slot.available ? '<div class="text-xs mt-1">' + (slot.reason || 'Unavailable') + '</div>' : '');
-
-                                                    if (slot.available) {
-                                                        slotElement.addEventListener('click', () => selectTimeSlot(slotElement, slot));
-                                                    }
-
-                                                    container.appendChild(slotElement);
+                                                    const startTime = slot.getAttribute('data-start');
+                                                    const endTime = slot.getAttribute('data-end');
+                                                    const option = document.createElement('option');
+                                                    option.value = startTime;
+                                                    option.textContent = startTime + ' - ' + endTime;
+                                                    timeSelect.appendChild(option);
                                                 });
-                                            })
-                                            .catch(error => {
-                                                console.error('Error fetching slots:', error);
-                                                container.innerHTML = '<div class="col-span-full text-center text-red-500 py-4">Error loading slots</div>';
-                                            });
+                                            }
+                                        }
                                     }
 
-                                    function selectTimeSlot(element, slot) {
-                                        // Remove previous selection
-                                        document.querySelectorAll('.time-slot').forEach(el => {
-                                            el.classList.remove('bg-primary', 'text-white');
-                                            el.classList.add('bg-primary/10', 'text-primary');
-                                        });
-
-                                        // Select current slot
-                                        element.classList.remove('bg-primary/10', 'text-primary');
-                                        element.classList.add('bg-primary', 'text-white');
-
-                                        // Set hidden input values
-                                        document.getElementById('appointmentTime').value = slot.startTime;
-                                    }
-
-                                    // Date change handler
-                                    document.getElementById('appointmentDate').addEventListener('change', function () {
-                                        const selectedDate = this.value;
-                                        updateTimeSlots(selectedDate);
-                                    });
-
-                                    // Initialize time slots on page load
-                                    document.addEventListener('DOMContentLoaded', function () {
-                                        const selectedDate = document.getElementById('appointmentDate').value;
-                                        updateTimeSlots(selectedDate);
+                                    // Agregar event listener cuando el DOM esté listo
+                                    document.addEventListener('DOMContentLoaded', function() {
+                                        const dateSelect = document.getElementById('appointmentDate');
+                                        dateSelect.addEventListener('change', updateTimeSlots);
+                                        
+                                        // Actualizar slots si ya hay una fecha seleccionada
+                                        if (dateSelect.value) {
+                                            updateTimeSlots();
+                                        }
                                     });
                                 </script>
+
                             </paw:appLayout>
