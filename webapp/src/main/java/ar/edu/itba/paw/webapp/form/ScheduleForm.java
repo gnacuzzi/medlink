@@ -4,6 +4,7 @@ import java.time.DayOfWeek;
 import java.time.LocalTime;
 
 import javax.validation.constraints.NotNull;
+import org.springframework.format.annotation.DateTimeFormat;
 
 public class ScheduleForm {
 
@@ -11,9 +12,11 @@ public class ScheduleForm {
     private DayOfWeek weekday;
 
     @NotNull(message = "{scheduleForm.startTime.required}")
+    @DateTimeFormat(pattern = "HH:mm")
     private LocalTime startTime;
 
     @NotNull(message = "{scheduleForm.endTime.required}")
+    @DateTimeFormat(pattern = "HH:mm")
     private LocalTime endTime;
 
     public DayOfWeek getWeekday() {

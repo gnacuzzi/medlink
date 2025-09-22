@@ -66,10 +66,10 @@
                                 <div class="lg:col-span-1 space-y-6">
                                     <div class="bg-white rounded-xl border border-border shadow-sm p-6">
                                         <h3 class="text-lg font-semibold text-ink mb-4">New Schedule</h3>
-                                        <form:form modelAttribute="scheduleForm" method="post"
-                                            action="${pageContext.request.contextPath}/schedules/create"
-                                            class="space-y-6">
-
+                                            <form:form modelAttribute="scheduleForm" method="post"
+                                                action="${pageContext.request.contextPath}/schedules/create"
+                                                class="space-y-6" id="scheduleForm">
+                                            
                                             <!-- Weekday Selection -->
                                             <div>
                                                 <label for="weekday" class="block text-sm font-medium text-ink mb-2">
@@ -342,8 +342,27 @@
 
                             // Form validation
                             document.querySelector('form').addEventListener('submit', function (e) {
+                                const weekday = document.getElementById('weekday').value;
                                 const startTime = document.getElementById('startTime').value;
                                 const endTime = document.getElementById('endTime').value;
+
+                                if (!weekday) {
+                                    alert('Please select a weekday');
+                                    e.preventDefault();
+                                    return false;
+                                }
+
+                                if (!startTime) {
+                                    alert('Please select a start time');
+                                    e.preventDefault();
+                                    return false;
+                                }
+
+                                if (!endTime) {
+                                    alert('Please select an end time');
+                                    e.preventDefault();
+                                    return false;
+                                }
 
                                 if (startTime && endTime) {
                                     const start = new Date('2000-01-01T' + startTime);
@@ -370,6 +389,8 @@
                                         return false;
                                     }
                                 }
+
+                                return true;
                             });
 
                             // Initial preview update
