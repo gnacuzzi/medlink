@@ -205,8 +205,21 @@ public class MedicJdbcDao implements MedicDao {
 
     @Override
     public Medic update(final Medic medic) {
-        jdbcTemplate.update("UPDATE medics SET license_number = ?, specialty = ? WHERE id = ?",
-                medic.getLicenseNumber(), medic.getSpecialty(), medic.getId());
+        // Convert appointmentDuration string to Time object for database storage
+        java.sql.Time appointmentTime = null;
+        if (medic.getAppointmentDuration() != null) {
+            try {
+                appointmentTime = java.sql.Time.valueOf(medic.getAppointmentDuration() + ":00");
+            } catch (IllegalArgumentException e) {
+                // Handle invalid time format gracefully
+                appointmentTime = null;
+            }
+        }
+
+        jdbcTemplate.update(
+                "UPDATE medics SET license_number = ?, specialty = ?, address = ?, city = ?, postal_code = ?, country = ?, appointment_duration = ? WHERE id = ?",
+                medic.getLicenseNumber(), medic.getSpecialty(), medic.getAddress(), medic.getCity(),
+                medic.getPostalCode(), medic.getCountry(), appointmentTime, medic.getId());
         return findById(medic.getId());
     }
 

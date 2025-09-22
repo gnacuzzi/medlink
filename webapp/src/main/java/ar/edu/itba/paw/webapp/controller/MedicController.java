@@ -48,6 +48,15 @@ public class MedicController {
 
         final ModelAndView mav = new ModelAndView("medics");
 
+        // Determinar si el usuario es paciente
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean isPatient = false;
+        if (auth != null && auth.isAuthenticated() && !auth.getName().equals("anonymousUser")) {
+            isPatient = auth.getAuthorities().stream()
+                .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_PATIENT"));
+        }
+        mav.addObject("isPatient", isPatient);
+
         specialty = specialty != null ? specialty.trim() : null;
         licenseNumber = licenseNumber != null ? licenseNumber.trim() : null;
 
@@ -89,6 +98,16 @@ public class MedicController {
     @GetMapping("/{id}")
     public ModelAndView getMedicById(@PathVariable final UUID id) {
         final ModelAndView mav = new ModelAndView("medic");
+        
+        // Determinar si el usuario es paciente
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean isPatient = false;
+        if (auth != null && auth.isAuthenticated() && !auth.getName().equals("anonymousUser")) {
+            isPatient = auth.getAuthorities().stream()
+                .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_PATIENT"));
+        }
+        mav.addObject("isPatient", isPatient);
+        
         final Medic medic = medicService.findById(id);
         if (medic == null) {
             throw new PageNotFoundException();

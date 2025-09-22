@@ -55,13 +55,13 @@
     </script>
 </head>
 <body class="bg-surface text-ink">
-<div class="min-h-dvh flex">
+<div class="flex h-screen">
 
-    <aside class="w-64 shrink-0 border-r border-border bg-soft">
+    <aside class="w-64 shrink-0 border-r border-border bg-soft sticky top-0 h-screen overflow-y-auto">
         <paw:sidebar active="${activeNav}" isPatient="${isPatient}" />
     </aside>
 
-    <div class="flex-1 flex flex-col">
+    <div class="flex-1 flex flex-col min-h-0">
         <paw:topbar title="${pageTitle}"
                     subtitle="${pageSubtitle}"
                     avatarText="${avatarText}"
@@ -74,7 +74,7 @@
                     ractionText="${ractionText}"
                     ractionType="${ractionType}"/>
 
-        <main class="p-6 md:p-8">
+        <main class="flex-1 overflow-y-auto p-6 md:p-8">
             <div class="w-full max-w-6xl mx-auto">
                 <jsp:doBody/>
             </div>

@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.model;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.UUID;
 
 /**
@@ -11,15 +12,15 @@ public class Medic {
     private User user;
     private String licenseNumber;
     private String specialty;
-    
+
     // Campos de oficina
     private String name;
     private String address;
     private String city;
     private String postalCode;
     private String country;
-    private java.time.LocalTime appointmentDuration; // Duración de cada turno
-    
+    private LocalTime appointmentDuration; // Duración de cada turno
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -47,6 +48,10 @@ public class Medic {
         this.id = id;
     }
 
+    public LocalTime getAppointmentDuration() {
+        return appointmentDuration;
+    }
+
     public User getUser() {
         return user;
     }
@@ -69,31 +74,6 @@ public class Medic {
 
     public void setSpecialty(String specialty) {
         this.specialty = specialty;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
-    }
-
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
-    }
-
-    // Getters y setters para campos de oficina
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
     }
 
     public String getAddress() {
@@ -128,11 +108,32 @@ public class Medic {
         this.country = country;
     }
 
-    public java.time.LocalTime getAppointmentDuration() {
-        return appointmentDuration;
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
     }
 
-    public void setAppointmentDuration(java.time.LocalTime appointmentDuration) {
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+
+    // Getters y setters para campos de oficina
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public void setAppointmentDuration(LocalTime appointmentDuration) {
         this.appointmentDuration = appointmentDuration;
     }
 

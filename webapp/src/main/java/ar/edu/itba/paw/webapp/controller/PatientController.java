@@ -58,6 +58,15 @@ public class PatientController {
 
         final ModelAndView mav = new ModelAndView("patients");
 
+        // Determinar si el usuario es paciente
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean isPatient = false;
+        if (auth != null && auth.isAuthenticated() && !auth.getName().equals("anonymousUser")) {
+            isPatient = auth.getAuthorities().stream()
+                .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_PATIENT"));
+        }
+        mav.addObject("isPatient", isPatient);
+
         mav.addObject("name", "World");
         try {
             PaginatedResult<Patient> paginatedPatients;
@@ -108,6 +117,16 @@ public class PatientController {
             @RequestParam(value = "page", defaultValue = "1") final int page,
             @RequestParam(value = "size", defaultValue = "5") final int size) {
         final ModelAndView mav = new ModelAndView("patient");
+        
+        // Determinar si el usuario es paciente
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean isPatient = false;
+        if (auth != null && auth.isAuthenticated() && !auth.getName().equals("anonymousUser")) {
+            isPatient = auth.getAuthorities().stream()
+                .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_PATIENT"));
+        }
+        mav.addObject("isPatient", isPatient);
+        
         final Patient patient = patientService.findById(id);
         if (patient == null) {
             throw new PageNotFoundException();

@@ -3,9 +3,9 @@ package ar.edu.itba.paw.webapp.auth;
 import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.interfaces.MedicService;
+import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.Medic;
-import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.model.exceptions.InvalidStateException;
 
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
