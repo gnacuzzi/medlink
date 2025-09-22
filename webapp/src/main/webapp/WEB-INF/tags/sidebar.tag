@@ -6,6 +6,8 @@
 
 <spring:message code="sidebar.patients" var="i18npatients"/>
 <spring:message code="sidebar.medics" var="i18nmedics"/>
+<spring:message code="sidebar.appointments" var="i18nappointments"/>
+<spring:message code="sidebar.schedules" var="i18nschedules"/>
 <spring:message code="sidebar.home" var="i18nhome"/>
 <spring:message code="sidebar.appname" var="i18nappname"/>
 <spring:message code="sidebar.profile" var="i18nprofile"/>
@@ -45,6 +47,48 @@
             </svg>
             <c:out value="${i18nhome}"/>
         </a>
+
+        <!-- Appointments - Visible para médicos y pacientes -->
+        <a href="<c:url value='/appointments'/>"
+           class="group flex items-center gap-2 px-3 py-2 rounded-lg transition-colors
+            no-underline
+            <c:out value='${active eq "appointments"
+              ? "bg-primary text-white"
+              : "text-ink hover:bg-chip visited:text-ink focus-visible:bg-chip"}'/>"
+           <c:if test="${active eq 'appointments'}">aria-current="page"</c:if>>
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 class="h-5 w-5 shrink-0
+                <c:out value='${active eq "appointments"
+                  ? "text-white"
+                  : "text-muted group-hover:text-ink"}'/>"
+                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+            <c:out value="${i18nappointments}"/>
+        </a>
+
+        <!-- Schedules - Solo visible para médicos (no pacientes) -->
+        <c:if test="${empty isPatient or not isPatient}">
+        <a href="<c:url value='/schedules'/>"
+           class="group flex items-center gap-2 px-3 py-2 rounded-lg transition-colors
+            no-underline
+            <c:out value='${active eq "schedules"
+              ? "bg-primary text-white"
+              : "text-ink hover:bg-chip visited:text-ink focus-visible:bg-chip"}'/>"
+           <c:if test="${active eq 'schedules'}">aria-current="page"</c:if>>
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 class="h-5 w-5 shrink-0
+                <c:out value='${active eq "schedules"
+                  ? "text-white"
+                  : "text-muted group-hover:text-ink"}'/>"
+                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <c:out value="${i18nschedules}"/>
+        </a>
+        </c:if>
         
         <!-- Pacientes - Solo visible para médicos (no pacientes) -->
         <c:if test="${not isPatient}">

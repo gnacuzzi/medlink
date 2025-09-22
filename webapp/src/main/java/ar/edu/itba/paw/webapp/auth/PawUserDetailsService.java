@@ -6,6 +6,8 @@ import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.Medic;
+import ar.edu.itba.paw.model.exceptions.InvalidStateException;
+
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -37,38 +39,25 @@ public class PawUserDetailsService implements UserDetailsService {
         }
 
         Collection<SimpleGrantedAuthority> authorities = new ArrayList<>();
-        UUID roleId = null;
 
-        if (userService.isPatient(user.getId())) {
+        final Patient patient = patientService.findByUserId(user.getId());
+        if (patient != null) {
             authorities.add(new SimpleGrantedAuthority("ROLE_PATIENT"));
-            // Get the patient ID (role ID) by finding patient with this user ID
-            Patient patient = patientService.findAll(null, null, null, null).stream()
-                    .filter(p -> p.getUser() != null && p.getUser().getId().equals(user.getId()))
-                    .findFirst().orElse(null);
-            if (patient != null) {
-                roleId = patient.getId();
-            } else {
-                roleId = user.getId(); // fallback
-            }
         }
-        if (userService.isMedic(user.getId())) {
+        final Medic medic = medicService.findByUserId(user.getId());
+        if (medic != null) {
             authorities.add(new SimpleGrantedAuthority("ROLE_MEDIC"));
-            // Get the medic ID (role ID) by finding medic with this user ID
-            Medic medic = medicService.findAll(user.getId(), null, null).stream()
-                    .findFirst().orElse(null);
-            if (medic != null) {
-                roleId = medic.getId();
-            } else {
-                roleId = user.getId(); // fallback
-            }
         }
 
-        // If no role found, use user ID as fallback
-        if (roleId == null) {
-            roleId = user.getId();
+        // TODO: implementar lógica a futuro para que no cargue ambos roles al mismo
+        // tiempo.
+        if ((medic != null && patient != null) || (medic == null && patient == null)) {
+            throw new InvalidStateException();
         }
 
-        return new PawUserDetails(roleId, user.getEmail(), user.getPasswordHash(), authorities);
+        final UUID id = medic != null ? medic.getId() : patient.getId();
+
+        return new PawUserDetails(id, user.getEmail(), user.getPasswordHash(), authorities);
 
     }
 }

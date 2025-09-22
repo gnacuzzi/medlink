@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.model;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.UUID;
 
 /**
@@ -11,62 +12,70 @@ public class Medic {
     private User user;
     private String licenseNumber;
     private String specialty;
+
+    // Campos de oficina
+    private String name;
     private String address;
     private String city;
     private String postalCode;
     private String country;
-    private String appointmentDuration;
+    private LocalTime appointmentDuration; // Duración de cada turno
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
-    
+
     // Default constructor
     public Medic() {
     }
-    
+
     public Medic(UUID id) {
         this.id = id;
     }
-    
+
     // Constructor with required fields
     public Medic(User user, String licenseNumber, String specialty) {
         this.user = user;
         this.licenseNumber = licenseNumber;
         this.specialty = specialty;
     }
-    
+
     // Getters and Setters
     public UUID getId() {
         return id;
     }
-    
+
     public void setId(UUID id) {
         this.id = id;
     }
-    
+
+    public LocalTime getAppointmentDuration() {
+        return appointmentDuration;
+    }
+
     public User getUser() {
         return user;
     }
-    
+
     public void setUser(User user) {
         this.user = user;
     }
-    
+
     public String getLicenseNumber() {
         return licenseNumber;
     }
-    
+
     public void setLicenseNumber(String licenseNumber) {
         this.licenseNumber = licenseNumber;
     }
-    
+
     public String getSpecialty() {
         return specialty;
     }
-    
+
     public void setSpecialty(String specialty) {
         this.specialty = specialty;
     }
-    
+
     public String getAddress() {
         return address;
     }
@@ -99,14 +108,6 @@ public class Medic {
         this.country = country;
     }
 
-    public String getAppointmentDuration() {
-        return appointmentDuration;
-    }
-
-    public void setAppointmentDuration(String appointmentDuration) {
-        this.appointmentDuration = appointmentDuration;
-    }
-
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
@@ -121,6 +122,19 @@ public class Medic {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    // Getters y setters para campos de oficina
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public void setAppointmentDuration(LocalTime appointmentDuration) {
+        this.appointmentDuration = appointmentDuration;
     }
 
     // Delegate methods to User for consistency

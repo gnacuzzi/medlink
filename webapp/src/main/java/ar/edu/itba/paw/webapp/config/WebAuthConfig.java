@@ -29,8 +29,6 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
     @Autowired
     private PawUserDetailsService userDetailsService;
 
-
-
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
@@ -49,7 +47,7 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
                 .invalidSessionUrl("/login")
                 .and().authorizeRequests()
                 .antMatchers("/login", "/register", "/register/medic", "/register/patient").anonymous()
-                .antMatchers("/patients/**").hasRole("MEDIC")
+                .antMatchers("/patients/**", "/schedules/**").hasRole("MEDIC")
                 .antMatchers("/medics/**").hasRole("PATIENT")
                 .antMatchers("/exams/**", "/appointments/**").hasAnyRole("PATIENT", "MEDIC")
                 .anyRequest().authenticated()
@@ -67,9 +65,8 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
                 .logoutUrl("/logout")
                 .logoutSuccessUrl("/")
                 .and().exceptionHandling()
-                .accessDeniedPage("/403")//todo: no estaria funcionando esto
+                .accessDeniedPage("/403")// todo: no estaria funcionando esto
                 .and().csrf().disable();
-
 
     }
 

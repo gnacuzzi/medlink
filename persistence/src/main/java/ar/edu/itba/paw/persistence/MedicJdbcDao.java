@@ -2,6 +2,7 @@ package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.MedicDao;
 import ar.edu.itba.paw.model.Medic;
+import ar.edu.itba.paw.model.Schedule;
 import ar.edu.itba.paw.model.User;
 
 import ar.edu.itba.paw.model.PaginatedResult;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Repository;
 import javax.sql.DataSource;
 
 import java.sql.Types;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -27,7 +29,7 @@ public class MedicJdbcDao implements MedicDao {
 
     // Base SELECT query to fetch medic along with user details
     private static final String SELECT_QUERY = "SELECT m.id as medic_id, m.license_number, m.specialty, " +
-            "m.address, m.city, m.postal_code, m.country, m.appointment_duration, " +
+            "m.name, m.address, m.city, m.postal_code, m.country, m.appointment_duration, " +
             "m.created_at as medic_created_at, m.updated_at as medic_updated_at, " +
             "m.user_id, u.id_number, u.first_name, u.last_name, u.date_of_birth, u.email, u.mobile, u.password_hash, " +
             "u.created_at as user_created_at, u.updated_at as user_updated_at " +
@@ -52,15 +54,16 @@ public class MedicJdbcDao implements MedicDao {
         medic.setUser(user);
         medic.setLicenseNumber(rs.getString("license_number"));
         medic.setSpecialty(rs.getString("specialty"));
+
+        medic.setName(rs.getString("name"));
         medic.setAddress(rs.getString("address"));
         medic.setCity(rs.getString("city"));
         medic.setPostalCode(rs.getString("postal_code"));
         medic.setCountry(rs.getString("country"));
-        
-        // Handle appointment_duration which might be null
-        java.sql.Time appointmentTime = rs.getTime("appointment_duration");
-        medic.setAppointmentDuration(appointmentTime != null ? appointmentTime.toString() : null);
-        
+        if (rs.getTime("appointment_duration") != null) {
+            medic.setAppointmentDuration(rs.getTime("appointment_duration").toLocalTime());
+        }
+
         medic.setCreatedAt(rs.getTimestamp("medic_created_at").toLocalDateTime());
         medic.setUpdatedAt(rs.getTimestamp("medic_updated_at").toLocalDateTime());
         return medic;
@@ -72,6 +75,16 @@ public class MedicJdbcDao implements MedicDao {
         jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
                 .withTableName("medics")
                 .usingColumns("id", "user_id", "license_number", "specialty");
+    }
+
+    @Override
+    public Medic findByUserId(final UUID userId) {
+        final String query = SELECT_QUERY + " WHERE m.user_id = ?";
+        final List<Medic> list = jdbcTemplate.query(query, ROW_MAPPER, userId);
+        if (list.isEmpty()) {
+            return null;
+        }
+        return list.getFirst();
     }
 
     @Override
@@ -114,44 +127,45 @@ public class MedicJdbcDao implements MedicDao {
     }
 
     @Override
-    public PaginatedResult<Medic> findAllPaginated(UUID userId, String specialty, String licenseNumber, int page, int pageSize) {
+    public PaginatedResult<Medic> findAllPaginated(UUID userId, String specialty, String licenseNumber, int page,
+            int pageSize) {
         StringBuilder baseQueryBuilder = new StringBuilder(SELECT_QUERY);
         List<Object> params = new ArrayList<>();
         List<Integer> types = new ArrayList<>();
-        
+
         boolean hasConditions = addFiltersToQuery(baseQueryBuilder, params, types, userId, specialty, licenseNumber);
-        
+
         String countQuery = "SELECT COUNT(*) FROM medics m INNER JOIN users u ON m.user_id = u.id";
         if (hasConditions) {
             String whereClause = baseQueryBuilder.toString().substring(baseQueryBuilder.toString().indexOf(" WHERE"));
             countQuery += whereClause;
         }
-        
-        Integer totalItemsResult = jdbcTemplate.queryForObject(countQuery, params.toArray(), 
+
+        Integer totalItemsResult = jdbcTemplate.queryForObject(countQuery, params.toArray(),
                 types.stream().mapToInt(i -> i).toArray(), Integer.class);
         int totalItems = (totalItemsResult != null) ? totalItemsResult : 0;
-        
+
         int totalPages = (int) Math.ceil((double) totalItems / pageSize);
         int offset = (page - 1) * pageSize;
-        
-        String paginatedQuery = baseQueryBuilder.toString() + 
+
+        String paginatedQuery = baseQueryBuilder.toString() +
                 " ORDER BY m.created_at DESC LIMIT ? OFFSET ?";
-        
+
         params.add(pageSize);
         params.add(offset);
         types.add(Types.INTEGER);
         types.add(Types.INTEGER);
-        
-        List<Medic> medics = jdbcTemplate.query(paginatedQuery, params.toArray(), 
+
+        List<Medic> medics = jdbcTemplate.query(paginatedQuery, params.toArray(),
                 types.stream().mapToInt(i -> i).toArray(), ROW_MAPPER);
-        
+
         return new PaginatedResult<>(medics, totalItems, pageSize, page, totalPages);
     }
-    
+
     private boolean addFiltersToQuery(StringBuilder queryBuilder, List<Object> params, List<Integer> types,
             UUID userId, String specialty, String licenseNumber) {
         boolean hasConditions = false;
-        
+
         if (userId != null) {
             queryBuilder.append(" WHERE m.user_id = ?");
             params.add(userId);
@@ -170,7 +184,7 @@ public class MedicJdbcDao implements MedicDao {
             types.add(Types.VARCHAR);
             hasConditions = true;
         }
-        
+
         return hasConditions;
     }
 
@@ -193,7 +207,7 @@ public class MedicJdbcDao implements MedicDao {
     public Medic update(final Medic medic) {
         // Convert appointmentDuration string to Time object for database storage
         java.sql.Time appointmentTime = null;
-        if (medic.getAppointmentDuration() != null && !medic.getAppointmentDuration().trim().isEmpty()) {
+        if (medic.getAppointmentDuration() != null) {
             try {
                 appointmentTime = java.sql.Time.valueOf(medic.getAppointmentDuration() + ":00");
             } catch (IllegalArgumentException e) {
@@ -201,14 +215,43 @@ public class MedicJdbcDao implements MedicDao {
                 appointmentTime = null;
             }
         }
-        
-        jdbcTemplate.update("UPDATE medics SET license_number = ?, specialty = ?, address = ?, city = ?, postal_code = ?, country = ?, appointment_duration = ? WHERE id = ?",
-                medic.getLicenseNumber(), medic.getSpecialty(), medic.getAddress(), medic.getCity(), medic.getPostalCode(), medic.getCountry(), appointmentTime, medic.getId());
+
+        jdbcTemplate.update(
+                "UPDATE medics SET license_number = ?, specialty = ?, address = ?, city = ?, postal_code = ?, country = ?, appointment_duration = ? WHERE id = ?",
+                medic.getLicenseNumber(), medic.getSpecialty(), medic.getAddress(), medic.getCity(),
+                medic.getPostalCode(), medic.getCountry(), appointmentTime, medic.getId());
         return findById(medic.getId());
     }
 
     @Override
     public void delete(final UUID id) {
         jdbcTemplate.update("DELETE FROM medics WHERE id = ?", id);
+    }
+
+    @Override
+    public Medic updateOfficeData(UUID medicId, String name, String address, String city,
+            String postalCode, String country, LocalTime appointmentDuration) {
+        jdbcTemplate.update(
+                "UPDATE medics SET name = ?, address = ?, city = ?, postal_code = ?, country = ?, appointment_duration = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                name, address, city, postalCode, country, appointmentDuration, medicId);
+        return findById(medicId);
+    }
+
+    @Override
+    public List<Schedule> getMedicSchedules(UUID medicId) {
+        return jdbcTemplate.query(
+                "SELECT * FROM schedules WHERE medic_id = ? ORDER BY weekday, start_time",
+                (rs, rowNum) -> {
+                    Schedule schedule = new Schedule();
+                    schedule.setId(UUID.fromString(rs.getString("id")));
+                    schedule.setMedicId(UUID.fromString(rs.getString("medic_id")));
+                    schedule.setWeekday(java.time.DayOfWeek.valueOf(rs.getString("weekday")));
+                    schedule.setStartTime(rs.getTime("start_time").toLocalTime());
+                    schedule.setEndTime(rs.getTime("end_time").toLocalTime());
+                    schedule.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
+                    schedule.setUpdatedAt(rs.getTimestamp("updated_at").toLocalDateTime());
+                    return schedule;
+                },
+                medicId);
     }
 }
