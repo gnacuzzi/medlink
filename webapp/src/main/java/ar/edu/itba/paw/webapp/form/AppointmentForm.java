@@ -7,7 +7,6 @@ import java.util.UUID;
 
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
-import org.springframework.format.annotation.DateTimeFormat;
 
 public class AppointmentForm {
 
@@ -17,13 +16,11 @@ public class AppointmentForm {
     @NotNull(message = "{appointmentForm.patient.required}")
     private UUID patientId;
 
-    @NotNull(message = "{appointmentForm.appointmentDate.required}")
-    @DateTimeFormat(pattern = "yyyy-MM-dd")
-    private LocalDate appointmentDate;
+    @NotBlank(message = "{appointmentForm.appointmentDate.required}")
+    private String appointmentDate;
 
-    @NotNull(message = "{appointmentForm.appointmentTime.required}")
-    @DateTimeFormat(pattern = "HH:mm")
-    private LocalTime appointmentTime;
+    @NotBlank(message = "{appointmentForm.appointmentTime.required}")
+    private String appointmentTime;
 
     @NotBlank(message = "{appointmentForm.reason.required}")
     private String reason;
@@ -44,26 +41,33 @@ public class AppointmentForm {
         this.patientId = patientId;
     }
 
-    public LocalDate getAppointmentDate() {
+    public String getAppointmentDate() {
         return appointmentDate;
     }
 
-    public void setAppointmentDate(LocalDate appointmentDate) {
+    public void setAppointmentDate(String appointmentDate) {
         this.appointmentDate = appointmentDate;
     }
 
-    public LocalTime getAppointmentTime() {
+    public String getAppointmentTime() {
         return appointmentTime;
     }
 
-    public void setAppointmentTime(LocalTime appointmentTime) {
+    public void setAppointmentTime(String appointmentTime) {
         this.appointmentTime = appointmentTime;
     }
 
     // Helper method to combine date and time into LocalDateTime
     public LocalDateTime getAppointmentAt() {
-        if (appointmentDate != null && appointmentTime != null) {
-            return LocalDateTime.of(appointmentDate, appointmentTime);
+        if (appointmentDate != null && !appointmentDate.trim().isEmpty() && 
+            appointmentTime != null && !appointmentTime.trim().isEmpty()) {
+            try {
+                LocalDate date = LocalDate.parse(appointmentDate);
+                LocalTime time = LocalTime.parse(appointmentTime);
+                return LocalDateTime.of(date, time);
+            } catch (Exception e) {
+                return null;
+            }
         }
         return null;
     }
