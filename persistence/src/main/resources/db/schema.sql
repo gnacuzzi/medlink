@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS appointments (
     patient_id                UUID not null,
     appointment_at            timestamp not null,
     reason                    text not null,
+    duration                  time,
     created_at                timestamp default now(),
     updated_at                timestamp default now(),
     primary key (id),

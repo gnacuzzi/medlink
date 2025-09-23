@@ -5,6 +5,7 @@ import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
+import ar.edu.itba.paw.model.Schedule;
 import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.model.exceptions.*;
 
@@ -14,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -31,8 +33,18 @@ public class MedicServiceImpl implements MedicService {
     }
 
     @Override
+    public Medic findByUserId(final UUID userId) {
+        return medicDao.findByUserId(userId);
+    }
+
+    @Override
     public Medic findById(final UUID id) {
         return medicDao.findById(id);
+    }
+
+    @Override
+    public Medic findByEmail(String email) {
+        return medicDao.findByEmail(email);
     }
 
     @Override
@@ -41,8 +53,9 @@ public class MedicServiceImpl implements MedicService {
     }
 
     @Override
-    public PaginatedResult<Medic> findAllPaginated(UUID userId, String specialty, String licenseNumber, int page, int pageSize) {
-        if(page < 1){
+    public PaginatedResult<Medic> findAllPaginated(UUID userId, String specialty, String licenseNumber, int page,
+            int pageSize) {
+        if (page < 1) {
             page = 1;
         }
         if (pageSize < 1 || pageSize > 100) {
@@ -56,7 +69,7 @@ public class MedicServiceImpl implements MedicService {
         // Trim input parameters
         final String trimmedLicenseNumber = licenseNumber != null ? licenseNumber.trim() : null;
         final String trimmedSpecialty = specialty != null ? specialty.trim() : null;
-        
+
         User user = userService.findById(userId);
         if (user == null) {
             LOGGER.error("User with id {} does not exist", userId.toString());
@@ -75,18 +88,48 @@ public class MedicServiceImpl implements MedicService {
     }
 
     @Override
-    public Medic update(final UUID id, final String licenseNumber, final String specialty) {
+    public Medic update(final UUID id, final String licenseNumber, final String specialty, final String address,
+            final String city, final String postalCode, final String country) {
         // Trim input parameters
         final String trimmedLicenseNumber = licenseNumber != null ? licenseNumber.trim() : null;
         final String trimmedSpecialty = specialty != null ? specialty.trim() : null;
-        
+
         Medic medic = medicDao.findById(id);
         if (medic == null) {
             LOGGER.error("Medic with id {} does not exist", id.toString());
             throw new MedicNotFoundException("Medic with id " + id.toString() + " does not exist");
         }
-        medic.setLicenseNumber(trimmedLicenseNumber);
-        medic.setSpecialty(trimmedSpecialty);
+        if (trimmedLicenseNumber != null) {
+            medic.setLicenseNumber(trimmedLicenseNumber);
+        }
+        if (trimmedSpecialty != null) {
+            medic.setSpecialty(trimmedSpecialty);
+        }
+        if (address != null) {
+            medic.setAddress(address);
+        }
+        if (city != null) {
+            medic.setCity(city);
+        }
+        if (postalCode != null) {
+            medic.setPostalCode(postalCode);
+        }
+        if (country != null) {
+            medic.setCountry(country);
+        }
+
+        return medicDao.update(medic);
+    }
+
+    @Override
+    public Medic updateAppointmentDuration(final UUID id, final LocalTime appointmentDuration) {
+        Medic medic = medicDao.findById(id);
+        if (medic == null) {
+            LOGGER.error("Medic with id {} does not exist", id.toString());
+            throw new MedicNotFoundException("Medic with id " + id.toString() + " does not exist");
+        }
+
+        medic.setAppointmentDuration(appointmentDuration);
         return medicDao.update(medic);
     }
 
@@ -96,9 +139,9 @@ public class MedicServiceImpl implements MedicService {
     }
 
     @Override
-    public Medic createOrUpdateMedic(final String idNumber, final String firstName, final String lastName, 
-                                   final LocalDate dateOfBirth, final String email, final String mobile, 
-                                   final String licenseNumber, final String specialty, final String password) {
+    public Medic createOrUpdateMedic(final String idNumber, final String firstName, final String lastName,
+            final LocalDate dateOfBirth, final String email, final String mobile,
+            final String licenseNumber, final String specialty, final String password) {
         // Trim input parameters
         final String trimmedIdNumber = idNumber != null ? idNumber.trim() : null;
         final String trimmedEmail = email != null ? email.trim() : null;
@@ -133,7 +176,8 @@ public class MedicServiceImpl implements MedicService {
             final List<User> existingUsers = userService.findAll(null, trimmedIdNumber, null);
             final User existingUser = existingUsers.isEmpty() ? null : existingUsers.get(0);
             if (existingUser == null) {
-                User newUser = userService.create(trimmedIdNumber, firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile, password);
+                User newUser = userService.create(trimmedIdNumber, firstName, lastName, dateOfBirth, trimmedEmail,
+                        trimmedMobile, password);
                 Medic newMedic = new Medic(newUser, trimmedLicenseNumber, trimmedSpecialty);
                 return medicDao.create(newMedic);
             } else {
@@ -142,6 +186,57 @@ public class MedicServiceImpl implements MedicService {
                 return medicDao.create(newMedic);
             }
         }
+    }
+
+    @Override
+    public Medic updateOfficeData(UUID medicId, String name, String address, String city,
+            String postalCode, String country, LocalTime appointmentDuration) {
+        if (medicId == null) {
+            throw new InvalidParameterException("Medic ID cannot be null");
+        }
+
+        Medic existingMedic = medicDao.findById(medicId);
+        if (existingMedic == null) {
+            throw new MedicNotFoundException("Medic with ID " + medicId + " not found");
+        }
+
+        if (name != null && name.trim().length() > 64) {
+            throw new InvalidParameterException("Name cannot exceed 64 characters");
+        }
+        if (address != null && address.trim().length() > 128) {
+            throw new InvalidParameterException("Address cannot exceed 128 characters");
+        }
+        if (city != null && city.trim().length() > 64) {
+            throw new InvalidParameterException("City cannot exceed 64 characters");
+        }
+        if (postalCode != null && postalCode.trim().length() > 10) {
+            throw new InvalidParameterException("Postal code cannot exceed 10 characters");
+        }
+        if (country != null && country.trim().length() > 64) {
+            throw new InvalidParameterException("Country cannot exceed 64 characters");
+        }
+
+        return medicDao.updateOfficeData(medicId,
+                name != null ? name.trim() : null,
+                address != null ? address.trim() : null,
+                city != null ? city.trim() : null,
+                postalCode != null ? postalCode.trim() : null,
+                country != null ? country.trim() : null,
+                appointmentDuration);
+    }
+
+    @Override
+    public List<Schedule> getMedicSchedules(UUID medicId) {
+        if (medicId == null) {
+            throw new InvalidParameterException("Medic ID cannot be null");
+        }
+
+        Medic existingMedic = medicDao.findById(medicId);
+        if (existingMedic == null) {
+            throw new MedicNotFoundException("Medic with ID " + medicId + " not found");
+        }
+
+        return medicDao.getMedicSchedules(medicId);
     }
 
 }
