@@ -23,6 +23,7 @@
                     <spring:message code="schedule.form.min.duration" var="i18nMinDuration" />
                     <spring:message code="schedule.form.max.duration" var="i18nMaxDuration" />
                     <spring:message code="schedule.form.new.title" var="i18nNewSchedule" />
+                    <spring:message code="schedule.form.preview.title" var="i18nSchedulePreview" />
 
                     <spring:message code="weekday.monday" var="monday" />
                     <spring:message code="weekday.tuesday" var="tuesday" />
@@ -58,7 +59,7 @@
                                 <!-- Left Column: Schedule Form -->
                                 <div class="lg:col-span-1 space-y-6">
                                     <div class="bg-white rounded-xl border border-border shadow-sm p-6">
-                                        <h3 class="text-lg font-semibold text-ink mb-4">New Schedule</h3>
+                                        <h3 class="text-lg font-semibold text-ink mb-4"><c:out value="${i18nNewSchedule}"/></h3>
                                             <form:form modelAttribute="scheduleForm" method="post"
                                                 action="${pageContext.request.contextPath}/schedules/create"
                                                 class="space-y-6" id="scheduleForm">
@@ -181,7 +182,7 @@
                                 <!-- Right Column: Schedule Preview -->
                                 <div class="lg:col-span-2 space-y-6">
                                     <div class="bg-white rounded-xl border border-border shadow-sm p-6">
-                                        <h3 class="text-lg font-semibold text-ink mb-4">Schedule Preview</h3>
+                                        <h3 class="text-lg font-semibold text-ink mb-4"><c:out value="${i18nSchedulePreview}"/></h3>
 
                                         <!-- Weekly Schedule Grid -->
                         <paw:weeklyScheduleGrid 
@@ -190,7 +191,7 @@
                             scheduleClickable="true" 
                             onScheduleClick="deleteSchedule" 
                             reservedText="${reservedText}" 
-                            startTimeLabel="Time" />
+                            startTimeLabel="${startTimeLabel}" />
                     </div>
                 </div>
             </div>
@@ -316,11 +317,85 @@
                             // Initial preview update
                             updatePreview();
 
-                            // Make deleteSchedule function globally available for the tag
-                            window.deleteSchedule = function(scheduleId) {
+                            // Delete schedule functionality
+                            let scheduleToDelete = null;
+
+                            function deleteSchedule(scheduleId) {
                                 console.log('deleteSchedule called with ID:', scheduleId);
-                                // The tag will handle the modal and deletion logic
-                            };
+                                scheduleToDelete = scheduleId;
+                                const modal = document.getElementById('deleteModal');
+                                if (modal) {
+                                    modal.classList.remove('hidden');
+                                    console.log('Modal shown');
+                                } else {
+                                    console.error('Modal not found');
+                                }
+                            }
+
+                            function closeDeleteModal() {
+                                console.log('closeDeleteModal called');
+                                const modal = document.getElementById('deleteModal');
+                                if (modal) {
+                                    modal.classList.add('hidden');
+                                }
+                                scheduleToDelete = null;
+                            }
+
+                            // Make functions globally available
+                            window.deleteSchedule = deleteSchedule;
+                            window.closeDeleteModal = closeDeleteModal;
+
+                            // Wait for DOM to be ready
+                            document.addEventListener('DOMContentLoaded', function () {
+                                console.log('DOM loaded, setting up delete functionality');
+                                const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+                                console.log('Confirm delete button found:', confirmDeleteBtn);
+
+                                if (confirmDeleteBtn) {
+                                    confirmDeleteBtn.addEventListener('click', function () {
+                                        console.log('Confirm delete button clicked, scheduleToDelete:', scheduleToDelete);
+                                        if (scheduleToDelete) {
+                                            console.log('Creating delete form for schedule:', scheduleToDelete);
+                                            // Create a form to submit DELETE request
+                                            const form = document.createElement('form');
+                                            form.method = 'POST';
+                                            form.action = '/schedules/' + scheduleToDelete;
+
+                                            // Add CSRF token if needed
+                                            const csrfToken = document.querySelector('meta[name="_csrf"]');
+                                            if (csrfToken) {
+                                                const csrfInput = document.createElement('input');
+                                                csrfInput.type = 'hidden';
+                                                csrfInput.name = '_csrf';
+                                                csrfInput.value = csrfToken.getAttribute('content');
+                                                form.appendChild(csrfInput);
+                                            }
+
+                                            // Add method override for DELETE
+                                            const methodInput = document.createElement('input');
+                                            methodInput.type = 'hidden';
+                                            methodInput.name = '_method';
+                                            methodInput.value = 'DELETE';
+                                            form.appendChild(methodInput);
+
+                                            // Add source parameter
+                                            const fromInput = document.createElement('input');
+                                            fromInput.type = 'hidden';
+                                            fromInput.name = 'from';
+                                            fromInput.value = 'create';
+                                            form.appendChild(fromInput);
+
+                                            document.body.appendChild(form);
+                                            console.log('Submitting delete form');
+                                            form.submit();
+                                        } else {
+                                            console.error('No schedule ID to delete');
+                                        }
+                                    });
+                                } else {
+                                    console.error('Confirm delete button not found');
+                                }
+                            });
                         </script>
 
                         <!-- Delete Confirmation Modal -->

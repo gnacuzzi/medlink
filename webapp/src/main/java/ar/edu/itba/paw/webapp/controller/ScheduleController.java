@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import java.time.DayOfWeek;
 import java.util.List;
 import java.util.UUID;
 
