@@ -48,7 +48,8 @@ public class HomeController {
     }
 
     @GetMapping({ "", "/" })
-    public ModelAndView index() {
+    public ModelAndView index(@RequestParam(value = "studiesPage", defaultValue = "1") int studiesPage,
+                             @RequestParam(value = "appointmentsPage", defaultValue = "1") int appointmentsPage) {
         final ModelAndView mav = new ModelAndView("index");
 
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -102,22 +103,33 @@ public class HomeController {
             if (isMedic && currentMedic != null) {
                 final UUID currentMedicId = currentMedic.getId();
 
-                int doctorPatientsCount = (int) examService.findAll(null, null, null).stream()
-                        .filter(e -> e.getMedic() != null && e.getMedic().getId() != null
-                                && e.getMedic().getId().equals(currentMedicId))
+                // Count unique patients for this medic using the service method
+                var allExamsResult = examService.findAllPaginated(null, null, null, 1, 1000, currentMedicId);
+                int doctorPatientsCount = (int) allExamsResult.getItems().stream()
                         .map(e -> e.getPatient().getId())
                         .distinct()
                         .count();
                 mav.addObject("doctorPatientsCount", doctorPatientsCount);
 
-                List<ar.edu.itba.paw.model.Exam> pendingExams = examService.findAll(null, null, null).stream()
-                        .filter(e -> e.getMedic() != null && e.getMedic().getId() != null
-                                && e.getMedic().getId().equals(currentMedicId))
-                        .filter(e -> e.getResultFiles() == null || e.getResultFiles().isEmpty())
-                        .limit(5)
-                        .toList();
-                mav.addObject("pendingExams", pendingExams);
-                mav.addObject("pendingExamsCount", pendingExams.size());
+                // Get pending exams with pagination using the service method
+                List<ar.edu.itba.paw.model.Exam> pendingExams = examService.findPendingExamsByMedic(currentMedicId, 1000); // Get all pending
+                long totalPendingExams = pendingExams.size();
+                
+                // Calculate pagination manually
+                int pageSize = 4;
+                int totalPages = (int) Math.ceil((double) totalPendingExams / pageSize);
+                int startIndex = (studiesPage - 1) * pageSize;
+                int endIndex = Math.min(startIndex + pageSize, (int) totalPendingExams);
+                
+                List<ar.edu.itba.paw.model.Exam> paginatedPendingExams = pendingExams.subList(startIndex, endIndex);
+                
+                // Create a custom paginated result
+                ar.edu.itba.paw.model.PaginatedResult<ar.edu.itba.paw.model.Exam> pendingExamsResult = 
+                    new ar.edu.itba.paw.model.PaginatedResult<>(paginatedPendingExams, (int) totalPendingExams, pageSize, studiesPage, totalPages);
+                
+                mav.addObject("pendingExamsResult", pendingExamsResult);
+                mav.addObject("pendingExams", paginatedPendingExams);
+                mav.addObject("pendingExamsCount", totalPendingExams);
 
                 // For now, we'll set empty appointments until the service is available
                 mav.addObject("pendingAppointments", Collections.emptyList());
@@ -126,23 +138,33 @@ public class HomeController {
             } else if (isPatient && currentPatient != null) {
                 final UUID currentPatientId = currentPatient.getId();
 
-                List<ar.edu.itba.paw.model.Exam> patientExams = examService.findAll(null, null, null).stream()
-                        .filter(e -> e.getPatient() != null && e.getPatient().getId() != null
-                                && e.getPatient().getId().equals(currentPatientId))
-                        .limit(10)
-                        .toList();
-                mav.addObject("patientExams", patientExams);
+                // Count unique medics for this patient using the service method
+                long patientMedicsCount = examService.countUniqueMedicsByPatient(currentPatientId);
+                mav.addObject("patientMedicsCount", patientMedicsCount);
 
-                List<ar.edu.itba.paw.model.Exam> recentExams = patientExams.stream()
-                        .limit(5)
-                        .toList();
-                mav.addObject("recentExams", recentExams);
+                // Get pending exams for this patient with pagination using the service method
+                List<ar.edu.itba.paw.model.Exam> pendingPatientExams = examService.findPendingExamsByPatient(currentPatientId, 1000); // Get all pending
+                long totalPendingPatientExams = pendingPatientExams.size();
+                
+                // Calculate pagination for patient exams
+                int pageSize = 4;
+                int totalPages = (int) Math.ceil((double) totalPendingPatientExams / pageSize);
+                int startIndex = (studiesPage - 1) * pageSize;
+                int endIndex = Math.min(startIndex + pageSize, (int) totalPendingPatientExams);
+                
+                List<ar.edu.itba.paw.model.Exam> paginatedPendingPatientExams = pendingPatientExams.subList(startIndex, endIndex);
+                
+                // Create a custom paginated result for patient exams
+                ar.edu.itba.paw.model.PaginatedResult<ar.edu.itba.paw.model.Exam> pendingPatientExamsResult = 
+                    new ar.edu.itba.paw.model.PaginatedResult<>(paginatedPendingPatientExams, (int) totalPendingPatientExams, pageSize, studiesPage, totalPages);
+                
+                mav.addObject("pendingPatientExamsResult", pendingPatientExamsResult);
+                mav.addObject("pendingPatientExams", paginatedPendingPatientExams);
+                mav.addObject("pendingPatientExamsCount", totalPendingPatientExams);
 
-                List<ar.edu.itba.paw.model.Exam> pendingPatientExams = patientExams.stream()
-                        .filter(e -> e.getResultFiles() == null || e.getResultFiles().isEmpty())
-                        .limit(5)
-                        .toList();
-                mav.addObject("pendingPatientExams", pendingPatientExams);
+                // For now, we'll set empty appointments until the service is available
+                mav.addObject("pendingPatientAppointments", Collections.emptyList());
+                mav.addObject("pendingPatientAppointmentsCount", 0);
 
             } else {
                 mav.addObject("pendingExams", Collections.emptyList());
