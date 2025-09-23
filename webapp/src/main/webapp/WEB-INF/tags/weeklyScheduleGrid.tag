@@ -21,7 +21,7 @@
 <div class="bg-white rounded-xl border border-border shadow-sm overflow-hidden">
     <div class="grid grid-cols-8 gap-0">
         <!-- Time column header -->
-        <div class="bg-soft p-4 border-r border-border">
+        <div class="bg-soft p-4 border-r border-border flex items-center justify-center">
             <h3 class="text-sm font-semibold text-ink">${startTimeLabel}</h3>
         </div>
 
@@ -30,7 +30,7 @@
         <c:set var="weekdayValues" value="${['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']}" />
 
         <c:forEach items="${weekdayValues}" var="dayValue" varStatus="status">
-            <div class="bg-soft p-4 border-r border-border text-center">
+            <div class="bg-soft p-4 border-r border-border flex items-center justify-center">
                 <h3 class="text-sm font-semibold text-ink">${weekdays[status.index]}</h3>
             </div>
         </c:forEach>
