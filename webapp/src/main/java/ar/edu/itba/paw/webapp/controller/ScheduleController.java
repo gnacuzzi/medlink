@@ -130,11 +130,14 @@ public class ScheduleController {
                 return requestScheduleForm(form);
             }
             
-            scheduleService.createSchedule(
-                    medicId,
-                    form.getWeekday(),
-                    form.getStartTime(),
-                    form.getEndTime());
+            // Create schedule for each selected weekday
+            for (DayOfWeek day : form.getWeekdays()) {
+                scheduleService.createSchedule(
+                        medicId,
+                        day,
+                        form.getStartTime(),
+                        form.getEndTime());
+            }
 
             redirectAttributes.addFlashAttribute("successMessageCode", "schedule.create.success");
             return new ModelAndView("redirect:/schedules/create");

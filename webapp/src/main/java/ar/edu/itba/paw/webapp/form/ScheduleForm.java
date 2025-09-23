@@ -2,14 +2,16 @@ package ar.edu.itba.paw.webapp.form;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.util.List;
 
+import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
 import org.springframework.format.annotation.DateTimeFormat;
 
 public class ScheduleForm {
 
-    @NotNull(message = "{scheduleForm.weekday.required}")
-    private DayOfWeek weekday;
+    @NotEmpty(message = "{scheduleForm.weekday.required}")
+    private List<DayOfWeek> weekdays;
 
     @NotNull(message = "{scheduleForm.startTime.required}")
     @DateTimeFormat(pattern = "HH:mm")
@@ -19,12 +21,12 @@ public class ScheduleForm {
     @DateTimeFormat(pattern = "HH:mm")
     private LocalTime endTime;
 
-    public DayOfWeek getWeekday() {
-        return weekday;
+    public List<DayOfWeek> getWeekdays() {
+        return weekdays;
     }
 
-    public void setWeekday(DayOfWeek weekday) {
-        this.weekday = weekday;
+    public void setWeekdays(List<DayOfWeek> weekdays) {
+        this.weekdays = weekdays;
     }
 
     public LocalTime getStartTime() {

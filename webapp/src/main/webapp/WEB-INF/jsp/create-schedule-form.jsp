@@ -24,6 +24,7 @@
                     <spring:message code="schedule.form.max.duration" var="i18nMaxDuration" />
                     <spring:message code="schedule.form.new.title" var="i18nNewSchedule" />
                     <spring:message code="schedule.form.preview.title" var="i18nSchedulePreview" />
+                    <spring:message code="schedule.preview.new" var="i18nPreviewNew" />
 
                     <spring:message code="weekday.monday" var="monday" />
                     <spring:message code="weekday.tuesday" var="tuesday" />
@@ -54,153 +55,119 @@
                                 </div>
                             </c:if>
 
-                            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-
-                                <!-- Left Column: Schedule Form -->
-                                <div class="lg:col-span-1 space-y-6">
-                                    <div class="bg-white rounded-xl border border-border shadow-sm p-6">
-                                        <h3 class="text-lg font-semibold text-ink mb-4"><c:out value="${i18nNewSchedule}"/></h3>
-                                            <form:form modelAttribute="scheduleForm" method="post"
-                                                action="${pageContext.request.contextPath}/schedules/create"
-                                                class="space-y-6" id="scheduleForm">
+                            <!-- Top Section: Schedule Form (Full Width) -->
+                            <div class="mb-8">
+                                <div class="bg-white rounded-xl border border-border shadow-sm p-6">
+                                    <h3 class="text-lg font-semibold text-ink mb-4"><c:out value="${i18nNewSchedule}"/></h3>
+                                        <form:form modelAttribute="scheduleForm" method="post"
+                                            action="${pageContext.request.contextPath}/schedules/create"
+                                            class="space-y-6" id="scheduleForm">
+                                        
+                                        <!-- Weekday Selection -->
+                                        <div>
+                                            <label class="block text-sm font-medium text-ink mb-3">
+                                                <c:out value="${weekdayLabel}"/> <span class="text-red-500">*</span>
+                                            </label>
+                                            <c:set var="weekdayError"
+                                                value="${not empty errors.getFieldError('weekdays')}" />
                                             
-                                            <!-- Weekday Selection -->
+                                            <paw:weekdayCheckboxes 
+                                                name="weekdays" 
+                                                selectedDays="${scheduleForm.weekdays}"
+                                                cssClass="${weekdayError ? 'border-red-300' : ''}" />
+                                            
+                                            <c:if test="${weekdayError}">
+                                                <p class="mt-2 text-sm text-red-600">
+                                                    <c:out value="${errors.getFieldError('weekdays').defaultMessage}"/></p>
+                                            </c:if>
+                                        </div>
+
+                                        <!-- Time Range -->
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            <!-- Start Time -->
                                             <div>
-                                                <label for="weekday" class="block text-sm font-medium text-ink mb-2">
-                                                    <c:out value="${weekdayLabel}"/> <span class="text-red-500">*</span>
+                                                <label for="startTime"
+                                                    class="block text-sm font-medium text-ink mb-2">
+                                                    <c:out value="${startTimeLabel}"/> <span class="text-red-500">*</span>
                                                 </label>
-                                                <c:set var="weekdayError"
-                                                    value="${not empty errors.getFieldError('weekday')}" />
-                                                <form:select path="weekday" id="weekday"
-                                                    class="w-full bg-soft border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 ${weekdayError ? 'border-red-300' : ''}">
-                                                    <option value="">Select a day...</option>
-                                                    <option value="MONDAY" ${scheduleForm.weekday=='MONDAY' ? 'selected'
-                                                        : '' }><c:out value="${monday}"/></option>
-                                                    <option value="TUESDAY" ${scheduleForm.weekday=='TUESDAY'
-                                                        ? 'selected' : '' }><c:out value="${tuesday}"/></option>
-                                                    <option value="WEDNESDAY" ${scheduleForm.weekday=='WEDNESDAY'
-                                                        ? 'selected' : '' }><c:out value="${wednesday}"/></option>
-                                                    <option value="THURSDAY" ${scheduleForm.weekday=='THURSDAY'
-                                                        ? 'selected' : '' }><c:out value="${thursday}"/></option>
-                                                    <option value="FRIDAY" ${scheduleForm.weekday=='FRIDAY' ? 'selected'
-                                                        : '' }><c:out value="${friday}"/></option>
-                                                    <option value="SATURDAY" ${scheduleForm.weekday=='SATURDAY'
-                                                        ? 'selected' : '' }><c:out value="${saturday}"/></option>
-                                                    <option value="SUNDAY" ${scheduleForm.weekday=='SUNDAY' ? 'selected'
-                                                        : '' }><c:out value="${sunday}"/></option>
-                                                </form:select>
-                                                <c:if test="${weekdayError}">
+                                                <c:set var="startTimeError"
+                                                    value="${not empty errors.getFieldError('startTime')}" />
+                                                <form:input type="time" path="startTime" id="startTime"
+                                                    class="w-full bg-soft border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 ${startTimeError ? 'border-red-300' : ''}"
+                                                    required="true" />
+                                                <c:if test="${startTimeError}">
                                                     <p class="mt-1 text-sm text-red-600">
-                                                        <c:out value="${errors.getFieldError('weekday').defaultMessage}"/></p>
+                                                        <c:out value="${errors.getFieldError('startTime').defaultMessage}"/></p>
                                                 </c:if>
                                             </div>
 
-                                            <!-- Time Range -->
-                                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                                <!-- Start Time -->
-                                                <div>
-                                                    <label for="startTime"
-                                                        class="block text-sm font-medium text-ink mb-2">
-                                                        <c:out value="${startTimeLabel}"/> <span class="text-red-500">*</span>
-                                                    </label>
-                                                    <c:set var="startTimeError"
-                                                        value="${not empty errors.getFieldError('startTime')}" />
-                                                    <form:input type="time" path="startTime" id="startTime"
-                                                        class="w-full bg-soft border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 ${startTimeError ? 'border-red-300' : ''}"
-                                                        required="true" />
-                                                    <c:if test="${startTimeError}">
-                                                        <p class="mt-1 text-sm text-red-600">
-                                                            <c:out value="${errors.getFieldError('startTime').defaultMessage}"/></p>
-                                                    </c:if>
-                                                </div>
-
-                                                <!-- End Time -->
-                                                <div>
-                                                    <label for="endTime"
-                                                        class="block text-sm font-medium text-ink mb-2">
-                                                        <c:out value="${endTimeLabel}"/> <span class="text-red-500">*</span>
-                                                    </label>
-                                                    <c:set var="endTimeError"
-                                                        value="${not empty errors.getFieldError('endTime')}" />
-                                                    <form:input type="time" path="endTime" id="endTime"
-                                                        class="w-full bg-soft border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 ${endTimeError ? 'border-red-300' : ''}"
-                                                        required="true" />
-                                                    <c:if test="${endTimeError}">
-                                                        <p class="mt-1 text-sm text-red-600">
-                                                            <c:out value="${errors.getFieldError('endTime').defaultMessage}"/></p>
-                                                    </c:if>
-                                                </div>
-                                            </div>
-
-                                            <!-- Form Actions -->
-                                            <div
-                                                class="flex items-center justify-end gap-4 pt-6 border-t border-border">
-                                                <a href="${backUrl}"
-                                                    class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-muted hover:text-ink transition-colors">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
-                                                        viewBox="0 0 24 24" stroke="currentColor">
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                                            stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                                                    </svg>
-                                                    <c:out value="${cancelButton}"/>
-                                                </a>
-                                                <button type="submit"
-                                                    class="inline-flex items-center gap-2 px-6 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primaryH focus:outline-none focus:ring-4 focus:ring-primary/20 transition-colors">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
-                                                        viewBox="0 0 24 24" stroke="currentColor">
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                                            stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                                                    </svg>
-                                                    <c:out value="${submitButton}"/>
-                                                </button>
-                                            </div>
-                                        </form:form>
-                                    </div>
-
-                                    <!-- Time Validation Info -->
-                                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                                        <div class="flex items-start gap-3">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-blue-600 mt-0.5"
-                                                fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                            </svg>
+                                            <!-- End Time -->
                                             <div>
-                                                <h4 class="text-sm font-medium text-blue-800"><c:out value="${i18nTimeGuidelines}"/>
-                                                </h4>
-                                                <ul class="mt-1 text-sm text-blue-700 space-y-1">
-                                                    <li>• <c:out value="${i18nEndAfterStart}"/></li>
-                                                    <li>• <c:out value="${i18nNoOverlap}"/></li>
-                                                    <li>• <c:out value="${i18nMinDuration}"/></li>
-                                                    <li>• <c:out value="${i18nMaxDuration}"/></li>
-                                                </ul>
+                                                <label for="endTime"
+                                                    class="block text-sm font-medium text-ink mb-2">
+                                                    <c:out value="${endTimeLabel}"/> <span class="text-red-500">*</span>
+                                                </label>
+                                                <c:set var="endTimeError"
+                                                    value="${not empty errors.getFieldError('endTime')}" />
+                                                <form:input type="time" path="endTime" id="endTime"
+                                                    class="w-full bg-soft border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 ${endTimeError ? 'border-red-300' : ''}"
+                                                    required="true" />
+                                                <c:if test="${endTimeError}">
+                                                    <p class="mt-1 text-sm text-red-600">
+                                                        <c:out value="${errors.getFieldError('endTime').defaultMessage}"/></p>
+                                                </c:if>
                                             </div>
                                         </div>
-                                    </div>
+
+                                        <!-- Form Actions -->
+                                        <div
+                                            class="flex items-center justify-end gap-4 pt-6 border-t border-border">
+                                            <a href="${backUrl}"
+                                                class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-muted hover:text-ink transition-colors">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
+                                                    viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                        stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                                </svg>
+                                                <c:out value="${cancelButton}"/>
+                                            </a>
+                                            <button type="submit"
+                                                class="inline-flex items-center gap-2 px-6 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primaryH focus:outline-none focus:ring-4 focus:ring-primary/20 transition-colors">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
+                                                    viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                        stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                                                </svg>
+                                                <c:out value="${submitButton}"/>
+                                            </button>
+                                        </div>
+                                    </form:form>
                                 </div>
+                            </div>
 
-                                <!-- Right Column: Schedule Preview -->
-                                <div class="lg:col-span-2 space-y-6">
-                                    <div class="bg-white rounded-xl border border-border shadow-sm p-6">
-                                        <h3 class="text-lg font-semibold text-ink mb-4"><c:out value="${i18nSchedulePreview}"/></h3>
+                            <!-- Bottom Section: Schedule Preview -->
+                            <div class="space-y-6">
+                                <div class="bg-white rounded-xl border border-border shadow-sm p-6">
+                                    <h3 class="text-lg font-semibold text-ink mb-4"><c:out value="${i18nSchedulePreview}"/></h3>
 
-                                        <!-- Weekly Schedule Grid -->
-                        <paw:weeklyScheduleGrid 
-                            schedules="${schedules}" 
-                            showPreview="true" 
-                            scheduleClickable="true" 
-                            onScheduleClick="deleteSchedule" 
-                            reservedText="${reservedText}" 
-                            startTimeLabel="${startTimeLabel}" />
-                    </div>
-                </div>
-            </div>
+                                    <!-- Weekly Schedule Grid -->
+                                    <paw:weeklyScheduleGrid 
+                                        schedules="${schedules}" 
+                                        showPreview="true" 
+                                        scheduleClickable="true" 
+                                        onScheduleClick="deleteSchedule" 
+                                        reservedText="${reservedText}" 
+                                        startTimeLabel="${startTimeLabel}" />
+                                </div>
+                            </div>
         </div>
 
                         <script>
+                            // Internationalized text
+                            const previewNewText = '<c:out value="${i18nPreviewNew}"/>';
+                            
                             // Real-time preview functionality
                             function updatePreview() {
-                                const weekday = document.getElementById('weekday').value;
                                 const startTime = document.getElementById('startTime').value;
                                 const endTime = document.getElementById('endTime').value;
 
@@ -209,29 +176,39 @@
                                     el.classList.add('hidden');
                                 });
 
-                                if (weekday && startTime && endTime) {
+                                if (startTime && endTime) {
                                     const startHour = parseInt(startTime.split(':')[0]);
                                     const endHour = parseInt(endTime.split(':')[0]);
                                     const startMinute = parseInt(startTime.split(':')[1]);
                                     const endMinute = parseInt(endTime.split(':')[1]);
 
-                                    // Show preview for each hour in the range
-                                    for (let hour = startHour; hour <= endHour; hour++) {
-                                        const previewId = `preview-${weekday}-${hour}`;
-                                        const previewEl = document.getElementById(previewId);
+                                    // Get selected weekdays
+                                    const selectedWeekdays = [];
+                                    const weekdayCheckboxes = document.querySelectorAll('input[name="weekdays"]:checked');
+                                    
+                                    weekdayCheckboxes.forEach(checkbox => {
+                                        selectedWeekdays.push(checkbox.value);
+                                    });
 
-                                        if (previewEl) {
-                                            previewEl.classList.remove('hidden');
+                                    // Show preview for each selected weekday and hour
+                                    selectedWeekdays.forEach(weekday => {
+                                        for (let hour = startHour; hour <= endHour; hour++) {
+                                            const previewId = `preview-${weekday}-${hour}`;
+                                            const previewEl = document.getElementById(previewId);
 
-                                            // Update text only for the first hour
-                                            if (hour === startHour) {
-                                                const span = previewEl.querySelector('span');
-                                                if (span) {
-                                                    span.textContent = `New (${startTime} - ${endTime})`;
+                                            if (previewEl) {
+                                                previewEl.classList.remove('hidden');
+
+                                                // Update text only for the first hour of each day
+                                                if (hour === startHour) {
+                                                    const span = previewEl.querySelector('span');
+                                                    if (span) {
+                                                        span.textContent = `${previewNewText} (${startTime} - ${endTime})`;
+                                                    }
                                                 }
                                             }
                                         }
-                                    }
+                                    });
                                 }
                             }
 
@@ -257,18 +234,24 @@
                             }
 
                             // Add event listeners
-                            document.getElementById('weekday').addEventListener('change', updatePreview);
                             document.getElementById('startTime').addEventListener('change', updatePreview);
                             document.getElementById('endTime').addEventListener('change', updatePreview);
+                            
+                            // Add event listeners for weekday checkboxes
+                            document.querySelectorAll('input[name="weekdays"]').forEach(checkbox => {
+                                checkbox.addEventListener('change', updatePreview);
+                            });
 
                             // Form validation
                             document.querySelector('form').addEventListener('submit', function (e) {
-                                const weekday = document.getElementById('weekday').value;
                                 const startTime = document.getElementById('startTime').value;
                                 const endTime = document.getElementById('endTime').value;
 
-                                if (!weekday) {
-                                    alert('Please select a weekday');
+                                // Check if at least one weekday is selected
+                                const selectedWeekdays = document.querySelectorAll('input[name="weekdays"]:checked');
+                                
+                                if (selectedWeekdays.length === 0) {
+                                    alert('Please select at least one weekday');
                                     e.preventDefault();
                                     return false;
                                 }
