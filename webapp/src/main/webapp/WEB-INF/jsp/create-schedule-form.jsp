@@ -14,6 +14,15 @@
                     <spring:message code="schedule.reserved" var="reservedText" />
                     <spring:message code="schedule.delete.confirm" var="deleteConfirm" />
                     <spring:message code="schedule.delete.button" var="deleteButton" />
+                    <spring:message code="select.placeholder" var="i18nSelect" />
+                    
+                    <!-- Time guidelines messages -->
+                    <spring:message code="schedule.form.time.guidelines" var="i18nTimeGuidelines" />
+                    <spring:message code="schedule.form.end.after.start" var="i18nEndAfterStart" />
+                    <spring:message code="schedule.form.no.overlap" var="i18nNoOverlap" />
+                    <spring:message code="schedule.form.min.duration" var="i18nMinDuration" />
+                    <spring:message code="schedule.form.max.duration" var="i18nMaxDuration" />
+                    <spring:message code="schedule.form.new.title" var="i18nNewSchedule" />
 
                     <!-- Weekday translations -->
                     <spring:message code="weekday.monday" var="monday" />
@@ -32,31 +41,16 @@
                         <div class="w-full max-w-7xl mx-auto space-y-6">
 
                             <!-- Success Message -->
-                            <c:if test="${not empty successMessageCode}">
-                                <div id="success-alert"
+                            <c:if test="${not empty success}">
+                                <div
                                     class="rounded-xl border border-green-300 bg-green-50 text-green-800 px-4 py-3 mb-4 flex items-start gap-2 shadow-sm">
-                                    <p>
-                                        <spring:message code="${successMessageCode}" />
-                                    </p>
+                                    <p><c:out value="${success}"/></p>
                                 </div>
-                                <script>
-                                    window.addEventListener('DOMContentLoaded', () => {
-                                        const el = document.getElementById('success-alert');
-                                        if (!el) return;
-                                        setTimeout(() => {
-                                            el.style.transition = 'opacity .8s ease';
-                                            el.style.opacity = '0';
-                                            setTimeout(() => el.remove(), 800);
-                                        }, 4000); // 4s visible
-                                    });
-                                </script>
-                            </c:if>
-
-                            <!-- Error Message -->
+                            </c:if>                            <!-- Error Message -->
                             <c:if test="${not empty error}">
                                 <div
                                     class="rounded-xl border border-red-300 bg-red-50 text-red-800 px-4 py-3 mb-4 flex items-start gap-2 shadow-sm">
-                                    <p>${error}</p>
+                                    <p><c:out value="${error}"/></p>
                                 </div>
                             </c:if>
 
@@ -73,7 +67,7 @@
                                             <!-- Weekday Selection -->
                                             <div>
                                                 <label for="weekday" class="block text-sm font-medium text-ink mb-2">
-                                                    ${weekdayLabel} <span class="text-red-500">*</span>
+                                                    <c:out value="${weekdayLabel}"/> <span class="text-red-500">*</span>
                                                 </label>
                                                 <c:set var="weekdayError"
                                                     value="${not empty errors.getFieldError('weekday')}" />
@@ -81,23 +75,23 @@
                                                     class="w-full bg-soft border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 ${weekdayError ? 'border-red-300' : ''}">
                                                     <option value="">Select a day...</option>
                                                     <option value="MONDAY" ${scheduleForm.weekday=='MONDAY' ? 'selected'
-                                                        : '' }>${monday}</option>
+                                                        : '' }><c:out value="${monday}"/></option>
                                                     <option value="TUESDAY" ${scheduleForm.weekday=='TUESDAY'
-                                                        ? 'selected' : '' }>${tuesday}</option>
+                                                        ? 'selected' : '' }><c:out value="${tuesday}"/></option>
                                                     <option value="WEDNESDAY" ${scheduleForm.weekday=='WEDNESDAY'
-                                                        ? 'selected' : '' }>${wednesday}</option>
+                                                        ? 'selected' : '' }><c:out value="${wednesday}"/></option>
                                                     <option value="THURSDAY" ${scheduleForm.weekday=='THURSDAY'
-                                                        ? 'selected' : '' }>${thursday}</option>
+                                                        ? 'selected' : '' }><c:out value="${thursday}"/></option>
                                                     <option value="FRIDAY" ${scheduleForm.weekday=='FRIDAY' ? 'selected'
-                                                        : '' }>${friday}</option>
+                                                        : '' }><c:out value="${friday}"/></option>
                                                     <option value="SATURDAY" ${scheduleForm.weekday=='SATURDAY'
-                                                        ? 'selected' : '' }>${saturday}</option>
+                                                        ? 'selected' : '' }><c:out value="${saturday}"/></option>
                                                     <option value="SUNDAY" ${scheduleForm.weekday=='SUNDAY' ? 'selected'
-                                                        : '' }>${sunday}</option>
+                                                        : '' }><c:out value="${sunday}"/></option>
                                                 </form:select>
                                                 <c:if test="${weekdayError}">
                                                     <p class="mt-1 text-sm text-red-600">
-                                                        ${errors.getFieldError('weekday').defaultMessage}</p>
+                                                        <c:out value="${errors.getFieldError('weekday').defaultMessage}"/></p>
                                                 </c:if>
                                             </div>
 
@@ -107,7 +101,7 @@
                                                 <div>
                                                     <label for="startTime"
                                                         class="block text-sm font-medium text-ink mb-2">
-                                                        ${startTimeLabel} <span class="text-red-500">*</span>
+                                                        <c:out value="${startTimeLabel}"/> <span class="text-red-500">*</span>
                                                     </label>
                                                     <c:set var="startTimeError"
                                                         value="${not empty errors.getFieldError('startTime')}" />
@@ -116,7 +110,7 @@
                                                         required="true" />
                                                     <c:if test="${startTimeError}">
                                                         <p class="mt-1 text-sm text-red-600">
-                                                            ${errors.getFieldError('startTime').defaultMessage}</p>
+                                                            <c:out value="${errors.getFieldError('startTime').defaultMessage}"/></p>
                                                     </c:if>
                                                 </div>
 
@@ -124,7 +118,7 @@
                                                 <div>
                                                     <label for="endTime"
                                                         class="block text-sm font-medium text-ink mb-2">
-                                                        ${endTimeLabel} <span class="text-red-500">*</span>
+                                                        <c:out value="${endTimeLabel}"/> <span class="text-red-500">*</span>
                                                     </label>
                                                     <c:set var="endTimeError"
                                                         value="${not empty errors.getFieldError('endTime')}" />
@@ -133,7 +127,7 @@
                                                         required="true" />
                                                     <c:if test="${endTimeError}">
                                                         <p class="mt-1 text-sm text-red-600">
-                                                            ${errors.getFieldError('endTime').defaultMessage}</p>
+                                                            <c:out value="${errors.getFieldError('endTime').defaultMessage}"/></p>
                                                     </c:if>
                                                 </div>
                                             </div>
@@ -148,7 +142,7 @@
                                                         <path stroke-linecap="round" stroke-linejoin="round"
                                                             stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                                                     </svg>
-                                                    ${cancelButton}
+                                                    <c:out value="${cancelButton}"/>
                                                 </a>
                                                 <button type="submit"
                                                     class="inline-flex items-center gap-2 px-6 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primaryH focus:outline-none focus:ring-4 focus:ring-primary/20 transition-colors">
@@ -157,7 +151,7 @@
                                                         <path stroke-linecap="round" stroke-linejoin="round"
                                                             stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                                                     </svg>
-                                                    ${submitButton}
+                                                    <c:out value="${submitButton}"/>
                                                 </button>
                                             </div>
                                         </form:form>
@@ -172,13 +166,13 @@
                                                     d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                             </svg>
                                             <div>
-                                                <h4 class="text-sm font-medium text-blue-800">Time Selection Guidelines
+                                                <h4 class="text-sm font-medium text-blue-800"><c:out value="${i18nTimeGuidelines}"/>
                                                 </h4>
                                                 <ul class="mt-1 text-sm text-blue-700 space-y-1">
-                                                    <li>• End time must be after start time</li>
-                                                    <li>• Schedule blocks cannot overlap on the same day</li>
-                                                    <li>• Minimum duration is 30 minutes</li>
-                                                    <li>• Maximum duration is 12 hours</li>
+                                                    <li>• <c:out value="${i18nEndAfterStart}"/></li>
+                                                    <li>• <c:out value="${i18nNoOverlap}"/></li>
+                                                    <li>• <c:out value="${i18nMinDuration}"/></li>
+                                                    <li>• <c:out value="${i18nMaxDuration}"/></li>
                                                 </ul>
                                             </div>
                                         </div>
@@ -191,90 +185,17 @@
                                         <h3 class="text-lg font-semibold text-ink mb-4">Schedule Preview</h3>
 
                                         <!-- Weekly Schedule Grid -->
-                                        <div class="bg-soft rounded-xl border border-border overflow-hidden">
-                                            <div class="grid grid-cols-8 gap-0">
-                                                <!-- Time column header -->
-                                                <div class="bg-soft p-3 border-r border-border">
-                                                    <h4 class="text-xs font-semibold text-ink">Time</h4>
-                                                </div>
-
-                                                <!-- Weekday headers -->
-                                                <c:set var="weekdays"
-                                                    value="${[monday, tuesday, wednesday, thursday, friday, saturday, sunday]}" />
-                                                <c:set var="weekdayValues"
-                                                    value="${['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']}" />
-
-                                                <c:forEach items="${weekdayValues}" var="dayValue" varStatus="status">
-                                                    <div class="bg-soft p-3 border-r border-border text-center">
-                                                        <h4 class="text-xs font-semibold text-ink">
-                                                            ${weekdays[status.index]}</h4>
-                                                    </div>
-                                                </c:forEach>
-                                            </div>
-
-                                            <!-- Schedule slots -->
-                                            <c:forEach begin="6" end="22" var="hour">
-                                                <div class="grid grid-cols-8 gap-0 border-t border-border">
-                                                    <!-- Time label -->
-                                                    <div class="bg-soft p-2 border-r border-border text-center">
-                                                        <span class="text-xs text-muted">${hour}:00</span>
-                                                    </div>
-
-                                                    <!-- Schedule cells for each day -->
-                                                    <c:forEach items="${weekdayValues}" var="dayValue">
-                                                        <div class="p-1 border-r border-border min-h-[2rem] relative">
-                                                            <!-- Existing schedules -->
-                                                            <c:forEach items="${schedules}" var="schedule">
-                                                                <c:if test="${schedule.weekday.name() == dayValue}">
-                                                                    <c:set var="scheduleStartHour"
-                                                                        value="${schedule.startTime.hour}" />
-                                                                    <c:set var="scheduleEndHour"
-                                                                        value="${schedule.endTime.hour}" />
-                                                                    <c:set var="scheduleStartMinute"
-                                                                        value="${schedule.startTime.minute}" />
-                                                                    <c:set var="scheduleEndMinute"
-                                                                        value="${schedule.endTime.minute}" />
-
-                                                                    <!-- Check if this hour is within the schedule range -->
-                                                                    <c:if
-                                                                        test="${(hour > scheduleStartHour or (hour == scheduleStartHour and scheduleStartMinute == 0)) and hour < scheduleEndHour}">
-                                                                        <c:set var="isFirstHour"
-                                                                            value="${hour == scheduleStartHour}" />
-                                                                        <c:set var="isLastHour"
-                                                                            value="${hour == (scheduleEndHour - 1)}" />
-
-                                                                        <div class="absolute inset-0 bg-primary/20 border-l-2 border-r-2 border-primary/40 rounded-none flex items-center justify-center cursor-pointer group hover:bg-primary/30 transition-colors
-                                                        ${isFirstHour ? 'rounded-t-lg' : ''} 
-                                                        ${isLastHour ? 'rounded-b-lg' : ''}"
-                                                                            onclick="deleteSchedule('${schedule.id}')"
-                                                                            title="Click to delete this schedule">
-                                                                            <span
-                                                                                class="text-xs font-medium text-primary text-center">
-                                                                                ${reservedText} (${schedule.startTime} -
-                                                                                ${schedule.endTime})
-                                                                            </span>
-                                                                        </div>
-                                                                    </c:if>
-                                                                </c:if>
-                                                            </c:forEach>
-
-                                                            <!-- New schedule preview (JavaScript will add this) -->
-                                                            <div id="preview-${dayValue}-${hour}"
-                                                                class="absolute inset-0 bg-green-200 border-l-2 border-r-2 border-green-400 rounded-none flex items-center justify-center hidden">
-                                                                <span
-                                                                    class="text-xs font-medium text-green-800 text-center">
-                                                                    New (10:00 - 18:00)
-                                                                </span>
-                                                            </div>
-                                                        </div>
-                                                    </c:forEach>
-                                                </div>
-                                            </c:forEach>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        <paw:weeklyScheduleGrid 
+                            schedules="${schedules}" 
+                            showPreview="true" 
+                            scheduleClickable="true" 
+                            onScheduleClick="deleteSchedule" 
+                            reservedText="${reservedText}" 
+                            startTimeLabel="Time" />
+                    </div>
+                </div>
+            </div>
+        </div>
 
                         <script>
                             // Real-time preview functionality
