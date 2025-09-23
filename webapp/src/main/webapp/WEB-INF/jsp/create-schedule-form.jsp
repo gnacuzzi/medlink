@@ -43,15 +43,16 @@
 
                             <!-- Success Message -->
                             <c:if test="${not empty success}">
-                                <div
-                                    class="rounded-xl border border-green-300 bg-green-50 text-green-800 px-4 py-3 mb-4 flex items-start gap-2 shadow-sm">
-                                    <p><c:out value="${success}"/></p>
+                                <div class="bg-green-50 border border-green-200 rounded-xl p-4 mb-6">
+                                    <p class="text-green-700 text-sm"><c:out value="${success}"/></p>
                                 </div>
                             </c:if>                            <!-- Error Message -->
                             <c:if test="${not empty error}">
-                                <div
-                                    class="rounded-xl border border-red-300 bg-red-50 text-red-800 px-4 py-3 mb-4 flex items-start gap-2 shadow-sm">
-                                    <p><c:out value="${error}"/></p>
+                                <div class="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3 mb-6">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-500 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    <p class="text-red-700 text-sm"><c:out value="${error}"/></p>
                                 </div>
                             </c:if>
 
@@ -83,18 +84,17 @@
                                         </div>
 
                                         <!-- Time Range -->
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                                             <!-- Start Time -->
                                             <div>
-                                                <label for="startTime"
-                                                    class="block text-sm font-medium text-ink mb-2">
-                                                    <c:out value="${startTimeLabel}"/> <span class="text-red-500">*</span>
-                                                </label>
                                                 <c:set var="startTimeError"
                                                     value="${not empty errors.getFieldError('startTime')}" />
-                                                <form:input type="time" path="startTime" id="startTime"
-                                                    class="w-full bg-soft border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 ${startTimeError ? 'border-red-300' : ''}"
-                                                    required="true" />
+                                                <paw:timeSelector 
+                                                    path="startTime" 
+                                                    id="startTime" 
+                                                    label="${startTimeLabel}" 
+                                                    required="true"
+                                                    errorClass="${startTimeError ? 'border-red-300' : ''}" />
                                                 <c:if test="${startTimeError}">
                                                     <p class="mt-1 text-sm text-red-600">
                                                         <c:out value="${errors.getFieldError('startTime').defaultMessage}"/></p>
@@ -103,15 +103,14 @@
 
                                             <!-- End Time -->
                                             <div>
-                                                <label for="endTime"
-                                                    class="block text-sm font-medium text-ink mb-2">
-                                                    <c:out value="${endTimeLabel}"/> <span class="text-red-500">*</span>
-                                                </label>
                                                 <c:set var="endTimeError"
                                                     value="${not empty errors.getFieldError('endTime')}" />
-                                                <form:input type="time" path="endTime" id="endTime"
-                                                    class="w-full bg-soft border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 ${endTimeError ? 'border-red-300' : ''}"
-                                                    required="true" />
+                                                <paw:timeSelector 
+                                                    path="endTime" 
+                                                    id="endTime" 
+                                                    label="${endTimeLabel}" 
+                                                    required="true"
+                                                    errorClass="${endTimeError ? 'border-red-300' : ''}" />
                                                 <c:if test="${endTimeError}">
                                                     <p class="mt-1 text-sm text-red-600">
                                                         <c:out value="${errors.getFieldError('endTime').defaultMessage}"/></p>
@@ -120,24 +119,11 @@
                                         </div>
 
                                         <!-- Form Actions -->
-                                        <div
-                                            class="flex items-center justify-end gap-4 pt-6 border-t border-border">
-                                            <a href="${backUrl}"
-                                                class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-muted hover:text-ink transition-colors">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
-                                                    viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                        stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                                                </svg>
+                                        <div class="flex items-center justify-end gap-3">
+                                            <a href="${backUrl}" class="px-4 py-2 rounded-xl border border-border bg-white hover:bg-soft text-sm">
                                                 <c:out value="${cancelButton}"/>
                                             </a>
-                                            <button type="submit"
-                                                class="inline-flex items-center gap-2 px-6 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primaryH focus:outline-none focus:ring-4 focus:ring-primary/20 transition-colors">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
-                                                    viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                        stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                                                </svg>
+                                            <button type="submit" class="px-4 py-2 rounded-xl bg-primary text-white text-sm hover:bg-primaryLight">
                                                 <c:out value="${submitButton}"/>
                                             </button>
                                         </div>
@@ -192,7 +178,7 @@
 
                                     // Show preview for each selected weekday and hour
                                     selectedWeekdays.forEach(weekday => {
-                                        for (let hour = startHour; hour <= endHour; hour++) {
+                                        for (let hour = startHour; hour < endHour; hour++) {
                                             const previewId = `preview-${weekday}-${hour}`;
                                             const previewEl = document.getElementById(previewId);
 
@@ -205,6 +191,20 @@
                                                     if (span) {
                                                         span.textContent = `${previewNewText} (${startTime} - ${endTime})`;
                                                     }
+                                                }
+                                            }
+                                        }
+                                        
+                                        // Handle case where end time is in the same hour as start time
+                                        if (startHour === endHour) {
+                                            const previewId = `preview-${weekday}-${startHour}`;
+                                            const previewEl = document.getElementById(previewId);
+
+                                            if (previewEl) {
+                                                previewEl.classList.remove('hidden');
+                                                const span = previewEl.querySelector('span');
+                                                if (span) {
+                                                    span.textContent = `${previewNewText} (${startTime} - ${endTime})`;
                                                 }
                                             }
                                         }

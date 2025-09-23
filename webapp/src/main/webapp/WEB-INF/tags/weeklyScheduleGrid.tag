@@ -56,7 +56,7 @@
                             <c:set var="scheduleEndMinute" value="${schedule.endTime.minute}" />
 
                             <!-- Check if this hour is within the schedule range -->
-                            <c:if test="${(hour > scheduleStartHour or (hour == scheduleStartHour and scheduleStartMinute == 0)) and hour < scheduleEndHour}">
+                            <c:if test="${hour >= scheduleStartHour and hour < scheduleEndHour}">
                                 <c:set var="isFirstHour" value="${hour == scheduleStartHour}" />
                                 <c:set var="isLastHour" value="${hour == (scheduleEndHour - 1)}" />
 
