@@ -73,11 +73,11 @@
             methodInput.value = 'DELETE';
             form.appendChild(methodInput);
 
-            // Add source parameter
+            // Add source parameter - detect if we're on create page
             const fromInput = document.createElement('input');
             fromInput.type = 'hidden';
             fromInput.name = 'from';
-            fromInput.value = 'schedules';
+            fromInput.value = window.location.pathname.includes('/create') ? 'create' : 'schedules';
             form.appendChild(fromInput);
 
             document.body.appendChild(form);
