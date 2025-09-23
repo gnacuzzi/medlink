@@ -1,14 +1,12 @@
 package ar.edu.itba.paw.webapp.controller;
 
-import ar.edu.itba.paw.interfaces.MedicService;
-import ar.edu.itba.paw.interfaces.PatientService;
-import ar.edu.itba.paw.interfaces.ExamService;
-import ar.edu.itba.paw.interfaces.UserService;
-import ar.edu.itba.paw.model.Patient;
-import ar.edu.itba.paw.model.Medic;
+import ar.edu.itba.paw.interfaces.*;
+import ar.edu.itba.paw.model.*;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import ar.edu.itba.paw.webapp.form.MedicForm;
 import ar.edu.itba.paw.webapp.form.PatientForm;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -22,28 +20,35 @@ import org.springframework.web.servlet.ModelAndView;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Collections;
 import java.util.UUID;
-import ar.edu.itba.paw.model.User;
 
 @Controller
 @RequestMapping("/")
 public class HomeController {
+
+    private final static Logger LOGGER = LoggerFactory.getLogger(HomeController.class);
+
     private final PatientService patientService;
     private final MedicService medicService;
     private final ExamService examService;
     private final UserService userService;
+
+    private final AppointmentService appointmentService;
     private final AuthenticationManager authenticationManager;
 
     @Autowired
     public HomeController(final PatientService patientService,
             final MedicService medicService, final ExamService examService, final UserService userService,
+            final AppointmentService appointmentService,
             final AuthenticationManager authenticationManager) {
         this.patientService = patientService;
         this.medicService = medicService;
         this.examService = examService;
         this.userService = userService;
+        this.appointmentService = appointmentService;
         this.authenticationManager = authenticationManager;
     }
 
@@ -115,7 +120,7 @@ public class HomeController {
                 mav.addObject("doctorPatientsCount", doctorPatientsCount);
 
                 // Get pending exams with pagination using the service method
-                List<ar.edu.itba.paw.model.Exam> pendingExams = examService.findPendingExamsByMedic(currentMedicId, 1000); // Get all pending
+                List<Exam> pendingExams = examService.findPendingExamsByMedic(currentMedicId, 1000); // Get all pending
                 long totalPendingExams = pendingExams.size();
                 
                 // Calculate pagination manually
@@ -124,19 +129,23 @@ public class HomeController {
                 int startIndex = (studiesPage - 1) * pageSize;
                 int endIndex = Math.min(startIndex + pageSize, (int) totalPendingExams);
                 
-                List<ar.edu.itba.paw.model.Exam> paginatedPendingExams = pendingExams.subList(startIndex, endIndex);
+                List<Exam> paginatedPendingExams = pendingExams.subList(startIndex, endIndex);
                 
                 // Create a custom paginated result
-                ar.edu.itba.paw.model.PaginatedResult<ar.edu.itba.paw.model.Exam> pendingExamsResult = 
-                    new ar.edu.itba.paw.model.PaginatedResult<>(paginatedPendingExams, (int) totalPendingExams, pageSize, studiesPage, totalPages);
+                PaginatedResult<Exam> pendingExamsResult =
+                    new PaginatedResult<>(paginatedPendingExams, (int) totalPendingExams, pageSize, studiesPage, totalPages);
                 
                 mav.addObject("pendingExamsResult", pendingExamsResult);
                 mav.addObject("pendingExams", paginatedPendingExams);
                 mav.addObject("pendingExamsCount", totalPendingExams);
 
-                // For now, we'll set empty appointments until the service is available
-                mav.addObject("pendingAppointments", Collections.emptyList());
-                mav.addObject("pendingAppointmentsCount", 0);
+                LocalDateTime now = LocalDateTime.now();
+                PaginatedResult<Appointment> pendingAppointmentsResult =
+                        appointmentService.findAll(currentMedicId, null, now, null, 1, 10);
+                List<Appointment> pendingAppointments = pendingAppointmentsResult.getItems();
+
+                mav.addObject("pendingAppointments", pendingAppointments);
+                mav.addObject("pendingAppointmentsCount", pendingAppointments.size());
 
             } else if (isPatient && currentPatient != null) {
                 final UUID currentPatientId = currentPatient.getId();
@@ -146,7 +155,7 @@ public class HomeController {
                 mav.addObject("patientMedicsCount", patientMedicsCount);
 
                 // Get pending exams for this patient with pagination using the service method
-                List<ar.edu.itba.paw.model.Exam> pendingPatientExams = examService.findPendingExamsByPatient(currentPatientId, 1000); // Get all pending
+                List<Exam> pendingPatientExams = examService.findPendingExamsByPatient(currentPatientId, 1000); // Get all pending
                 long totalPendingPatientExams = pendingPatientExams.size();
                 
                 // Calculate pagination for patient exams
@@ -155,19 +164,25 @@ public class HomeController {
                 int startIndex = (studiesPage - 1) * pageSize;
                 int endIndex = Math.min(startIndex + pageSize, (int) totalPendingPatientExams);
                 
-                List<ar.edu.itba.paw.model.Exam> paginatedPendingPatientExams = pendingPatientExams.subList(startIndex, endIndex);
+                List<Exam> paginatedPendingPatientExams = pendingPatientExams.subList(startIndex, endIndex);
                 
                 // Create a custom paginated result for patient exams
-                ar.edu.itba.paw.model.PaginatedResult<ar.edu.itba.paw.model.Exam> pendingPatientExamsResult = 
-                    new ar.edu.itba.paw.model.PaginatedResult<>(paginatedPendingPatientExams, (int) totalPendingPatientExams, pageSize, studiesPage, totalPages);
+                PaginatedResult<Exam> pendingPatientExamsResult =
+                    new PaginatedResult<>(paginatedPendingPatientExams, (int) totalPendingPatientExams, pageSize, studiesPage, totalPages);
                 
                 mav.addObject("pendingPatientExamsResult", pendingPatientExamsResult);
                 mav.addObject("pendingPatientExams", paginatedPendingPatientExams);
                 mav.addObject("pendingPatientExamsCount", totalPendingPatientExams);
 
-                // For now, we'll set empty appointments until the service is available
-                mav.addObject("pendingPatientAppointments", Collections.emptyList());
-                mav.addObject("pendingPatientAppointmentsCount", 0);
+                LocalDateTime now = LocalDateTime.now();
+                PaginatedResult<Appointment> pendingAppointmentsResult =
+                        appointmentService.findAll(null, currentPatientId, now, null, 1, 10);
+                List<Appointment> pendingAppointments = pendingAppointmentsResult.getItems();
+
+                LOGGER.info("Pending appointments for patient {}: {}", currentPatientId, pendingAppointments);
+
+                mav.addObject("pendingPatientAppointments", pendingAppointments);
+                mav.addObject("pendingPatientAppointmentsCount", pendingAppointments.size());
 
             } else {
                 mav.addObject("pendingExams", Collections.emptyList());
