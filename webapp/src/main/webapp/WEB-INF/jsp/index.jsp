@@ -2,7 +2,7 @@
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
-        <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
             <spring:message code="index.home" var="homeTitle" />
@@ -32,10 +32,9 @@
 
 
 
-            <c:choose>
-              <c:when test="${isAuthenticated}">
-                <paw:appLayout pageTitle="${homeTitle}" activeNav="${activeNav}" isPatient="${isPatient}"
-        ractionType="logout">
+        <c:choose>
+            <c:when test="${isAuthenticated}">
+                <paw:appLayout pageTitle="${homeTitle}" activeNav="home" isPatient="${isPatient}">
 
         <c:if test="${isMedic}">
                     <!-- ====== Doctor Dashboard ====== -->
@@ -109,7 +108,7 @@
                     <!-- Pending Studies and Appointments Section -->
                     <div class="mb-8">
                       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        
+
                         <!-- Pending Studies -->
                         <div>
                           <div class="flex items-center justify-between mb-4">
@@ -197,7 +196,7 @@
                                   </div>
                                 </c:forEach>
                               </div>
-                              
+
                               <!-- Pagination for Studies -->
                               <c:if test="${pendingExamsResult.totalPages > 1}">
                                 <div class="mt-4 pt-4 border-t border-border">
@@ -222,7 +221,7 @@
                                         </span>
                                       </c:otherwise>
                                     </c:choose>
-                                    
+
                                     <!-- Page numbers -->
                                     <div class="flex items-center gap-1">
                                       <c:forEach var="i" begin="1" end="${pendingExamsResult.totalPages}">
@@ -243,7 +242,7 @@
                                         </c:choose>
                                       </c:forEach>
                                     </div>
-                                    
+
                                     <!-- Next button -->
                                     <c:choose>
                                       <c:when test="${pendingExamsResult.hasNext()}">
@@ -314,7 +313,7 @@
                                                 <spring:message code="appointment.status.pending" text="Pendiente"/>
                                               </span>
                                             </div>
-                                            
+
                                             <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
                                               <span class="inline-flex items-center gap-1">
                                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -322,7 +321,7 @@
                                                 </svg>
                                                 <c:out value="${appointment.appointmentAt}"/>
                                               </span>
-                                              
+
                                               <c:if test="${not empty appointment.officeLocation}">
                                                 <span class="inline-flex items-center gap-1">
                                                   <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -332,14 +331,14 @@
                                                 </span>
                                               </c:if>
                                             </div>
-                                            
+
                                             <c:if test="${not empty appointment.reason}">
                                               <p class="text-sm text-muted mt-2">
                                                 <c:out value="${appointment.reason}"/>
                                               </p>
                                             </c:if>
                                           </div>
-                                          
+
                                           <div class="shrink-0 flex items-center">
                                             <paw:viewDetailsButton href="${viewUrl}" text="Ver Cita"/>
                                           </div>
@@ -352,7 +351,7 @@
                             </div>
                           </div>
                         </div>
-                        
+
                       </div>
             </div>
 
@@ -427,7 +426,7 @@
                       <!-- Pending Studies and Appointments Section -->
                       <div class="mb-8">
                         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                          
+
                           <!-- Pending Studies -->
                           <div>
                             <div class="flex items-center justify-between mb-4">
@@ -469,7 +468,7 @@
                                                   <spring:message code="exam.status.pending" text="Pendiente"/>
                                                 </span>
                                               </div>
-                                              
+
                                               <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
                                                 <span class="inline-flex items-center gap-1">
                                                   <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -477,7 +476,7 @@
                                                   </svg>
                                                   <c:out value="${ex.medic.user.firstName} ${ex.medic.user.lastName}"/>
                                                 </span>
-                                                
+
                                                 <span class="inline-flex items-center gap-1">
                                                   <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 002-2V7H3v12a2 2 0 002 2z"/>
@@ -490,14 +489,14 @@
                                                   <c:out value="${dateStr}" />
                                                 </span>
                                               </div>
-                                              
+
                                               <c:if test="${not empty ex.description}">
                                                 <p class="text-sm text-muted mt-2">
                                                   <c:out value="${ex.description}"/>
                                                 </p>
                                               </c:if>
                                             </div>
-                                            
+
                                             <div class="shrink-0 flex items-center">
                                               <paw:viewDetailsButton href="${viewUrl}" text="Ver Estudio" />
                                             </div>
@@ -505,7 +504,7 @@
                                         </div>
                                       </c:forEach>
                                     </div>
-                                    
+
                                     <!-- Pagination for Patient Studies -->
                                     <c:if test="${pendingPatientExamsResult.totalPages > 1}">
                                       <div class="mt-4 pt-4 border-t border-border">
@@ -530,7 +529,7 @@
                                               </span>
                                             </c:otherwise>
                                           </c:choose>
-                                          
+
                                           <!-- Page numbers -->
                                           <div class="flex items-center gap-1">
                                             <c:forEach var="i" begin="1" end="${pendingPatientExamsResult.totalPages}">
@@ -551,7 +550,7 @@
                                               </c:choose>
                                             </c:forEach>
                                           </div>
-                                          
+
                                           <!-- Next button -->
                                           <c:choose>
                                             <c:when test="${pendingPatientExamsResult.hasNext()}">
@@ -622,7 +621,7 @@
                                                   <spring:message code="appointment.status.pending" text="Pendiente"/>
                                                 </span>
                                               </div>
-                                              
+
                                               <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
                                                 <span class="inline-flex items-center gap-1">
                                                   <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -630,7 +629,7 @@
                                                   </svg>
                                                   <c:out value="${appointment.appointmentAt}"/>
                                                 </span>
-                                                
+
                                                 <c:if test="${not empty appointment.officeLocation}">
                                                   <span class="inline-flex items-center gap-1">
                                                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -640,14 +639,14 @@
                                                   </span>
                                                 </c:if>
                                               </div>
-                                              
+
                                               <c:if test="${not empty appointment.reason}">
                                                 <p class="text-sm text-muted mt-2">
                                                   <c:out value="${appointment.reason}"/>
                                                 </p>
                                               </c:if>
                                             </div>
-                                            
+
                                             <div class="shrink-0 flex items-center">
                                               <paw:viewDetailsButton href="${viewUrl}" text="Ver Cita"/>
                                             </div>
@@ -660,7 +659,6 @@
                               </div>
                             </div>
                           </div>
-                          
                         </div>
                       </div>
                     </div>
@@ -762,7 +760,7 @@
                         </div>
                       </div>
                     </footer>
-                    </div>
+                  </div>
                 </body>
 
                 </html>

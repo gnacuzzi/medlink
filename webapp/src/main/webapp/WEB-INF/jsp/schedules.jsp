@@ -65,84 +65,20 @@
                                     </div>
                                 </c:if>
 
-                                <!-- Weekly Schedule Grid -->
-                                <c:choose>
-                                    <c:when test="${not empty schedules}">
-                                        <div class="bg-white rounded-xl border border-border shadow-sm overflow-hidden">
-                                            <div class="grid grid-cols-8 gap-0">
-                                                <!-- Time column header -->
-                                                <div class="bg-soft p-4 border-r border-border">
-                                                    <h3 class="text-sm font-semibold text-ink">${startTimeLabel}</h3>
-                                                </div>
+                <!-- Weekly Schedule Grid -->
+                <c:choose>
+                    <c:when test="${not empty schedules}">
+                        <paw:weeklyScheduleGrid 
+                            schedules="${schedules}" 
+                            scheduleClickable="true" 
+                            onScheduleClick="deleteSchedule" 
+                            reservedText="${reservedText}" 
+                            startTimeLabel="${startTimeLabel}" />
 
-                                                <!-- Weekday headers -->
-                                                <c:set var="weekdays"
-                                                    value="${[monday, tuesday, wednesday, thursday, friday, saturday, sunday]}" />
-                                                <c:set var="weekdayValues"
-                                                    value="${['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']}" />
-
-                                                <c:forEach items="${weekdayValues}" var="dayValue" varStatus="status">
-                                                    <div class="bg-soft p-4 border-r border-border text-center">
-                                                        <h3 class="text-sm font-semibold text-ink">
-                                                            ${weekdays[status.index]}</h3>
-                                                    </div>
-                                                </c:forEach>
-                                            </div>
-
-                                            <!-- Schedule slots -->
-                                            <c:forEach begin="6" end="22" var="hour">
-                                                <div class="grid grid-cols-8 gap-0 border-t border-border">
-                                                    <!-- Time label -->
-                                                    <div class="bg-soft p-3 border-r border-border text-center">
-                                                        <span class="text-xs text-muted">${hour}:00</span>
-                                                    </div>
-
-                                                    <!-- Schedule cells for each day -->
-                                                    <c:forEach items="${weekdayValues}" var="dayValue">
-                                                        <div class="p-1 border-r border-border min-h-[3rem] relative">
-                                                            <c:forEach items="${schedules}" var="schedule">
-                                                                <c:if test="${schedule.weekday.name() == dayValue}">
-                                                                    <c:set var="scheduleStartHour"
-                                                                        value="${schedule.startTime.hour}" />
-                                                                    <c:set var="scheduleEndHour"
-                                                                        value="${schedule.endTime.hour}" />
-                                                                    <c:set var="scheduleStartMinute"
-                                                                        value="${schedule.startTime.minute}" />
-                                                                    <c:set var="scheduleEndMinute"
-                                                                        value="${schedule.endTime.minute}" />
-
-                                                                    <!-- Check if this hour is within the schedule range -->
-                                                                    <c:if
-                                                                        test="${(hour > scheduleStartHour or (hour == scheduleStartHour and scheduleStartMinute == 0)) and hour < scheduleEndHour}">
-                                                                        <c:set var="isFirstHour"
-                                                                            value="${hour == scheduleStartHour}" />
-                                                                        <c:set var="isLastHour"
-                                                                            value="${hour == (scheduleEndHour - 1)}" />
-
-                                                                        <div class="absolute inset-0 bg-primary/20 border-l-2 border-r-2 border-primary/40 rounded-none cursor-pointer group hover:bg-primary/30 transition-colors flex items-center justify-center
-                                                                            ${isFirstHour ? 'rounded-t-lg' : ''} 
-                                                                            ${isLastHour ? 'rounded-b-lg' : ''}"
-                                                                            onclick="deleteSchedule('${schedule.id}')"
-                                                                            title="Click to delete this schedule">
-                                                                            <span
-                                                                                class="text-xs font-medium text-primary text-center">
-                                                                                ${reservedText} (${schedule.startTime} -
-                                                                                ${schedule.endTime})
-                                                                            </span>
-                                                                        </div>
-                                                                    </c:if>
-                                                                </c:if>
-                                                            </c:forEach>
-                                                        </div>
-                                                    </c:forEach>
-                                                </div>
-                                            </c:forEach>
-                                        </div>
-
-                                        <!-- Schedule List (Alternative view) -->
-                                        <div class="bg-white rounded-xl border border-border shadow-sm p-6">
-                                            <h3 class="text-lg font-semibold text-ink mb-4">${actionsLabel}</h3>
-                                            <div class="space-y-3">
+                        <!-- Schedule List (Alternative view) -->
+                        <div class="bg-white rounded-xl border border-border shadow-sm p-6">
+                            <h3 class="text-lg font-semibold text-ink mb-4">${actionsLabel}</h3>
+                            <div class="space-y-3">
                                                 <c:forEach items="${schedules}" var="schedule">
                                                     <div
                                                         class="flex items-center justify-between p-4 bg-soft rounded-lg border border-border">

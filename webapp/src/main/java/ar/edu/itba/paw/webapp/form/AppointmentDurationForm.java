@@ -2,10 +2,12 @@ package ar.edu.itba.paw.webapp.form;
 
 import java.time.LocalTime;
 
-import javax.validation.constraints.Pattern;
+import javax.validation.constraints.NotNull;
+import org.springframework.format.annotation.DateTimeFormat;
 
 public class AppointmentDurationForm {
-    @Pattern(regexp = "^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$", message = "{appointmentForm.duration.invalid}")
+    @NotNull(message = "{appointmentForm.duration.required}")
+    @DateTimeFormat(pattern = "HH:mm")
     private LocalTime appointmentDuration;
 
     public AppointmentDurationForm() {

@@ -29,17 +29,67 @@
                        cssClass="space-y-6">
                 
                 <div class="space-y-4">
-                    <!-- Appointment Duration Field -->
                     <div>
-                        <label for="appointmentDuration" class="block text-sm font-medium text-ink mb-2">
-                            <c:out value="${i18nDuration}"/>
-                        </label>
-                        <form:input path="appointmentDuration" 
-                                   id="appointmentDuration"
-                                   type="time"
-                                   placeholder="${i18nDurationPlaceholder}"
-                                   cssClass="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-4 focus:ring-primary/20 focus:border-primary"/>
-                        <form:errors path="appointmentDuration" cssClass="block text-red-600 text-sm mt-1"/>
+                        <div class="bg-soft rounded-xl p-4 border border-border">
+                            <div class="flex items-center justify-center gap-8">
+                                <div class="flex flex-col items-center gap-3">
+                                    <label class="text-xs font-medium text-muted uppercase tracking-wide">Horas</label>
+                                    <div class="text-center">
+                                        <input type="number" id="hoursInput" min="0" max="12" 
+                                               value="0" 
+                                               onchange="setHours(this.value)"
+                                               class="w-20 text-3xl font-bold text-ink text-center bg-white border border-border rounded-lg px-2 py-1 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 transition-all"/>
+                                        <div class="text-xs text-muted mt-1">hrs</div>
+                                    </div>
+                                </div>
+
+                                <div class="text-3xl font-bold text-muted mt-6">:</div>
+
+                                <div class="flex flex-col items-center gap-3">
+                                    <label class="text-xs font-medium text-muted uppercase tracking-wide">Minutos</label>
+                                    <div class="text-center">
+                                        <input type="number" id="minutesInput" min="0" max="59" step="5"
+                                               value="30" 
+                                               onchange="setMinutes(this.value)"
+                                               class="w-20 text-3xl font-bold text-ink text-center bg-white border border-border rounded-lg px-2 py-1 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 transition-all"/>
+                                        <div class="text-xs text-muted mt-1">min</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-4 pt-4 border-t border-border">
+                                <div class="text-xs font-medium text-muted mb-2 text-center">Duraciones comunes</div>
+                                <div class="flex flex-wrap justify-center gap-2">
+                                    <button type="button" onclick="setDuration(0, 15)" 
+                                            class="px-3 py-1 text-xs bg-white border border-border rounded-lg hover:bg-chip transition-colors">
+                                        15 min
+                                    </button>
+                                    <button type="button" onclick="setDuration(0, 30)" 
+                                            class="px-3 py-1 text-xs bg-white border border-border rounded-lg hover:bg-chip transition-colors">
+                                        30 min
+                                    </button>
+                                    <button type="button" onclick="setDuration(0, 45)" 
+                                            class="px-3 py-1 text-xs bg-white border border-border rounded-lg hover:bg-chip transition-colors">
+                                        45 min
+                                    </button>
+                                    <button type="button" onclick="setDuration(1, 0)" 
+                                            class="px-3 py-1 text-xs bg-white border border-border rounded-lg hover:bg-chip transition-colors">
+                                        1 hora
+                                    </button>
+                                    <button type="button" onclick="setDuration(1, 30)" 
+                                            class="px-3 py-1 text-xs bg-white border border-border rounded-lg hover:bg-chip transition-colors">
+                                        1h 30min
+                                    </button>
+                                    <button type="button" onclick="setDuration(2, 0)" 
+                                            class="px-3 py-1 text-xs bg-white border border-border rounded-lg hover:bg-chip transition-colors">
+                                        2 horas
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <form:hidden path="appointmentDuration" id="appointmentDurationHidden"/>
+                        <form:errors path="appointmentDuration" cssClass="block text-red-600 text-sm mt-2"/>
                     </div>
                 </div>
 
@@ -56,4 +106,65 @@
             </form:form>
         </paw:sectionCard>
     </div>
+
+    <script>
+        let currentHours = 0;
+        let currentMinutes = 30;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const hiddenInput = document.getElementById('appointmentDurationHidden');
+            if (hiddenInput.value) {
+                const parts = hiddenInput.value.split(':');
+                if (parts.length === 2) {
+                    currentHours = parseInt(parts[0]) || 0;
+                    currentMinutes = parseInt(parts[1]) || 0;
+                }
+            }
+            updateDisplay();
+        });
+
+        function setHours(value) {
+            const hours = parseInt(value) || 0;
+            currentHours = Math.max(0, Math.min(12, hours));
+            updateDisplay();
+        }
+
+        function setMinutes(value) {
+            const minutes = parseInt(value) || 0;
+            currentMinutes = Math.max(0, Math.min(59, minutes));
+            updateDisplay();
+        }
+
+        function setDuration(hours, minutes) {
+            currentHours = hours;
+            currentMinutes = minutes;
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            document.getElementById('hoursInput').value = currentHours;
+            document.getElementById('minutesInput').value = currentMinutes;
+            
+            const timeString = currentHours.toString().padStart(2, '0') + ':' + 
+                             currentMinutes.toString().padStart(2, '0');
+            document.getElementById('appointmentDurationHidden').value = timeString;
+        }
+
+        document.querySelectorAll('button[onclick^="setDuration"]').forEach(button => {
+            button.addEventListener('click', function() {
+                document.querySelectorAll('button[onclick^="setDuration"]').forEach(btn => {
+                    btn.classList.remove('bg-primary', 'text-white');
+                    btn.classList.add('bg-white', 'border-border');
+                });
+                
+                this.classList.remove('bg-white', 'border-border');
+                this.classList.add('bg-primary', 'text-white');
+                
+                setTimeout(() => {
+                    this.classList.remove('bg-primary', 'text-white');
+                    this.classList.add('bg-white', 'border-border');
+                }, 1000);
+            });
+        });
+    </script>
 </paw:appLayout>
