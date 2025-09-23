@@ -51,6 +51,9 @@ public class HomeController {
     public ModelAndView index(@RequestParam(value = "studiesPage", defaultValue = "1") int studiesPage,
                              @RequestParam(value = "appointmentsPage", defaultValue = "1") int appointmentsPage) {
         final ModelAndView mav = new ModelAndView("index");
+        
+        // Set active navigation based on current page
+        mav.addObject("activeNav", "home");
 
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         boolean isPatient = false;

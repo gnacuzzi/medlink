@@ -34,7 +34,7 @@
 
             <c:choose>
               <c:when test="${isAuthenticated}">
-                <paw:appLayout pageTitle="${homeTitle}" activeNav="home" isPatient="${isPatient}"
+                <paw:appLayout pageTitle="${homeTitle}" activeNav="${activeNav}" isPatient="${isPatient}"
         ractionType="logout">
 
         <c:if test="${isMedic}">

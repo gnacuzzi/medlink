@@ -79,6 +79,9 @@ public class AppointmentController {
         boolean isPatient = pawUserDetails.isPatient();
 
         final ModelAndView mav = new ModelAndView(isPatient ? "patient-appointments" : "medic-appointments");
+        
+        // Set active navigation
+        mav.addObject("activeNav", "appointments");
 
         try {
             PaginatedResult<Appointment> paginatedAppointments;
