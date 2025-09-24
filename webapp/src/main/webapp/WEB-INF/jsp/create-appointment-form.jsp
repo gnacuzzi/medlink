@@ -7,6 +7,7 @@
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 
                             <spring:message code="appointment.create" var="createAppointment" />
+                            <spring:message code="appointment.create.subtitle" var="createSubtitle" />
                             <spring:message code="appointment.medic" var="appointmentMedic" />
                             <spring:message code="appointment.patient" var="appointmentPatient" />
                             <spring:message code="appointment.reason" var="appointmentReason" />
@@ -15,16 +16,32 @@
                             <spring:message code="appointment.create.submit" var="createSubmit" />
                             <spring:message code="appointment.create.cancel" var="createCancel" />
                             <spring:message code="appointment.reason.placeholder" var="reasonPlaceholder" />
+                            <spring:message code="appointment.details" var="appointmentDetails" />
+                            <spring:message code="appointment.time.select" var="selectTime" />
+                            <spring:message code="schedule.weekly.title" var="weeklyScheduleTitle" />
+                            <spring:message code="schedule.time" var="scheduleTime" />
+                            <spring:message code="schedule.available" var="scheduleAvailable" />
+                            <spring:message code="medic.specialty" var="medicSpecialty" />
+                            <spring:message code="medic.license" var="medicLicense" />
+                            <spring:message code="patient.email" var="patientEmail" />
+                            <spring:message code="patient.coverage" var="patientCoverage" />
+                            <spring:message code="weekday.monday" var="monday" />
+                            <spring:message code="weekday.tuesday" var="tuesday" />
+                            <spring:message code="weekday.wednesday" var="wednesday" />
+                            <spring:message code="weekday.thursday" var="thursday" />
+                            <spring:message code="weekday.friday" var="friday" />
+                            <spring:message code="weekday.saturday" var="saturday" />
+                            <spring:message code="weekday.sunday" var="sunday" />
 
                             <c:url value="/" var="backUrl" />
 
                             <paw:appLayout pageTitle="${createAppointment}"
-                                pageSubtitle="Schedule a new medical appointment" activeNav="appointments"
+                                pageSubtitle="${createSubtitle}" activeNav="appointments"
                                 backHref="${backUrl}" isPatient="${isPatient}">
 
                                 <div class="w-full max-w-6xl mx-auto">
 
-                                    <!-- Error Message -->
+                                    <!-- Error Messages -->
                                     <c:if test="${not empty error}">
                                         <div
                                             class="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3 mb-6">
@@ -36,6 +53,7 @@
                                             <p class="text-red-700 text-sm"><c:out value="${error}" /></p>
                                         </div>
                                     </c:if>
+                                    
 
                                     <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
@@ -59,12 +77,12 @@
                                                 <div class="space-y-2">
                                                     <div>
                                                         <label
-                                                            class="block text-xs font-medium text-blue-600 uppercase tracking-wide mb-1">Specialty</label>
+                                                            class="block text-xs font-medium text-blue-600 uppercase tracking-wide mb-1">${medicSpecialty}</label>
                                                         <p class="text-sm text-blue-800"><c:out value="${medic.specialty}" /></p>
                                                     </div>
                                                     <div>
                                                         <label
-                                                            class="block text-xs font-medium text-blue-600 uppercase tracking-wide mb-1">License</label>
+                                                            class="block text-xs font-medium text-blue-600 uppercase tracking-wide mb-1">${medicLicense}</label>
                                                         <p class="text-sm text-blue-800"><c:out value="${medic.licenseNumber}" /></p>
                                                     </div>
                                                 </div>
@@ -89,12 +107,12 @@
                                                 <div class="space-y-2">
                                                     <div>
                                                         <label
-                                                            class="block text-xs font-medium text-green-600 uppercase tracking-wide mb-1">Email</label>
+                                                            class="block text-xs font-medium text-green-600 uppercase tracking-wide mb-1">${patientEmail}</label>
                                                         <p class="text-sm text-green-800"><c:out value="${patient.user.email}" /></p>
                                                     </div>
                                                     <div>
                                                         <label
-                                                            class="block text-xs font-medium text-green-600 uppercase tracking-wide mb-1">Coverage</label>
+                                                            class="block text-xs font-medium text-green-600 uppercase tracking-wide mb-1">${patientCoverage}</label>
                                                         <p class="text-sm text-green-800"><c:out value="${patient.coverageName}" /></p>
                                                     </div>
                                                 </div>
@@ -113,7 +131,7 @@
                                                 <form:hidden path="patientId"/>
                                                 
                                                 <div class="bg-white rounded-xl border border-border shadow-sm p-6">
-                                                    <h3 class="text-lg font-semibold text-ink mb-6">Appointment Details
+                                                    <h3 class="text-lg font-semibold text-ink mb-6">${appointmentDetails}
                                                     </h3>
 
                                                     <div class="space-y-6">
@@ -154,7 +172,7 @@
 
                                                             <form:select path="appointmentTime" id="appointmentTime"
                                                                 class="w-full bg-soft border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 ${appointmentTimeError ? 'border-red-300' : ''}">
-                                                                <option value="">Select a time...</option>
+                                                                <option value="">${selectTime}</option>
                                                                 <!-- Las opciones se llenarán dinámicamente con JavaScript -->
                                                             </form:select>
 
@@ -187,21 +205,11 @@
                                                     <div
                                                         class="flex items-center justify-end gap-4 pt-6 border-t border-border mt-6">
                                                         <a href="${backUrl}"
-                                                            class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-muted hover:text-ink transition-colors">
-                                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4"
-                                                                fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                                <path stroke-linecap="round" stroke-linejoin="round"
-                                                                    stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                                                            </svg>
+                                                            class="inline-flex items-center px-4 py-2 text-sm font-medium text-muted hover:text-ink transition-colors">
                                                             ${createCancel}
                                                         </a>
                                                         <button type="submit"
-                                                            class="inline-flex items-center gap-2 px-6 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primaryH focus:outline-none focus:ring-4 focus:ring-primary/20 transition-colors">
-                                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4"
-                                                                fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                                <path stroke-linecap="round" stroke-linejoin="round"
-                                                                    stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                                                            </svg>
+                                                            class="inline-flex items-center px-6 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primaryH focus:outline-none focus:ring-4 focus:ring-primary/20 transition-colors">
                                                             ${createSubmit}
                                                         </button>
                                                     </div>
@@ -210,7 +218,7 @@
 
                                             <!-- Schedule Preview -->
                                             <div class="bg-white rounded-xl border border-border shadow-sm p-6">
-                                                <h3 class="text-lg font-semibold text-ink mb-4">Doctor's Weekly Schedule
+                                                <h3 class="text-lg font-semibold text-ink mb-4">${weeklyScheduleTitle}
                                                 </h3>
 
                                                 <!-- Weekly Schedule Grid -->
@@ -218,12 +226,12 @@
                                                     <div class="grid grid-cols-8 gap-0">
                                                         <!-- Time column header -->
                                                         <div class="bg-soft p-3 border-r border-border">
-                                                            <h4 class="text-xs font-semibold text-ink">Time</h4>
+                                                            <h4 class="text-xs font-semibold text-ink">${scheduleTime}</h4>
                                                         </div>
 
                                                         <!-- Weekday headers -->
                                                         <c:set var="weekdays"
-                                                            value="${['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']}" />
+                                                            value="${[monday, tuesday, wednesday, thursday, friday, saturday, sunday]}" />
                                                         <c:set var="weekdayValues"
                                                             value="${['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']}" />
 
@@ -274,7 +282,7 @@
                                                         ${isLastHour ? 'rounded-b-lg' : ''}">
                                                                                     <span
                                                                                         class="text-xs font-medium text-primary text-center">
-                                                                                        Available (${schedule.startTime}
+                                                                                        ${scheduleAvailable} (${schedule.startTime}
                                                                                         - ${schedule.endTime})
                                                                                     </span>
                                                                                 </div>
@@ -321,7 +329,7 @@
                                             console.log('Selected date:', selectedDate);
 
                                             // Limpiar opciones existentes
-                                            timeSelect.innerHTML = '<option value="">Select a time...</option>';
+                                            timeSelect.innerHTML = '<option value="">${selectTime}</option>';
 
                                             if (selectedDate) {
                                                 // Buscar slots para la fecha seleccionada con mejor compatibilidad

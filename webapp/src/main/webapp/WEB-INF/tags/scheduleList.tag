@@ -16,6 +16,15 @@
 <spring:message code="weekday.saturday" var="saturday" />
 <spring:message code="weekday.sunday" var="sunday" />
 
+<!-- Weekday abbreviations -->
+<spring:message code="weekday.monday.short" var="mondayShort" />
+<spring:message code="weekday.tuesday.short" var="tuesdayShort" />
+<spring:message code="weekday.wednesday.short" var="wednesdayShort" />
+<spring:message code="weekday.thursday.short" var="thursdayShort" />
+<spring:message code="weekday.friday.short" var="fridayShort" />
+<spring:message code="weekday.saturday.short" var="saturdayShort" />
+<spring:message code="weekday.sunday.short" var="sundayShort" />
+
 <c:if test="${not empty schedules}">
     <div class="bg-white rounded-xl border border-border shadow-sm p-6">
         <h3 class="text-lg font-semibold text-ink mb-4">${actionsLabel}</h3>
@@ -25,7 +34,15 @@
                     <div class="flex items-center gap-4">
                         <div class="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
                             <span class="text-primary font-semibold text-sm">
-                                ${fn:substring(schedule.weekday.name(), 0, 3)}
+                                <c:choose>
+                                    <c:when test="${schedule.weekday.name() == 'MONDAY'}">${mondayShort}</c:when>
+                                    <c:when test="${schedule.weekday.name() == 'TUESDAY'}">${tuesdayShort}</c:when>
+                                    <c:when test="${schedule.weekday.name() == 'WEDNESDAY'}">${wednesdayShort}</c:when>
+                                    <c:when test="${schedule.weekday.name() == 'THURSDAY'}">${thursdayShort}</c:when>
+                                    <c:when test="${schedule.weekday.name() == 'FRIDAY'}">${fridayShort}</c:when>
+                                    <c:when test="${schedule.weekday.name() == 'SATURDAY'}">${saturdayShort}</c:when>
+                                    <c:when test="${schedule.weekday.name() == 'SUNDAY'}">${sundayShort}</c:when>
+                                </c:choose>
                             </span>
                         </div>
                         <div>

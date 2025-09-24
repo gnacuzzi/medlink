@@ -93,7 +93,6 @@
                                                     path="startTime" 
                                                     id="startTime" 
                                                     label="${startTimeLabel}" 
-                                                    required="true"
                                                     errorClass="${startTimeError ? 'border-red-300' : ''}" />
                                                 <c:if test="${startTimeError}">
                                                     <p class="mt-1 text-sm text-red-600">
@@ -109,7 +108,6 @@
                                                     path="endTime" 
                                                     id="endTime" 
                                                     label="${endTimeLabel}" 
-                                                    required="true"
                                                     errorClass="${endTimeError ? 'border-red-300' : ''}" />
                                                 <c:if test="${endTimeError}">
                                                     <p class="mt-1 text-sm text-red-600">
@@ -240,61 +238,6 @@
                             // Add event listeners for weekday checkboxes
                             document.querySelectorAll('input[name="weekdays"]').forEach(checkbox => {
                                 checkbox.addEventListener('change', updatePreview);
-                            });
-
-                            // Form validation
-                            document.querySelector('form').addEventListener('submit', function (e) {
-                                const startTime = document.getElementById('startTime').value;
-                                const endTime = document.getElementById('endTime').value;
-
-                                // Check if at least one weekday is selected
-                                const selectedWeekdays = document.querySelectorAll('input[name="weekdays"]:checked');
-                                
-                                if (selectedWeekdays.length === 0) {
-                                    alert('Please select at least one weekday');
-                                    e.preventDefault();
-                                    return false;
-                                }
-
-                                if (!startTime) {
-                                    alert('Please select a start time');
-                                    e.preventDefault();
-                                    return false;
-                                }
-
-                                if (!endTime) {
-                                    alert('Please select an end time');
-                                    e.preventDefault();
-                                    return false;
-                                }
-
-                                if (startTime && endTime) {
-                                    const start = new Date('2000-01-01T' + startTime);
-                                    const end = new Date('2000-01-01T' + endTime);
-
-                                    if (end <= start) {
-                                        e.preventDefault();
-                                        alert('End time must be after start time');
-                                        return false;
-                                    }
-
-                                    const diffMs = end - start;
-                                    const diffMinutes = Math.floor(diffMs / (1000 * 60));
-
-                                    if (diffMinutes < 30) {
-                                        e.preventDefault();
-                                        alert('Minimum duration is 30 minutes');
-                                        return false;
-                                    }
-
-                                    if (diffMinutes > 720) { // 12 hours
-                                        e.preventDefault();
-                                        alert('Maximum duration is 12 hours');
-                                        return false;
-                                    }
-                                }
-
-                                return true;
                             });
 
                             // Initial preview update

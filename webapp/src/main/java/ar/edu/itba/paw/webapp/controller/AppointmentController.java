@@ -201,7 +201,7 @@ public class AppointmentController {
 
     @GetMapping("/create/{otherRoleId}")
     public ModelAndView requestAppointmentForm(@PathVariable final UUID otherRoleId,
-            final AppointmentForm form) {
+            final AppointmentForm form, final BindingResult errors) {
         final ModelAndView mav = new ModelAndView("create-appointment-form");
 
         if (otherRoleId == null) {
@@ -237,6 +237,7 @@ public class AppointmentController {
 
         mav.addObject("otherRoleId", otherRoleId);
         mav.addObject("isPatient", isPatient);
+        mav.addObject("errors", errors);
 
         List<LocalDate> availableDates = getAvailableDates();
         mav.addObject("availableDates", 
@@ -263,7 +264,7 @@ public class AppointmentController {
             final RedirectAttributes redirectAttributes) {
         try {
             if (errors.hasErrors()) {
-                return requestAppointmentForm(otherRoleId, form);
+                return requestAppointmentForm(otherRoleId, form, errors);
             }
 
             final Appointment appointment = appointmentService.create(
@@ -278,7 +279,7 @@ public class AppointmentController {
         } catch (Exception e) {
             LOGGER.error("Error creating appointment for patient ID {}: {}", form.getPatientId(), e.getMessage());
             
-            final ModelAndView errorMav = requestAppointmentForm(otherRoleId, form);
+            final ModelAndView errorMav = requestAppointmentForm(otherRoleId, form, errors);
             errorMav.addObject("error", "Error creating appointment: " + e.getMessage());
             return errorMav;
         }
