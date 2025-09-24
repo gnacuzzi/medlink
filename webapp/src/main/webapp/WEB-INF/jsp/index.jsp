@@ -198,73 +198,8 @@
                               </div>
 
                               <!-- Pagination for Studies -->
-                              <c:if test="${pendingExamsResult.totalPages > 1}">
-                                <div class="mt-4 pt-4 border-t border-border">
-                                  <div class="flex justify-center items-center gap-2">
-                                    <!-- Previous button -->
-                                    <c:choose>
-                                      <c:when test="${pendingExamsResult.hasPrevious()}">
-                                        <c:url value="/" var="prevUrl">
-                                          <c:param name="studiesPage" value="${pendingExamsResult.previousPage}"/>
-                                        </c:url>
-                                        <a href="${prevUrl}" class="p-2 rounded-lg border border-border bg-white hover:bg-soft transition-colors">
-                                          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
-                                          </svg>
-                                        </a>
-                                      </c:when>
-                                      <c:otherwise>
-                                        <span class="p-2 rounded-lg border border-border bg-soft cursor-not-allowed opacity-50">
-                                          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
-                                          </svg>
-                                        </span>
-                                      </c:otherwise>
-                                    </c:choose>
-
-                                    <!-- Page numbers -->
-                                    <div class="flex items-center gap-1">
-                                      <c:forEach var="i" begin="1" end="${pendingExamsResult.totalPages}">
-                                        <c:choose>
-                                          <c:when test="${i == pendingExamsResult.currentPage}">
-                                            <span class="px-3 py-2 text-sm bg-primary text-white border border-primary rounded-lg font-medium">
-                                              ${i}
-                                            </span>
-                                          </c:when>
-                                          <c:otherwise>
-                                            <c:url value="/" var="pageUrl">
-                                              <c:param name="studiesPage" value="${i}"/>
-                                            </c:url>
-                                            <a href="${pageUrl}" class="px-3 py-2 text-sm border border-border rounded-lg hover:bg-soft transition-colors">
-                                              ${i}
-                                            </a>
-                                          </c:otherwise>
-                                        </c:choose>
-                                      </c:forEach>
-                                    </div>
-
-                                    <!-- Next button -->
-                                    <c:choose>
-                                      <c:when test="${pendingExamsResult.hasNext()}">
-                                        <c:url value="/" var="nextUrl">
-                                          <c:param name="studiesPage" value="${pendingExamsResult.nextPage}"/>
-                                        </c:url>
-                                        <a href="${nextUrl}" class="p-2 rounded-lg border border-border bg-white hover:bg-soft transition-colors">
-                                          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-                                          </svg>
-                                        </a>
-                                      </c:when>
-                                      <c:otherwise>
-                                        <span class="p-2 rounded-lg border border-border bg-soft cursor-not-allowed opacity-50">
-                                          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-                                          </svg>
-                                        </span>
-                                      </c:otherwise>
-                                    </c:choose>
-                                  </div>
-                                </div>
+                              <c:if test="${not empty pendingExamsResult}">
+                                <paw:pagination paginatedResult="${pendingExamsResult}" baseUrl="/" />
                               </c:if>
                             </c:otherwise>
                           </c:choose>
@@ -337,6 +272,10 @@
                                       </div>
                   </c:forEach>
                 </div>
+
+                <c:if test="${not empty pendingAppointmentsResult}">
+                  <paw:pagination paginatedResult="${pendingAppointmentsResult}" baseUrl="/" />
+                </c:if>
               </c:otherwise>
             </c:choose>
                             </div>
@@ -497,73 +436,8 @@
                                     </div>
 
                                     <!-- Pagination for Patient Studies -->
-                                    <c:if test="${pendingPatientExamsResult.totalPages > 1}">
-                                      <div class="mt-4 pt-4 border-t border-border">
-                                        <div class="flex justify-center items-center gap-2">
-                                          <!-- Previous button -->
-                                          <c:choose>
-                                            <c:when test="${pendingPatientExamsResult.hasPrevious()}">
-                                              <c:url value="/" var="prevUrl">
-                                                <c:param name="studiesPage" value="${pendingPatientExamsResult.previousPage}"/>
-                                              </c:url>
-                                              <a href="${prevUrl}" class="p-2 rounded-lg border border-border bg-white hover:bg-soft transition-colors">
-                                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
-                                                </svg>
-                                              </a>
-                                            </c:when>
-                                            <c:otherwise>
-                                              <span class="p-2 rounded-lg border border-border bg-soft cursor-not-allowed opacity-50">
-                                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
-                                                </svg>
-                                              </span>
-                                            </c:otherwise>
-                                          </c:choose>
-
-                                          <!-- Page numbers -->
-                                          <div class="flex items-center gap-1">
-                                            <c:forEach var="i" begin="1" end="${pendingPatientExamsResult.totalPages}">
-                                              <c:choose>
-                                                <c:when test="${i == pendingPatientExamsResult.currentPage}">
-                                                  <span class="px-3 py-2 text-sm bg-primary text-white border border-primary rounded-lg font-medium">
-                                                    ${i}
-                                                  </span>
-                                                </c:when>
-                                                <c:otherwise>
-                                                  <c:url value="/" var="pageUrl">
-                                                    <c:param name="studiesPage" value="${i}"/>
-                                                  </c:url>
-                                                  <a href="${pageUrl}" class="px-3 py-2 text-sm border border-border rounded-lg hover:bg-soft transition-colors">
-                                                    ${i}
-                                                  </a>
-                                                </c:otherwise>
-                                              </c:choose>
-                                            </c:forEach>
-                                          </div>
-
-                                          <!-- Next button -->
-                                          <c:choose>
-                                            <c:when test="${pendingPatientExamsResult.hasNext()}">
-                                              <c:url value="/" var="nextUrl">
-                                                <c:param name="studiesPage" value="${pendingPatientExamsResult.nextPage}"/>
-                                              </c:url>
-                                              <a href="${nextUrl}" class="p-2 rounded-lg border border-border bg-white hover:bg-soft transition-colors">
-                                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-                                                </svg>
-                                              </a>
-                                            </c:when>
-                                            <c:otherwise>
-                                              <span class="p-2 rounded-lg border border-border bg-soft cursor-not-allowed opacity-50">
-                                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-                                                </svg>
-                                              </span>
-                                            </c:otherwise>
-                                          </c:choose>
-                                        </div>
-                                      </div>
+                                    <c:if test="${not empty pendingPatientExamsResult}">
+                                      <paw:pagination paginatedResult="${pendingPatientExamsResult}" baseUrl="/" />
                                     </c:if>
                                   </c:otherwise>
                                 </c:choose>
@@ -636,6 +510,10 @@
                                         </div>
                                       </c:forEach>
                                     </div>
+
+                                    <c:if test="${not empty pendingPatientAppointmentsResult}">
+                                      <paw:pagination paginatedResult="${pendingPatientAppointmentsResult}" baseUrl="/" />
+                                    </c:if>
                                   </c:otherwise>
                                 </c:choose>
                               </div>
