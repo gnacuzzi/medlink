@@ -23,7 +23,7 @@
                         <c:url value="/" var="backUrl" />
 
                         <paw:appLayout pageTitle="${medicAppointments}" pageSubtitle="${medicAppointmentsDesc}"
-                            activeNav="${activeNav}" ractionHref="${pageContext.request.contextPath}/appointments/create"
+                            activeNav="${activeNav}" ractionHref="${pageContext.request.contextPath}/patients"
                             ractionText="${createNewAppointment}" isPatient="false">
 
                             <div class="w-full max-w-6xl mx-auto space-y-6">

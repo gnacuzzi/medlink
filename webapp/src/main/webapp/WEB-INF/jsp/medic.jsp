@@ -59,10 +59,20 @@
               <!-- Appointments Section -->
               <paw:appointmentsSection>
                 <c:forEach items="${appointments}" var="appointment">
+                  <c:set var="appointmentDateTime" value="${appointment.appointmentAt}" />
+                  <c:set var="appointmentDate" value="${fn:substringBefore(appointmentDateTime, 'T')}" />
+                  <c:set var="appointmentTime" value="${fn:substringAfter(appointmentDateTime, 'T')}" />
+                  <c:set var="appointmentTimeFormatted" value="${fn:substring(appointmentTime, 0, 5)}" />
+                  
+                  <c:set var="yyyy" value="${fn:substring(appointmentDate, 0, 4)}" />
+                  <c:set var="mm" value="${fn:substring(appointmentDate, 5, 7)}" />
+                  <c:set var="dd" value="${fn:substring(appointmentDate, 8, 10)}" />
+                  <c:set var="appointmentDateFormatted" value="${dd}/${mm}/${yyyy}" />
+                  
                   <paw:appointmentCard 
                     patientName="${appointment.patient.user.firstName} ${appointment.patient.user.lastName}"
-                    date="${appointment.appointmentAt}"
-                    time="${appointment.appointmentAt}"
+                    date="${appointmentDateFormatted}"
+                    time="${appointmentTimeFormatted}"
                     reason="${appointment.reason}"
                     viewHref="${pageContext.request.contextPath}/appointments/${appointment.id}"
                     isPatient="false" />
