@@ -5,29 +5,25 @@
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
-            <spring:message code="index.home" var="homeTitle" />
-            <spring:message code="index.logout" var="i18nLogout" />
-            <spring:message code="home.stats.myPatients" var="i18nMyPatients" />
-            <spring:message code="home.stats.pendingStudies" var="i18nPendingStudies" />
-            <spring:message code="home.pending.studies.empty" var="i18nNoPendingStudies" />
-            <spring:message code="exam.status.pending" var="i18nPending" />
-            <spring:message code="home.pending.studies.empty.description" var="i18nAllStudiesCompleted" />
-            <spring:message code="home.stats.pendingAppointments" var="i18nPendingAppointments" />
-            <spring:message code="home.pending.appointments.empty" var="i18nNoPendingAppointments" />
-            <spring:message code="home.pending.appointments.empty.description"
-              var="i18nNoPendingAppointmentsDescription" />
+<spring:message code="index.home" var="homeTitle" />
+<spring:message code="index.logout" var="i18nLogout" />
+<spring:message code="home.stats.myPatients" var="i18nMyPatients" />
+<spring:message code="home.stats.pendingStudies" var="i18nPendingStudies" />
+<spring:message code="home.pending.studies.empty" var="i18nNoPendingStudies" />
+<spring:message code="exam.status.pending" var="i18nPending" />
+<spring:message code="home.pending.studies.empty.description" var="i18nAllStudiesCompleted" />
+<spring:message code="home.stats.pendingAppointments" var="i18nPendingAppointments" />
+<spring:message code="home.pending.appointments.empty" var="i18nNoPendingAppointments" />
+<spring:message code="home.pending.appointments.empty.description" var="i18nNoPendingAppointmentsDescription" />
 
-            <spring:message code="login.title" var="i18nLogIn" />
-            <spring:message code="register.patient.title" var="i18nRegister" />
-            <spring:message code="home.welcome.title" var="i18nWelcomeTitle" />
-            <spring:message code="home.welcome.description" var="i18nWelcomeDescription" />
-            <spring:message code="register.patient.title" var="i18nRegisterPatient" />
-            <spring:message code="register.medic.title" var="i18nRegisterMedic" />
+<spring:message code="login.title" var="i18nLogIn" />
+<spring:message code="register.patient.title" var="i18nRegister" />
+<spring:message code="home.welcome.title" var="i18nWelcomeTitle" />
+<spring:message code="home.welcome.description" var="i18nWelcomeDescription" />
+<spring:message code="register.patient.title" var="i18nRegisterPatient" />
+<spring:message code="register.medic.title" var="i18nRegisterMedic" />
 
-            <spring:message code="app.team" var="i18nAppTeam" />
-
-
-
+<spring:message code="app.team" var="i18nAppTeam" />
 
 
         <c:choose>
