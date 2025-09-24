@@ -245,7 +245,12 @@
                                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                                                   <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 002-2V7H3v12a2 2 0 002 2z"/>
                                                 </svg>
-                                                <c:out value="${appointment.appointmentAt}"/>
+                                                <c:set var="ymd" value="${fn:substringBefore(appointment.appointmentAt, 'T')}" />
+                                                <c:set var="yyyy" value="${fn:substring(ymd, 0, 4)}" />
+                                                <c:set var="mm" value="${fn:substring(ymd, 5, 7)}" />
+                                                <c:set var="dd" value="${fn:substring(ymd, 8, 10)}" />
+                                                <c:set var="dateStrApp" value="${dd}/${mm}/${yyyy}" />
+                                                <c:out value="${dateStrApp}"/>
                                               </span>
                                             </div>
 
@@ -483,7 +488,12 @@
                                                   <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 002-2V7H3v12a2 2 0 002 2z"/>
                                                   </svg>
-                                                  <c:out value="${appointment.appointmentAt}"/>
+                                                  <c:set var="ymd" value="${fn:substringBefore(appointment.appointmentAt, 'T')}" />
+                                                  <c:set var="yyyy" value="${fn:substring(ymd, 0, 4)}" />
+                                                  <c:set var="mm" value="${fn:substring(ymd, 5, 7)}" />
+                                                  <c:set var="dd" value="${fn:substring(ymd, 8, 10)}" />
+                                                  <c:set var="dateStrApp" value="${dd}/${mm}/${yyyy}" />
+                                                  <c:out value="${dateStrApp}"/>
                                                 </span>
                                               </div>
 
