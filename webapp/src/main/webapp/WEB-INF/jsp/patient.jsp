@@ -24,22 +24,6 @@
 
                         <div class="w-full max-w-5xl mx-auto space-y-6">
 
-                            <!-- Botón de crear cita - Solo visible para médicos -->
-                            <c:if
-                                test="${sessionScope['SPRING_SECURITY_CONTEXT'].authentication.principal.roleId != patient.id}">
-                                <div class="flex justify-end mb-4">
-                                    <a href="${createAppointmentUrl}" class="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg
-                          hover:bg-green-700 focus:outline-none focus:ring-4 focus:ring-green-200 transition-colors">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
-                                            viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                                        </svg>
-                                        ${createAppointment}
-                                    </a>
-                                </div>
-                            </c:if>
-
                             <paw:patientInfo name="${patient.firstName} ${patient.lastName}" age="${patient.age}"
                                 phone="${patient.mobile}" email="${patient.email}"
                                 coveragename="${patient.coverageName}" coverageplan="${patient.coveragePlan}" />
@@ -100,5 +84,21 @@
                                         baseUrl="/patients/${patient.id}" defaultSize="5" />
                                 </c:if>
                             </paw:studiesSection>
+
+                            <!-- Botón de crear cita - Solo visible para médicos -->
+                            <c:if
+                                    test="${sessionScope['SPRING_SECURITY_CONTEXT'].authentication.principal.roleId != patient.id}">
+                                <div class="flex justify-end mb-4">
+                                    <a href="${createAppointmentUrl}" class="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg
+                          hover:bg-green-700 focus:outline-none focus:ring-4 focus:ring-green-200 transition-colors">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
+                                             viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                  d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                                        </svg>
+                                            ${createAppointment}
+                                    </a>
+                                </div>
+                            </c:if>
                         </div>
                     </paw:appLayout>

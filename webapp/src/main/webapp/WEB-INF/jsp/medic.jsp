@@ -70,8 +70,5 @@
                   </a>
                 </div>
               </c:if>
-
-              <paw:medicInfo name="${medic.firstName} ${medic.lastName}" phone="${medic.mobile}" email="${medic.email}"
-                specialty="${medic.specialty}" licensenumber="${medic.licenseNumber}" />
             </div>
           </paw:appLayout>
