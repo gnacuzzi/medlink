@@ -194,7 +194,8 @@
                               </div>
 
                               <c:if test="${not empty pendingExamsResult}">
-                                <paw:pagination paginatedResult="${pendingExamsResult}" baseUrl="/?section=studies" />
+                                <c:set var="studiesBaseUrl" value="/?section=studies&studiesSize=${pendingExamsResult.pageSize}" />
+                                <paw:pagination paginatedResult="${pendingExamsResult}" baseUrl="${studiesBaseUrl}" />
                               </c:if>
                             </c:otherwise>
                           </c:choose>
@@ -268,7 +269,8 @@
                 </div>
 
                 <c:if test="${not empty pendingAppointmentsResult}">
-                  <paw:pagination paginatedResult="${pendingAppointmentsResult}" baseUrl="/?section=appointments" />
+                  <c:set var="appointmentsBaseUrl" value="/?section=appointments&appointmentsSize=${pendingAppointmentsResult.pageSize}" />
+                  <paw:pagination paginatedResult="${pendingAppointmentsResult}" baseUrl="${appointmentsBaseUrl}" />
                 </c:if>
               </c:otherwise>
             </c:choose>
@@ -429,7 +431,8 @@
 
                                     <!-- Pagination for Patient Studies -->
                                     <c:if test="${not empty pendingPatientExamsResult}">
-                                      <paw:pagination paginatedResult="${pendingPatientExamsResult}" baseUrl="/?section=patient-studies" />
+                                      <c:set var="patientStudiesBaseUrl" value="/?section=patient-studies&studiesSize=${pendingPatientExamsResult.pageSize}" />
+                                      <paw:pagination paginatedResult="${pendingPatientExamsResult}" baseUrl="${patientStudiesBaseUrl}" />
                                     </c:if>
                                   </c:otherwise>
                                 </c:choose>
@@ -504,7 +507,8 @@
                                     </div>
 
                                     <c:if test="${not empty pendingPatientAppointmentsResult}">
-                                      <paw:pagination paginatedResult="${pendingPatientAppointmentsResult}" baseUrl="/?section=patient-appointments" />
+                                      <c:set var="patientAppointmentsBaseUrl" value="/?section=patient-appointments&appointmentsSize=${pendingPatientAppointmentsResult.pageSize}" />
+                                      <paw:pagination paginatedResult="${pendingPatientAppointmentsResult}" baseUrl="${patientAppointmentsBaseUrl}" />
                                     </c:if>
                                   </c:otherwise>
                                 </c:choose>
