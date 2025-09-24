@@ -76,13 +76,13 @@
                                                         <!-- Patient Info -->
                                                         <div>
                                                             <h3 class="font-semibold text-ink text-lg">
-                                                                ${appointment.patient.user.firstName}
-                                                                ${appointment.patient.user.lastName}
+                                                                <c:out value="${appointment.patient.user.firstName}" />
+                                                                <c:out value="${appointment.patient.user.lastName}" />
                                                             </h3>
                                                             <p class="text-sm text-muted">
-                                                                ${appointment.patient.user.email}</p>
+                                                                <c:out value="${appointment.patient.user.email}" /></p>
                                                             <p class="text-xs text-muted">
-                                                                ${appointment.patient.coverageName}</p>
+                                                                <c:out value="${appointment.patient.coverageName}" /></p>
                                                         </div>
                                                     </div>
 
@@ -95,7 +95,7 @@
                                                                     stroke-width="2"
                                                                     d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                                             </svg>
-                                                            <span>${appointmentDateFormatted}</span>
+                                                            <span><c:out value="${appointmentDateFormatted}" /></span>
                                                         </div>
                                                         <div class="flex items-center gap-2 text-sm text-muted mb-1">
                                                             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4"
@@ -104,7 +104,7 @@
                                                                     stroke-width="2"
                                                                     d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                                                             </svg>
-                                                            <span>${appointmentTimeFormatted}</span>
+                                                            <span><c:out value="${appointmentTimeFormatted}" /></span>
                                                         </div>
                                                         <c:if test="${not empty durationFormatted}">
                                                             <div class="flex items-center gap-2 text-xs text-muted">
@@ -115,7 +115,7 @@
                                                                         stroke-width="2"
                                                                         d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                                                                 </svg>
-                                                                <span>${durationFormatted}</span>
+                                                                <span><c:out value="${durationFormatted}" /></span>
                                                             </div>
                                                         </c:if>
                                                     </div>
@@ -125,7 +125,7 @@
                                                 <div class="mb-4">
                                                     <label
                                                         class="block text-sm font-medium text-ink mb-2">${appointmentReason}</label>
-                                                    <p class="text-sm text-muted bg-soft rounded-lg p-3">${reasonShort}
+                                                    <p class="text-sm text-muted bg-soft rounded-lg p-3"><c:out value="${reasonShort}" />
                                                     </p>
                                                 </div>
 
@@ -139,7 +139,7 @@
                                                                     stroke-width="2"
                                                                     d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                                                             </svg>
-                                                            <span>${appointment.patient.user.mobile}</span>
+                                                            <span><c:out value="${appointment.patient.user.mobile}" /></span>
                                                         </div>
                                                     </div>
 

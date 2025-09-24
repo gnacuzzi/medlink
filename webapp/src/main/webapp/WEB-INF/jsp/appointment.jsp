@@ -99,7 +99,7 @@
                                         <div>
                                             <label
                                                 class="block text-sm font-medium text-ink mb-1">${appointmentReason}</label>
-                                            <p class="text-sm text-muted">${appointment.reason}</p>
+                                            <p class="text-sm text-muted"><c:out value="${appointment.reason}" /></p>
                                         </div>
 
                                         <!-- Duration -->
@@ -130,8 +130,8 @@
                                                         </div>
                                                         <div>
                                                             <h3 class="font-semibold text-ink">${appointmentMedic}</h3>
-                                                            <p class="text-sm text-muted">${appointment.medic.user.firstName}
-                                                                ${appointment.medic.user.lastName}</p>
+                                                            <p class="text-sm text-muted"><c:out value="${appointment.medic.user.firstName}" />
+                                                                <c:out value="${appointment.medic.user.lastName}" /></p>
                                                         </div>
                                                     </div>
                                                     <c:url value="/medics/${appointment.medic.id}" var="medicDetailsUrl" />
@@ -147,12 +147,12 @@
                                                     <div>
                                                         <label
                                                             class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">${appointmentEmail}</label>
-                                                        <p class="text-sm text-ink">${appointment.medic.user.email}</p>
+                                                        <p class="text-sm text-ink"><c:out value="${appointment.medic.user.email}" /></p>
                                                     </div>
                                                     <div>
                                                         <label
                                                             class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">${appointmentPhone}</label>
-                                                        <p class="text-sm text-ink">${appointment.medic.user.mobile}</p>
+                                                        <p class="text-sm text-ink"><c:out value="${appointment.medic.user.mobile}" /></p>
                                                     </div>
                                                 </div>
                                             </div>
@@ -170,8 +170,8 @@
                                                         </div>
                                                         <div>
                                                             <h3 class="font-semibold text-ink">${appointmentPatient}</h3>
-                                                            <p class="text-sm text-muted">${appointment.patient.user.firstName}
-                                                                ${appointment.patient.user.lastName}</p>
+                                                            <p class="text-sm text-muted"><c:out value="${appointment.patient.user.firstName}" />
+                                                                <c:out value="${appointment.patient.user.lastName}" /></p>
                                                         </div>
                                                     </div>
                                                     <c:url value="/patients/${appointment.patient.id}" var="patientDetailsUrl" />
@@ -182,12 +182,12 @@
                                                     <div>
                                                         <label
                                                             class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">${appointmentEmail}</label>
-                                                        <p class="text-sm text-ink">${appointment.patient.user.email}</p>
+                                                        <p class="text-sm text-ink"><c:out value="${appointment.patient.user.email}" /></p>
                                                     </div>
                                                     <div>
                                                         <label
                                                             class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">${appointmentPhone}</label>
-                                                        <p class="text-sm text-ink">${appointment.patient.user.mobile}</p>
+                                                        <p class="text-sm text-ink"><c:out value="${appointment.patient.user.mobile}" /></p>
                                                     </div>
                                                     <div>
                                                         <label
@@ -219,10 +219,10 @@
                                             <h3 class="font-semibold text-ink">${appointmentLocation}</h3>
                                         </div>
                                         <div class="space-y-2">
-                                            <p class="text-sm text-ink">${appointment.medic.address}</p>
+                                            <p class="text-sm text-ink"><c:out value="${appointment.medic.address}" /></p>
                                             <c:if test="${not empty appointment.medic.city}">
-                                                <p class="text-sm text-muted">${appointment.medic.city},
-                                                    ${appointment.medic.country}</p>
+                                                <p class="text-sm text-muted"><c:out value="${appointment.medic.city}" />,
+                                                    <c:out value="${appointment.medic.country}" /></p>
                                             </c:if>
                                         </div>
                                     </div>
