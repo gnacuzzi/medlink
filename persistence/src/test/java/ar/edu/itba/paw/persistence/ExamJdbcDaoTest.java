@@ -42,24 +42,6 @@ public class ExamJdbcDaoTest {
     }
 
     @Test
-    public void testUpdate(){
-        // 1. Precondiciones
-
-        // 2. Ejercitar la class under class
-
-        //3. Postcondiciones
-    }
-
-    @Test
-    public void testDelete(){
-        // 1. Precondiciones
-
-        // 2. Ejercitar la class under class
-
-        //3. Postcondiciones
-    }
-
-    @Test
     public void testFindById(){
         // 1. Precondiciones
 
