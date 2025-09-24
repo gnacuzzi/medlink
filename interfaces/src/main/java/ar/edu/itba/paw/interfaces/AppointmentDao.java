@@ -1,29 +1,22 @@
 package ar.edu.itba.paw.interfaces;
 
-import ar.edu.itba.paw.model.dto.AppointmentRow;
-import ar.edu.itba.paw.model.Medic;
-import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.Appointment;
+import ar.edu.itba.paw.model.PaginatedResult;
 
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.UUID;
 
 public interface AppointmentDao {
-    AppointmentRow findById(UUID id);
+    Appointment findById(UUID id);
 
-    List<AppointmentRow> findByMedic(Medic medic);
+    PaginatedResult<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate, LocalDateTime endDate,
+            int page, int pageSize);
 
-    List<AppointmentRow> findByPatient(Patient patient);
+    Appointment create(UUID medicId, UUID patientId, LocalDateTime appointmentAt, String reason);
 
-    List<AppointmentRow> findByDateRange(LocalDateTime startDate, LocalDateTime endDate);
-
-    List<AppointmentRow> findByMedicAndDateRange(Medic medic, LocalDateTime startDate, LocalDateTime endDate);
-
-    List<AppointmentRow> findAll();
-
-    AppointmentRow create(Medic medic, Patient patient, LocalDateTime appointmentAt, String reason);
-
-    AppointmentRow update(AppointmentRow appointmentRow);
+    Appointment update(Appointment appointment);
 
     void delete(UUID id);
+
+    boolean hasConflictingAppointment(UUID medicId, LocalDateTime appointmentAt, UUID excludeAppointmentId);
 }

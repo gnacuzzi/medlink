@@ -1,7 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.ScheduleDao;
-import ar.edu.itba.paw.model.dto.ScheduleRow;
+import ar.edu.itba.paw.model.Schedule;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -18,110 +18,108 @@ import java.util.UUID;
 
 @Repository
 public class ScheduleJdbcDao implements ScheduleDao {
+
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
 
-    private final static RowMapper<ScheduleRow> ROW_MAPPER = (rs, rowNum) -> {
-        ScheduleRow scheduleRow = new ScheduleRow();
-        scheduleRow.setId(UUID.fromString(rs.getString("id")));
-        scheduleRow.setMedicOfficeId(UUID.fromString(rs.getString("medic_office_id")));
-        scheduleRow.setWeekday(parseWeekday(rs.getString("weekday")));
-        scheduleRow.setStartTime(rs.getTime("start_time").toLocalTime());
-        scheduleRow.setEndTime(rs.getTime("end_time").toLocalTime());
-        scheduleRow.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
-        scheduleRow.setUpdatedAt(rs.getTimestamp("updated_at").toLocalDateTime());
-        return scheduleRow;
-    };
-
     @Autowired
     public ScheduleJdbcDao(final DataSource ds) {
-        jdbcTemplate = new JdbcTemplate(ds);
-        jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
+        this.jdbcTemplate = new JdbcTemplate(ds);
+        this.jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
                 .withTableName("schedules")
-                .usingColumns("id", "medic_office_id", "weekday", "start_time", "end_time");
+                .usingColumns("id", "medic_id", "weekday", "start_time", "end_time");
+    }
+
+    private final static RowMapper<Schedule> ROW_MAPPER = (rs, rowNum) -> {
+        Schedule schedule = new Schedule();
+        schedule.setId(UUID.fromString(rs.getString("id")));
+        schedule.setMedicId(UUID.fromString(rs.getString("medic_id")));
+        schedule.setWeekday(DayOfWeek.valueOf(rs.getString("weekday")));
+        schedule.setStartTime(rs.getTime("start_time").toLocalTime());
+        schedule.setEndTime(rs.getTime("end_time").toLocalTime());
+        schedule.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
+        schedule.setUpdatedAt(rs.getTimestamp("updated_at").toLocalDateTime());
+        return schedule;
+    };
+
+    @Override
+    public Schedule findById(UUID id) {
+        return jdbcTemplate.queryForObject("SELECT * FROM schedules WHERE id = ?", ROW_MAPPER, id);
     }
 
     @Override
-    public ScheduleRow findById(final UUID id) {
-        final List<ScheduleRow> list = jdbcTemplate.query("SELECT * FROM schedules WHERE id = ?", ROW_MAPPER, id);
-        if (list.isEmpty()) {
-            return null;
-        }
-        return list.getFirst();
+    public List<Schedule> findByMedicId(UUID medicId) {
+        return jdbcTemplate.query("SELECT * FROM schedules WHERE medic_id = ? ORDER BY weekday, start_time",
+                ROW_MAPPER, medicId);
     }
 
     @Override
-    public List<ScheduleRow> findByMedicOfficeId(final UUID medicOfficeId) {
-        return jdbcTemplate.query("SELECT * FROM schedules WHERE medic_office_id = ? ORDER BY weekday, start_time",
-                ROW_MAPPER, medicOfficeId);
+    public List<Schedule> findByMedicIdAndWeekday(UUID medicId, DayOfWeek weekday) {
+        return jdbcTemplate.query("SELECT * FROM schedules WHERE medic_id = ? AND weekday = ? ORDER BY start_time",
+                ROW_MAPPER, medicId, weekday.name());
     }
 
     @Override
-    public List<ScheduleRow> findByWeekday(final DayOfWeek weekday) {
-        return jdbcTemplate.query("SELECT * FROM schedules WHERE weekday = ? ORDER BY start_time",
-                ROW_MAPPER, weekday);
-    }
-
-    @Override
-    public List<ScheduleRow> findByMedicOfficeIdAndWeekday(final UUID medicOfficeId, final DayOfWeek weekday) {
-        return jdbcTemplate.query(
-                "SELECT * FROM schedules WHERE medic_office_id = ? AND weekday = ? ORDER BY start_time",
-                ROW_MAPPER, medicOfficeId, weekday);
-    }
-
-    @Override
-    public List<ScheduleRow> findAll() {
-        return jdbcTemplate.query("SELECT * FROM schedules ORDER BY medic_office_id, weekday, start_time", ROW_MAPPER);
-    }
-
-    @Override
-    public ScheduleRow create(final UUID medicOfficeId, final DayOfWeek weekday, final LocalTime startTime,
-            final LocalTime endTime) {
+    public Schedule create(UUID medicId, DayOfWeek weekday, LocalTime startTime, LocalTime endTime) {
         final Map<String, Object> args = new HashMap<>();
-        args.put("medic_office_id", medicOfficeId);
+        args.put("medic_id", medicId);
         args.put("weekday", weekday.name());
         args.put("start_time", startTime);
         args.put("end_time", endTime);
 
-        final UUID scheduleId = UUID.randomUUID();
-        args.put("id", scheduleId);
+        UUID id = UUID.randomUUID();
+        args.put("id", id);
 
         jdbcInsert.execute(args);
 
-        ScheduleRow scheduleRow = new ScheduleRow(medicOfficeId, weekday, startTime, endTime);
-        scheduleRow.setId(scheduleId);
-        return scheduleRow;
+        return findById(id);
     }
 
     @Override
-    public ScheduleRow update(final ScheduleRow scheduleRow) {
+    public Schedule update(Schedule schedule) {
         jdbcTemplate.update(
-                "UPDATE schedules SET medic_office_id = ?, weekday = ?, start_time = ?, end_time = ? WHERE id = ?",
-                scheduleRow.getMedicOfficeId(), scheduleRow.getWeekday().name(), scheduleRow.getStartTime(),
-                scheduleRow.getEndTime(), scheduleRow.getId());
-        return scheduleRow;
+                "UPDATE schedules SET weekday = ?, start_time = ?, end_time = ? WHERE id = ?",
+                schedule.getWeekday().name(), schedule.getStartTime(), schedule.getEndTime(), schedule.getId());
+        return findById(schedule.getId());
     }
 
     @Override
-    public void delete(final UUID id) {
+    public void delete(UUID id) {
         jdbcTemplate.update("DELETE FROM schedules WHERE id = ?", id);
     }
 
-    /**
-     * Parse weekday string from database to Java DayOfWeek enum
-     * Database stores: 'MONDAY', 'TUESDAY', etc.
-     * Java enum expects: 'MONDAY', 'TUESDAY', etc.
-     */
-    private static DayOfWeek parseWeekday(String weekdayStr) {
-        if (weekdayStr == null) {
-            throw new IllegalArgumentException("Weekday cannot be null");
+    @Override
+    public void deleteByMedicId(UUID medicId) {
+        jdbcTemplate.update("DELETE FROM schedules WHERE medic_id = ?", medicId);
+    }
+
+    @Override
+    public boolean hasTimeConflict(UUID medicId, DayOfWeek weekday, LocalTime startTime,
+            LocalTime endTime, UUID excludeScheduleId) {
+        StringBuilder query = new StringBuilder(
+                "SELECT COUNT(*) FROM schedules WHERE medic_id = ? AND weekday = ? " +
+                        "AND ((start_time < ? AND end_time > ?) OR (start_time < ? AND end_time > ?) " +
+                        "OR (start_time >= ? AND end_time <= ?))");
+
+        Object[] params = { medicId, weekday.name(), endTime, startTime, startTime, startTime, startTime, endTime };
+
+        if (excludeScheduleId != null) {
+            query.append(" AND id != ?");
+            Object[] newParams = new Object[params.length + 1];
+            System.arraycopy(params, 0, newParams, 0, params.length);
+            newParams[params.length] = excludeScheduleId;
+            params = newParams;
         }
 
-        try {
-            return DayOfWeek.valueOf(weekdayStr);
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Invalid weekday value: " + weekdayStr +
-                    ". Expected format: MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY");
-        }
+        Integer count = jdbcTemplate.queryForObject(query.toString(), Integer.class, params);
+        return count != null && count > 0;
+    }
+
+    @Override
+    public boolean isMedicAvailableAt(UUID medicId, DayOfWeek weekday, LocalTime time) {
+        String query = "SELECT COUNT(*) FROM schedules WHERE medic_id = ? AND weekday = ? AND start_time <= ? AND end_time > ?";
+        Integer count = jdbcTemplate.queryForObject(query,
+                Integer.class, new Object[] { medicId, weekday.name(), time, time });
+        return count != null && count > 0;
     }
 }

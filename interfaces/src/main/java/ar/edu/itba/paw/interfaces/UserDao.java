@@ -2,16 +2,21 @@ package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.User;
 
+import java.util.List;
 import java.util.UUID;
 
 public interface UserDao {
     User findById(UUID id);
 
-    User findByEmail(String email);
+    List<User> findAll(String email, String idNumber, String mobile);
 
-    User findByIdNumber(String idNumber);
+    boolean isPatient(UUID id);
 
-    User create(String idNumber, String firstName, String lastName, String email, String mobile, String passwordHash);
+    boolean isMedic(UUID id);
+
+    User create(User user);
 
     User update(User user);
+
+    User delete(UUID id);
 }

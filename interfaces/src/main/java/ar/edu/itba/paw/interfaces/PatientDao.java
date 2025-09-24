@@ -1,24 +1,26 @@
 package ar.edu.itba.paw.interfaces;
 
-import ar.edu.itba.paw.model.dto.PatientRow;
+import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.PaginatedResult;
 
 import java.util.List;
 import java.util.UUID;
 
 public interface PatientDao {
-    PatientRow findById(UUID id);
+    Patient findByUserId(UUID userId);
 
-    PatientRow findByUserId(UUID userId);
+    Patient findById(UUID id);
 
-    PatientRow findByAfiliateNumber(String afiliateNumber);
+    Patient findByEmail(String email);
 
-    List<PatientRow> findByCoverageName(String coverageName);
+    List<Patient> findAll(UUID userId, String affiliateNumber, String idNumber, String coverageName, String medicEmail);
 
-    List<PatientRow> findAll();
+    PaginatedResult<Patient> findAllPaginated(UUID userId, String affiliateNumber, String idNumber, String coverageName,
+            String medicEmail, int page, int pageSize);
 
-    PatientRow create(UUID userId, String coverageName, String coveragePlan, String afiliateNumber);
+    Patient create(Patient patient);
 
-    PatientRow update(PatientRow patientRow);
+    Patient update(Patient patient);
 
     void delete(UUID id);
 }

@@ -1,32 +1,32 @@
 package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.PaginatedResult;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
 public interface PatientService {
-    Patient findById(UUID id);
 
     Patient findByUserId(UUID userId);
 
-    Patient findByAfiliateNumber(String afiliateNumber);
+    Patient findById(UUID id);
 
-    Patient findByIdNumber(String idNumber);
+    List<Patient> findAll(String affiliateNumber, String idNumber, String coverageName, String medicEmail);
 
-    List<Patient> findByCoverageName(String coverageName);
+    Patient findByEmail(String email);
 
-    List<Patient> findAll();
+    PaginatedResult<Patient> findAllPaginated(String affiliateNumber, String idNumber, String coverageName,
+            String medicEmail, int page, int pageSize);
 
-    Patient create(UUID userId, String coverageName, String coveragePlan, String afiliateNumber);
+    Patient create(UUID userId, String coverageName, String coveragePlan, String affiliateNumber);
 
-    Patient update(Patient patient);
+    Patient update(UUID id, String coverageName, String coveragePlan, String affiliateNumber);
 
     void delete(UUID id);
 
-    List<Patient> findPatientsFiltered(String medicEmail, String affiliateNumber, String coverageName);
-
-    Patient createOrUpdatePatient(String idNumber, String firstName, String lastName, String email, 
-                                 String mobile, String coverageName, String coveragePlan, 
-                                 String affiliateNumber);
+    Patient createOrUpdatePatient(String idNumber, String firstName, String lastName, LocalDate dateOfBirth,
+            String email, String mobile, String coverageName, String coveragePlan, String affiliateNumber,
+            String password);
 }

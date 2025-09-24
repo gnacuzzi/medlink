@@ -12,25 +12,37 @@ import org.springframework.jdbc.datasource.init.DataSourceInitializer;
 import org.springframework.jdbc.datasource.init.DatabasePopulator;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.lang.NonNull;
+import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
+import org.springframework.web.multipart.MultipartResolver;
+import org.springframework.web.multipart.commons.CommonsMultipartResolver;
 import org.springframework.web.servlet.ViewResolver;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
+import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.web.servlet.view.InternalResourceViewResolver;
 import org.springframework.web.servlet.view.JstlView;
+import org.thymeleaf.spring4.SpringTemplateEngine;
+import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
+import org.thymeleaf.templateresolver.ITemplateResolver;
 
 import javax.sql.DataSource;
 import java.nio.charset.StandardCharsets;
+import java.util.Properties;
 import java.util.concurrent.TimeUnit;
 
+@EnableAsync
 @EnableWebMvc
 @ComponentScan({ "ar.edu.itba.paw.webapp.controller", "ar.edu.itba.paw.services",
-        "ar.edu.itba.paw.persistence" })
+        "ar.edu.itba.paw.persistence", "ar.edu.itba.paw.webapp.auth" })
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
     @Value("classpath:db/schema.sql")
     private Resource schemaSql;
+
     @Bean
     public ViewResolver viewResolver() {
         final InternalResourceViewResolver viewResolver = new InternalResourceViewResolver();
@@ -41,9 +53,8 @@ public class WebConfig implements WebMvcConfigurer {
     }
 
     @Bean
-    public MessageSource messageSource(){
+    public MessageSource messageSource() {
         final ReloadableResourceBundleMessageSource messageSource = new ReloadableResourceBundleMessageSource();
-
 
         messageSource.addBasenames("classpath:i18n/messages");
         messageSource.setDefaultEncoding(StandardCharsets.UTF_8.displayName());
@@ -53,11 +64,19 @@ public class WebConfig implements WebMvcConfigurer {
     }
 
     @Bean
+    public LocalValidatorFactoryBean getValidator() {
+        LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
+        validator.setValidationMessageSource(messageSource());
+        return validator;
+    }
+
+    @Bean
     public DataSource dataSource() {
         final SimpleDriverDataSource ds = new SimpleDriverDataSource();
         ds.setDriverClass(org.postgresql.Driver.class);
 
         // Para Docker: usar variables de entorno, para local: valores por defecto
+        // TODO: mover esto a application.properties
         String dbHost = System.getenv("DB_HOST") != null ? System.getenv("DB_HOST") : "localhost";
         String dbName = System.getenv("DB_NAME") != null ? System.getenv("DB_NAME") : "paw";
         String dbUser = System.getenv("DB_USER") != null ? System.getenv("DB_USER") : "root";
@@ -86,6 +105,78 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addResourceHandlers(@NonNull ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/css/**").addResourceLocations("/css/");
+        registry.addResourceHandler("/resources/**").addResourceLocations("/resources/");
+    }
+
+    @Bean
+    public JavaMailSender getJavaMailSender() {
+        JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
+
+        String emailHost = System.getenv("EMAIL_HOST");
+        String emailPort = System.getenv("EMAIL_PORT");
+        String emailUsername = System.getenv("GMAIL_USERNAME");
+        String emailPassword = System.getenv("GMAIL_PASSWORD");
+
+        if (emailHost == null) {
+            emailHost = "smtp.gmail.com";
+        }
+        if (emailPort == null) {
+            emailPort = "587";
+        }
+        if (emailUsername == null) {
+            emailUsername = "contactomedlink@gmail.com";
+        }
+        if (emailPassword == null) {
+            // TODO: mover esto a application.properties
+            emailPassword = "ruybmlmaqcjfqohb";
+        }
+
+        mailSender.setHost(emailHost);
+        mailSender.setPort(Integer.parseInt(emailPort));
+        mailSender.setUsername(emailUsername);
+        mailSender.setPassword(emailPassword);
+
+        Properties props = mailSender.getJavaMailProperties();
+
+        if (emailHost.contains("gmail.com")) {
+            props.put("mail.smtp.ssl.protocols", "TLSv1.2");
+            props.put("mail.transport.protocol", "smtp");
+            props.put("mail.smtp.auth", "true");
+            props.put("mail.smtp.starttls.enable", "true");
+        } else {
+            props.put("mail.transport.protocol", "smtp");
+            props.put("mail.smtp.auth", "true");
+            props.put("mail.smtp.starttls.enable", "true");
+        }
+
+        props.put("mail.debug", "true");
+        return mailSender;
+    }
+
+    @Bean
+    public ITemplateResolver thymeleafTemplateResolver() {
+        ClassLoaderTemplateResolver templateResolver = new ClassLoaderTemplateResolver();
+        templateResolver.setPrefix("templates/");
+        templateResolver.setSuffix(".html");
+        templateResolver.setTemplateMode("HTML");
+        templateResolver.setCharacterEncoding("UTF-8");
+        return templateResolver;
+    }
+
+    @Bean
+    public SpringTemplateEngine thymeleafTemplateEngine(ITemplateResolver templateResolver) {
+        SpringTemplateEngine templateEngine = new SpringTemplateEngine();
+        templateEngine.setTemplateResolver(templateResolver);
+        templateEngine.setTemplateEngineMessageSource(messageSource());
+        return templateEngine;
+    }
+
+    @Bean(name = "multipartResolver")
+    public MultipartResolver multipartResolver() {
+        CommonsMultipartResolver r = new CommonsMultipartResolver();
+        r.setDefaultEncoding("UTF-8");
+        r.setMaxUploadSizePerFile(5L * 1024 * 1024); // 5 MB por archivo
+        return r;
     }
 
 }

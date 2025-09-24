@@ -1,0 +1,331 @@
+<%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
+    <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+        <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+            <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+                <%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
+
+                    <spring:message code="schedule.form.title" var="formTitle" />
+                    <spring:message code="schedule.form.subtitle" var="formSubtitle" />
+                    <spring:message code="schedule.form.submit" var="submitButton" />
+                    <spring:message code="schedule.form.cancel" var="cancelButton" />
+                    <spring:message code="schedule.weekday" var="weekdayLabel" />
+                    <spring:message code="schedule.startTime" var="startTimeLabel" />
+                    <spring:message code="schedule.endTime" var="endTimeLabel" />
+                    <spring:message code="schedule.reserved" var="reservedText" />
+                    <spring:message code="schedule.delete.confirm" var="deleteConfirm" />
+                    <spring:message code="schedule.delete.button" var="deleteButton" />
+                    <spring:message code="select.placeholder" var="i18nSelect" />
+                    
+                    <!-- Time guidelines messages -->
+                    <spring:message code="schedule.form.time.guidelines" var="i18nTimeGuidelines" />
+                    <spring:message code="schedule.form.end.after.start" var="i18nEndAfterStart" />
+                    <spring:message code="schedule.form.no.overlap" var="i18nNoOverlap" />
+                    <spring:message code="schedule.form.min.duration" var="i18nMinDuration" />
+                    <spring:message code="schedule.form.max.duration" var="i18nMaxDuration" />
+                    <spring:message code="schedule.form.new.title" var="i18nNewSchedule" />
+                    <spring:message code="schedule.form.preview.title" var="i18nSchedulePreview" />
+                    <spring:message code="schedule.preview.new" var="i18nPreviewNew" />
+
+                    <spring:message code="weekday.monday" var="monday" />
+                    <spring:message code="weekday.tuesday" var="tuesday" />
+                    <spring:message code="weekday.wednesday" var="wednesday" />
+                    <spring:message code="weekday.thursday" var="thursday" />
+                    <spring:message code="weekday.friday" var="friday" />
+                    <spring:message code="weekday.saturday" var="saturday" />
+                    <spring:message code="weekday.sunday" var="sunday" />
+
+                    <c:url value="/schedules" var="backUrl" />
+
+                    <paw:appLayout pageTitle="${formTitle}" pageSubtitle="${formSubtitle}" activeNav="schedules"
+                        backHref="${backUrl}" isPatient="false">
+
+                        <div class="w-full max-w-7xl mx-auto space-y-6">
+
+                            <!-- Success Message -->
+                            <c:if test="${not empty success}">
+                                <div class="bg-green-50 border border-green-200 rounded-xl p-4 mb-6">
+                                    <p class="text-green-700 text-sm"><c:out value="${success}"/></p>
+                                </div>
+                            </c:if>                            <!-- Error Message -->
+                            <c:if test="${not empty error}">
+                                <div class="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3 mb-6">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-500 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    <p class="text-red-700 text-sm"><c:out value="${error}"/></p>
+                                </div>
+                            </c:if>
+
+                            <!-- Top Section: Schedule Form (Full Width) -->
+                            <div class="mb-8">
+                                <div class="bg-white rounded-xl border border-border shadow-sm p-6">
+                                    <h3 class="text-lg font-semibold text-ink mb-4"><c:out value="${i18nNewSchedule}"/></h3>
+                                        <form:form modelAttribute="scheduleForm" method="post"
+                                            action="${pageContext.request.contextPath}/schedules/create"
+                                            class="space-y-6" id="scheduleForm">
+                                        
+                                        <!-- Weekday Selection -->
+                                        <div>
+                                            <label class="block text-sm font-medium text-ink mb-3">
+                                                <c:out value="${weekdayLabel}"/> <span class="text-red-500">*</span>
+                                            </label>
+                                            <c:set var="weekdayError"
+                                                value="${not empty errors.getFieldError('weekdays')}" />
+                                            
+                                            <paw:weekdayCheckboxes 
+                                                name="weekdays" 
+                                                selectedDays="${scheduleForm.weekdays}"
+                                                cssClass="${weekdayError ? 'border-red-300' : ''}" />
+                                            
+                                            <c:if test="${weekdayError}">
+                                                <p class="mt-2 text-sm text-red-600">
+                                                    <c:out value="${errors.getFieldError('weekdays').defaultMessage}"/></p>
+                                            </c:if>
+                                        </div>
+
+                                        <!-- Time Range -->
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                            <!-- Start Time -->
+                                            <div>
+                                                <c:set var="startTimeError"
+                                                    value="${not empty errors.getFieldError('startTime')}" />
+                                                <paw:timeSelector 
+                                                    path="startTime" 
+                                                    id="startTime" 
+                                                    label="${startTimeLabel}" 
+                                                    errorClass="${startTimeError ? 'border-red-300' : ''}" />
+                                                <c:if test="${startTimeError}">
+                                                    <p class="mt-1 text-sm text-red-600">
+                                                        <c:out value="${errors.getFieldError('startTime').defaultMessage}"/></p>
+                                                </c:if>
+                                            </div>
+
+                                            <!-- End Time -->
+                                            <div>
+                                                <c:set var="endTimeError"
+                                                    value="${not empty errors.getFieldError('endTime')}" />
+                                                <paw:timeSelector 
+                                                    path="endTime" 
+                                                    id="endTime" 
+                                                    label="${endTimeLabel}" 
+                                                    errorClass="${endTimeError ? 'border-red-300' : ''}" />
+                                                <c:if test="${endTimeError}">
+                                                    <p class="mt-1 text-sm text-red-600">
+                                                        <c:out value="${errors.getFieldError('endTime').defaultMessage}"/></p>
+                                                </c:if>
+                                            </div>
+                                        </div>
+
+                                        <!-- Form Actions -->
+                                        <div class="flex items-center justify-end gap-3">
+                                            <a href="${backUrl}" class="px-4 py-2 rounded-xl border border-border bg-white hover:bg-soft text-sm">
+                                                <c:out value="${cancelButton}"/>
+                                            </a>
+                                            <button type="submit" class="px-4 py-2 rounded-xl bg-primary text-white text-sm hover:bg-primaryLight">
+                                                <c:out value="${submitButton}"/>
+                                            </button>
+                                        </div>
+                                    </form:form>
+                                </div>
+                            </div>
+
+                            <!-- Bottom Section: Schedule Preview -->
+                            <div class="space-y-6">
+                                <div class="bg-white rounded-xl border border-border shadow-sm p-6">
+                                    <h3 class="text-lg font-semibold text-ink mb-4"><c:out value="${i18nSchedulePreview}"/></h3>
+
+                                    <!-- Weekly Schedule Grid -->
+                                    <paw:weeklyScheduleGrid 
+                                        schedules="${schedules}" 
+                                        showPreview="true" 
+                                        scheduleClickable="true" 
+                                        onScheduleClick="deleteSchedule" 
+                                        reservedText="${reservedText}" 
+                                        startTimeLabel="${startTimeLabel}" />
+                                </div>
+                            </div>
+        </div>
+
+                        <script>
+                            // Internationalized text
+                            const previewNewText = '<c:out value="${i18nPreviewNew}"/>';
+                            
+                            // Real-time preview functionality
+                            function updatePreview() {
+                                const startTime = document.getElementById('startTime').value;
+                                const endTime = document.getElementById('endTime').value;
+
+                                // Clear all previous previews
+                                document.querySelectorAll('[id^="preview-"]').forEach(el => {
+                                    el.classList.add('hidden');
+                                });
+
+                                if (startTime && endTime) {
+                                    const startHour = parseInt(startTime.split(':')[0]);
+                                    const endHour = parseInt(endTime.split(':')[0]);
+                                    const startMinute = parseInt(startTime.split(':')[1]);
+                                    const endMinute = parseInt(endTime.split(':')[1]);
+
+                                    // Get selected weekdays
+                                    const selectedWeekdays = [];
+                                    const weekdayCheckboxes = document.querySelectorAll('input[name="weekdays"]:checked');
+                                    
+                                    weekdayCheckboxes.forEach(checkbox => {
+                                        selectedWeekdays.push(checkbox.value);
+                                    });
+
+                                    // Show preview for each selected weekday and hour
+                                    selectedWeekdays.forEach(weekday => {
+                                        for (let hour = startHour; hour < endHour; hour++) {
+                                            const previewId = `preview-${weekday}-${hour}`;
+                                            const previewEl = document.getElementById(previewId);
+
+                                            if (previewEl) {
+                                                previewEl.classList.remove('hidden');
+
+                                                // Update text only for the first hour of each day
+                                                if (hour === startHour) {
+                                                    const span = previewEl.querySelector('span');
+                                                    if (span) {
+                                                        span.textContent = `${previewNewText} (${startTime} - ${endTime})`;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        
+                                        // Handle case where end time is in the same hour as start time
+                                        if (startHour === endHour) {
+                                            const previewId = `preview-${weekday}-${startHour}`;
+                                            const previewEl = document.getElementById(previewId);
+
+                                            if (previewEl) {
+                                                previewEl.classList.remove('hidden');
+                                                const span = previewEl.querySelector('span');
+                                                if (span) {
+                                                    span.textContent = `${previewNewText} (${startTime} - ${endTime})`;
+                                                }
+                                            }
+                                        }
+                                    });
+                                }
+                            }
+
+                            function calculateDuration(startTime, endTime) {
+                                if (!startTime || !endTime) return '';
+
+                                const start = new Date('2000-01-01T' + startTime);
+                                const end = new Date('2000-01-01T' + endTime);
+
+                                if (end <= start) return 'Invalid time range';
+
+                                const diffMs = end - start;
+                                const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+                                const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+
+                                if (diffHours > 0 && diffMinutes > 0) {
+                                    return `${diffHours}h ${diffMinutes}m`;
+                                } else if (diffHours > 0) {
+                                    return `${diffHours}h`;
+                                } else {
+                                    return `${diffMinutes}m`;
+                                }
+                            }
+
+                            // Add event listeners
+                            document.getElementById('startTime').addEventListener('change', updatePreview);
+                            document.getElementById('endTime').addEventListener('change', updatePreview);
+                            
+                            // Add event listeners for weekday checkboxes
+                            document.querySelectorAll('input[name="weekdays"]').forEach(checkbox => {
+                                checkbox.addEventListener('change', updatePreview);
+                            });
+
+                            // Initial preview update
+                            updatePreview();
+
+                            // Delete schedule functionality
+                            let scheduleToDelete = null;
+
+                            function deleteSchedule(scheduleId) {
+                                console.log('deleteSchedule called with ID:', scheduleId);
+                                scheduleToDelete = scheduleId;
+                                const modal = document.getElementById('deleteModal');
+                                if (modal) {
+                                    modal.classList.remove('hidden');
+                                    console.log('Modal shown');
+                                } else {
+                                    console.error('Modal not found');
+                                }
+                            }
+
+                            function closeDeleteModal() {
+                                console.log('closeDeleteModal called');
+                                const modal = document.getElementById('deleteModal');
+                                if (modal) {
+                                    modal.classList.add('hidden');
+                                }
+                                scheduleToDelete = null;
+                            }
+
+                            // Make functions globally available
+                            window.deleteSchedule = deleteSchedule;
+                            window.closeDeleteModal = closeDeleteModal;
+
+                            // Wait for DOM to be ready
+                            document.addEventListener('DOMContentLoaded', function () {
+                                console.log('DOM loaded, setting up delete functionality');
+                                const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+                                console.log('Confirm delete button found:', confirmDeleteBtn);
+
+                                if (confirmDeleteBtn) {
+                                    confirmDeleteBtn.addEventListener('click', function () {
+                                        console.log('Confirm delete button clicked, scheduleToDelete:', scheduleToDelete);
+                                        if (scheduleToDelete) {
+                                            console.log('Creating delete form for schedule:', scheduleToDelete);
+                                            // Create a form to submit DELETE request
+                                            const form = document.createElement('form');
+                                            form.method = 'POST';
+                                            form.action = '/schedules/' + scheduleToDelete;
+
+                                            // Add CSRF token if needed
+                                            const csrfToken = document.querySelector('meta[name="_csrf"]');
+                                            if (csrfToken) {
+                                                const csrfInput = document.createElement('input');
+                                                csrfInput.type = 'hidden';
+                                                csrfInput.name = '_csrf';
+                                                csrfInput.value = csrfToken.getAttribute('content');
+                                                form.appendChild(csrfInput);
+                                            }
+
+                                            // Add method override for DELETE
+                                            const methodInput = document.createElement('input');
+                                            methodInput.type = 'hidden';
+                                            methodInput.name = '_method';
+                                            methodInput.value = 'DELETE';
+                                            form.appendChild(methodInput);
+
+                                            // Add source parameter
+                                            const fromInput = document.createElement('input');
+                                            fromInput.type = 'hidden';
+                                            fromInput.name = 'from';
+                                            fromInput.value = 'create';
+                                            form.appendChild(fromInput);
+
+                                            document.body.appendChild(form);
+                                            console.log('Submitting delete form');
+                                            form.submit();
+                                        } else {
+                                            console.error('No schedule ID to delete');
+                                        }
+                                    });
+                                } else {
+                                    console.error('Confirm delete button not found');
+                                }
+                            });
+                        </script>
+
+                        <!-- Delete Confirmation Modal -->
+                        <paw:deleteScheduleModal 
+                            deleteConfirm="${deleteConfirm}" 
+                            deleteButton="${deleteButton}" />
+                    </paw:appLayout>

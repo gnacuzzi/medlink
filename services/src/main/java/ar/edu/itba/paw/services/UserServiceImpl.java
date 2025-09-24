@@ -4,19 +4,30 @@ import ar.edu.itba.paw.interfaces.UserDao;
 import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.model.User;
 
+import ar.edu.itba.paw.model.exceptions.UserNotFoundException;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 @Service
 public class UserServiceImpl implements UserService {
 
-    private final UserDao userDao;
+    private static final Logger LOGGER = LoggerFactory.getLogger(UserServiceImpl.class);
 
+    private final UserDao userDao;
+    private final PasswordEncoder passwordEncoder;
     @Autowired
-    public UserServiceImpl(final UserDao userDao) {
+    public UserServiceImpl(final UserDao userDao, final PasswordEncoder passwordEncoder) {
         this.userDao = userDao;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
@@ -25,23 +36,67 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public User findByEmail(String email) {
-        return userDao.findByEmail(email);
+    public List<User> findAll(String email, String idNumber, String mobile) {
+        return userDao.findAll(email, idNumber, mobile);
     }
 
     @Override
-    public User findByIdNumber(String idNumber) {
-        return userDao.findByIdNumber(idNumber);
+    public User create(final String idNumber, final String firstName, final String lastName, 
+                      final LocalDate dateOfBirth, final String email, final String mobile,
+                       final String password) {
+        // Trim input parameters
+        final String trimmedIdNumber = idNumber != null ? idNumber.trim() : null;
+        final String trimmedEmail = email != null ? email.trim() : null;
+        final String trimmedMobile = mobile != null ? mobile.trim() : null;
+        
+        // TODO: implement password hash
+        return userDao.create(new User(trimmedIdNumber, firstName, lastName, dateOfBirth,
+                trimmedEmail, trimmedMobile, passwordEncoder.encode(password)));
     }
 
     @Override
-    public User create(final String idNumber, final String firstName, final String lastName,
-            final String email, final String mobile, final String passwordHash) {
-        return userDao.create(idNumber, firstName, lastName, email, mobile, passwordHash);
-    }
-
-    @Override
-    public User update(User user) {
+    public User update(final UUID id, final String firstName, final String lastName, 
+                      final LocalDate dateOfBirth, final String email, final String mobile) {
+        // Trim input parameters
+        final String trimmedEmail = email != null ? email.trim() : null;
+        final String trimmedMobile = mobile != null ? mobile.trim() : null;
+        
+        User user = userDao.findById(id);
+        if (user == null) {
+            LOGGER.error("User with id {} does not exist", id);
+            throw new UserNotFoundException("User with id " + id + " does not exist");
+        }
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
+        user.setDateOfBirth(dateOfBirth);
+        user.setEmail(trimmedEmail);
+        user.setMobile(trimmedMobile);
+        // TODO: implement password hash update
         return userDao.update(user);
+    }
+
+    @Override
+    public void delete(UUID id) {
+        userDao.delete(id);
+    }
+
+    @Override
+    public boolean isPatient(UUID id) {
+        User user = userDao.findById(id);
+        if (user == null) {
+            LOGGER.error("User with id {} does not exist", id);
+            throw new UserNotFoundException("User with id " + id + " does not exist");
+        }
+        return userDao.isPatient(id);
+    }
+
+    @Override
+    public boolean isMedic(UUID id) {
+        User user = userDao.findById(id);
+        if (user == null) {
+            LOGGER.error("User with id {} does not exist", id);
+            throw new UserNotFoundException("User with id " + id + " does not exist");
+        }
+        return userDao.isMedic(id);
     }
 }

@@ -10,7 +10,7 @@
 <%@ attribute name="status"        required="false" %>
 <%@ attribute name="date"          required="false" %>
 <%@ attribute name="doctor"        required="false" %>
-<%@ attribute name="studyType"     required="false" %>
+<%@ attribute name="studyDescription"     required="false" %>
 <%@ attribute name="results"       required="false" %>
 <%@ attribute name="viewHref"      required="false" %>
 
@@ -21,7 +21,7 @@
                                 'bg-chip text-ink'}" />
 
 <article class="rounded-xl border border-border bg-soft px-5 py-4 shadow-sm">
-    <div class="flex items-start justify-between gap-4">
+    <div class="flex items-center justify-between gap-4">
         <div class="min-w-0">
             <div class="flex items-center gap-2">
                 <h3 class="text-base font-semibold text-ink"><c:out value="${title}"/></h3>
@@ -47,9 +47,9 @@
           </span>
                 </c:if>
 
-                <c:if test="${not empty studyType}">
+                <c:if test="${not empty studyDescription}">
           <span class="inline-flex items-center gap-1">
-            Type: <c:out value="${studyType}"/>
+            <c:out value="${studyDescription}"/>
           </span>
                 </c:if>
             </div>

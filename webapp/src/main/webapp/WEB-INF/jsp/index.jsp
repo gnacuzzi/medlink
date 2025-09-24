@@ -1,375 +1,644 @@
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
-<%-- MAIN PAGE FOR PATIENTS MANAGEMENT --%>
-
-<%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
-<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
-
-<spring:message code="index.patients" var="patientsTitle"/>
-<spring:message code="index.patients.description" var="patientsDesc"/>
-<spring:message code="index.patients.request" var="requestStudy"/>
-
-<paw:appLayout
-        pageTitle="${patientsTitle}"
-        pageSubtitle="${patientsDesc}"
-        activeNav="patients"
-        actionHref="#"
-        actionText="${requestStudy}">
-
-    <!-- OJO CON ESTE INPUT ES SOLO PARA VER PERO HAY QUE HACERLO SEGURO -->
-    <div class="mb-6 relative w-full max-w-none">
-        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-            <svg xmlns="http://www.w3.org/2000/svg"
-                 class="h-5 w-5 text-muted"
-                 fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                      d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"/>
-            </svg>
-        </div>
-        <input type="search" placeholder="<spring:message code="index.search"/>"
-               class="w-full bg-soft border border-border rounded-xl pl-10 pr-4 py-2.5 text-sm
-                placeholder:text-muted focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20"/>
-    </div>
-
-
-    <div class="space-y-4">
-        <paw:patientCard
-                id="1" name="Sarah Johnson" age="34"
-                email="sarah.johnson@email.com"
-                lastVisit="2024-01-15"
-                condition="Hypertension"
-                studies="3"
-                detailsHref="/patient"/>
-
-        <paw:patientCard
-                id="2" name="Michael Chen" age="45"
-                email="michael.chen@email.com"
-                lastVisit="2024-01-12"
-                condition="Diabetes Type 2"
-                studies="1"
-                detailsHref="/patient"/>
-    </div>
-
-</paw:appLayout>
-
-
-<%-- PATIENT DETAILS PAGE --%>
-<%--
-<%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
-<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
-<%@ taglib prefix="c"   uri="http://java.sun.com/jsp/jstl/core" %>
-<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
-
-<spring:message code="patient.status.inprogress" var="inProgress"/>
-<spring:message code="patient.status.completed" var="completed"/>
-<spring:message code="patient.patientId" var="patientId"/>
-
-
-<paw:appLayout
-        pageTitle="Sarah Johnson"
-        pageSubtitle="${patientId} 000001"
-        activeNav="patients"
-        backHref="<c:url value='/patients'/>"
-        avatarText="SJ"
-        metaRight="3">
-
-    <div class="w-full max-w-5xl mx-auto space-y-6">
-        <paw:patientInfo
-                age="34"
-                phone="+1 (555) 123-4567"
-                email="sarah.johnson@email.com"
-                address="123 Main St, City, State"
-                lastVisit="2024-01-15" />
-
-        <paw:studiesSection>
-            <paw:studyCard
-                    title="Cardiac MRI"
-                    status="${completed}"
-                    date="2024-01-15"
-                    doctor="Dr. Smith"
-                    studyType="MRI"
-                    results="Normal findings"
-                    viewHref="<c:url value='/studyDetails'/>" />
-
-            <paw:studyCard
-                    title="Blood Pressure Monitoring"
-                    status="${inProgress}"
-                    date="2024-01-10"
-                    doctor="Dr. Johnson"
-                    studyType="Monitoring"
-                    results="Pending"
-                    viewHref="<c:url value='/studyDetails'/>" />
-
-            <paw:studyCard
-                    title="ECG Study"
-                    status="${completed}"
-                    date="2024-01-05"
-                    doctor="Dr. Smith"
-                    studyType="ECG"
-                    results="Mild irregularities noted"
-                    viewHref="<c:url value='/studyDetails'/>" />
-        </paw:studiesSection>
-    </div>
-</paw:appLayout>
---%>
-
-<%-- STUDY DETAILS PAGE --%>
-<%--
-<%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
-<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
-<%@ taglib prefix="c"   uri="http://java.sun.com/jsp/jstl/core" %>
-<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
-
-<spring:message code="studyDetails.patient" var="patient"/>
-
-<paw:appLayout
-        pageTitle="Cardiac MRI"
-        pageSubtitle="${patient} Samanta Jones"
-        activeNav="patients"
-        backHref="<c:url value='/patients'/>"
-        avatarText="SJ">
-
-    <div class="w-full max-w-5xl mx-auto space-y-6">
-        <paw:studyOverview
-                description="Comprehensive cardiac MRI to assess heart structure and function"
-                date="2024-01-15"
-                location="Radiology Department - Room 3" />
-
-        <paw:studyFilesSection>
-            <paw:studyFileItem fileName="cardiac_mri_images.dcm" downloadHref="/files/cardiac_mri_images.dcm"/>
-            <paw:studyFileItem fileName="detailed_report.pdf" downloadHref="/files/detailed_report.pdf"/>
-            <paw:studyFileItem fileName="measurement_data.xlsx" downloadHref="/files/measurement_data.xlsx"/>
-        </paw:studyFilesSection>
-    </div>
-</paw:appLayout>
---%>
-
-<%-- STUDY UPLOAD PAGE --%>
-<%--
-<%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
-<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
-<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
-
-<spring:message code="studyUpload.upload" var="upload"/>
-<spring:message code="studyUpload.upload.description" var="description"/>
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8"/>
-  <title>${upload}</title>
-
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            primary:  '#0d47a1',
-            primaryLight: '#1565c0',
-            primaryDark:  '#0b3c91',
-            surface: '#f5f7fb',
-            soft:    '#ffffff',
-            border:  '#e2e8f0',
-            ink:     '#0f172a',
-            muted:   '#64748b',
-            chip:    '#e8f1ff',
-          },
-          borderRadius: {
-            xl: '14px',
-            '2xl': '18px'
-          }
-        }
-      }
-    }
-  </script>
-</head>
-<body class="bg-surface text-ink">
-<main class="min-h-dvh">
-  <div class="max-w-6xl mx-auto px-5 md:px-8 py-8 md:py-10 space-y-6">
-    <header>
-      <h1 class="text-3xl md:text-4xl font-bold">${upload}</h1>
-      <p class="mt-2 text-muted">${description}</p>
-    </header>
-
-    <paw:uploadInfo
-            patient="Sarah Johnson"
-            requestedBy="Dr. Martinez"
-            dueDate="January 30, 2024"
-            studyType="Blood Work Results"/>
-
-    <paw:uploadDropzone/>
-
-
-  </div>
-</main>
-</body>
-</html>
---%>
-
-<%-- UPLOAD STUDY SUCCESS FOR PATIENT PAGE --%>
-<%--
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
-<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
-<%
-  response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-  response.setHeader("Pragma", "no-cache");
-  response.setDateHeader("Expires", 0);
-%>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <title>Upload Successful • MediLink</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <style>
-    :root {
-      --bg: #f5f7fb;
-      --card: #ffffff;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --success-bg: #dcfce7;
-      --success: #16a34a;
-      --border: #e5e7eb;
-      --radius: 14px;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; background: var(--bg); color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    }
-    .shell { max-width: 980px; margin: 0 auto; padding: 32px 20px 56px; }
-    .header {
-      display: flex; align-items: center; gap: 10px; margin: 12px 0 28px;
-    }
-    .brand {
-      font-weight: 700; font-size: 22px; letter-spacing: .2px;
-    }
-    .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 28px; box-shadow: 0 1px 2px rgba(0,0,0,.04);
-    }
-    .center { display: flex; flex-direction: column; align-items: center; text-align: center; }
-    .check {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 72px; height: 72px; border-radius: 999px;
-      background: var(--success-bg); color: var(--success); margin-bottom: 14px;
-    }
-    h1 { font-size: 28px; margin: 6px 0 8px; }
-    p { margin: 0; color: var(--muted); line-height: 1.55; }
-    .spacer { height: 16px; }
-    .details {
-      margin-top: 18px; background: #fafafa; border: 1px dashed var(--border);
-      border-radius: 12px; padding: 14px 16px; color: #4b5563; font-size: 14px;
-    }
-    .actions { margin-top: 26px; display: flex; gap: 12px; justify-content: center; }
-    .btn {
-      appearance: none; border: 0; border-radius: 12px; padding: 12px 18px;
-      font-weight: 600; cursor: pointer; transition: transform .02s ease, background .15s ease;
-    }
-    .btn:active { transform: translateY(1px); }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .muted { color: var(--muted); font-size: 13px; margin-top: 6px; }
-  </style>
-  <script>
-    history.replaceState(null, document.title, location.href);
-    window.addEventListener("popstate", function () {
-      history.pushState(null, document.title, location.href);
-    });
 
-  </script>
-</head>
-<body>
-  <div class="shell">
-    <div class="header">
-      <div class="brand">MediLink</div>
-    </div>
+<spring:message code="index.home" var="homeTitle" />
+<spring:message code="index.logout" var="i18nLogout" />
+<spring:message code="home.stats.myPatients" var="i18nMyPatients" />
+<spring:message code="home.stats.pendingStudies" var="i18nPendingStudies" />
+<spring:message code="home.pending.studies.empty" var="i18nNoPendingStudies" />
+<spring:message code="exam.status.pending" var="i18nPending" />
+<spring:message code="home.pending.studies.empty.description" var="i18nAllStudiesCompleted" />
+<spring:message code="home.stats.pendingAppointments" var="i18nPendingAppointments" />
+<spring:message code="home.pending.appointments.empty" var="i18nNoPendingAppointments" />
+<spring:message code="home.pending.appointments.empty.description" var="i18nNoPendingAppointmentsDescription" />
 
-    <div class="card center">
-      <div class="check" aria-hidden="true">
-        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" stroke-linejoin="round">
-          <path d="M20 6L9 17l-5-5"></path>
-        </svg>
-      </div>
+<spring:message code="login.title" var="i18nLogIn" />
+<spring:message code="register.patient.title" var="i18nRegister" />
+<spring:message code="home.welcome.title" var="i18nWelcomeTitle" />
+<spring:message code="home.welcome.description" var="i18nWelcomeDescription" />
+<spring:message code="register.patient.title" var="i18nRegisterPatient" />
+<spring:message code="register.medic.title" var="i18nRegisterMedic" />
 
-      <h1>Success</h1>
-      <p>
-        Your file has been uploaded correctly.<br />
-        Your doctor has been notified and will review your study soon.
-      </p>
+<spring:message code="app.team" var="i18nAppTeam" />
+<spring:message code="view.study" var="i18nViewStudy" />
+<spring:message code="view.appointment" var="i18nViewAppointment" />
 
-      <div class="spacer"></div>
 
-      <c:if test="${not empty patientName or not empty studyType}">
-        <div class="details">
-          <div>
-            <strong>Patient:</strong>
-            <c:out value="${empty patientName ? '—' : patientName}"/>
+        <c:choose>
+            <c:when test="${isAuthenticated}">
+                <paw:appLayout pageTitle="${homeTitle}" activeNav="home" isPatient="${isPatient}">
+
+        <c:if test="${isMedic}">
+                    <!-- ====== Doctor Dashboard ====== -->
+
+                    <!-- Statistics Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                      <div class="rounded-2xl shadow-lg p-6 bg-white border border-border">
+                        <div class="flex items-center justify-between">
+                          <div>
+                            <p class="text-sm text-muted font-medium">
+                              <c:out value="${i18nMyPatients}" />
+                            </p>
+                            <p class="text-3xl font-bold text-ink mt-2">
+                              <c:out value="${doctorPatientsCount != null ? doctorPatientsCount : 0}" />
+                            </p>
+                          </div>
+                          <div
+                            class="h-12 w-12 bg-primary/10 rounded-full flex items-center justify-center border border-primary/20">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-primary" viewBox="0 0 24 24"
+                              fill="none" stroke="currentColor" stroke-width="1.5">
+                              <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M16 14a4 4 0 00-8 0m8 0a4 4 0 01-8 0m8 0v1a4 4 0 01-4 4H8a4 4 0 01-4-4v-1a4 4 0 014-4h8a4 4 0 014 4z" />
+                              <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M12 6.75a3 3 0 110-6 3 3 0 010 6z" />
+                            </svg>
+                          </div>
+                        </div>
+            </div>
+
+                      <div class="rounded-2xl shadow-lg p-6 bg-white border border-border">
+                        <div class="flex items-center justify-between">
+                          <div>
+                            <p class="text-sm text-muted font-medium">
+                              <c:out value="${i18nPendingStudies}" />
+                            </p>
+                            <p class="text-3xl font-bold text-ink mt-2">
+                              <c:out value="${pendingExamsCount != null ? pendingExamsCount : 0}" />
+                            </p>
+                          </div>
+                          <div class="h-12 w-12 bg-orange-100 rounded-full flex items-center justify-center">
+                            <svg class="h-6 w-6 text-orange-600" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                              stroke-width="2">
+                              <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                          </div>
+                        </div>
+            </div>
+
+                      <div class="rounded-2xl shadow-lg p-6 bg-white border border-border">
+                        <div class="flex items-center justify-between">
+                          <div>
+                            <p class="text-sm text-muted font-medium">
+                              <c:out value="${i18nPendingAppointments}" />
+                            </p>
+                            <p class="text-3xl font-bold text-ink mt-2">
+                              <c:out value="${pendingAppointmentsCount != null ? pendingAppointmentsCount : 0}" />
+              </p>
+            </div>
+                          <div class="h-12 w-12 bg-blue-100 rounded-full flex items-center justify-center">
+                            <svg class="h-6 w-6 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                              stroke-width="2">
+                              <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 002-2V7H3v12a2 2 0 002 2z" />
+                            </svg>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="mb-8">
+                      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+                        <div>
+                          <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-xl font-semibold text-ink">
+                              <c:out value="${i18nPendingStudies}" />
+                            </h2>
           </div>
-          <div>
-            <strong>Study:</strong>
-            <c:out value="${empty studyType ? '—' : studyType}"/>
-          </div>
-        </div>
-      </c:if>
 
-      <div class="muted">You can close this page now. No further action is required.</div>
-    </div>
-  </div>
-</body>
-</html>
---%>
+                      <div class="rounded-2xl border border-border bg-soft shadow-sm h-full min-h-[400px] flex flex-col">
+                        <div class="p-6 flex-1 flex flex-col">
+            <c:choose>
+              <c:when test="${empty pendingExams}">
+                              <div class="text-center py-12 flex-1 flex flex-col justify-center">
+                                <div
+                                  class="h-16 w-16 bg-muted/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                                  <svg class="h-8 w-8 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                  </svg>
+                                </div>
+                                <p class="text-muted text-lg font-medium mb-2">
+                                  <c:out value="${i18nNoPendingStudies}" />
+                                </p>
+                                <p class="text-muted text-sm">
+                                  <c:out value="${i18nAllStudiesCompleted}" />
+                                </p>
+                              </div>
+              </c:when>
+              <c:otherwise>
+                              <div class="space-y-4 flex-1 flex flex-col justify-center">
+                  <c:forEach items="${pendingExams}" var="ex">
+                                  <c:url value="/exams/${ex.id}" var="viewUrl" />
+                                  <div
+                                    class="rounded-xl border border-border bg-white px-5 py-4 shadow-sm hover:shadow-md transition-shadow">
+                                    <div class="flex items-center justify-between gap-4">
+                                      <div class="min-w-0 flex-1">
+                                        <div class="flex items-center gap-2 mb-2">
+                                          <h3 class="text-base font-semibold text-ink">
+                                            <c:out value="${empty ex.type ? 'Estudio' : ex.type}" />
+                                          </h3>
+                                          <span
+                                            class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-orange-100 text-orange-800">
+                                            <c:out value="${i18nPending}" />
+                                          </span>
+                                        </div>
 
-<%-- SUCCESS/FAILED MODALS FOR UPLOADS --%>
-<%-- PARA PROBARLO USARLO EN UNA PAGINA NO PUEDE IR SOLITO --%>
-<%--
-<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+                                        <div
+                                          class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted mb-2">
+                                          <span class="inline-flex items-center gap-1">
+                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                              stroke-width="1.5">
+                                              <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M12 12a5 5 0 100-10 5 5 0 000 10zm7 9a7 7 0 10-14 0h14z" />
+                                            </svg>
+                                            <c:out value="${ex.patient.user.firstName} ${ex.patient.user.lastName}" />
+                                          </span>
 
-<spring:message code="uploadResult.message.success" var="messageSuccess"/>
-<spring:message code="uploadResult.message.failed" var="messageFailed"/>
-<spring:message code="uploadResult.text.success" var="textSuccess"/>
-<spring:message code="uploadResult.text.failed" var="textFailed"/>
+                                          <span class="inline-flex items-center gap-1">
+                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                              stroke-width="1.5">
+                                              <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 002-2V7H3v12a2 2 0 002 2z" />
+                                            </svg>
+                                            <c:set var="ymd" value="${fn:substringBefore(ex.createdAt, 'T')}" />
+                                            <c:set var="yyyy" value="${fn:substring(ymd, 0, 4)}" />
+                                            <c:set var="mm" value="${fn:substring(ymd, 5, 7)}" />
+                                            <c:set var="dd" value="${fn:substring(ymd, 8, 10)}" />
+                                            <c:set var="dateStr" value="${dd}/${mm}/${yyyy}" />
+                                            <c:out value="${dateStr}" />
+                                          </span>
+                                        </div>
 
-<paw:appLayout
-  pageTitle="Patients"
-  activeNav="patients"
-  pageSubtitle="Manage your patients records"
-  actionHref="#"
-  actionText="Request New Study">
+                                        <c:if test="${not empty ex.description}">
+                                          <p class="text-sm text-muted">
+                                            <c:out value="${ex.description}" />
+                                          </p>
+                                        </c:if>
+                                      </div>
 
-    <!-- Botones para abrirlos -->
-    <div class="flex gap-2 mb-4">
-        <button type="button"
-            class="px-3 py-2 rounded-lg bg-primary text-white"
-            onclick="document.getElementById('modal-ok').classList.remove('hidden')">
-            Probar SUCCESS
-        </button>
+                                      <div class="shrink-0 flex items-center">
+                                        <paw:viewDetailsButton href="${viewUrl}" text="${i18nViewStudy}" />
+                                      </div>
+                                    </div>
+                                  </div>
+                                </c:forEach>
+                              </div>
 
-        <button type="button"
-            class="px-3 py-2 rounded-lg bg-red-600 text-white"
-            onclick="document.getElementById('modal-fail').classList.remove('hidden')">
-            Probar FAILED
-        </button>
-    </div>
-    <paw:uploadResultModal id="modal-ok"
-                         status="success"
-                         message="${messageSuccess}"
-                         primaryHref="#"
-                         primaryText="${textSuccess}"
-                         visible="false" />
+                               <c:if test="${not empty pendingExamsResult}">
+                                 <c:url value="/" var="studiesBaseUrl">
+                                   <c:param name="section" value="studies"/>
+                                   <c:param name="studiesSize" value="${pendingExamsResult.pageSize}"/>
+                                 </c:url>
+                                 <paw:pagination paginatedResult="${pendingExamsResult}" baseUrl="${studiesBaseUrl}" />
+                               </c:if>
+                            </c:otherwise>
+                          </c:choose>
+                        </div>
+                      </div>
+                        </div>
 
-    <paw:uploadResultModal id="modal-fail"
-                         status="failed"
-                         title="No pudimos subir el archivo"
-                         message="${messageFailed}"
-                         primaryHref="#"
-                         primaryText="${textFailed}"
-                         visible="false" />
-</paw:appLayout>
---%>
+                        <div>
+                          <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-xl font-semibold text-ink">
+                              <c:out value="${i18nPendingAppointments}" />
+                            </h2>
+                          </div>
 
+                          <div class="rounded-2xl border border-border bg-soft shadow-sm h-full min-h-[400px] flex flex-col">
+                            <div class="p-6 flex-1 flex flex-col">
+                              <c:choose>
+                                <c:when test="${empty pendingAppointments}">
+                                  <div class="text-center py-12 flex-1 flex flex-col justify-center">
+                                    <div class="h-16 w-16 bg-muted/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                                      <svg class="h-8 w-8 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 002-2V7H3v12a2 2 0 002 2z"/>
+                                      </svg>
+                                    </div>
+                                    <p class="text-muted text-lg font-medium mb-2">
+                                      <spring:message code="home.pending.appointments.empty" text="No hay citas pendientes"/>
+                                    </p>
+                                    <p class="text-muted text-sm">
+                                      <spring:message code="home.pending.appointments.empty.description" text="No tienes citas programadas"/>
+                                    </p>
+                                  </div>
+                                </c:when>
+                                <c:otherwise>
+                                  <div class="space-y-4 flex-1 flex flex-col justify-center">
+                                    <c:forEach items="${pendingAppointments}" var="appointment">
+                                      <c:url value="/appointments/${appointment.id}" var="viewUrl"/>
+                                      <div class="rounded-xl border border-border bg-white px-5 py-4 shadow-sm hover:shadow-md transition-shadow">
+                                        <div class="flex items-center justify-between gap-4">
+                                          <div class="min-w-0 flex-1">
+                                            <div class="flex items-center gap-2 mb-2">
+                                              <h3 class="text-base font-semibold text-ink">
+                                                <c:out value="${appointment.patient.user.firstName} ${appointment.patient.user.lastName}"/>
+                                              </h3>
+                                              <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-blue-100 text-blue-800">
+                                                <spring:message code="appointment.status.pending" text="Pendiente"/>
+                                              </span>
+                                            </div>
+
+                                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+                                              <span class="inline-flex items-center gap-1">
+                                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 002-2V7H3v12a2 2 0 002 2z"/>
+                                                </svg>
+                                                <c:set var="ymd" value="${fn:substringBefore(appointment.appointmentAt, 'T')}" />
+                                                <c:set var="yyyy" value="${fn:substring(ymd, 0, 4)}" />
+                                                <c:set var="mm" value="${fn:substring(ymd, 5, 7)}" />
+                                                <c:set var="dd" value="${fn:substring(ymd, 8, 10)}" />
+                                                <c:set var="dateStrApp" value="${dd}/${mm}/${yyyy}" />
+                                                <c:out value="${dateStrApp}"/>
+                                              </span>
+                                            </div>
+
+                                            <c:if test="${not empty appointment.reason}">
+                                              <p class="text-sm text-muted mt-2">
+                                                <c:out value="${appointment.reason}"/>
+                                              </p>
+                                            </c:if>
+                                          </div>
+
+                                          <div class="shrink-0 flex items-center">
+                                            <paw:viewDetailsButton href="${viewUrl}" text="${i18nViewAppointment}"/>
+                                          </div>
+                                        </div>
+                                      </div>
+                  </c:forEach>
+                </div>
+
+                  <c:if test="${not empty pendingAppointmentsResult}">
+                    <c:url value="/" var="appointmentsBaseUrl">
+                      <c:param name="section" value="appointments"/>
+                      <c:param name="appointmentsSize" value="${pendingAppointmentsResult.pageSize}"/>
+                    </c:url>
+                    <paw:pagination paginatedResult="${pendingAppointmentsResult}" baseUrl="${appointmentsBaseUrl}" />
+                  </c:if>
+              </c:otherwise>
+            </c:choose>
+                            </div>
+                          </div>
+                        </div>
+
+                      </div>
+            </div>
+
+                  </c:if>
+
+                  <c:if test="${isPatient}">
+                    <!-- ====== Patient Dashboard ====== -->
+                    <div class="px-6 pt-2 pb-8">
+                      <!-- Statistics Cards -->
+                      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                        <div class="rounded-2xl shadow-lg p-6 bg-white border border-border">
+                          <div class="flex items-center justify-between">
+                            <div>
+                              <p class="text-sm text-muted font-medium">
+                                <spring:message code="home.patient.stats.myMedics" text="Mis Médicos"/>
+                              </p>
+                              <p class="text-3xl font-bold text-ink mt-2">
+                                <c:out value="${patientMedicsCount != null ? patientMedicsCount : 0}" />
+                              </p>
+                            </div>
+                            <div class="h-12 w-12 bg-blue-100 rounded-full flex items-center justify-center">
+                              <svg class="h-6 w-6 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                  d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                              </svg>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="rounded-2xl shadow-lg p-6 bg-white border border-border">
+                          <div class="flex items-center justify-between">
+                            <div>
+                              <p class="text-sm text-muted font-medium">
+                                <spring:message code="home.patient.stats.pendingStudies" text="Estudios Pendientes"/>
+                              </p>
+                              <p class="text-3xl font-bold text-ink mt-2">
+                                <c:out value="${pendingPatientExamsCount != null ? pendingPatientExamsCount : 0}" />
+                              </p>
+                            </div>
+                            <div class="h-12 w-12 bg-orange-100 rounded-full flex items-center justify-center">
+                              <svg class="h-6 w-6 text-orange-600" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                              </svg>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="rounded-2xl shadow-lg p-6 bg-white border border-border">
+                          <div class="flex items-center justify-between">
+                            <div>
+                              <p class="text-sm text-muted font-medium">
+                                <spring:message code="home.patient.stats.pendingAppointments" text="Citas Pendientes"/>
+                              </p>
+                              <p class="text-3xl font-bold text-ink mt-2">
+                                <c:out value="${pendingPatientAppointmentsCount != null ? pendingPatientAppointmentsCount : 0}" />
+                              </p>
+                            </div>
+                            <div class="h-12 w-12 bg-blue-100 rounded-full flex items-center justify-center">
+                              <svg class="h-6 w-6 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                  d="M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 002-2V7H3v12a2 2 0 002 2z" />
+                              </svg>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="mb-8">
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+                          <div>
+                            <div class="flex items-center justify-between mb-4">
+                              <h2 class="text-xl font-semibold text-ink">
+                                <spring:message code="home.patient.pending.studies" text="Estudios Pendientes"/>
+                              </h2>
+                            </div>
+
+                            <div class="rounded-2xl border border-border bg-soft shadow-sm h-full min-h-[400px] flex flex-col">
+                              <div class="p-6 flex-1 flex flex-col">
+                                <c:choose>
+                                  <c:when test="${empty pendingPatientExams}">
+                                    <div class="text-center py-12 flex-1 flex flex-col justify-center">
+                                      <div class="h-16 w-16 bg-muted/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                                        <svg class="h-8 w-8 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                        </svg>
+                                      </div>
+                                      <p class="text-muted text-lg font-medium mb-2">
+                                        <spring:message code="home.patient.pending.studies.empty" text="No hay estudios pendientes"/>
+                                      </p>
+                                      <p class="text-muted text-sm">
+                                        <spring:message code="home.patient.pending.studies.empty.description" text="Todos tus estudios están completados"/>
+                                      </p>
+                                    </div>
+                                  </c:when>
+                                  <c:otherwise>
+                                    <div class="space-y-4 flex-1 flex flex-col justify-center">
+                                      <c:forEach items="${pendingPatientExams}" var="ex">
+                                        <c:url value="/exams/${ex.id}" var="viewUrl" />
+                                        <div class="rounded-xl border border-border bg-white px-5 py-4 shadow-sm hover:shadow-md transition-shadow">
+                                          <div class="flex items-center justify-between gap-4">
+                                            <div class="min-w-0 flex-1">
+                                              <div class="flex items-center gap-2 mb-2">
+                                                <h3 class="text-base font-semibold text-ink">
+                                                  <c:out value="${empty ex.type ? 'Estudio' : ex.type}" />
+                                                </h3>
+                                                <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-orange-100 text-orange-800">
+                                                  <spring:message code="exam.status.pending" text="Pendiente"/>
+                                                </span>
+                                              </div>
+
+                                              <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+                                                <span class="inline-flex items-center gap-1">
+                                                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                                                  </svg>
+                                                  <c:out value="${ex.medic.user.firstName} ${ex.medic.user.lastName}"/>
+                                                </span>
+
+                                                <span class="inline-flex items-center gap-1">
+                                                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 002-2V7H3v12a2 2 0 002 2z"/>
+                                                  </svg>
+                                                  <c:set var="ymd" value="${fn:substringBefore(ex.createdAt, 'T')}" />
+                                                  <c:set var="yyyy" value="${fn:substring(ymd, 0, 4)}" />
+                                                  <c:set var="mm" value="${fn:substring(ymd, 5, 7)}" />
+                                                  <c:set var="dd" value="${fn:substring(ymd, 8, 10)}" />
+                                                  <c:set var="dateStr" value="${dd}/${mm}/${yyyy}" />
+                                                  <c:out value="${dateStr}" />
+                                                </span>
+                                              </div>
+
+                                              <c:if test="${not empty ex.description}">
+                                                <p class="text-sm text-muted mt-2">
+                                                  <c:out value="${ex.description}"/>
+                                                </p>
+                                              </c:if>
+                                            </div>
+
+                                            <div class="shrink-0 flex items-center">
+                                              <paw:viewDetailsButton href="${viewUrl}" text="${i18nViewStudy}" />
+                                            </div>
+                                          </div>
+                                        </div>
+                                      </c:forEach>
+                                    </div>
+
+                                    <!-- Pagination for Patient Studies -->
+                                      <c:if test="${not empty pendingPatientExamsResult}">
+                                        <c:url value="/" var="patientStudiesBaseUrl">
+                                          <c:param name="section" value="patient-studies"/>
+                                          <c:param name="studiesSize" value="${pendingPatientExamsResult.pageSize}"/>
+                                        </c:url>
+                                        <paw:pagination paginatedResult="${pendingPatientExamsResult}" baseUrl="${patientStudiesBaseUrl}" />
+                                      </c:if>
+                                  </c:otherwise>
+                                </c:choose>
+                              </div>
+                            </div>
+                          </div>
+
+                          <!-- Pending Appointments -->
+                          <div>
+                            <div class="flex items-center justify-between mb-4">
+                              <h2 class="text-xl font-semibold text-ink">
+                                <spring:message code="home.patient.pending.appointments" text="Citas Pendientes"/>
+                              </h2>
+                            </div>
+
+                            <div class="rounded-2xl border border-border bg-soft shadow-sm h-full min-h-[400px] flex flex-col">
+                              <div class="p-6 flex-1 flex flex-col">
+            <c:choose>
+                                  <c:when test="${empty pendingPatientAppointments}">
+                                    <div class="text-center py-12 flex-1 flex flex-col justify-center">
+                                      <div class="h-16 w-16 bg-muted/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                                        <svg class="h-8 w-8 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 002-2V7H3v12a2 2 0 002 2z"/>
+                                        </svg>
+                                      </div>
+                                      <p class="text-muted text-lg font-medium mb-2">
+                                        <spring:message code="home.patient.pending.appointments.empty" text="No hay citas pendientes"/>
+                                      </p>
+                                      <p class="text-muted text-sm">
+                                        <spring:message code="home.patient.pending.appointments.empty.description" text="No tienes citas programadas"/>
+                                      </p>
+                                    </div>
+                                  </c:when>
+                                  <c:otherwise>
+                                    <div class="space-y-4 flex-1 flex flex-col justify-center">
+                                      <c:forEach items="${pendingPatientAppointments}" var="appointment">
+                                        <c:url value="/appointments/${appointment.id}" var="viewUrl"/>
+                                        <div class="rounded-xl border border-border bg-white px-5 py-4 shadow-sm hover:shadow-md transition-shadow">
+                                          <div class="flex items-center justify-between gap-4">
+                                            <div class="min-w-0 flex-1">
+                                              <div class="flex items-center gap-2 mb-2">
+                                                <h3 class="text-base font-semibold text-ink">
+                                                  <c:out value="${appointment.medic.user.firstName} ${appointment.medic.user.lastName}"/>
+                                                </h3>
+                                                <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-blue-100 text-blue-800">
+                                                  <spring:message code="appointment.status.pending" text="Pendiente"/>
+                                                </span>
+                                              </div>
+
+                                              <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+                                                <span class="inline-flex items-center gap-1">
+                                                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 002-2V7H3v12a2 2 0 002 2z"/>
+                                                  </svg>
+                                                  <c:set var="ymd" value="${fn:substringBefore(appointment.appointmentAt, 'T')}" />
+                                                  <c:set var="yyyy" value="${fn:substring(ymd, 0, 4)}" />
+                                                  <c:set var="mm" value="${fn:substring(ymd, 5, 7)}" />
+                                                  <c:set var="dd" value="${fn:substring(ymd, 8, 10)}" />
+                                                  <c:set var="dateStrApp" value="${dd}/${mm}/${yyyy}" />
+                                                  <c:out value="${dateStrApp}"/>
+                                                </span>
+                                              </div>
+
+                                              <c:if test="${not empty appointment.reason}">
+                                                <p class="text-sm text-muted mt-2">
+                                                  <c:out value="${appointment.reason}"/>
+                                                </p>
+                                              </c:if>
+                                            </div>
+
+                                            <div class="shrink-0 flex items-center">
+                                              <paw:viewDetailsButton href="${viewUrl}" text="${i18nViewAppointment}"/>
+                                            </div>
+                                          </div>
+                                        </div>
+                                      </c:forEach>
+                                    </div>
+
+                                      <c:if test="${not empty pendingPatientAppointmentsResult}">
+                                        <c:url value="/" var="patientAppointmentsBaseUrl">
+                                          <c:param name="section" value="patient-appointments"/>
+                                          <c:param name="appointmentsSize" value="${pendingPatientAppointmentsResult.pageSize}"/>
+                                        </c:url>
+                                        <paw:pagination paginatedResult="${pendingPatientAppointmentsResult}" baseUrl="${patientAppointmentsBaseUrl}" />
+                                      </c:if>
+                                  </c:otherwise>
+                                </c:choose>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </c:if>
+
+                </paw:appLayout>
+              </c:when>
+              <c:otherwise>
+                <!-- ====== Unauthenticated User Landing Page ====== -->
+                <!DOCTYPE html>
+                <html>
+
+                <head>
+                  <meta charset="UTF-8">
+                  <title>
+                    <c:out value="${i18nWelcomeTitle}" />
+                  </title>
+                  <link rel="stylesheet" href="<c:url value='/css/component.css'/>">
+                  <link rel="icon" type="image/png" href="${pageContext.request.contextPath}/resources/img/favicon.png">
+                  <link rel="icon" type="image/x-icon"
+                    href="${pageContext.request.contextPath}/resources/img/favicon.ico">
+                  <script src="https://cdn.tailwindcss.com"></script>
+                  <script>
+                    tailwind.config = {
+                      theme: {
+                        extend: {
+                          colors: {
+                            primary: '#0d47a1',
+                            primaryLight: '#1565c0',
+                            primaryDark: '#0b3c91',
+                            surface: '#f5f7fb',
+                            soft: '#ffffff',
+                            border: '#e2e8f0',
+                            ink: '#0f172a',
+                            muted: '#64748b',
+                            chip: '#e8f1ff',
+                          }
+                        }
+                      }
+                    }
+                  </script>
+                </head>
+
+                <body class="bg-surface text-ink">
+                  <div class="min-h-screen">
+                    <!-- Header -->
+                    <header class="bg-white border-b border-border">
+                      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div class="flex justify-between items-center py-6">
+                          <div class="flex items-center">
+                            <img src="${pageContext.request.contextPath}/resources/img/favicon.png" alt="MedLink logo"
+                              class="h-10 w-10 mr-3" />
+                            <span class="text-2xl font-bold text-ink">MedLink</span>
+                          </div>
+                          <div class="flex items-center space-x-4">
+                            <a href="<c:url value='/login'/>" class="btn btn--tertiary">
+                              <c:out value="${i18nLogIn}" />
+                            </a>
+                            <a href="<c:url value='/register/patient'/>" class="btn btn--primary">
+                              <c:out value="${i18nRegister}" />
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+                    </header>
+
+                    <!-- Hero Section -->
+                    <section class="py-20 bg-gradient-to-br from-primary to-primaryLight text-white">
+                      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                        <h1 class="text-5xl font-bold mb-6">
+                          <c:out value="${i18nWelcomeTitle}" />
+                        </h1>
+                        <p class="text-xl text-primaryLight/90 mb-8 max-w-3xl mx-auto">
+                          <c:out value="${i18nWelcomeDescription}" />
+                        </p>
+                        <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                          <a href="<c:url value='/register/patient'/>" class="btn btn--secondary btn-lg">
+                            <c:out value="${i18nRegisterPatient}" />
+                          </a>
+                          <a href="<c:url value='/register/medic'/>" class="btn btn--tertiary btn-lg">
+                            <c:out value="${i18nRegisterMedic}" />
+                          </a>
+                        </div>
+                      </div>
+                    </section>
+
+                    <!-- Footer -->
+                    <footer class="bg-ink text-white py-12">
+                      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div class="text-center">
+                          <div class="flex items-center justify-center mb-4">
+                            <img src="${pageContext.request.contextPath}/resources/img/favicon.png" alt="MedLink logo"
+                              class="h-8 w-8 mr-2" />
+                            <span class="text-xl font-bold">MedLink</span>
+                          </div>
+                          <p class="text-muted">
+                            <c:out value="${i18nAppTeam}" />
+                          </p>
+                        </div>
+                      </div>
+                    </footer>
+                  </div>
+                </body>
+
+                </html>
+              </c:otherwise>
+            </c:choose>

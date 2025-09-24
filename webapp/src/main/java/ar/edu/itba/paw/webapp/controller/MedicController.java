@@ -1,12 +1,20 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.MedicService;
+import ar.edu.itba.paw.model.Appointment;
+import ar.edu.itba.paw.model.Exam;
+import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Medic;
-
+import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,80 +27,113 @@ import java.util.UUID;
 @RequestMapping("/medics")
 public class MedicController {
 
+    private final static Logger LOGGER = LoggerFactory.getLogger(MedicController.class);
     private final MedicService medicService;
+    private final ExamService examService;
+    private final AppointmentService appointmentService;
 
     @Autowired
-    public MedicController(final MedicService medicService) {
+    public MedicController(final MedicService medicService, final ExamService examService, 
+                          final AppointmentService appointmentService) {
         this.medicService = medicService;
+        this.examService = examService;
+        this.appointmentService = appointmentService;
     }
 
     // GET /medics
     @GetMapping({ "", "/" })
     public ModelAndView getMedics(
-            @RequestParam(value = "specialty", required = false) final String specialty,
-            @RequestParam(value = "licenseNumber", required = false) final String licenseNumber) {
-        
+            @RequestParam(value = "specialty", required = false) String specialty,
+            @RequestParam(value = "licenseNumber", required = false) String licenseNumber,
+            @RequestParam(value = "page", defaultValue = "1") final int page,
+            @RequestParam(value = "size", defaultValue = "10") final int size) {
+
         final ModelAndView mav = new ModelAndView("medics");
-        
-        List<Medic> medics = medicService.findMedicsWithFilters(specialty, licenseNumber);
-        
-        if (licenseNumber != null && !licenseNumber.trim().isEmpty() && medics.isEmpty()) {
-            mav.addObject("error", "Medic not found with license number: " + licenseNumber);
+
+        specialty = specialty != null ? specialty.trim() : null;
+        licenseNumber = licenseNumber != null ? licenseNumber.trim() : null;
+
+        try {
+            PaginatedResult<Medic> paginatedMedics = medicService.findAllPaginated(null, specialty, licenseNumber, page,
+                    size);
+
+            if (licenseNumber != null && !licenseNumber.isEmpty() && paginatedMedics.getItems().isEmpty()) {
+                mav.addObject("error", "Medic not found with license number: " + licenseNumber);
+                LOGGER.error("No medic found with license number: {}", licenseNumber);
+            }
+
+            mav.addObject("paginatedResult", paginatedMedics);
+            mav.addObject("medics", paginatedMedics.getItems());
+
+            if (licenseNumber != null)
+                mav.addObject("licenseNumber", licenseNumber);
+            if (specialty != null)
+                mav.addObject("specialty", specialty);
+
+            // Agregar información de paginación al modelo
+            mav.addObject("currentPage", paginatedMedics.getCurrentPage());
+            mav.addObject("totalPages", paginatedMedics.getTotalPages());
+            mav.addObject("totalItems", paginatedMedics.getTotalItems());
+            mav.addObject("pageSize", paginatedMedics.getPageSize());
+            mav.addObject("hasNext", paginatedMedics.hasNext());
+            mav.addObject("hasPrevious", paginatedMedics.hasPrevious());
+
+            LOGGER.info("Retrieved {} medics with specialty '{}' and license number '{}' (page {}/{})",
+                    paginatedMedics.getItems().size(), specialty, licenseNumber, page, paginatedMedics.getTotalPages());
+        } catch (Exception e) {
+            mav.addObject("medics", java.util.Collections.emptyList());
+            LOGGER.error("Error retrieving paginated medics", e);
         }
-        
-        mav.addObject("medics", medics);
-        if (licenseNumber != null) mav.addObject("licenseNumber", licenseNumber);
-        if (specialty != null) mav.addObject("specialty", specialty);
-        
+
         return mav;
     }
-    
+
     @GetMapping("/{id}")
-    public ModelAndView getMedicById(@PathVariable final UUID id) {
+    public ModelAndView getMedicById(@PathVariable final UUID id,
+            @RequestParam(value = "page", defaultValue = "1") final int page,
+            @RequestParam(value = "size", defaultValue = "5") final int size) {
         final ModelAndView mav = new ModelAndView("medic");
+
+        // Determinar si el usuario es paciente
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean isPatient = false;
+        if (auth != null && auth.isAuthenticated() && !auth.getName().equals("anonymousUser")) {
+            isPatient = auth.getAuthorities().stream()
+                    .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_PATIENT"));
+        }
+        mav.addObject("isPatient", isPatient);
+
         final Medic medic = medicService.findById(id);
         if (medic == null) {
-            mav.addObject("error", "Medic not found with id: " + id);
-        } else {
-            mav.addObject("medic", medic);
+            throw new PageNotFoundException();
         }
-        return mav;
-    }
-    
-    @PostMapping({ "", "/" })
-    public ModelAndView createMedic(
-            @RequestParam(value = "email", required = false) final String email,
-            @RequestParam(value = "licenseNumber", required = true) final String licenseNumber,
-            @RequestParam(value = "specialty", required = true) final String specialty,
-            @RequestParam(value = "idNumber", required = false) final String idNumber,
-            @RequestParam(value = "firstName", required = false) final String firstName,
-            @RequestParam(value = "lastName", required = false) final String lastName,
-            @RequestParam(value = "mobile", required = false) final String mobile,
-            @RequestParam(value = "passwordHash", required = false) final String passwordHash) {
-        
+        mav.addObject("medic", medic);
+
         try {
-            final Medic medic = medicService.createOrUpdateMedic(
-                email, licenseNumber, specialty, idNumber, firstName, lastName, mobile, passwordHash);
-            
-            return new ModelAndView("redirect:/medics/" + medic.getId());
-            
+            final PaginatedResult<Exam> paginatedExams = examService.findAllPaginated(null, null, null, page, size, id);
+
+            mav.addObject("paginatedExams", paginatedExams);
+            mav.addObject("exams", paginatedExams.getItems());
+
+            mav.addObject("currentPage", paginatedExams.getCurrentPage());
+            mav.addObject("totalPages", paginatedExams.getTotalPages());
+            mav.addObject("totalItems", paginatedExams.getTotalItems());
+            mav.addObject("pageSize", paginatedExams.getPageSize());
+            mav.addObject("hasNext", paginatedExams.hasNext());
+            mav.addObject("hasPrevious", paginatedExams.hasPrevious());
+
+            // Add appointments for this medic
+            final PaginatedResult<Appointment> paginatedAppointments = appointmentService.findAll(id, null, null, null, 1, 5);
+            mav.addObject("paginatedAppointments", paginatedAppointments);
+            mav.addObject("appointments", paginatedAppointments.getItems());
+
         } catch (Exception e) {
-            final ModelAndView mav = new ModelAndView("medic-form");
-            mav.addObject("error", "Error creating medic: " + e.getMessage());
-            mav.addObject("email", email);
-            mav.addObject("licenseNumber", licenseNumber);
-            mav.addObject("specialty", specialty);
-            mav.addObject("idNumber", idNumber);
-            mav.addObject("firstName", firstName);
-            mav.addObject("lastName", lastName);
-            mav.addObject("mobile", mobile);
-            return mav;
+            mav.addObject("error", "Error retrieving exams: " + e.getMessage());
+            mav.addObject("exams", List.of());
+            mav.addObject("appointments", List.of());
         }
-    }
-    
-    @GetMapping("/new")
-    public ModelAndView newMedicForm() {
-        final ModelAndView mav = new ModelAndView("medic-form");
+
         return mav;
     }
+
 }

@@ -8,13 +8,18 @@
 <%@ attribute name="pageTitle" required="false" %>
 <%@ attribute name="pageSubtitle" required="false" %>
 <%@ attribute name="activeNav" required="false" %>
+<%@ attribute name="isPatient" required="false" type="java.lang.Boolean" %>
 
 <%@ attribute name="backHref"    required="false" %>
 <%@ attribute name="avatarText"  required="false" %>
 <%@ attribute name="metaRight"   required="false" %>
 
-<%@ attribute name="actionHref"  required="false" %>
-<%@ attribute name="actionText"  required="false" %>
+<%@ attribute name="ractionHref"  required="false" %>
+<%@ attribute name="ractionText"  required="false" %>
+<%@ attribute name="ractionType"  required="false" %>
+<%@ attribute name="lactionHref"  required="false" %>
+<%@ attribute name="lactionText"  required="false" %>
+<%@ attribute name="lactionType"  required="false" %>
 
 <!DOCTYPE html>
 <html>
@@ -23,6 +28,10 @@
     <title><c:out value="${empty pageTitle ? title : pageTitle}"/></title>
 
     <link rel="stylesheet" href="<c:url value='/css/component.css'/>">
+    <link rel="icon" type="image/png"
+          href="${pageContext.request.contextPath}/resources/img/favicon.png">
+    <link rel="icon" type="image/x-icon"
+          href="${pageContext.request.contextPath}/resources/img/favicon.ico">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -46,22 +55,26 @@
     </script>
 </head>
 <body class="bg-surface text-ink">
-<div class="min-h-dvh flex">
+<div class="flex h-screen">
 
     <aside class="w-64 shrink-0 border-r border-border bg-soft">
         <paw:sidebar active="${activeNav}" />
     </aside>
 
-    <div class="flex-1 flex flex-col">
+    <div class="flex-1 flex flex-col min-h-0">
         <paw:topbar title="${pageTitle}"
                     subtitle="${pageSubtitle}"
                     avatarText="${avatarText}"
                     backHref="${backHref}"
                     metaRight="${metaRight}"
-                    actionHref="${actionHref}"
-                    actionText="${actionText}"/>
+                    lactionHref="${lactionHref}"
+                    lactionText="${lactionText}"
+                    lactionType="${lactionType}"
+                    ractionHref="${ractionHref}"
+                    ractionText="${ractionText}"
+                    ractionType="${ractionType}"/>
 
-        <main class="p-6 md:p-8">
+        <main class="flex-1 overflow-y-auto p-6 md:p-8">
             <div class="w-full max-w-6xl mx-auto">
                 <jsp:doBody/>
             </div>

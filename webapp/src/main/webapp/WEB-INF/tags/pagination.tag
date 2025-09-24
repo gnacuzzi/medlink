@@ -1,0 +1,235 @@
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ attribute name="paginatedResult" required="true" type="ar.edu.itba.paw.model.PaginatedResult" %>
+<%@ attribute name="baseUrl" required="false" type="java.lang.String" %>
+<%@ attribute name="defaultSize" required="false" type="java.lang.String" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+
+<c:set var="effectiveSize" value="${empty param.size ? (empty defaultSize ? paginatedResult.pageSize : defaultSize) : param.size}"/>
+
+<c:if test="${paginatedResult.totalItems > 0}">
+    <div class="text-center text-sm text-muted mt-4 mb-2">
+        <spring:message code="pagination.showing"/> <span class="font-medium text-foreground">${paginatedResult.startItem} - ${paginatedResult.endItem}</span> 
+        <spring:message code="pagination.of"/> <span class="font-medium text-foreground">${paginatedResult.totalItems}</span> <spring:message code="pagination.results"/>
+    </div>
+</c:if>
+
+<c:if test="${paginatedResult.totalItems > 0}">
+    <c:set var="basePageUrl" value="${empty baseUrl ? '' : baseUrl}"/>
+    
+    <div class="flex flex-col gap-4">
+        <c:if test="${paginatedResult.totalPages > 1}">
+            <div class="flex flex-col items-center gap-4">
+                <div class="text-sm text-muted sm:hidden">
+                    <spring:message code="pagination.page"/> ${paginatedResult.currentPage} <spring:message code="pagination.of"/> ${paginatedResult.totalPages}
+                </div>
+                
+                <div class="flex items-center space-x-1 sm:space-x-2">
+            <c:choose>
+                <c:when test="${paginatedResult.hasPrevious()}">
+                    <c:url value="${basePageUrl}" var="firstPageUrl">
+                        <c:param name="page" value="1"/>
+                        <c:param name="size" value="${effectiveSize}"/>
+                    </c:url>
+                    <a href="${firstPageUrl}" 
+                       class="px-2 py-2 text-sm border border-border rounded-lg hover:bg-soft transition-colors"
+                       title="<spring:message code='pagination.first'/>">
+                        <svg class="w-4 h-4" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
+                        </svg>
+                    </a>
+                </c:when>
+                <c:otherwise>
+                    <span class="px-2 py-2 text-sm text-muted border border-border rounded-lg bg-soft cursor-not-allowed">
+                        <svg class="w-4 h-4" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
+                        </svg>
+                    </span>
+                </c:otherwise>
+            </c:choose>
+            
+            <c:choose>
+                <c:when test="${paginatedResult.hasPrevious()}">
+                    <c:url value="${basePageUrl}" var="prevPageUrl">
+                        <c:param name="page" value="${paginatedResult.previousPage}"/>
+                        <c:param name="size" value="${effectiveSize}"/>
+                    </c:url>
+                    <a href="${prevPageUrl}" 
+                       class="px-3 py-2 text-sm border border-border rounded-lg hover:bg-soft transition-colors">
+                        <span class="hidden sm:inline">&laquo; <spring:message code="pagination.previous"/></span>
+                        <span class="sm:hidden">
+                            <svg class="w-4 h-4" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                            </svg>
+                        </span>
+                    </a>
+                </c:when>
+                <c:otherwise>
+                    <span class="px-3 py-2 text-sm text-muted border border-border rounded-lg bg-soft cursor-not-allowed">
+                        <span class="hidden sm:inline">&laquo; <spring:message code="pagination.previous"/></span>
+                        <span class="sm:hidden">
+                            <svg class="w-4 h-4" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                            </svg>
+                        </span>
+                    </span>
+                </c:otherwise>
+            </c:choose>
+            
+            <div class="hidden sm:flex items-center space-x-1">
+                <c:set var="startPage" value="${paginatedResult.currentPage - 2 > 1 ? paginatedResult.currentPage - 2 : 1}"/>
+                <c:set var="endPage" value="${paginatedResult.currentPage + 2 < paginatedResult.totalPages ? paginatedResult.currentPage + 2 : paginatedResult.totalPages}"/>
+                
+                <c:if test="${startPage > 1}">
+                    <c:url value="${basePageUrl}" var="firstPageNumUrl">
+                        <c:param name="page" value="1"/>
+                        <c:param name="size" value="${effectiveSize}"/>
+                        <c:if test="${not empty param.q}">
+                            <c:param name="q" value="${param.q}"/>
+                        </c:if>
+                    </c:url>
+                    <a href="${firstPageNumUrl}" 
+                       class="px-3 py-2 text-sm border border-border rounded-lg hover:bg-soft transition-colors">1</a>
+                    <c:if test="${startPage > 2}">
+                        <span class="px-2 text-muted">...</span>
+                    </c:if>
+                </c:if>
+                
+                <c:forEach var="i" begin="${startPage}" end="${endPage}">
+                    <c:choose>
+                        <c:when test="${i == paginatedResult.currentPage}">
+                            <span class="px-3 py-2 text-sm bg-primary text-white border border-primary rounded-lg font-medium">
+                                ${i}
+                            </span>
+                        </c:when>
+                        <c:otherwise>
+                            <c:url value="${basePageUrl}" var="pageNumUrl">
+                                <c:param name="page" value="${i}"/>
+                                <c:param name="size" value="${effectiveSize}"/>
+                                <c:if test="${not empty param.q}">
+                                    <c:param name="q" value="${param.q}"/>
+                                </c:if>
+                            </c:url>
+                            <a href="${pageNumUrl}" 
+                               class="px-3 py-2 text-sm border border-border rounded-lg hover:bg-soft transition-colors">
+                                ${i}
+                            </a>
+                        </c:otherwise>
+                    </c:choose>
+                </c:forEach>
+                
+                <c:if test="${endPage < paginatedResult.totalPages}">
+                    <c:if test="${endPage < paginatedResult.totalPages - 1}">
+                        <span class="px-2 text-muted">...</span>
+                    </c:if>
+                    <c:url value="${basePageUrl}" var="lastPageNumUrl">
+                        <c:param name="page" value="${paginatedResult.totalPages}"/>
+                        <c:param name="size" value="${effectiveSize}"/>
+                        <c:if test="${not empty param.q}">
+                            <c:param name="q" value="${param.q}"/>
+                        </c:if>
+                    </c:url>
+                    <a href="${lastPageNumUrl}" 
+                       class="px-3 py-2 text-sm border border-border rounded-lg hover:bg-soft transition-colors">${paginatedResult.totalPages}</a>
+                </c:if>
+            </div>
+            
+            <c:choose>
+                <c:when test="${paginatedResult.hasNext()}">
+                    <c:url value="${basePageUrl}" var="nextPageUrl">
+                        <c:param name="page" value="${paginatedResult.nextPage}"/>
+                        <c:param name="size" value="${effectiveSize}"/>
+                        <c:if test="${not empty param.q}">
+                            <c:param name="q" value="${param.q}"/>
+                        </c:if>
+                    </c:url>
+                    <a href="${nextPageUrl}" 
+                       class="px-3 py-2 text-sm border border-border rounded-lg hover:bg-soft transition-colors">
+                        <span class="hidden sm:inline"><spring:message code="pagination.next"/> &raquo;</span>
+                        <span class="sm:hidden">
+                            <svg class="w-4 h-4" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                            </svg>
+                        </span>
+                    </a>
+                </c:when>
+                <c:otherwise>
+                    <span class="px-3 py-2 text-sm text-muted border border-border rounded-lg bg-soft cursor-not-allowed">
+                        <span class="hidden sm:inline"><spring:message code="pagination.next"/> &raquo;</span>
+                        <span class="sm:hidden">
+                            <svg class="w-4 h-4" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                            </svg>
+                        </span>
+                    </span>
+                </c:otherwise>
+            </c:choose>
+            
+            <c:choose>
+                <c:when test="${paginatedResult.hasNext()}">
+                    <c:url value="${basePageUrl}" var="lastPageUrl">
+                        <c:param name="page" value="${paginatedResult.totalPages}"/>
+                        <c:param name="size" value="${effectiveSize}"/>
+                        <c:if test="${not empty param.q}">
+                            <c:param name="q" value="${param.q}"/>
+                        </c:if>
+                    </c:url>
+                    <a href="${lastPageUrl}" 
+                       class="px-2 py-2 text-sm border border-border rounded-lg hover:bg-soft transition-colors"
+                       title="<spring:message code='pagination.last'/>">
+                        <svg class="w-4 h-4" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
+                        </svg>
+                    </a>
+                </c:when>
+                <c:otherwise>
+                    <span class="px-2 py-2 text-sm text-muted border border-border rounded-lg bg-soft cursor-not-allowed">
+                        <svg class="w-4 h-4" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
+                        </svg>
+                    </span>
+                </c:otherwise>
+            </c:choose>
+                </div>
+            </div>
+        </c:if>
+        
+        <div class="flex justify-center">
+  <form method="get" action="${empty basePageUrl ? '' : basePageUrl}" class="flex items-center justify-center space-x-2 text-sm">
+
+    <c:forEach var="e" items="${paramValues}">
+      <c:if test="${e.key ne 'page' && e.key ne 'size'}">
+        <c:forEach var="v" items="${e.value}">
+          <input type="hidden" name="${e.key}" value="${fn:escapeXml(v)}" />
+        </c:forEach>
+      </c:if>
+    </c:forEach>
+
+    <input type="hidden" name="page" value="1"/>
+
+    <label for="pageSize" class="text-muted"><spring:message code="pagination.show"/>:</label>
+    <select id="pageSize" name="size"
+            onchange="this.form.submit()"
+            class="bg-soft border border-border rounded-lg px-2 py-1 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+      <option value="5"  ${effectiveSize == 5  ? 'selected' : ''}>5</option>
+      <option value="10" ${effectiveSize == 10 ? 'selected' : ''}>10</option>
+      <option value="25" ${effectiveSize == 25 ? 'selected' : ''}>25</option>
+      <option value="50" ${effectiveSize == 50 ? 'selected' : ''}>50</option>
+    </select>
+    <span class="text-muted"><spring:message code="pagination.per.page"/></span>
+  </form>
+</div>
+    </div>
+    
+    <script>
+        window.addEventListener('pageshow', () => {
+            const sel = document.getElementById('pageSize');
+            if (!sel) return;
+
+            const s = new URLSearchParams(location.search).get('size') ?? '${empty defaultSize ? paginatedResult.pageSize : defaultSize}';
+            if (sel.value !== s) sel.value = s;
+        });
+    </script>
+
+
+</c:if>

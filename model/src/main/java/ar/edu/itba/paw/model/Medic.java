@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.model;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.UUID;
 
 /**
@@ -11,11 +12,24 @@ public class Medic {
     private User user;
     private String licenseNumber;
     private String specialty;
+
+    // Campos de oficina
+    private String name;
+    private String address;
+    private String city;
+    private String postalCode;
+    private String country;
+    private LocalTime appointmentDuration; // Duración de cada turno
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
     // Default constructor
     public Medic() {
+    }
+
+    public Medic(UUID id) {
+        this.id = id;
     }
 
     // Constructor with required fields
@@ -32,6 +46,10 @@ public class Medic {
 
     public void setId(UUID id) {
         this.id = id;
+    }
+
+    public LocalTime getAppointmentDuration() {
+        return appointmentDuration;
     }
 
     public User getUser() {
@@ -58,6 +76,38 @@ public class Medic {
         this.specialty = specialty;
     }
 
+    public String getAddress() {
+        return address;
+    }
+
+    public void setAddress(String address) {
+        this.address = address;
+    }
+
+    public String getCity() {
+        return city;
+    }
+
+    public void setCity(String city) {
+        this.city = city;
+    }
+
+    public String getPostalCode() {
+        return postalCode;
+    }
+
+    public void setPostalCode(String postalCode) {
+        this.postalCode = postalCode;
+    }
+
+    public String getCountry() {
+        return country;
+    }
+
+    public void setCountry(String country) {
+        this.country = country;
+    }
+
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
@@ -72,5 +122,50 @@ public class Medic {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    // Getters y setters para campos de oficina
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public void setAppointmentDuration(LocalTime appointmentDuration) {
+        this.appointmentDuration = appointmentDuration;
+    }
+
+    // Delegate methods to User for consistency
+    public String getFirstName() {
+        return user != null ? user.getFirstName() : null;
+    }
+
+    public String getLastName() {
+        return user != null ? user.getLastName() : null;
+    }
+
+    public String getEmail() {
+        return user != null ? user.getEmail() : null;
+    }
+
+    public String getMobile() {
+        return user != null ? user.getMobile() : null;
+    }
+
+    public String getIdNumber() {
+        return user != null ? user.getIdNumber() : null;
+    }
+
+    public java.time.LocalDate getDateOfBirth() {
+        return user != null ? user.getDateOfBirth() : null;
+    }
+
+    public Integer getAge() {
+        if (user == null || user.getDateOfBirth() == null) {
+            return null;
+        }
+        return java.time.Period.between(user.getDateOfBirth(), java.time.LocalDate.now()).getYears();
     }
 }

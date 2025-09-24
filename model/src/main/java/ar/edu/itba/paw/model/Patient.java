@@ -11,7 +11,7 @@ public class Patient {
     private User user;
     private String coverageName;
     private String coveragePlan;
-    private String afiliateNumber;
+    private String affiliateNumber;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -19,12 +19,16 @@ public class Patient {
     public Patient() {
     }
 
+    public Patient(UUID id) {
+        this.id = id;
+    }
+
     // Constructor with required fields
-    public Patient(User user, String coverageName, String coveragePlan, String afiliateNumber) {
+    public Patient(User user, String coverageName, String coveragePlan, String affiliateNumber) {
         this.user = user;
         this.coverageName = coverageName;
         this.coveragePlan = coveragePlan;
-        this.afiliateNumber = afiliateNumber;
+        this.affiliateNumber = affiliateNumber;
     }
 
     // Getters and Setters
@@ -60,12 +64,12 @@ public class Patient {
         this.coveragePlan = coveragePlan;
     }
 
-    public String getAfiliateNumber() {
-        return afiliateNumber;
+    public String getAffiliateNumber() {
+        return affiliateNumber;
     }
 
-    public void setAfiliateNumber(String afiliateNumber) {
-        this.afiliateNumber = afiliateNumber;
+    public void setAffiliateNumber(String affiliateNumber) {
+        this.affiliateNumber = affiliateNumber;
     }
 
     public LocalDateTime getCreatedAt() {
@@ -82,5 +86,37 @@ public class Patient {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    // Delegate methods to User for JSP access
+    public String getFirstName() {
+        return user != null ? user.getFirstName() : null;
+    }
+
+    public String getLastName() {
+        return user != null ? user.getLastName() : null;
+    }
+
+    public String getEmail() {
+        return user != null ? user.getEmail() : null;
+    }
+
+    public String getMobile() {
+        return user != null ? user.getMobile() : null;
+    }
+
+    public String getIdNumber() {
+        return user != null ? user.getIdNumber() : null;
+    }
+
+    public java.time.LocalDate getDateOfBirth() {
+        return user != null ? user.getDateOfBirth() : null;
+    }
+
+    public Integer getAge() {
+        if (user == null || user.getDateOfBirth() == null) {
+            return null;
+        }
+        return java.time.Period.between(user.getDateOfBirth(), java.time.LocalDate.now()).getYears();
     }
 }

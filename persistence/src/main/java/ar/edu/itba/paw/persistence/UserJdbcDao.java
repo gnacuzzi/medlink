@@ -9,6 +9,9 @@ import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
+
+import java.sql.Types;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,7 +41,7 @@ public class UserJdbcDao implements UserDao {
         jdbcTemplate = new JdbcTemplate(ds);
         jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
                 .withTableName("users")
-                .usingColumns("id", "id_number", "first_name", "last_name", "email", "mobile", "password_hash");
+                .usingColumns("id", "id_number", "first_name", "last_name", "date_of_birth", "email", "mobile", "password_hash");
     }
 
     @Override
@@ -51,40 +54,49 @@ public class UserJdbcDao implements UserDao {
     }
 
     @Override
-    public User findByEmail(final String email) {
-        final List<User> list = jdbcTemplate.query("SELECT * FROM users WHERE email = ?", ROW_MAPPER, email);
-        if (list.isEmpty()) {
-            return null;
+    public List<User> findAll(final String email, final String idNumber, final String mobile) {
+        StringBuilder queryBuilder = new StringBuilder("SELECT * FROM users");
+        boolean hasConditions = false;
+        List<Object> params = new ArrayList<>();
+        List<Integer> types = new ArrayList<>();
+
+        if (email != null) {
+            queryBuilder.append(" WHERE email = ?");
+            params.add(email);
+            types.add(Types.VARCHAR);
+            hasConditions = true;
         }
-        return list.getFirst();
+        if (idNumber != null) {
+            queryBuilder.append(hasConditions ? " AND" : " WHERE").append(" id_number = ?");
+            params.add(idNumber);
+            types.add(Types.VARCHAR);
+            hasConditions = true;
+        }
+        if (mobile != null) {
+            queryBuilder.append(hasConditions ? " AND" : " WHERE").append(" mobile = ?");
+            params.add(mobile);
+            types.add(Types.VARCHAR);
+        }
+
+        return jdbcTemplate.query(queryBuilder.toString(), params.toArray(), types.stream().mapToInt(i -> i).toArray(), ROW_MAPPER);
     }
 
     @Override
-    public User findByIdNumber(final String idNumber) {
-        final List<User> list = jdbcTemplate.query("SELECT * FROM users WHERE id_number = ?", ROW_MAPPER, idNumber);
-        if (list.isEmpty()) {
-            return null;
-        }
-        return list.getFirst();
-    }
-
-    @Override
-    public User create(final String idNumber, final String firstName, final String lastName,
-            final String email, final String mobile, final String passwordHash) {
+    public User create(User user) {
         final Map<String, Object> args = new HashMap<>();
-        args.put("id_number", idNumber);
-        args.put("first_name", firstName);
-        args.put("last_name", lastName);
-        args.put("email", email);
-        args.put("mobile", mobile);
-        args.put("password_hash", passwordHash);
+        args.put("id_number", user.getIdNumber());
+        args.put("first_name", user.getFirstName());
+        args.put("last_name", user.getLastName());
+        args.put("date_of_birth", java.sql.Date.valueOf(user.getDateOfBirth()));
+        args.put("email", user.getEmail());
+        args.put("mobile", user.getMobile());
+        args.put("password_hash", user.getPasswordHash());
 
         final UUID userId = UUID.randomUUID();
         args.put("id", userId);
 
         jdbcInsert.execute(args);
 
-        User user = new User(idNumber, firstName, lastName, email, mobile, passwordHash);
         user.setId(userId);
         return user;
     }
@@ -103,5 +115,29 @@ public class UserJdbcDao implements UserDao {
         );
         
         return findById(user.getId());
+    }
+
+    @Override
+    public User delete(final UUID id) {
+        User user = findById(id);
+        if (user == null) {
+            return null;
+        }
+        jdbcTemplate.update("DELETE FROM users WHERE id = ?", id);
+        return user;
+    }
+
+    @Override
+    public boolean isPatient(final UUID id) {
+        final String sql = "SELECT COUNT(*) FROM patients WHERE user_id = ?";
+        Integer count = jdbcTemplate.queryForObject(sql, Integer.class, id);
+        return count != null && count > 0;
+    }
+
+    @Override
+    public boolean isMedic(final UUID id) {
+        final String sql = "SELECT COUNT(*) FROM medics WHERE user_id = ?";
+        Integer count = jdbcTemplate.queryForObject(sql, Integer.class, id);
+        return count != null && count > 0;
     }
 }

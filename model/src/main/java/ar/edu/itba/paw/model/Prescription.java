@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.model;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -13,7 +14,7 @@ public class Prescription {
     private Medic medic;
     private String frequency;
     private String description;
-    private byte[] prescriptionFile;
+    private List<File> prescriptionFiles;
     private boolean isBought;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -23,22 +24,22 @@ public class Prescription {
     }
 
     // Constructor with required fields
-    public Prescription(Appointment appointment, String frequency, String description, byte[] prescriptionFile) {
+    public Prescription(Appointment appointment, String frequency, String description, List<File> prescriptionFiles) {
         this.appointment = appointment;
         this.frequency = frequency;
         this.description = description;
-        this.prescriptionFile = prescriptionFile;
+        this.prescriptionFiles = prescriptionFiles;
     }
 
     // Constructor with all fields
     public Prescription(Patient patient, Medic medic, Appointment appointment, String frequency, String description,
-            byte[] prescriptionFile) {
+            List<File> prescriptionFiles) {
         this.patient = patient;
         this.medic = medic;
         this.appointment = appointment;
         this.frequency = frequency;
         this.description = description;
-        this.prescriptionFile = prescriptionFile;
+        this.prescriptionFiles = prescriptionFiles;
     }
 
     // Getters and Setters
@@ -90,12 +91,12 @@ public class Prescription {
         this.description = description;
     }
 
-    public byte[] getPrescriptionFile() {
-        return prescriptionFile;
+    public List<File> getPrescriptionFiles() {
+        return prescriptionFiles;
     }
 
-    public void setPrescriptionFile(byte[] prescriptionFile) {
-        this.prescriptionFile = prescriptionFile;
+    public void setPrescriptionFiles(List<File> prescriptionFiles) {
+        this.prescriptionFiles = prescriptionFiles;
     }
 
     public boolean isBought() {

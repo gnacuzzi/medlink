@@ -1,7 +1,8 @@
 package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.Exam;
-import ar.edu.itba.paw.model.Appointment;
+import ar.edu.itba.paw.model.File;
+import ar.edu.itba.paw.model.PaginatedResult;
 
 import java.util.List;
 import java.util.UUID;
@@ -9,13 +10,27 @@ import java.util.UUID;
 public interface ExamService {
     Exam findById(UUID id);
 
-    List<Exam> findByAppointment(Appointment appointment);
+    List<Exam> findAll(UUID appointmentId, UUID patientId, String type);
 
-    List<Exam> findAll();
+    PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, int page, int pageSize, UUID medicId);
 
-    Exam create(Appointment appointment, String description, String type, byte[] orderFile);
+    List<Exam> findPendingExamsByMedic(UUID medicId, int limit);
 
-    Exam update(Exam exam);
+    long countPendingExamsByMedic(UUID medicId);
+
+    List<Exam> findPendingExamsByPatient(UUID patientId, int limit);
+
+    long countPendingExamsByPatient(UUID patientId);
+
+    long countUniqueMedicsByPatient(UUID patientId);
+
+    Exam create(UUID patientId, UUID medicId, String description, String type, List<File> orderFiles);
+
+    void addResultFiles(UUID examId, List<File> resultFiles);
+
+    void removeResultFile(UUID examId, UUID fileId);
+
+    Exam update(UUID id, String description, String type, String resultResponse);
 
     void delete(UUID id);
 }
