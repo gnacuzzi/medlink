@@ -32,7 +32,7 @@
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                             </svg>
-                                            <p class="text-red-700 text-sm">${error}</p>
+                                            <p class="text-red-700 text-sm"><c:out value="${error}" /></p>
                                         </div>
                                     </c:if>
 
@@ -51,20 +51,20 @@
                                                     </div>
                                                     <div>
                                                         <h3 class="font-semibold text-blue-900">${appointmentMedic}</h3>
-                                                        <p class="text-sm text-blue-700">Dr. ${medic.user.firstName}
-                                                            ${medic.user.lastName}</p>
+                                                        <p class="text-sm text-blue-700">Dr. <c:out value="${medic.user.firstName}" />
+                                                            <c:out value="${medic.user.lastName}" /></p>
                                                     </div>
                                                 </div>
                                                 <div class="space-y-2">
                                                     <div>
                                                         <label
                                                             class="block text-xs font-medium text-blue-600 uppercase tracking-wide mb-1">Specialty</label>
-                                                        <p class="text-sm text-blue-800">${medic.specialty}</p>
+                                                        <p class="text-sm text-blue-800"><c:out value="${medic.specialty}" /></p>
                                                     </div>
                                                     <div>
                                                         <label
                                                             class="block text-xs font-medium text-blue-600 uppercase tracking-wide mb-1">License</label>
-                                                        <p class="text-sm text-blue-800">${medic.licenseNumber}</p>
+                                                        <p class="text-sm text-blue-800"><c:out value="${medic.licenseNumber}" /></p>
                                                     </div>
                                                 </div>
                                             </div>
@@ -81,20 +81,20 @@
                                                     <div>
                                                         <h3 class="font-semibold text-green-900">${appointmentPatient}
                                                         </h3>
-                                                        <p class="text-sm text-green-700">${patient.user.firstName}
-                                                            ${patient.user.lastName}</p>
+                                                        <p class="text-sm text-green-700"><c:out value="${patient.user.firstName}" />
+                                                            <c:out value="${patient.user.lastName}" /></p>
                                                     </div>
                                                 </div>
                                                 <div class="space-y-2">
                                                     <div>
                                                         <label
                                                             class="block text-xs font-medium text-green-600 uppercase tracking-wide mb-1">Email</label>
-                                                        <p class="text-sm text-green-800">${patient.user.email}</p>
+                                                        <p class="text-sm text-green-800"><c:out value="${patient.user.email}" /></p>
                                                     </div>
                                                     <div>
                                                         <label
                                                             class="block text-xs font-medium text-green-600 uppercase tracking-wide mb-1">Coverage</label>
-                                                        <p class="text-sm text-green-800">${patient.coverageName}</p>
+                                                        <p class="text-sm text-green-800"><c:out value="${patient.coverageName}" /></p>
                                                     </div>
                                                 </div>
                                             </div>
