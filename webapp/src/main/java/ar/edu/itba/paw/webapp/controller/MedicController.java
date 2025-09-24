@@ -1,7 +1,9 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.MedicService;
+import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Medic;
@@ -28,11 +30,14 @@ public class MedicController {
     private final static Logger LOGGER = LoggerFactory.getLogger(MedicController.class);
     private final MedicService medicService;
     private final ExamService examService;
+    private final AppointmentService appointmentService;
 
     @Autowired
-    public MedicController(final MedicService medicService, final ExamService examService) {
+    public MedicController(final MedicService medicService, final ExamService examService, 
+                          final AppointmentService appointmentService) {
         this.medicService = medicService;
         this.examService = examService;
+        this.appointmentService = appointmentService;
     }
 
     // GET /medics
@@ -117,9 +122,15 @@ public class MedicController {
             mav.addObject("hasNext", paginatedExams.hasNext());
             mav.addObject("hasPrevious", paginatedExams.hasPrevious());
 
+            // Add appointments for this medic
+            final PaginatedResult<Appointment> paginatedAppointments = appointmentService.findAll(id, null, null, null, 1, 5);
+            mav.addObject("paginatedAppointments", paginatedAppointments);
+            mav.addObject("appointments", paginatedAppointments.getItems());
+
         } catch (Exception e) {
             mav.addObject("error", "Error retrieving exams: " + e.getMessage());
             mav.addObject("exams", List.of());
+            mav.addObject("appointments", List.of());
         }
 
         return mav;

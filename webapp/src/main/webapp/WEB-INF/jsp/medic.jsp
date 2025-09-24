@@ -56,6 +56,40 @@
                 </c:if>
               </paw:studiesSection>
 
+              <!-- Appointments Section -->
+              <paw:appointmentsSection>
+                <c:forEach items="${appointments}" var="appointment">
+                  <paw:appointmentCard 
+                    patientName="${appointment.patient.user.firstName} ${appointment.patient.user.lastName}"
+                    date="${appointment.appointmentAt}"
+                    time="${appointment.appointmentAt}"
+                    reason="${appointment.reason}"
+                    viewHref="${pageContext.request.contextPath}/appointments/${appointment.id}"
+                    isPatient="false" />
+                </c:forEach>
+
+                <c:if test="${empty appointments}">
+                  <div class="text-center py-8 text-muted">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 mx-auto mb-4 text-muted" 
+                        fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                        d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    <p class="text-lg font-medium mb-2">
+                      <spring:message code="appointment.noappointments" />
+                    </p>
+                    <p class="text-sm">
+                      <spring:message code="appointment.noappointments.description" />
+                    </p>
+                  </div>
+                </c:if>
+
+                <c:if test="${not empty paginatedAppointments}">
+                  <paw:pagination paginatedResult="${paginatedAppointments}"
+                    baseUrl="/medics/${medic.id}" defaultSize="5" />
+                </c:if>
+              </paw:appointmentsSection>
+
               <!-- Botón de crear cita - Solo visible para pacientes -->
               <c:if test="${sessionScope['SPRING_SECURITY_CONTEXT'].authentication.principal.roleId != medic.id}">
                 <div class="flex justify-end mb-4">
