@@ -19,6 +19,9 @@
                             <spring:message code="appointment.details" var="appointmentDetails" />
                             <spring:message code="appointment.time.select" var="selectTime" />
                             <spring:message code="appointment.date.select" var="selectDate" />
+                            <spring:message code="appointment.time.selectDateFirst" var="selectDateFirst" />
+                            <spring:message code="appointment.time.noSlotsAvailable" var="noSlotsAvailable" />
+                            <spring:message code="appointment.time.chooseDifferentDate" var="chooseDifferentDate" />
                             <spring:message code="schedule.weekly.title" var="weeklyScheduleTitle" />
                             <spring:message code="schedule.time" var="scheduleTime" />
                             <spring:message code="schedule.available" var="scheduleAvailable" />
@@ -179,7 +182,7 @@
                                                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-muted mx-auto mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 002-2V7H3v12a2 2 0 002 2z" />
                                                                 </svg>
-                                                                <p class="text-muted text-sm">Please select a date first to see available times</p>
+                                                                <p class="text-muted text-sm">${selectDateFirst}</p>
                                                             </div>
                                                             
                                                             <!-- Grid de slots de tiempo disponibles -->
@@ -191,8 +194,8 @@
                                                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-yellow-600 mx-auto mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.5 0L4.232 18.5c-.77.833.192 2.5 1.732 2.5z" />
                                                                     </svg>
-                                                                    <p class="text-yellow-800 text-sm">No time slots available for the selected date</p>
-                                                                    <p class="text-yellow-600 text-xs mt-1">Please choose a different date</p>
+                                                                    <p class="text-yellow-800 text-sm">${noSlotsAvailable}</p>
+                                                                    <p class="text-yellow-600 text-xs mt-1">${chooseDifferentDate}</p>
                                                                 </div>
                                                             </div>
 
@@ -361,8 +364,7 @@
                                             }
                                             
                                             var selectedDate = dateSelect.value;
-                                            console.log('Selected date for slots:', selectedDate);
-                                            
+
                                             // Limpiar selección anterior
                                             selectedTimeSlot = null;
                                             if (appointmentTimeInput) {
@@ -393,7 +395,6 @@
                                                     if (currentDiv.className === 'date-slots' && 
                                                         currentDiv.getAttribute('data-date') === selectedDate) {
                                                         dateSlotDiv = currentDiv;
-                                                        console.log('Found date slots container for:', selectedDate);
                                                         break;
                                                     }
                                                 }
@@ -408,8 +409,7 @@
                                                         var availableSlots = dateSlotDiv.getElementsByTagName('span');
                                                         var addedSlots = 0;
                                                         
-                                                        console.log('Found slot elements:', availableSlots.length);
-                                                        
+
                                                         for (var i = 0; i < availableSlots.length; i++) {
                                                             var slot = availableSlots[i];
                                                             // Solo procesar elementos span con clase 'slot' (estos son los disponibles)
@@ -417,43 +417,34 @@
                                                                 var startTime = slot.getAttribute('data-start');
                                                                 var endTime = slot.getAttribute('data-end');
                                                                 
-                                                                console.log('Processing available slot:', startTime, '-', endTime);
-                                                                
+
                                                                 if (startTime && endTime) {
                                                                     var slotButton = createTimeSlotButton(startTime, endTime);
                                                                     gridContainer.appendChild(slotButton);
                                                                     addedSlots++;
-                                                                    console.log('Added available slot button:', startTime, '-', endTime);
                                                                 }
                                                             }
                                                         }
                                                         
-                                                        console.log('Total slots added:', addedSlots);
-                                                        
+
                                                         if (addedSlots === 0) {
-                                                            console.log('No available slots found, showing no slots message');
                                                             noSlotsAvailable.style.display = 'block';
                                                         }
                                                     } else {
-                                                        console.log('No date slot container found for:', selectedDate);
                                                         noSlotsAvailable.style.display = 'block';
                                                         
                                                         // Debug: mostrar todas las fechas disponibles
-                                                        console.log('Available date containers:');
                                                         for (var j = 0; j < allDateSlots.length; j++) {
                                                             var container = allDateSlots[j];
                                                             if (container.className === 'date-slots') {
-                                                                console.log(' - Date:', container.getAttribute('data-date'));
                                                             }
                                                         }
                                                     }
                                                 }
                                             } else {
-                                                console.error('slotData div not found');
                                                 noSlotsAvailable.style.display = 'block';
                                             }
                                         } catch (error) {
-                                            console.error('Error updating time slots:', error);
                                             noSlotsAvailable.style.display = 'block';
                                         }
                                     }
@@ -516,7 +507,6 @@
                                             
                                             selectedTimeSlot = startTime;
                                         } catch (error) {
-                                            console.error('Error selecting time slot:', error);
                                         }
                                     }
                                     
@@ -548,7 +538,6 @@
                                             
                                             appointmentFormInitialized = true;
                                         } catch (error) {
-                                            console.error('Error initializing form:', error);
                                         }
                                     }
                                     
@@ -581,61 +570,43 @@
                                     
                                     // Función manual para debugging
                                     window.debugAppointmentForm = function() {
-                                        console.log('=== APPOINTMENT FORM DEBUG ===');
-                                        console.log('appointmentFormInitialized:', appointmentFormInitialized);
-                                        console.log('selectedTimeSlot:', selectedTimeSlot);
-                                        console.log('dateSelect element:', document.getElementById('appointmentDate'));
-                                        console.log('timeSlotGrid element:', document.getElementById('timeSlotGrid'));
-                                        console.log('slotData element:', document.getElementById('slotData'));
-                                        
+
                                         // Debug detallado de los datos de slots
                                         var slotDataDiv = document.getElementById('slotData');
                                         if (slotDataDiv) {
-                                            console.log('=== SLOT DATA CONTENT ===');
                                             var allDateSlots = slotDataDiv.getElementsByTagName('div');
-                                            console.log('Total date slot containers:', allDateSlots.length);
-                                            
+
                                             for (var i = 0; i < allDateSlots.length; i++) {
                                                 var dateContainer = allDateSlots[i];
                                                 if (dateContainer.className === 'date-slots') {
                                                     var dateAttr = dateContainer.getAttribute('data-date');
-                                                    console.log('Date container:', dateAttr);
-                                                    
+
                                                     var slots = dateContainer.getElementsByTagName('span');
-                                                    console.log('  Total span elements:', slots.length);
-                                                    
+
                                                     for (var j = 0; j < slots.length; j++) {
                                                         var slot = slots[j];
                                                         if (slot.className === 'slot') {
                                                             var start = slot.getAttribute('data-start');
                                                             var end = slot.getAttribute('data-end');
-                                                            console.log('  Available slot:', start, '-', end);
                                                         } else {
-                                                            console.log('  Non-slot span:', slot.className, slot.innerHTML);
                                                         }
                                                     }
                                                 }
                                             }
                                         } else {
-                                            console.error('slotData div not found!');
                                         }
                                         
                                         // Debug del valor del select de fecha
                                         var dateSelect = document.getElementById('appointmentDate');
                                         if (dateSelect) {
-                                            console.log('=== DATE SELECT DEBUG ===');
-                                            console.log('Selected date value:', dateSelect.value);
-                                            console.log('Available options:');
                                             var options = dateSelect.getElementsByTagName('option');
                                             for (var k = 0; k < options.length; k++) {
                                                 var option = options[k];
                                                 if (option.value) {
-                                                    console.log('  Option:', option.value, '-', option.text || option.innerText);
                                                 }
                                             }
                                         }
                                         
-                                        console.log('=== END DEBUG ===');
                                     };
                                 </script>
 
