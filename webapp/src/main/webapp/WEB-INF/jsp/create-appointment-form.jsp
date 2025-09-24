@@ -18,6 +18,7 @@
                             <spring:message code="appointment.reason.placeholder" var="reasonPlaceholder" />
                             <spring:message code="appointment.details" var="appointmentDetails" />
                             <spring:message code="appointment.time.select" var="selectTime" />
+                            <spring:message code="appointment.date.select" var="selectDate" />
                             <spring:message code="schedule.weekly.title" var="weeklyScheduleTitle" />
                             <spring:message code="schedule.time" var="scheduleTime" />
                             <spring:message code="schedule.available" var="scheduleAvailable" />
@@ -145,7 +146,7 @@
                                                                 value="${not empty errors.getFieldError('appointmentDate')}" />
                                                             <form:select path="appointmentDate" id="appointmentDate"
                                                                 class="w-full bg-soft border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 ${appointmentDateError ? 'border-red-300' : ''}">
-                                                                <option value="">Select a date...</option>
+                                                                <option value="">${selectDate}</option>
                                                                 <c:forEach items="${availableDates}" var="date">
                                                                     <!-- value en ISO yyyy-MM-dd para el fetch -->
                                                                     <fmt:formatDate value="${date}" pattern="yyyy-MM-dd" var="dateValue"/>
