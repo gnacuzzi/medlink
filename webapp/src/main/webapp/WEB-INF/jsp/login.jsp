@@ -11,6 +11,9 @@
 <spring:message code="login.submit" var="i18nSubmit" text="Iniciar Sesión"/>
 <spring:message code="login.registerMedic" var="i18nRegisterMedic" text="¿Eres médico? Regístrate aquí"/>
 <spring:message code="login.registerPatient" var="i18nRegisterPatient" text="¿Eres paciente? Regístrate aquí"/>
+<spring:message code="login.email.placeholder" var="i18nEmailPlaceholder" text="Ingrese su email"/>
+<spring:message code="login.password.placeholder" var="i18nPasswordPlaceholder" text="Ingrese su contraseña"/>
+
 
 <c:url value="/login" var="loginUrl"/>
 <c:url value="/register/medic" var="medicRegisterUrl"/>
@@ -67,13 +70,13 @@
                     <paw:formField label="${i18nUsername}" forId="j_username">
                         <input name="j_username" id="j_username" type="email"
                                class="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"
-                               placeholder="Ingrese su email"/>
+                               placeholder="${i18nEmailPlaceholder}"/>
                     </paw:formField>
 
                     <paw:formField label="${i18nPassword}" forId="j_password">
                         <input name="j_password" id="j_password" type="password"
                                class="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"
-                               placeholder="Ingrese su contraseña"/>
+                               placeholder="${i18nPasswordPlaceholder}"/>
                     </paw:formField>
 
                     <div class="flex items-center">

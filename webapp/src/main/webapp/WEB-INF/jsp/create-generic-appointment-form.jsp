@@ -15,6 +15,7 @@
 <spring:message code="appointment.create.cancel" var="createCancel" />
 <spring:message code="appointment.select.medic" var="selectMedic" />
 <spring:message code="appointment.select.patient" var="selectPatient" />
+<spring:message code="appointment.reason.placeholder" var="reasonPlaceholder" />
 
 <c:url value="/appointments" var="backUrl" />
 
@@ -110,7 +111,7 @@
                     </form:label>
                     <form:textarea path="reason" rows="4" 
                         class="w-full px-4 py-3 border border-border rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-none"
-                        placeholder="Describe the reason for this appointment..."/>
+                        placeholder="${reasonPlaceholder}"/>
                     <form:errors path="reason" cssClass="text-red-600 text-sm mt-1 block"/>
                 </div>
 

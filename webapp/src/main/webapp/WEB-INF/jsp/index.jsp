@@ -24,6 +24,8 @@
 <spring:message code="register.medic.title" var="i18nRegisterMedic" />
 
 <spring:message code="app.team" var="i18nAppTeam" />
+<spring:message code="view.study" var="i18nViewStudy" />
+<spring:message code="view.appointment" var="i18nViewAppointment" />
 
 
         <c:choose>
@@ -182,7 +184,7 @@
                                       </div>
 
                                       <div class="shrink-0 flex items-center">
-                                        <paw:viewDetailsButton href="${viewUrl}" text="Ver Estudio" />
+                                        <paw:viewDetailsButton href="${viewUrl}" text="${i18nViewStudy}" />
                                       </div>
                                     </div>
                                   </div>
@@ -262,7 +264,7 @@
                                           </div>
 
                                           <div class="shrink-0 flex items-center">
-                                            <paw:viewDetailsButton href="${viewUrl}" text="Ver Cita"/>
+                                            <paw:viewDetailsButton href="${viewUrl}" text="${i18nViewAppointment}"/>
                                           </div>
                                         </div>
                                       </div>
@@ -423,7 +425,7 @@
                                             </div>
 
                                             <div class="shrink-0 flex items-center">
-                                              <paw:viewDetailsButton href="${viewUrl}" text="Ver Estudio" />
+                                              <paw:viewDetailsButton href="${viewUrl}" text="${i18nViewStudy}" />
                                             </div>
                                           </div>
                                         </div>
@@ -505,7 +507,7 @@
                                             </div>
 
                                             <div class="shrink-0 flex items-center">
-                                              <paw:viewDetailsButton href="${viewUrl}" text="Ver Cita"/>
+                                              <paw:viewDetailsButton href="${viewUrl}" text="${i18nViewAppointment}"/>
                                             </div>
                                           </div>
                                         </div>

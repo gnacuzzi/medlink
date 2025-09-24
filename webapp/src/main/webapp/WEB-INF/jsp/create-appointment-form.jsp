@@ -14,6 +14,7 @@
                             <spring:message code="appointment.time" var="appointmentTime" />
                             <spring:message code="appointment.create.submit" var="createSubmit" />
                             <spring:message code="appointment.create.cancel" var="createCancel" />
+                            <spring:message code="appointment.reason.placeholder" var="reasonPlaceholder" />
 
                             <c:url value="/" var="backUrl" />
 
@@ -174,7 +175,7 @@
                                                                 value="${not empty errors.getFieldError('reason')}" />
                                                             <form:textarea path="reason" id="reason" rows="3"
                                                                 class="w-full bg-soft border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 ${reasonError ? 'border-red-300' : ''}"
-                                                                placeholder="Please describe the reason for your appointment..." />
+                                                                placeholder="${reasonPlaceholder}" />
                                                             <c:if test="${reasonError}">
                                                                 <p class="mt-1 text-sm text-red-600">
                                                                     ${errors.getFieldError('reason').defaultMessage}</p>
