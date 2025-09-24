@@ -52,7 +52,8 @@
                 </c:if>
 
                 <c:if test="${not empty paginatedExams}">
-                  <paw:pagination paginatedResult="${paginatedExams}" baseUrl="/medics/${medic.id}" defaultSize="5" />
+                  <c:url value="/medics/${medic.id}" var="medicExamsBaseUrl"/>
+                  <paw:pagination paginatedResult="${paginatedExams}" baseUrl="${medicExamsBaseUrl}" defaultSize="5" />
                 </c:if>
               </paw:studiesSection>
 
@@ -95,8 +96,9 @@
                 </c:if>
 
                 <c:if test="${not empty paginatedAppointments}">
+                  <c:url value="/medics/${medic.id}" var="medicAppointmentsBaseUrl"/>
                   <paw:pagination paginatedResult="${paginatedAppointments}"
-                    baseUrl="/medics/${medic.id}" defaultSize="5" />
+                    baseUrl="${medicAppointmentsBaseUrl}" defaultSize="5" />
                 </c:if>
               </paw:appointmentsSection>
 

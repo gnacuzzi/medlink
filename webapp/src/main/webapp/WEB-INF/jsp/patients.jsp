@@ -50,6 +50,7 @@
                         </div>
 
                         <c:if test="${not empty paginatedResult}">
-                            <paw:pagination paginatedResult="${paginatedResult}" baseUrl="/patients" />
+                            <c:url value="/patients" var="patientsBaseUrl"/>
+                            <paw:pagination paginatedResult="${paginatedResult}" baseUrl="${patientsBaseUrl}" />
                         </c:if>
                     </paw:appLayout>
