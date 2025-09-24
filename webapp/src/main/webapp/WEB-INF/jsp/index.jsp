@@ -17,8 +17,6 @@
             <spring:message code="home.pending.appointments.empty.description"
               var="i18nNoPendingAppointmentsDescription" />
 
-            <%--<spring:message code:"appointment.status.pending" var="i18nAppointmentPending" />--%>
-
             <spring:message code="login.title" var="i18nLogIn" />
             <spring:message code="register.patient.title" var="i18nRegister" />
             <spring:message code="home.welcome.title" var="i18nWelcomeTitle" />
@@ -105,11 +103,9 @@
                       </div>
                     </div>
 
-                    <!-- Pending Studies and Appointments Section -->
                     <div class="mb-8">
                       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-                        <!-- Pending Studies -->
                         <div>
                           <div class="flex items-center justify-between mb-4">
                             <h2 class="text-xl font-semibold text-ink">
@@ -197,9 +193,8 @@
                                 </c:forEach>
                               </div>
 
-                              <!-- Pagination for Studies -->
                               <c:if test="${not empty pendingExamsResult}">
-                                <paw:pagination paginatedResult="${pendingExamsResult}" baseUrl="/" />
+                                <paw:pagination paginatedResult="${pendingExamsResult}" baseUrl="/?section=studies" />
                               </c:if>
                             </c:otherwise>
                           </c:choose>
@@ -207,7 +202,6 @@
                       </div>
                         </div>
 
-                        <!-- Pending Appointments -->
                         <div>
                           <div class="flex items-center justify-between mb-4">
                             <h2 class="text-xl font-semibold text-ink">
@@ -274,7 +268,7 @@
                 </div>
 
                 <c:if test="${not empty pendingAppointmentsResult}">
-                  <paw:pagination paginatedResult="${pendingAppointmentsResult}" baseUrl="/" />
+                  <paw:pagination paginatedResult="${pendingAppointmentsResult}" baseUrl="/?section=appointments" />
                 </c:if>
               </c:otherwise>
             </c:choose>
@@ -353,11 +347,9 @@
                         </div>
                       </div>
 
-                      <!-- Pending Studies and Appointments Section -->
                       <div class="mb-8">
                         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-                          <!-- Pending Studies -->
                           <div>
                             <div class="flex items-center justify-between mb-4">
                               <h2 class="text-xl font-semibold text-ink">
@@ -437,7 +429,7 @@
 
                                     <!-- Pagination for Patient Studies -->
                                     <c:if test="${not empty pendingPatientExamsResult}">
-                                      <paw:pagination paginatedResult="${pendingPatientExamsResult}" baseUrl="/" />
+                                      <paw:pagination paginatedResult="${pendingPatientExamsResult}" baseUrl="/?section=patient-studies" />
                                     </c:if>
                                   </c:otherwise>
                                 </c:choose>
@@ -512,7 +504,7 @@
                                     </div>
 
                                     <c:if test="${not empty pendingPatientAppointmentsResult}">
-                                      <paw:pagination paginatedResult="${pendingPatientAppointmentsResult}" baseUrl="/" />
+                                      <paw:pagination paginatedResult="${pendingPatientAppointmentsResult}" baseUrl="/?section=patient-appointments" />
                                     </c:if>
                                   </c:otherwise>
                                 </c:choose>
