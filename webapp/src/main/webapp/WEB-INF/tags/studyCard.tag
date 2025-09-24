@@ -21,7 +21,7 @@
                                 'bg-chip text-ink'}" />
 
 <article class="rounded-xl border border-border bg-soft px-5 py-4 shadow-sm">
-    <div class="flex items-start justify-between gap-4">
+    <div class="flex items-center justify-between gap-4">
         <div class="min-w-0">
             <div class="flex items-center gap-2">
                 <h3 class="text-base font-semibold text-ink"><c:out value="${title}"/></h3>

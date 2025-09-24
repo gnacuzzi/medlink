@@ -14,6 +14,16 @@ public interface ExamService {
 
     PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, int page, int pageSize, UUID medicId);
 
+    List<Exam> findPendingExamsByMedic(UUID medicId, int limit);
+
+    long countPendingExamsByMedic(UUID medicId);
+
+    List<Exam> findPendingExamsByPatient(UUID patientId, int limit);
+
+    long countPendingExamsByPatient(UUID patientId);
+
+    long countUniqueMedicsByPatient(UUID patientId);
+
     Exam create(UUID patientId, UUID medicId, String description, String type, List<File> orderFiles);
 
     void addResultFiles(UUID examId, List<File> resultFiles);

@@ -1,9 +1,10 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
-import javax.validation.Valid;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,6 +22,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Schedule;
@@ -37,12 +40,14 @@ public class ScheduleController {
 
     private final ScheduleService scheduleService;
     private final MedicService medicService;
+    private final MessageSource messageSource;
     private final static Logger LOGGER = LoggerFactory.getLogger(ScheduleController.class);
 
     @Autowired
-    public ScheduleController(final ScheduleService scheduleService, final MedicService medicService) {
+    public ScheduleController(final ScheduleService scheduleService, final MedicService medicService, final MessageSource messageSource) {
         this.scheduleService = scheduleService;
         this.medicService = medicService;
+        this.messageSource = messageSource;
     }
 
     @GetMapping({ "", "/" })
@@ -103,7 +108,7 @@ public class ScheduleController {
     }
 
     @PostMapping("/create")
-    public ModelAndView createSchedule(@Valid @ModelAttribute("scheduleForm") final ScheduleForm form,
+    public ModelAndView createSchedule(@ModelAttribute("scheduleForm") final ScheduleForm form,
             final BindingResult errors,
             final RedirectAttributes redirectAttributes) {
         
@@ -125,17 +130,40 @@ public class ScheduleController {
         }
 
         try {
+            // Validate form
+            if (form.getWeekdays() == null || form.getWeekdays().isEmpty()) {
+                errors.rejectValue("weekdays", "scheduleForm.weekday.required");
+            }
+            if (form.getStartTime() == null) {
+                errors.rejectValue("startTime", "scheduleForm.startTime.required");
+            }
+            if (form.getEndTime() == null) {
+                errors.rejectValue("endTime", "scheduleForm.endTime.required");
+            }
+            
             if (errors.hasErrors()) {
                 return requestScheduleForm(form);
             }
             
-            scheduleService.createSchedule(
-                    medicId,
-                    form.getWeekday(),
-                    form.getStartTime(),
-                    form.getEndTime());
+            String validationError = validateScheduleConstraints(medicId, form);
+            if (validationError != null) {
+                final ModelAndView mav = requestScheduleForm(form);
+                String errorMessage = messageSource.getMessage(validationError, null, LocaleContextHolder.getLocale());
+                mav.addObject("error", errorMessage);
+                return mav;
+            }
+            
+            // Create schedule for each selected weekday
+            for (DayOfWeek day : form.getWeekdays()) {
+                scheduleService.createSchedule(
+                        medicId,
+                        day,
+                        form.getStartTime(),
+                        form.getEndTime());
+            }
 
-            redirectAttributes.addFlashAttribute("successMessageCode", "schedule.create.success");
+            String successMessage = messageSource.getMessage("schedule.create.success", null, LocaleContextHolder.getLocale());
+            redirectAttributes.addFlashAttribute("success", successMessage);
             return new ModelAndView("redirect:/schedules/create");
         } catch (Exception e) {
             final ModelAndView mav = requestScheduleForm(form);
@@ -170,5 +198,41 @@ public class ScheduleController {
                 return new ModelAndView("redirect:/schedules");
             }
         }
+    }
+
+    private String validateScheduleConstraints(UUID medicId, ScheduleForm form) {
+        // Get existing schedules for the medic
+        List<Schedule> existingSchedules = scheduleService.getMedicSchedules(medicId);
+        
+        // Validate time range (6:00 to 22:00)
+        if (form.getStartTime().getHour() < 6 || form.getEndTime().getHour() > 22) {
+            return "schedule.validation.time.range";
+        }
+        
+        // Validate duration (max 12 hours)
+        long durationHours = java.time.Duration.between(form.getStartTime(), form.getEndTime()).toHours();
+        if (durationHours > 12) {
+            return "schedule.validation.max.duration";
+        }
+        
+        // Validate no overlap for each selected day
+        for (DayOfWeek day : form.getWeekdays()) {
+            for (Schedule existingSchedule : existingSchedules) {
+                if (existingSchedule.getWeekday() == day) {
+                    // Check for overlap
+                    if (isTimeOverlap(form.getStartTime(), form.getEndTime(), 
+                                    existingSchedule.getStartTime(), existingSchedule.getEndTime())) {
+                        return "schedule.validation.overlap";
+                    }
+                }
+            }
+        }
+        
+        return null; 
+    }
+    
+    private boolean isTimeOverlap(java.time.LocalTime start1, java.time.LocalTime end1,
+                                 java.time.LocalTime start2, java.time.LocalTime end2) {
+        return start1.isBefore(end2) && start2.isBefore(end1);
     }
 }

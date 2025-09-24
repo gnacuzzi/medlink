@@ -71,6 +71,73 @@ public class ExamServiceImpl implements ExamService {
     }
 
     @Override
+    public List<Exam> findPendingExamsByMedic(UUID medicId, int limit) {
+        if (medicId == null) {
+            throw new InvalidParameterException("Medic ID cannot be null");
+        }
+        
+        // Get all exams for this medic and filter pending ones
+        var examResult = examDao.findAllPaginated(null, null, null, 1, 1000, medicId);
+        return examResult.getItems().stream()
+                .filter(e -> e.getResultFiles() == null || e.getResultFiles().isEmpty())
+                .limit(limit)
+                .toList();
+    }
+
+    @Override
+    public long countPendingExamsByMedic(UUID medicId) {
+        if (medicId == null) {
+            throw new InvalidParameterException("Medic ID cannot be null");
+        }
+        
+        var examResult = examDao.findAllPaginated(null, null, null, 1, 1000, medicId);
+        return examResult.getItems().stream()
+                .filter(e -> e.getResultFiles() == null || e.getResultFiles().isEmpty())
+                .count();
+    }
+
+    @Override
+    public List<Exam> findPendingExamsByPatient(UUID patientId, int limit) {
+        if (patientId == null) {
+            throw new InvalidParameterException("Patient ID cannot be null");
+        }
+        
+        // Get all exams for this patient and filter pending ones
+        var examResult = examDao.findAllPaginated(null, patientId, null, 1, 1000, null);
+        return examResult.getItems().stream()
+                .filter(e -> e.getResultFiles() == null || e.getResultFiles().isEmpty())
+                .limit(limit)
+                .toList();
+    }
+
+    @Override
+    public long countPendingExamsByPatient(UUID patientId) {
+        if (patientId == null) {
+            throw new InvalidParameterException("Patient ID cannot be null");
+        }
+        
+        // Get all exams for this patient and count pending ones
+        var examResult = examDao.findAllPaginated(null, patientId, null, 1, 1000, null);
+        return examResult.getItems().stream()
+                .filter(e -> e.getResultFiles() == null || e.getResultFiles().isEmpty())
+                .count();
+    }
+
+    @Override
+    public long countUniqueMedicsByPatient(UUID patientId) {
+        if (patientId == null) {
+            throw new InvalidParameterException("Patient ID cannot be null");
+        }
+        
+        // Get all exams for this patient and count unique medics
+        var examResult = examDao.findAllPaginated(null, patientId, null, 1, 1000, null);
+        return examResult.getItems().stream()
+                .map(e -> e.getMedic().getId())
+                .distinct()
+                .count();
+    }
+
+    @Override
     public Exam create(final UUID patientId, UUID medicId, String description, String type, List<File> orderFiles){
         // TODO: validar que si pasa appointment, no se pase patientId ni medicId
 

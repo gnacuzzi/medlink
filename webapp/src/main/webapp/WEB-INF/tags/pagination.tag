@@ -19,7 +19,7 @@
     
     <div class="flex flex-col gap-4">
         <c:if test="${paginatedResult.totalPages > 1}">
-            <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex flex-col items-center gap-4">
                 <div class="text-sm text-muted sm:hidden">
                     <spring:message code="pagination.page"/> ${paginatedResult.currentPage} <spring:message code="pagination.of"/> ${paginatedResult.totalPages}
                 </div>
@@ -195,7 +195,7 @@
         </c:if>
         
         <div class="flex justify-center">
-  <form method="get" action="${empty basePageUrl ? '' : basePageUrl}" class="flex items-center space-x-2 text-sm">
+  <form method="get" action="${empty basePageUrl ? '' : basePageUrl}" class="flex items-center justify-center space-x-2 text-sm">
 
     <c:forEach var="e" items="${paramValues}">
       <c:if test="${e.key ne 'page' && e.key ne 'size'}">

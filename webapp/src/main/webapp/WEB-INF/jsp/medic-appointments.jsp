@@ -23,8 +23,7 @@
                         <c:url value="/" var="backUrl" />
 
                         <paw:appLayout pageTitle="${medicAppointments}" pageSubtitle="${medicAppointmentsDesc}"
-                            activeNav="appointments" backHref="${backUrl}"
-                            ractionHref="${pageContext.request.contextPath}/patients"
+                            activeNav="${activeNav}" ractionHref="${pageContext.request.contextPath}/patients"
                             ractionText="${createNewAppointment}" isPatient="false">
 
                             <div class="w-full max-w-6xl mx-auto space-y-6">
@@ -179,16 +178,6 @@
                                             </div>
                                             <h3 class="text-lg font-semibold text-ink mb-2">${noAppointments}</h3>
                                             <p class="text-muted mb-6">${noAppointmentsDesc}</p>
-                                            <a href="${backUrl}"
-                                                class="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-medium rounded-xl
-                              hover:bg-primaryH focus:outline-none focus:ring-4 focus:ring-primary/20 transition-colors">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none"
-                                                    viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                        stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                                                </svg>
-                                                Go to Dashboard
-                                            </a>
                                         </div>
                                     </c:if>
                                 </div>
