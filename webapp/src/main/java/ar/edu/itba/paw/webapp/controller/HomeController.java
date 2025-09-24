@@ -54,7 +54,7 @@ public class HomeController {
 
     @GetMapping({ "", "/" })
     public ModelAndView index(@RequestParam(value = "page", defaultValue = "1") int page,
-                             @RequestParam(value = "size", defaultValue = "4") int size,
+                             @RequestParam(value = "size", defaultValue = "5") int size,
                              @RequestParam(value = "section", defaultValue = "studies") String section) {
         final ModelAndView mav = new ModelAndView("index");
         
@@ -145,7 +145,7 @@ public class HomeController {
                     // Get appointments without pagination for display
                     LocalDateTime now = LocalDateTime.now();
                     PaginatedResult<Appointment> pendingAppointmentsResult =
-                            appointmentService.findAll(currentMedicId, null, now, null, 1, 4);
+                            appointmentService.findAll(currentMedicId, null, now, null, 1, 5);
                     List<Appointment> pendingAppointments = pendingAppointmentsResult.getItems();
                     mav.addObject("pendingAppointmentsResult", pendingAppointmentsResult);
                     mav.addObject("pendingAppointments", pendingAppointments);
@@ -162,7 +162,7 @@ public class HomeController {
                     mav.addObject("pendingAppointmentsCount", pendingAppointmentsResult.getTotalItems());
                     
                     // Get studies without pagination for display
-                    List<Exam> pendingExams = examService.findPendingExamsByMedic(currentMedicId, 4); // Get first 4
+                    List<Exam> pendingExams = examService.findPendingExamsByMedic(currentMedicId, 5); // Get first 4
                     mav.addObject("pendingExams", pendingExams);
                     mav.addObject("pendingExamsCount", pendingExams.size());
                 }
@@ -205,7 +205,7 @@ public class HomeController {
                     // Get appointments without pagination for display
                     LocalDateTime now = LocalDateTime.now();
                     PaginatedResult<Appointment> pendingPatientAppointmentsResult =
-                            appointmentService.findAll(null, currentPatientId, now, null, 1, 4);
+                            appointmentService.findAll(null, currentPatientId, now, null, 1, 5);
                     List<Appointment> pendingPatientAppointments = pendingPatientAppointmentsResult.getItems();
                     mav.addObject("pendingPatientAppointmentsResult", pendingPatientAppointmentsResult);
                     mav.addObject("pendingPatientAppointments", pendingPatientAppointments);
@@ -224,7 +224,7 @@ public class HomeController {
                     mav.addObject("pendingPatientAppointmentsCount", pendingPatientAppointmentsResult.getTotalItems());
                     
                     // Get studies without pagination for display
-                    List<Exam> pendingPatientExams = examService.findPendingExamsByPatient(currentPatientId, 4); // Get first 4
+                    List<Exam> pendingPatientExams = examService.findPendingExamsByPatient(currentPatientId, 5); // Get first 4
                     mav.addObject("pendingPatientExams", pendingPatientExams);
                     mav.addObject("pendingPatientExamsCount", pendingPatientExams.size());
                     
@@ -257,7 +257,7 @@ public class HomeController {
                     // Get pending appointments for this patient
                     LocalDateTime now = LocalDateTime.now();
                     PaginatedResult<Appointment> pendingPatientAppointmentsResult =
-                            appointmentService.findAll(null, currentPatientId, now, null, 1, 4);
+                            appointmentService.findAll(null, currentPatientId, now, null, 1, 5);
                     List<Appointment> pendingPatientAppointments = pendingPatientAppointmentsResult.getItems();
                     mav.addObject("pendingPatientAppointmentsResult", pendingPatientAppointmentsResult);
                     mav.addObject("pendingPatientAppointments", pendingPatientAppointments);
