@@ -305,42 +305,110 @@
 
                                 <!-- JavaScript para manejar cambio de fecha -->
                                 <script>
-                                    // Función para actualizar slots de tiempo
+                                    // Función para actualizar slots de tiempo con mejor compatibilidad
                                     function updateTimeSlots() {
-                                        const dateSelect = document.getElementById('appointmentDate');
-                                        const timeSelect = document.getElementById('appointmentTime');
-                                        const selectedDate = dateSelect.value;
-
-                                        // Limpiar opciones existentes
-                                        timeSelect.innerHTML = '<option value="">Select a time...</option>';
-
-                                        if (selectedDate) {
-                                            // Buscar slots para la fecha seleccionada
-                                            const dateSlotDiv = document.querySelector('[data-date="' + selectedDate + '"]');
-                                            if (dateSlotDiv) {
-                                                const slots = dateSlotDiv.querySelectorAll('.slot');
-                                                slots.forEach(slot => {
-                                                    const startTime = slot.getAttribute('data-start');
-                                                    const endTime = slot.getAttribute('data-end');
-                                                    const option = document.createElement('option');
-                                                    option.value = startTime;
-                                                    option.textContent = startTime + ' - ' + endTime;
-                                                    timeSelect.appendChild(option);
-                                                });
+                                        try {
+                                            var dateSelect = document.getElementById('appointmentDate');
+                                            var timeSelect = document.getElementById('appointmentTime');
+                                            
+                                            if (!dateSelect || !timeSelect) {
+                                                console.error('Elements not found: dateSelect or timeSelect');
+                                                return;
                                             }
+                                            
+                                            var selectedDate = dateSelect.value;
+                                            console.log('Selected date:', selectedDate);
+
+                                            // Limpiar opciones existentes
+                                            timeSelect.innerHTML = '<option value="">Select a time...</option>';
+
+                                            if (selectedDate) {
+                                                // Buscar slots para la fecha seleccionada con mejor compatibilidad
+                                                var dateSlotDiv = document.querySelector('.date-slots[data-date="' + selectedDate + '"]');
+                                                console.log('Found dateSlotDiv:', dateSlotDiv);
+                                                
+                                                if (dateSlotDiv) {
+                                                    var slots = dateSlotDiv.getElementsByClassName('slot');
+                                                    console.log('Found slots:', slots.length);
+                                                    
+                                                    for (var i = 0; i < slots.length; i++) {
+                                                        var slot = slots[i];
+                                                        var startTime = slot.getAttribute('data-start');
+                                                        var endTime = slot.getAttribute('data-end');
+                                                        
+                                                        if (startTime && endTime) {
+                                                            var option = document.createElement('option');
+                                                            option.value = startTime;
+                                                            option.text = startTime + ' - ' + endTime;
+                                                            timeSelect.appendChild(option);
+                                                            console.log('Added slot:', startTime, '-', endTime);
+                                                        }
+                                                    }
+                                                } else {
+                                                    console.log('No slots found for date:', selectedDate);
+                                                    // Debug: mostrar todas las fechas disponibles
+                                                    var allDateSlots = document.getElementsByClassName('date-slots');
+                                                    console.log('All available dates:');
+                                                    for (var j = 0; j < allDateSlots.length; j++) {
+                                                        console.log(' - ' + allDateSlots[j].getAttribute('data-date'));
+                                                    }
+                                                }
+                                            }
+                                        } catch (error) {
+                                            console.error('Error in updateTimeSlots:', error);
                                         }
                                     }
 
-                                    // Agregar event listener cuando el DOM esté listo
-                                    document.addEventListener('DOMContentLoaded', function() {
-                                        const dateSelect = document.getElementById('appointmentDate');
-                                        dateSelect.addEventListener('change', updateTimeSlots);
-                                        
-                                        // Actualizar slots si ya hay una fecha seleccionada
-                                        if (dateSelect.value) {
-                                            updateTimeSlots();
+                                    // Función de inicialización más robusta
+                                    function initializeAppointmentForm() {
+                                        try {
+                                            var dateSelect = document.getElementById('appointmentDate');
+                                            if (dateSelect) {
+                                                // Usar attachEvent para IE8- o addEventListener para browsers modernos
+                                                if (dateSelect.addEventListener) {
+                                                    dateSelect.addEventListener('change', updateTimeSlots, false);
+                                                } else if (dateSelect.attachEvent) {
+                                                    dateSelect.attachEvent('onchange', updateTimeSlots);
+                                                }
+                                                
+                                                // Actualizar slots si ya hay una fecha seleccionada
+                                                if (dateSelect.value) {
+                                                    // Esperar un poco para asegurar que el DOM esté completamente cargado
+                                                    setTimeout(updateTimeSlots, 100);
+                                                }
+                                                
+                                                console.log('Appointment form initialized successfully');
+                                            } else {
+                                                console.error('Date select element not found');
+                                            }
+                                        } catch (error) {
+                                            console.error('Error initializing appointment form:', error);
                                         }
-                                    });
+                                    }
+
+                                    // Múltiples formas de inicializar para máxima compatibilidad
+                                    if (document.readyState === 'loading') {
+                                        // DOM aún no está listo
+                                        if (document.addEventListener) {
+                                            document.addEventListener('DOMContentLoaded', initializeAppointmentForm, false);
+                                        } else if (document.attachEvent) {
+                                            document.attachEvent('onreadystatechange', function() {
+                                                if (document.readyState === 'complete') {
+                                                    initializeAppointmentForm();
+                                                }
+                                            });
+                                        }
+                                    } else {
+                                        // DOM ya está listo
+                                        initializeAppointmentForm();
+                                    }
+
+                                    // Fallback adicional usando window.onload
+                                    if (window.addEventListener) {
+                                        window.addEventListener('load', initializeAppointmentForm, false);
+                                    } else if (window.attachEvent) {
+                                        window.attachEvent('onload', initializeAppointmentForm);
+                                    }
                                 </script>
 
                             </paw:appLayout>
