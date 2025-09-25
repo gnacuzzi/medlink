@@ -1,5 +1,5 @@
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-CREATE EXTENSION IF NOT EXISTS plpgsql;
+--CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+--CREATE EXTENSION IF NOT EXISTS plpgsql;
 
 CREATE TABLE IF NOT EXISTS users (
      id                        UUID default uuid_generate_v4(),
@@ -140,7 +140,7 @@ CREATE TABLE IF NOT EXISTS schedules (
      primary key (id),
      foreign key (medic_id) references medics(id) on delete cascade
 );
-
+/*
 CREATE OR REPLACE FUNCTION set_updated_at()
 RETURNS trigger AS 'BEGIN new.updated_at = now(); RETURN new; END;' LANGUAGE plpgsql;
 
@@ -191,3 +191,5 @@ CREATE TRIGGER trg_schedules_updated_at
 BEFORE UPDATE ON schedules
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
+
+ */

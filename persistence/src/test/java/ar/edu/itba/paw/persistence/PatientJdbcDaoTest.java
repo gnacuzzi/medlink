@@ -62,7 +62,7 @@ public class PatientJdbcDaoTest {
         User user = userDao.create(new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH));
 
         // 2. Ejercitar la class under class
-        Patient patient = patientDao.create(new Patient(user, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN));
+        Patient patient = patientDao.create(new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER));
 
         //3. Postcondiciones
         assertNotNull(patient);
@@ -77,7 +77,7 @@ public class PatientJdbcDaoTest {
     public void testFindByAffiliateNumber(){
         // 1. Precondiciones
         User user = userDao.create(new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH));
-        patientDao.create(new Patient(user, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN));
+        patientDao.create(new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER));
 
         // 2. Ejercitar la class under class
         Patient patient = patientDao.findAll(null, AFFILIATE_NUMBER, null, null, null).stream().findFirst().orElse(null);
@@ -91,7 +91,7 @@ public class PatientJdbcDaoTest {
     public void testFindByInvalidAffiliateNumber(){
         // 1. Precondiciones
         User user = userDao.create(new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH));
-        patientDao.create(new Patient(user, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN));
+        patientDao.create(new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER));
 
         // 2. Ejercitar la class under class
         Patient patient = patientDao.findAll(null, AFFILIATE_NUMBER+"invalid!", null, null, null).stream().findFirst().orElse(null);
@@ -104,7 +104,7 @@ public class PatientJdbcDaoTest {
     public void testFindByIdNumber(){
         // 1. Precondiciones
         User user = userDao.create(new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH));
-        patientDao.create(new Patient(user, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN));
+        patientDao.create(new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER));
 
         // 2. Ejercitar la class under class
         Patient patient = patientDao.findAll(null, null, ID_NUMBER, null, null).stream().findFirst().orElse(null);
@@ -118,7 +118,7 @@ public class PatientJdbcDaoTest {
     public void testFindByInvalidIdNumber(){
         // 1. Precondiciones
         User user = userDao.create(new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH));
-        patientDao.create(new Patient(user, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN));
+        patientDao.create(new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER));
 
         // 2. Ejercitar la class under class
         Patient patient = patientDao.findAll(null, null, ID_NUMBER+"invalid!", null, null).stream().findFirst().orElse(null);
@@ -131,7 +131,7 @@ public class PatientJdbcDaoTest {
     public void testFindByCoverageName(){
         // 1. Precondiciones
         User user = userDao.create(new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH));
-        patientDao.create(new Patient(user, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN));
+        patientDao.create(new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER));
 
         // 2. Ejercitar la class under class
         Patient patient = patientDao.findAll(null, null, null, COVERAGE_NAME, null).stream().findFirst().orElse(null);
@@ -145,7 +145,7 @@ public class PatientJdbcDaoTest {
     public void testFindByInvalidCoverageName(){
         // 1. Precondiciones
         User user = userDao.create(new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH));
-        patientDao.create(new Patient(user, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN));
+        patientDao.create(new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER));
 
         // 2. Ejercitar la class under class
         Patient patient = patientDao.findAll(null, null, null, COVERAGE_NAME+"invalid!", null).stream().findFirst().orElse(null);
@@ -158,7 +158,7 @@ public class PatientJdbcDaoTest {
     public void testFindByMedicEmail(){
         // 1. Precondiciones
         User user = userDao.create(new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH));
-        patientDao.create(new Patient(user, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN));
+        patientDao.create(new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER));
 
         // 2. Ejercitar la class under class
         Patient patient = patientDao.findAll(null, null, null, null, EMAIL).stream().findFirst().orElse(null);
@@ -172,7 +172,7 @@ public class PatientJdbcDaoTest {
     public void testFindByInvalidMedicEmail(){
         // 1. Precondiciones
         User user = userDao.create(new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH));
-        patientDao.create(new Patient(user, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN));
+        patientDao.create(new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER));
 
         // 2. Ejercitar la class under class
         Patient patient = patientDao.findAll(null, null, null, null, EMAIL+"invalid!").stream().findFirst().orElse(null);

@@ -38,7 +38,7 @@ public class PatientJdbcDao implements PatientDao {
         patient.setUser(new User(rs.getString("id_number"), rs.getString("first_name"), rs.getString("last_name"),
                 rs.getDate("date_of_birth").toLocalDate(), rs.getString("email"), rs.getString("mobile"),
                 rs.getString("password_hash")));
-        patient.getUser().setId(rs.getObject("user_id", java.util.UUID.class));
+        patient.getUser().setId(UUID.fromString(rs.getString("user_id")));
 
         return patient;
     };
