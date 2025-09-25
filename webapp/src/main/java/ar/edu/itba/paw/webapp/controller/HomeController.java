@@ -21,6 +21,7 @@ import org.springframework.web.servlet.ModelAndView;
 import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Collections;
 import java.util.UUID;
@@ -364,6 +365,16 @@ public class HomeController {
                 form.getLicenseNumber(),
                 form.getSpecialty(),
                 form.getPassword());
+
+        medicService.updateOfficeData(
+                medic.getId(),
+                form.getFirstName(),
+                form.getAddress(),
+                form.getCity(),
+                form.getPostalCode(),
+                form.getCountry(),
+                LocalTime.of(0, 30)
+        );
 
         autoLogin(form.getEmail(), form.getPassword(), request);
 
