@@ -35,6 +35,7 @@
                     <spring:message code="weekday.sunday" var="sunday" />
 
                     <c:url value="/schedules" var="backUrl" />
+                    <c:url value="/schedules" var="schedulesBaseUrl" />
 
                     <paw:appLayout pageTitle="${formTitle}" pageSubtitle="${formSubtitle}" activeNav="schedules"
                         backHref="${backUrl}" isPatient="false">
@@ -133,6 +134,9 @@
                         <script>
                             // Internationalized text
                             const previewNewText = '<c:out value="${i18nPreviewNew}"/>';
+                            
+                            // Base URLs for API calls
+                            const schedulesBaseUrl = '<c:out value="${schedulesBaseUrl}"/>';
                             
                             // Real-time preview functionality
                             function updatePreview() {
@@ -269,7 +273,7 @@
                                             // Create a form to submit DELETE request
                                             const form = document.createElement('form');
                                             form.method = 'POST';
-                                            form.action = '/schedules/' + scheduleToDelete;
+                                            form.action = schedulesBaseUrl + '/' + scheduleToDelete;
 
                                             // Add CSRF token if needed
                                             const csrfToken = document.querySelector('meta[name="_csrf"]');
@@ -311,5 +315,6 @@
                         <!-- Delete Confirmation Modal -->
                         <paw:deleteScheduleModal 
                             deleteConfirm="${deleteConfirm}" 
-                            deleteButton="${deleteButton}" />
+                            deleteButton="${deleteButton}"
+                            schedulesBaseUrl="${schedulesBaseUrl}" />
                     </paw:appLayout>

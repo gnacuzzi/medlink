@@ -192,7 +192,7 @@ public class ScheduleController {
 
             String successMessage = messageSource.getMessage("schedule.create.success", null, LocaleContextHolder.getLocale());
             redirectAttributes.addFlashAttribute("success", successMessage);
-            return new ModelAndView("redirect:/schedules/create");
+            return new ModelAndView("redirect:create");
         } catch (Exception e) {
             final ModelAndView mav = requestScheduleForm(form);
             String errorMessage = messageSource.getMessage("schedule.create.error", 
@@ -213,9 +213,9 @@ public class ScheduleController {
 
             // Redirect based on the source page
             if ("create".equals(from)) {
-                return new ModelAndView("redirect:/schedules/create");
+                return new ModelAndView("redirect:create");
             } else {
-                return new ModelAndView("redirect:/schedules");
+                return new ModelAndView("redirect:");
             }
         } catch (Exception e) {
             String errorMessage = messageSource.getMessage("schedule.delete.error", 
@@ -225,9 +225,9 @@ public class ScheduleController {
 
             // Redirect based on the source page
             if ("create".equals(from)) {
-                return new ModelAndView("redirect:/schedules/create");
+                return new ModelAndView("redirect:create");
             } else {
-                return new ModelAndView("redirect:/schedules");
+                return new ModelAndView("redirect:");
             }
         }
     }
