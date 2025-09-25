@@ -78,7 +78,9 @@ public class ScheduleController {
             mav.addObject("medic", medic);
             return mav;
         } catch (Exception e) {
-            mav.addObject("error", "Error retrieving schedules: " + e.getMessage());
+            String errorMessage = messageSource.getMessage("schedule.retrieve.error", 
+                new Object[]{e.getMessage()}, LocaleContextHolder.getLocale());
+            mav.addObject("error", errorMessage);
             mav.addObject("schedules", List.of());
             return mav;
         }
@@ -113,6 +115,10 @@ public class ScheduleController {
             final RedirectAttributes redirectAttributes) {
         
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+
+        if(errors.hasErrors()){
+            return requestScheduleForm(form);
+        }
         
         if (auth == null) {
             throw new PageNotFoundException();
@@ -130,7 +136,6 @@ public class ScheduleController {
         }
 
         try {
-            // Validate form
             if (form.getWeekdays() == null || form.getWeekdays().isEmpty()) {
                 errors.rejectValue("weekdays", "scheduleForm.weekday.required");
             }
@@ -141,11 +146,34 @@ public class ScheduleController {
                 errors.rejectValue("endTime", "scheduleForm.endTime.required");
             }
             
+            if (form.getStartTime() != null && form.getEndTime() != null) {
+                if (form.getStartTime().isAfter(form.getEndTime()) || form.getStartTime().equals(form.getEndTime())) {
+                    errors.rejectValue("endTime", "schedule.validation.end.after.start");
+                }
+                
+                long durationMinutes = java.time.Duration.between(form.getStartTime(), form.getEndTime()).toMinutes();
+                if (durationMinutes < 30) {
+                    errors.rejectValue("endTime", "schedule.validation.min.duration");
+                }
+                
+                if (form.getStartTime().getHour() < 6) {
+                    errors.rejectValue("startTime", "schedule.validation.time.range");
+                }
+                if (form.getEndTime().getHour() > 22 || (form.getEndTime().getHour() == 22 && form.getEndTime().getMinute() > 0)) {
+                    errors.rejectValue("endTime", "schedule.validation.time.range");
+                }
+                
+                long durationHours = java.time.Duration.between(form.getStartTime(), form.getEndTime()).toHours();
+                if (durationHours > 12) {
+                    errors.rejectValue("endTime", "schedule.validation.max.duration");
+                }
+            }
+            
             if (errors.hasErrors()) {
                 return requestScheduleForm(form);
             }
             
-            String validationError = validateScheduleConstraints(medicId, form);
+            String validationError = validateScheduleOverlaps(medicId, form);
             if (validationError != null) {
                 final ModelAndView mav = requestScheduleForm(form);
                 String errorMessage = messageSource.getMessage(validationError, null, LocaleContextHolder.getLocale());
@@ -167,7 +195,9 @@ public class ScheduleController {
             return new ModelAndView("redirect:/schedules/create");
         } catch (Exception e) {
             final ModelAndView mav = requestScheduleForm(form);
-            mav.addObject("error", "Error creating schedule: " + e.getMessage());
+            String errorMessage = messageSource.getMessage("schedule.create.error", 
+                new Object[]{e.getMessage()}, LocaleContextHolder.getLocale());
+            mav.addObject("error", errorMessage);
             LOGGER.error("Error creating schedule for medic ID {}: {}", medicId.toString(), e.getMessage());
             return mav;
         }
@@ -188,7 +218,9 @@ public class ScheduleController {
                 return new ModelAndView("redirect:/schedules");
             }
         } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("error", "Error deleting schedule: " + e.getMessage());
+            String errorMessage = messageSource.getMessage("schedule.delete.error", 
+                new Object[]{e.getMessage()}, LocaleContextHolder.getLocale());
+            redirectAttributes.addFlashAttribute("error", errorMessage);
             LOGGER.error("Error deleting schedule for ID {}: {}", id, e.getMessage());
 
             // Redirect based on the source page
@@ -200,27 +232,13 @@ public class ScheduleController {
         }
     }
 
-    private String validateScheduleConstraints(UUID medicId, ScheduleForm form) {
-        // Get existing schedules for the medic
+    private String validateScheduleOverlaps(UUID medicId, ScheduleForm form) {
         List<Schedule> existingSchedules = scheduleService.getMedicSchedules(medicId);
         
-        // Validate time range (6:00 to 22:00)
-        if (form.getStartTime().getHour() < 6 || form.getEndTime().getHour() > 22) {
-            return "schedule.validation.time.range";
-        }
-        
-        // Validate duration (max 12 hours)
-        long durationHours = java.time.Duration.between(form.getStartTime(), form.getEndTime()).toHours();
-        if (durationHours > 12) {
-            return "schedule.validation.max.duration";
-        }
-        
-        // Validate no overlap for each selected day
         for (DayOfWeek day : form.getWeekdays()) {
             for (Schedule existingSchedule : existingSchedules) {
                 if (existingSchedule.getWeekday() == day) {
-                    // Check for overlap
-                    if (isTimeOverlap(form.getStartTime(), form.getEndTime(), 
+                    if (isTimeOverlap(form.getStartTime(), form.getEndTime(),
                                     existingSchedule.getStartTime(), existingSchedule.getEndTime())) {
                         return "schedule.validation.overlap";
                     }

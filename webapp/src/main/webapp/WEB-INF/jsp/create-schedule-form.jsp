@@ -61,7 +61,6 @@
                                 <div class="bg-white rounded-xl border border-border shadow-sm p-6">
                                     <h3 class="text-lg font-semibold text-ink mb-4"><c:out value="${i18nNewSchedule}"/></h3>
                                         <form:form modelAttribute="scheduleForm" method="post"
-                                            action="${pageContext.request.contextPath}/schedules/create"
                                             class="space-y-6" id="scheduleForm">
                                         
                                         <!-- Weekday Selection -->
@@ -69,50 +68,35 @@
                                             <label class="block text-sm font-medium text-ink mb-3">
                                                 <c:out value="${weekdayLabel}"/> <span class="text-red-500">*</span>
                                             </label>
-                                            <c:set var="weekdayError"
-                                                value="${not empty errors.getFieldError('weekdays')}" />
                                             
                                             <paw:weekdayCheckboxes 
                                                 name="weekdays" 
                                                 selectedDays="${scheduleForm.weekdays}"
-                                                cssClass="${weekdayError ? 'border-red-300' : ''}" />
+                                                cssClass="" />
                                             
-                                            <c:if test="${weekdayError}">
-                                                <p class="mt-2 text-sm text-red-600">
-                                                    <c:out value="${errors.getFieldError('weekdays').defaultMessage}"/></p>
-                                            </c:if>
+                                            <form:errors path="weekdays" element="p" cssClass="mt-2 text-sm text-red-600"/>
                                         </div>
 
                                         <!-- Time Range -->
                                         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                                             <!-- Start Time -->
                                             <div>
-                                                <c:set var="startTimeError"
-                                                    value="${not empty errors.getFieldError('startTime')}" />
                                                 <paw:timeSelector 
                                                     path="startTime" 
                                                     id="startTime" 
                                                     label="${startTimeLabel}" 
-                                                    errorClass="${startTimeError ? 'border-red-300' : ''}" />
-                                                <c:if test="${startTimeError}">
-                                                    <p class="mt-1 text-sm text-red-600">
-                                                        <c:out value="${errors.getFieldError('startTime').defaultMessage}"/></p>
-                                                </c:if>
+                                                    errorClass="" />
+                                                <form:errors path="startTime" element="p" cssClass="mt-1 text-sm text-red-600"/>
                                             </div>
 
                                             <!-- End Time -->
                                             <div>
-                                                <c:set var="endTimeError"
-                                                    value="${not empty errors.getFieldError('endTime')}" />
                                                 <paw:timeSelector 
                                                     path="endTime" 
                                                     id="endTime" 
                                                     label="${endTimeLabel}" 
-                                                    errorClass="${endTimeError ? 'border-red-300' : ''}" />
-                                                <c:if test="${endTimeError}">
-                                                    <p class="mt-1 text-sm text-red-600">
-                                                        <c:out value="${errors.getFieldError('endTime').defaultMessage}"/></p>
-                                                </c:if>
+                                                    errorClass="" />
+                                                <form:errors path="endTime" element="p" cssClass="mt-1 text-sm text-red-600"/>
                                             </div>
                                         </div>
 

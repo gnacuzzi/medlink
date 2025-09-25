@@ -1,6 +1,7 @@
 <%@ tag language="java" pageEncoding="UTF-8" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
 
 <%@ attribute name="selectedDays" required="false" type="java.util.List" %>
 <%@ attribute name="name" required="true" %>
@@ -31,14 +32,10 @@
             </c:if>
             
             <label class="weekday-checkbox-label cursor-pointer">
-                <input type="checkbox" 
-                    name="${name}" 
-                    value="${dayValue}" 
-                    class="weekday-checkbox hidden"
-                    ${isSelected ? 'checked' : ''}>
+                <form:checkbox path="${name}" value="${dayValue}" class="weekday-checkbox hidden" />
                 
                 <div class="weekday-box flex items-center justify-center p-4 rounded-xl border-2 transition-all duration-200 hover:scale-105
-                    ${isSelected ? 'bg-primary border-primary text-white shadow-lg' : 'bg-white border-border text-ink hover:border-primary hover:bg-primary/10'}">
+                    bg-white border-border text-ink hover:border-primary hover:bg-primary/10">
                     
                     <span class="text-sm font-semibold text-center">
                         ${weekdays[status.index]}
@@ -53,16 +50,11 @@
 document.addEventListener('DOMContentLoaded', function() {
     // Add click handlers to all weekday checkbox labels
     document.querySelectorAll('.weekday-checkbox-label').forEach(label => {
-        label.addEventListener('click', function(e) {
-            e.preventDefault();
-            
-            const checkbox = this.querySelector('.weekday-checkbox');
-            const box = this.querySelector('.weekday-box');
-            
-            // Toggle checkbox
-            checkbox.checked = !checkbox.checked;
-            
-            // Update visual state
+        const checkbox = label.querySelector('.weekday-checkbox');
+        const box = label.querySelector('.weekday-box');
+        
+        // Function to update visual state
+        function updateVisualState() {
             if (checkbox.checked) {
                 box.classList.remove('bg-white', 'border-border', 'text-ink', 'hover:border-primary', 'hover:bg-primary/10');
                 box.classList.add('bg-primary', 'border-primary', 'text-white', 'shadow-lg');
@@ -70,10 +62,26 @@ document.addEventListener('DOMContentLoaded', function() {
                 box.classList.remove('bg-primary', 'border-primary', 'text-white', 'shadow-lg');
                 box.classList.add('bg-white', 'border-border', 'text-ink', 'hover:border-primary', 'hover:bg-primary/10');
             }
+        }
+        
+        // Initial state based on Spring Form binding
+        updateVisualState();
+        
+        label.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            // Toggle checkbox
+            checkbox.checked = !checkbox.checked;
+            
+            // Update visual state
+            updateVisualState();
             
             // Trigger change event for form validation and preview
             checkbox.dispatchEvent(new Event('change', { bubbles: true }));
         });
+        
+        // Also listen for programmatic changes
+        checkbox.addEventListener('change', updateVisualState);
     });
 });
 </script>
