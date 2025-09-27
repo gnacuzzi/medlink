@@ -19,4 +19,8 @@ public interface UserDao {
     User update(User user);
 
     User delete(UUID id);
+
+    void updatePasswordHash(UUID userId, String newHash);
+    User findByEmail(String email);
+
 }
