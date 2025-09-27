@@ -79,6 +79,9 @@ public class AppointmentController {
         boolean isPatient = pawUserDetails.isPatient();
 
         final ModelAndView mav = new ModelAndView(isPatient ? "patient-appointments" : "medic-appointments");
+        
+        // Set active navigation
+        mav.addObject("activeNav", "appointments");
 
         try {
             PaginatedResult<Appointment> paginatedAppointments;
@@ -125,9 +128,80 @@ public class AppointmentController {
         return mav;
     }
 
+    @GetMapping("/create")
+    public ModelAndView createGenericAppointmentForm(final AppointmentForm form) {
+        final ModelAndView mav = new ModelAndView("create-generic-appointment-form");
+
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
+        
+        UUID roleId = pawUserDetails.getRoleId();
+        boolean isPatient = pawUserDetails.isPatient();
+        
+        mav.addObject("isPatient", isPatient);
+        mav.addObject("currentRoleId", roleId);
+        
+        // Si es paciente, cargar lista de médicos
+        if (isPatient) {
+            try {
+                List<Medic> availableMedics = medicService.findAll(null, null, null);
+                mav.addObject("availableMedics", availableMedics);
+                LOGGER.info("Loaded {} medics for patient appointment creation", availableMedics.size());
+            } catch (Exception e) {
+                LOGGER.error("Error loading medics", e);
+                mav.addObject("availableMedics", new ArrayList<>());
+            }
+        } else {
+            // Si es médico, cargar lista de pacientes
+            try {
+                List<Patient> availablePatients = patientService.findAll(null, null, null, null);
+                mav.addObject("availablePatients", availablePatients);
+                LOGGER.info("Loaded {} patients for medic appointment creation", availablePatients.size());
+            } catch (Exception e) {
+                LOGGER.error("Error loading patients", e);
+                mav.addObject("availablePatients", new ArrayList<>());
+            }
+        }
+        
+        if (form != null) {
+            mav.addObject("appointmentForm", form);
+        } else {
+            mav.addObject("appointmentForm", new AppointmentForm());
+        }
+
+        return mav;
+    }
+
+    @PostMapping("/create")
+    public ModelAndView createGenericAppointment(
+            @Valid @ModelAttribute("appointmentForm") final AppointmentForm form, 
+            final BindingResult errors,
+            final RedirectAttributes redirectAttributes) {
+        try {
+            if (errors.hasErrors()) {
+                return createGenericAppointmentForm(form);
+            }
+
+            final Appointment appointment = appointmentService.create(
+                    form.getMedicId(),
+                    form.getPatientId(),
+                    form.getAppointmentAt(),
+                    form.getReason());
+
+            redirectAttributes.addFlashAttribute("successMessageCode", "appointment.create.success");
+            LOGGER.info("Generic appointment created successfully: Medic {}, Patient {}", 
+                form.getMedicId(), form.getPatientId());
+            return new ModelAndView("redirect:/appointments/" + appointment.getId().toString());
+        } catch (Exception e) {
+            LOGGER.error("Error creating appointment", e);
+            redirectAttributes.addFlashAttribute("error", "Error creating appointment: " + e.getMessage());
+            return createGenericAppointmentForm(form);
+        }
+    }
+
     @GetMapping("/create/{otherRoleId}")
     public ModelAndView requestAppointmentForm(@PathVariable final UUID otherRoleId,
-            final AppointmentForm form) {
+            final AppointmentForm form, final BindingResult errors) {
         final ModelAndView mav = new ModelAndView("create-appointment-form");
 
         if (otherRoleId == null) {
@@ -163,6 +237,7 @@ public class AppointmentController {
 
         mav.addObject("otherRoleId", otherRoleId);
         mav.addObject("isPatient", isPatient);
+        mav.addObject("errors", errors);
 
         List<LocalDate> availableDates = getAvailableDates();
         mav.addObject("availableDates", 
@@ -189,7 +264,7 @@ public class AppointmentController {
             final RedirectAttributes redirectAttributes) {
         try {
             if (errors.hasErrors()) {
-                return requestAppointmentForm(otherRoleId, form);
+                return requestAppointmentForm(otherRoleId, form, errors);
             }
 
             final Appointment appointment = appointmentService.create(
@@ -204,7 +279,7 @@ public class AppointmentController {
         } catch (Exception e) {
             LOGGER.error("Error creating appointment for patient ID {}: {}", form.getPatientId(), e.getMessage());
             
-            final ModelAndView errorMav = requestAppointmentForm(otherRoleId, form);
+            final ModelAndView errorMav = requestAppointmentForm(otherRoleId, form, errors);
             errorMav.addObject("error", "Error creating appointment: " + e.getMessage());
             return errorMav;
         }

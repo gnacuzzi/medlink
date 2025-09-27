@@ -9,10 +9,15 @@
 <spring:message code="login.password" var="i18nPassword" text="Contraseña"/>
 <spring:message code="login.rememberMe" var="i18nRememberMe" text="Recordarme"/>
 <spring:message code="login.submit" var="i18nSubmit" text="Iniciar Sesión"/>
+<spring:message code="login.forgotPassword" var="i18nForgotPassword" text="¿Olvidaste tu contraseña?"/>
 <spring:message code="login.registerMedic" var="i18nRegisterMedic" text="¿Eres médico? Regístrate aquí"/>
 <spring:message code="login.registerPatient" var="i18nRegisterPatient" text="¿Eres paciente? Regístrate aquí"/>
+<spring:message code="login.email.placeholder" var="i18nEmailPlaceholder" text="Ingrese su email"/>
+<spring:message code="login.password.placeholder" var="i18nPasswordPlaceholder" text="Ingrese su contraseña"/>
+
 
 <c:url value="/login" var="loginUrl"/>
+<c:url value="/request-new-password" var="forgotPasswordUrl"/>
 <c:url value="/register/medic" var="medicRegisterUrl"/>
 <c:url value="/register/patient" var="patientRegisterUrl"/>
 
@@ -67,21 +72,28 @@
                     <paw:formField label="${i18nUsername}" forId="j_username">
                         <input name="j_username" id="j_username" type="email"
                                class="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"
-                               placeholder="Ingrese su email"/>
+                               placeholder="${i18nEmailPlaceholder}"/>
                     </paw:formField>
 
                     <paw:formField label="${i18nPassword}" forId="j_password">
                         <input name="j_password" id="j_password" type="password"
                                class="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"
-                               placeholder="Ingrese su contraseña"/>
+                               placeholder="${i18nPasswordPlaceholder}"/>
                     </paw:formField>
 
-                    <div class="flex items-center">
-                        <input name="j_rememberme" id="j_rememberme" type="checkbox"
-                               class="h-4 w-4 text-primary focus:ring-primary border-border rounded">
-                        <label for="j_rememberme" class="ml-2 block text-sm text-ink">
-                            ${i18nRememberMe}
-                        </label>
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <input name="j_rememberme" id="j_rememberme" type="checkbox"
+                                   class="h-4 w-4 text-primary focus:ring-primary border-border rounded">
+                            <label for="j_rememberme" class="ml-2 block text-sm text-ink">
+                                ${i18nRememberMe}
+                            </label>
+                        </div>
+                        <div class="text-sm">
+                            <a href="${forgotPasswordUrl}" class="text-primary hover:text-primaryLight">
+                                ${i18nForgotPassword}
+                            </a>
+                        </div>
                     </div>
 
                     <div class="pt-4">

@@ -52,9 +52,55 @@
                 </c:if>
 
                 <c:if test="${not empty paginatedExams}">
-                  <paw:pagination paginatedResult="${paginatedExams}" baseUrl="/medics/${medic.id}" defaultSize="5" />
+                  <c:url value="/medics/${medic.id}" var="medicExamsBaseUrl"/>
+                  <paw:pagination paginatedResult="${paginatedExams}" baseUrl="${medicExamsBaseUrl}" defaultSize="5" />
                 </c:if>
               </paw:studiesSection>
+
+              <!-- Appointments Section -->
+              <paw:appointmentsSection>
+                <c:forEach items="${appointments}" var="appointment">
+                  <c:set var="appointmentDateTime" value="${appointment.appointmentAt}" />
+                  <c:set var="appointmentDate" value="${fn:substringBefore(appointmentDateTime, 'T')}" />
+                  <c:set var="appointmentTime" value="${fn:substringAfter(appointmentDateTime, 'T')}" />
+                  <c:set var="appointmentTimeFormatted" value="${fn:substring(appointmentTime, 0, 5)}" />
+                  
+                  <c:set var="yyyy" value="${fn:substring(appointmentDate, 0, 4)}" />
+                  <c:set var="mm" value="${fn:substring(appointmentDate, 5, 7)}" />
+                  <c:set var="dd" value="${fn:substring(appointmentDate, 8, 10)}" />
+                  <c:set var="appointmentDateFormatted" value="${dd}/${mm}/${yyyy}" />
+                  
+                  <paw:appointmentCard 
+                    patientName="${appointment.patient.user.firstName} ${appointment.patient.user.lastName}"
+                    date="${appointmentDateFormatted}"
+                    time="${appointmentTimeFormatted}"
+                    reason="${appointment.reason}"
+                    viewHref="${pageContext.request.contextPath}/appointments/${appointment.id}"
+                    isPatient="false" />
+                </c:forEach>
+
+                <c:if test="${empty appointments}">
+                  <div class="text-center py-8 text-muted">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 mx-auto mb-4 text-muted" 
+                        fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                        d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    <p class="text-lg font-medium mb-2">
+                      <spring:message code="appointment.noappointments" />
+                    </p>
+                    <p class="text-sm">
+                      <spring:message code="appointment.noappointments.description" />
+                    </p>
+                  </div>
+                </c:if>
+
+                <c:if test="${not empty paginatedAppointments}">
+                  <c:url value="/medics/${medic.id}" var="medicAppointmentsBaseUrl"/>
+                  <paw:pagination paginatedResult="${paginatedAppointments}"
+                    baseUrl="${medicAppointmentsBaseUrl}" defaultSize="5" />
+                </c:if>
+              </paw:appointmentsSection>
 
               <!-- Botón de crear cita - Solo visible para pacientes -->
               <c:if test="${sessionScope['SPRING_SECURITY_CONTEXT'].authentication.principal.roleId != medic.id}">
@@ -70,8 +116,5 @@
                   </a>
                 </div>
               </c:if>
-
-              <paw:medicInfo name="${medic.firstName} ${medic.lastName}" phone="${medic.mobile}" email="${medic.email}"
-                specialty="${medic.specialty}" licensenumber="${medic.licenseNumber}" />
             </div>
           </paw:appLayout>

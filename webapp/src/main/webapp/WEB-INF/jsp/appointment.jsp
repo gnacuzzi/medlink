@@ -23,6 +23,7 @@
                         <spring:message code="appointment.duration.hours" var="appointmentDurationHours" />
                         <spring:message code="appointment.duration.minute" var="appointmentDurationMinute" />
                         <spring:message code="appointment.duration.minutes" var="appointmentDurationMinutes" />
+                        <spring:message code="viewDetailsButton.title" var="viewDetailsTitle" />
 
                         <c:url value="/appointments" var="backUrl" />
 
@@ -98,7 +99,7 @@
                                         <div>
                                             <label
                                                 class="block text-sm font-medium text-ink mb-1">${appointmentReason}</label>
-                                            <p class="text-sm text-muted">${appointment.reason}</p>
+                                            <p class="text-sm text-muted"><c:out value="${appointment.reason}" /></p>
                                         </div>
 
                                         <!-- Duration -->
@@ -114,81 +115,94 @@
                                 </div>
 
                                 <!-- Medic and Patient Info -->
-                                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                                    <!-- Medic Info -->
-                                    <div class="bg-white rounded-xl border border-border shadow-sm p-6">
-                                        <div class="flex items-center gap-3 mb-4">
-                                            <div
-                                                class="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
-                                                <span class="text-primary font-semibold text-sm">
-                                                    ${fn:substring(appointment.medic.user.firstName,0,1)}${fn:substring(appointment.medic.user.lastName,0,1)}
-                                                </span>
-                                            </div>
-                                            <div>
-                                                <h3 class="font-semibold text-ink">${appointmentMedic}</h3>
-                                                <p class="text-sm text-muted">${appointment.medic.user.firstName}
-                                                    ${appointment.medic.user.lastName}</p>
-                                            </div>
-                                        </div>
+                                <div class="grid grid-cols-1 gap-6">
+                                    <c:choose>
+                                        <c:when test="${isPatient}">
+                                            <!-- Si es paciente, mostrar solo info del médico -->
+                                            <div class="bg-white rounded-xl border border-border shadow-sm p-6">
+                                                <div class="flex items-center justify-between mb-4">
+                                                    <div class="flex items-center gap-3">
+                                                        <div
+                                                            class="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
+                                                            <span class="text-primary font-semibold text-sm">
+                                                                ${fn:substring(appointment.medic.user.firstName,0,1)}${fn:substring(appointment.medic.user.lastName,0,1)}
+                                                            </span>
+                                                        </div>
+                                                        <div>
+                                                            <h3 class="font-semibold text-ink">${appointmentMedic}</h3>
+                                                            <p class="text-sm text-muted"><c:out value="${appointment.medic.user.firstName}" />
+                                                                <c:out value="${appointment.medic.user.lastName}" /></p>
+                                                        </div>
+                                                    </div>
+                                                    <c:url value="/medics/${appointment.medic.id}" var="medicDetailsUrl" />
+                                                    <paw:viewDetailsButton href="${medicDetailsUrl}" text="${viewDetailsTitle}" />
+                                                </div>
 
-                                        <div class="space-y-3">
-                                            <div>
-                                                <label
-                                                    class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">${appointmentSpecialty}</label>
-                                                <p class="text-sm text-ink">${appointment.medic.specialty}</p>
+                                                <div class="space-y-3">
+                                                    <div>
+                                                        <label
+                                                            class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">${appointmentSpecialty}</label>
+                                                        <p class="text-sm text-ink">${appointment.medic.specialty}</p>
+                                                    </div>
+                                                    <div>
+                                                        <label
+                                                            class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">${appointmentEmail}</label>
+                                                        <p class="text-sm text-ink"><c:out value="${appointment.medic.user.email}" /></p>
+                                                    </div>
+                                                    <div>
+                                                        <label
+                                                            class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">${appointmentPhone}</label>
+                                                        <p class="text-sm text-ink"><c:out value="${appointment.medic.user.mobile}" /></p>
+                                                    </div>
+                                                </div>
                                             </div>
-                                            <div>
-                                                <label
-                                                    class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">${appointmentEmail}</label>
-                                                <p class="text-sm text-ink">${appointment.medic.user.email}</p>
-                                            </div>
-                                            <div>
-                                                <label
-                                                    class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">${appointmentPhone}</label>
-                                                <p class="text-sm text-ink">${appointment.medic.user.mobile}</p>
-                                            </div>
-                                        </div>
-                                    </div>
+                                        </c:when>
+                                        <c:otherwise>
+                                            <!-- Si es médico, mostrar solo info del paciente -->
+                                            <div class="bg-white rounded-xl border border-border shadow-sm p-6">
+                                                <div class="flex items-center justify-between mb-4">
+                                                    <div class="flex items-center gap-3">
+                                                        <div
+                                                            class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                                                            <span class="text-green-600 font-semibold text-sm">
+                                                                ${fn:substring(appointment.patient.user.firstName,0,1)}${fn:substring(appointment.patient.user.lastName,0,1)}
+                                                            </span>
+                                                        </div>
+                                                        <div>
+                                                            <h3 class="font-semibold text-ink">${appointmentPatient}</h3>
+                                                            <p class="text-sm text-muted"><c:out value="${appointment.patient.user.firstName}" />
+                                                                <c:out value="${appointment.patient.user.lastName}" /></p>
+                                                        </div>
+                                                    </div>
+                                                    <c:url value="/patients/${appointment.patient.id}" var="patientDetailsUrl" />
+                                                    <paw:viewDetailsButton href="${patientDetailsUrl}" text="${viewDetailsTitle}" />
+                                                </div>
 
-                                    <!-- Patient Info -->
-                                    <div class="bg-white rounded-xl border border-border shadow-sm p-6">
-                                        <div class="flex items-center gap-3 mb-4">
-                                            <div
-                                                class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
-                                                <span class="text-green-600 font-semibold text-sm">
-                                                    ${fn:substring(appointment.patient.user.firstName,0,1)}${fn:substring(appointment.patient.user.lastName,0,1)}
-                                                </span>
+                                                <div class="space-y-3">
+                                                    <div>
+                                                        <label
+                                                            class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">${appointmentEmail}</label>
+                                                        <p class="text-sm text-ink"><c:out value="${appointment.patient.user.email}" /></p>
+                                                    </div>
+                                                    <div>
+                                                        <label
+                                                            class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">${appointmentPhone}</label>
+                                                        <p class="text-sm text-ink"><c:out value="${appointment.patient.user.mobile}" /></p>
+                                                    </div>
+                                                    <div>
+                                                        <label
+                                                            class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">${appointmentCoverage}</label>
+                                                        <p class="text-sm text-ink">${appointment.patient.coverageName}</p>
+                                                    </div>
+                                                    <div>
+                                                        <label
+                                                            class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">${appointmentPlan}</label>
+                                                        <p class="text-sm text-ink">${appointment.patient.coveragePlan}</p>
+                                                    </div>
+                                                </div>
                                             </div>
-                                            <div>
-                                                <h3 class="font-semibold text-ink">${appointmentPatient}</h3>
-                                                <p class="text-sm text-muted">${appointment.patient.user.firstName}
-                                                    ${appointment.patient.user.lastName}</p>
-                                            </div>
-                                        </div>
-
-                                        <div class="space-y-3">
-                                            <div>
-                                                <label
-                                                    class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">${appointmentEmail}</label>
-                                                <p class="text-sm text-ink">${appointment.patient.user.email}</p>
-                                            </div>
-                                            <div>
-                                                <label
-                                                    class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">${appointmentPhone}</label>
-                                                <p class="text-sm text-ink">${appointment.patient.user.mobile}</p>
-                                            </div>
-                                            <div>
-                                                <label
-                                                    class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">${appointmentCoverage}</label>
-                                                <p class="text-sm text-ink">${appointment.patient.coverageName}</p>
-                                            </div>
-                                            <div>
-                                                <label
-                                                    class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">${appointmentPlan}</label>
-                                                <p class="text-sm text-ink">${appointment.patient.coveragePlan}</p>
-                                            </div>
-                                        </div>
-                                    </div>
+                                        </c:otherwise>
+                                    </c:choose>
                                 </div>
 
                                 <!-- Location Info (if available) -->
@@ -205,10 +219,10 @@
                                             <h3 class="font-semibold text-ink">${appointmentLocation}</h3>
                                         </div>
                                         <div class="space-y-2">
-                                            <p class="text-sm text-ink">${appointment.medic.address}</p>
+                                            <p class="text-sm text-ink"><c:out value="${appointment.medic.address}" /></p>
                                             <c:if test="${not empty appointment.medic.city}">
-                                                <p class="text-sm text-muted">${appointment.medic.city},
-                                                    ${appointment.medic.country}</p>
+                                                <p class="text-sm text-muted"><c:out value="${appointment.medic.city}" />,
+                                                    <c:out value="${appointment.medic.country}" /></p>
                                             </c:if>
                                         </div>
                                     </div>

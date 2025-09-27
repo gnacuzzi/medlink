@@ -15,6 +15,17 @@ CREATE TABLE IF NOT EXISTS users (
      primary key (id)
 );
 
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    token         VARCHAR(128) PRIMARY KEY,
+    user_id       UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at    TIMESTAMP NOT NULL DEFAULT NOW(),
+    expires_at    TIMESTAMP NOT NULL,
+    used_at       TIMESTAMP NULL
+);
+
+CREATE INDEX IF NOT EXISTS prt_user_id_idx ON password_reset_tokens(user_id);
+
+
 CREATE TABLE IF NOT EXISTS patients (
     id                        UUID default uuid_generate_v4(),
     user_id                   UUID unique not null,
@@ -37,7 +48,7 @@ CREATE TABLE IF NOT EXISTS medics (
     city                      varchar(64),
     postal_code               varchar(10),
     country                   varchar(64),
-    appointment_duration      time,
+    appointment_duration      time not null default time '00:30:00',
     created_at                timestamp default now(),
     updated_at                timestamp default now(),
     primary key (id),

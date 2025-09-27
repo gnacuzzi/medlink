@@ -1,7 +1,9 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.PatientService;
+import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
@@ -32,11 +34,14 @@ public class PatientController {
 
     private final PatientService patientService;
     private final ExamService examService;
+    private final AppointmentService appointmentService;
 
     @Autowired
-    public PatientController(final PatientService patientService, final ExamService examService) {
+    public PatientController(final PatientService patientService, final ExamService examService, 
+                            final AppointmentService appointmentService) {
         this.patientService = patientService;
         this.examService = examService;
+        this.appointmentService = appointmentService;
     }
 
     // GET /patients
@@ -131,9 +136,15 @@ public class PatientController {
             mav.addObject("hasNext", paginatedExams.hasNext());
             mav.addObject("hasPrevious", paginatedExams.hasPrevious());
 
+            // Add appointments for this patient
+            final PaginatedResult<Appointment> paginatedAppointments = appointmentService.findAll(null, id, null, null, 1, 5);
+            mav.addObject("paginatedAppointments", paginatedAppointments);
+            mav.addObject("appointments", paginatedAppointments.getItems());
+
         } catch (Exception e) {
             mav.addObject("error", "Error retrieving exams: " + e.getMessage());
             mav.addObject("exams", List.of());
+            mav.addObject("appointments", List.of());
         }
 
         return mav;
