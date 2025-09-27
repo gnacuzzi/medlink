@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -30,16 +31,19 @@ public class UserServiceImpl implements UserService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    @Transactional(readOnly = true)
     @Override
     public User findById(UUID id) {
         return userDao.findById(id);
     }
 
+    @Transactional(readOnly = true)
     @Override
     public List<User> findAll(String email, String idNumber, String mobile) {
         return userDao.findAll(email, idNumber, mobile);
     }
 
+    @Transactional
     @Override
     public User create(final String idNumber, final String firstName, final String lastName, 
                       final LocalDate dateOfBirth, final String email, final String mobile,
@@ -54,6 +58,7 @@ public class UserServiceImpl implements UserService {
                 trimmedEmail, trimmedMobile, passwordEncoder.encode(password)));
     }
 
+    @Transactional
     @Override
     public User update(final UUID id, final String firstName, final String lastName, 
                       final LocalDate dateOfBirth, final String email, final String mobile) {
@@ -75,11 +80,13 @@ public class UserServiceImpl implements UserService {
         return userDao.update(user);
     }
 
+    @Transactional
     @Override
     public void delete(UUID id) {
         userDao.delete(id);
     }
 
+    @Transactional(readOnly = true)
     @Override
     public boolean isPatient(UUID id) {
         User user = userDao.findById(id);
@@ -90,6 +97,7 @@ public class UserServiceImpl implements UserService {
         return userDao.isPatient(id);
     }
 
+    @Transactional(readOnly = true)
     @Override
     public boolean isMedic(UUID id) {
         User user = userDao.findById(id);

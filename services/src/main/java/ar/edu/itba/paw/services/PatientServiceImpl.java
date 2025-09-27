@@ -13,6 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
@@ -30,27 +31,32 @@ public class PatientServiceImpl implements PatientService {
                 this.userService = userService;
         }
 
+        @Transactional(readOnly = true)
         @Override
         public Patient findByUserId(final UUID userId) {
                 return patientDao.findByUserId(userId);
         }
 
+        @Transactional(readOnly = true)
         @Override
         public Patient findById(final UUID id) {
                 return patientDao.findById(id);
         }
 
+        @Transactional(readOnly = true)
         @Override
         public Patient findByEmail(String email) {
                 return patientDao.findByEmail(email);
         }
 
+        @Transactional(readOnly = true)
         @Override
         public List<Patient> findAll(final String affiliateNumber, final String idNumber, final String coverageName,
                         final String medicEmail) {
                 return patientDao.findAll(null, affiliateNumber, idNumber, coverageName, medicEmail);
         }
 
+        @Transactional(readOnly = true)
         @Override
         public PaginatedResult<Patient> findAllPaginated(final String affiliateNumber, final String idNumber,
                         final String coverageName, final String medicEmail, int page, int pageSize) {
@@ -66,6 +72,7 @@ public class PatientServiceImpl implements PatientService {
                                 idNumber, coverageName, medicEmail, page, pageSize);
         }
 
+        @Transactional
         @Override
         public Patient create(UUID userId, String coverageName, String coveragePlan, String affiliateNumber) {
 
@@ -89,6 +96,7 @@ public class PatientServiceImpl implements PatientService {
                 return patientDao.create(patient);
         }
 
+        @Transactional
         @Override
         public Patient update(UUID id, String coverageName, String coveragePlan, String affiliateNumber) {
                 Patient existingPatient = patientDao.findById(id);
@@ -106,11 +114,13 @@ public class PatientServiceImpl implements PatientService {
                 return patientDao.update(existingPatient);
         }
 
+        @Transactional
         @Override
         public void delete(final UUID id) {
                 patientDao.delete(id);
         }
 
+        @Transactional
         @Override
         public Patient createOrUpdatePatient(String idNumber, String firstName, String lastName, LocalDate dateOfBirth,
                         String email, String mobile, String coverageName, String coveragePlan, String affiliateNumber,
