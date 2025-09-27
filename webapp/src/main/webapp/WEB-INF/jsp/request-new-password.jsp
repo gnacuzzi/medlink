@@ -123,11 +123,6 @@
                     </form:form>
                 </div>
             </div>
-
-            <!-- Footer -->
-            <div class="text-center text-xs text-muted">
-                <p>¿Recordaste tu contraseña? <a href="<c:url value='/login'/>" class="text-primary hover:text-primaryLight">Iniciar sesión</a></p>
-            </div>
         </div>
     </div>
 </body>

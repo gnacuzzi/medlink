@@ -16,6 +16,8 @@
 <spring:message code="passwordreset.reset.error" var="errorMessage" />
 <spring:message code="passwordreset.reset.expired" var="expiredMessage" />
 <spring:message code="passwordreset.reset.invalid" var="invalidMessage" />
+<spring:message code="passwordreset.request.new" var="requestNewMessage" />
+<spring:message code="login.title" var="loginTitle" />
 
 <!DOCTYPE html>
 <html lang="es">
@@ -71,13 +73,10 @@
                             <p class="text-red-700 text-sm font-medium">
                                 <c:out value="${expiredMessage}"/>
                             </p>
-                            <p class="text-red-600 text-xs mt-1">
-                                Por favor, solicita un nuevo enlace de restablecimiento de contraseña.
-                            </p>
                             <div class="mt-3">
                                 <a href="<c:url value='/request-new-password'/>" 
                                    class="inline-block bg-primary text-white px-4 py-2 rounded-md text-sm hover:bg-primaryLight transition-colors">
-                                    Solicitar nuevo enlace
+                                    <c:out value="${requestNewMessage}"/>
                                 </a>
                             </div>
                         </div>
@@ -99,7 +98,7 @@
                             <div class="mt-3">
                                 <a href="<c:url value='/login'/>" 
                                    class="inline-block bg-green-600 text-white px-4 py-2 rounded-md text-sm hover:bg-green-700 transition-colors">
-                                    Iniciar sesión
+                                    <c:out value="${loginTitle}"/>
                                 </a>
                             </div>
                         </div>
