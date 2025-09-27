@@ -16,6 +16,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
@@ -36,11 +37,13 @@ public class ExamServiceImpl implements ExamService {
         this.emailService = emailService;
     }
 
+    @Transactional(readOnly = true)
     @Override
     public Exam findById(UUID id) {
         return examDao.findById(id);
     }
 
+    @Transactional(readOnly = true)
     @Override
     public List<Exam> findAll(UUID appointmentId, UUID patientId, String type) {
 
@@ -52,6 +55,7 @@ public class ExamServiceImpl implements ExamService {
         return examDao.findAll(appointmentId, patientId, type);
     }
 
+    @Transactional(readOnly = true)
     @Override
     public PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, 
             int page, int pageSize, UUID medicId) {
@@ -70,6 +74,7 @@ public class ExamServiceImpl implements ExamService {
         return examDao.findAllPaginated(appointmentId, patientId, type, page, pageSize, medicId);
     }
 
+    @Transactional(readOnly = true)
     @Override
     public List<Exam> findPendingExamsByMedic(UUID medicId, int limit) {
         if (medicId == null) {
@@ -84,6 +89,7 @@ public class ExamServiceImpl implements ExamService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     @Override
     public long countPendingExamsByMedic(UUID medicId) {
         if (medicId == null) {
@@ -96,6 +102,7 @@ public class ExamServiceImpl implements ExamService {
                 .count();
     }
 
+    @Transactional(readOnly = true)
     @Override
     public List<Exam> findPendingExamsByPatient(UUID patientId, int limit) {
         if (patientId == null) {
@@ -110,6 +117,7 @@ public class ExamServiceImpl implements ExamService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     @Override
     public long countPendingExamsByPatient(UUID patientId) {
         if (patientId == null) {
@@ -123,6 +131,7 @@ public class ExamServiceImpl implements ExamService {
                 .count();
     }
 
+    @Transactional(readOnly = true)
     @Override
     public long countUniqueMedicsByPatient(UUID patientId) {
         if (patientId == null) {
@@ -137,6 +146,7 @@ public class ExamServiceImpl implements ExamService {
                 .count();
     }
 
+    @Transactional
     @Override
     public Exam create(final UUID patientId, UUID medicId, String description, String type, List<File> orderFiles){
         // TODO: validar que si pasa appointment, no se pase patientId ni medicId
@@ -183,6 +193,7 @@ public class ExamServiceImpl implements ExamService {
         return createdExam;
     }
 
+    @Transactional
     @Override
     public Exam update(UUID id, String description, String type, String resultResponse) {
         Exam exam = examDao.findById(id);
@@ -212,11 +223,13 @@ public class ExamServiceImpl implements ExamService {
         return updatedExam;
     }
 
+    @Transactional
     @Override
     public void delete(final UUID id) {
         examDao.delete(id);
     }
 
+    @Transactional
     @Override
     public void addResultFiles(UUID examId, List<File> resultFiles) {
         final UUID folderId = examDao.getResultsFolderId(examId);
@@ -240,6 +253,7 @@ public class ExamServiceImpl implements ExamService {
 
     }
 
+    @Transactional
     @Override
     public void removeResultFile(UUID examId, UUID fileId) {
         File file = fileService.findById(fileId);

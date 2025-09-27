@@ -8,6 +8,7 @@ import ar.edu.itba.paw.model.exceptions.ScheduleConflictException;
 import ar.edu.itba.paw.model.exceptions.ScheduleNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
@@ -24,6 +25,7 @@ public class ScheduleServiceImpl implements ScheduleService {
         this.scheduleDao = scheduleDao;
     }
 
+    @Transactional
     @Override
     public Schedule findById(UUID id) {
         if (id == null) {
@@ -36,6 +38,7 @@ public class ScheduleServiceImpl implements ScheduleService {
         return schedule;
     }
 
+    @Transactional
     @Override
     public List<Schedule> getMedicSchedules(UUID medicId) {
         if (medicId == null) {
@@ -44,6 +47,7 @@ public class ScheduleServiceImpl implements ScheduleService {
         return scheduleDao.findByMedicId(medicId);
     }
 
+    @Transactional
     @Override
     public List<Schedule> getMedicSchedulesForDay(UUID medicId, DayOfWeek weekday) {
         if (medicId == null) {
@@ -55,6 +59,7 @@ public class ScheduleServiceImpl implements ScheduleService {
         return scheduleDao.findByMedicIdAndWeekday(medicId, weekday);
     }
 
+    @Transactional
     @Override
     public Schedule createSchedule(UUID medicId, DayOfWeek weekday, LocalTime startTime, LocalTime endTime) {
         validateScheduleParameters(medicId, weekday, startTime, endTime);
@@ -68,6 +73,7 @@ public class ScheduleServiceImpl implements ScheduleService {
         return scheduleDao.create(medicId, weekday, startTime, endTime);
     }
 
+    @Transactional
     @Override
     public Schedule updateSchedule(UUID scheduleId, DayOfWeek weekday, LocalTime startTime, LocalTime endTime) {
         if (scheduleId == null) {
@@ -91,6 +97,7 @@ public class ScheduleServiceImpl implements ScheduleService {
         return scheduleDao.update(existingSchedule);
     }
 
+    @Transactional
     @Override
     public void deleteSchedule(UUID scheduleId) {
         if (scheduleId == null) {
@@ -102,6 +109,7 @@ public class ScheduleServiceImpl implements ScheduleService {
         scheduleDao.delete(scheduleId);
     }
 
+    @Transactional
     @Override
     public void updateAllMedicSchedules(UUID medicId, List<Schedule> newSchedules) {
         if (medicId == null) {
@@ -121,6 +129,7 @@ public class ScheduleServiceImpl implements ScheduleService {
         }
     }
 
+    @Transactional(readOnly = true)
     @Override
     public boolean isMedicAvailable(UUID medicId, DayOfWeek weekday, LocalTime time) {
         if (medicId == null || weekday == null || time == null) {
@@ -129,6 +138,7 @@ public class ScheduleServiceImpl implements ScheduleService {
         return scheduleDao.isMedicAvailableAt(medicId, weekday, time);
     }
 
+    @Transactional(readOnly = true)
     @Override
     public void validateSchedules(UUID medicId, List<Schedule> schedules) {
         if (medicId == null) {

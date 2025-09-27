@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class FileServiceImpl implements FileService {
@@ -22,16 +23,19 @@ public class FileServiceImpl implements FileService {
         this.fileDao = fileDao;
     }
 
+    @Transactional
     @Override
     public UUID createFolder() {
         return fileDao.createFolder();
     }
 
+    @Transactional(readOnly = true)
     @Override
     public File findById(UUID id) {
         return fileDao.findById(id);
     }
 
+    @Transactional
     @Override
     public File create(UUID folderId, File file) {
         if (folderId == null) {
@@ -50,11 +54,13 @@ public class FileServiceImpl implements FileService {
         return fileDao.create(file);
     }
 
+    @Transactional
     @Override
     public List<File> create(UUID folderId, List<File> files) {
         return files.stream().map(file -> create(folderId, file)).collect(Collectors.toList());
     }
 
+    @Transactional
     @Override
     public void delete(UUID id) {
         fileDao.delete(id);
