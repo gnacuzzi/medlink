@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -40,6 +41,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    @Transactional
     @Override
     public void requestReset(String email) {
         User user = userDao.findByEmail(email);
@@ -61,6 +63,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         emailService.sendPasswordReset(email, resetUrl);
     }
 
+    @Transactional
     @Override
     public UUID validateToken(String token) {
         if (token == null || token.trim().isEmpty()) {
@@ -78,6 +81,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         return resetToken.getUserId();
     }
 
+    @Transactional
     @Override
     public void confirmReset(String token, String rawNewPassword) {
         if (token == null || token.trim().isEmpty() || rawNewPassword == null || rawNewPassword.trim().isEmpty()) {

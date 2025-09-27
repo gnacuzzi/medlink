@@ -11,6 +11,7 @@ import ar.edu.itba.paw.model.exceptions.InvalidAppointmentTimeException;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -31,6 +32,7 @@ public class AppointmentServiceImpl implements AppointmentService {
         this.scheduleService = scheduleService;
     }
 
+    @Transactional(readOnly = true)
     @Override
     public Appointment findById(UUID id) {
         if (id == null) {
@@ -43,6 +45,7 @@ public class AppointmentServiceImpl implements AppointmentService {
         return appointment;
     }
 
+    @Transactional(readOnly = true)
     @Override
     public PaginatedResult<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate,
             LocalDateTime endDate, int page, int pageSize) {
@@ -55,6 +58,7 @@ public class AppointmentServiceImpl implements AppointmentService {
         return appointmentDao.findAll(medicId, patientId, startDate, endDate, page, pageSize);
     }
 
+    @Transactional
     @Override
     public Appointment create(UUID medicId, UUID patientId, LocalDateTime appointmentAt, String reason) {
         validateAppointmentParameters(medicId, patientId, appointmentAt, reason);
@@ -78,6 +82,7 @@ public class AppointmentServiceImpl implements AppointmentService {
         return appointmentDao.create(medicId, patientId, appointmentAt, reason);
     }
 
+    @Transactional
     @Override
     public Appointment update(Appointment appointment) {
         if (appointment == null || appointment.getId() == null) {
@@ -113,6 +118,7 @@ public class AppointmentServiceImpl implements AppointmentService {
         return appointmentDao.update(appointment);
     }
 
+    @Transactional
     @Override
     public void delete(UUID id) {
         if (id == null) {
@@ -146,6 +152,7 @@ public class AppointmentServiceImpl implements AppointmentService {
         }
     }
 
+    @Transactional(readOnly = true)
     @Override
     public List<Appointment> getMedicAppointmentsByDate(UUID medicId, LocalDate date) {
         if (medicId == null) {

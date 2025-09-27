@@ -13,6 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -32,26 +33,31 @@ public class MedicServiceImpl implements MedicService {
         this.userService = userService;
     }
 
+    @Transactional(readOnly = true)
     @Override
     public Medic findByUserId(final UUID userId) {
         return medicDao.findByUserId(userId);
     }
 
+    @Transactional(readOnly = true)
     @Override
     public Medic findById(final UUID id) {
         return medicDao.findById(id);
     }
 
+    @Transactional(readOnly = true)
     @Override
     public Medic findByEmail(String email) {
         return medicDao.findByEmail(email);
     }
 
+    @Transactional(readOnly = true)
     @Override
     public List<Medic> findAll(UUID userId, String specialty, String licenseNumber) {
         return medicDao.findAll(userId, specialty, licenseNumber);
     }
 
+    @Transactional(readOnly = true)
     @Override
     public PaginatedResult<Medic> findAllPaginated(UUID userId, String specialty, String licenseNumber, int page,
             int pageSize) {
@@ -64,6 +70,7 @@ public class MedicServiceImpl implements MedicService {
         return medicDao.findAllPaginated(userId, specialty, licenseNumber, page, pageSize);
     }
 
+    @Transactional
     @Override
     public Medic create(final UUID userId, final String licenseNumber, final String specialty) {
         // Trim input parameters
@@ -87,6 +94,7 @@ public class MedicServiceImpl implements MedicService {
         return medicDao.create(medic);
     }
 
+    @Transactional
     @Override
     public Medic update(final UUID id, final String licenseNumber, final String specialty, final String address,
             final String city, final String postalCode, final String country) {
@@ -121,6 +129,7 @@ public class MedicServiceImpl implements MedicService {
         return medicDao.update(medic);
     }
 
+    @Transactional
     @Override
     public Medic updateAppointmentDuration(final UUID id, final LocalTime appointmentDuration) {
         Medic medic = medicDao.findById(id);
@@ -133,11 +142,13 @@ public class MedicServiceImpl implements MedicService {
         return medicDao.update(medic);
     }
 
+    @Transactional
     @Override
     public void delete(final UUID id) {
         medicDao.delete(id);
     }
 
+    @Transactional
     @Override
     public Medic createOrUpdateMedic(final String idNumber, final String firstName, final String lastName,
             final LocalDate dateOfBirth, final String email, final String mobile,
@@ -188,6 +199,7 @@ public class MedicServiceImpl implements MedicService {
         }
     }
 
+    @Transactional
     @Override
     public Medic updateOfficeData(UUID medicId, String name, String address, String city,
             String postalCode, String country, LocalTime appointmentDuration) {
@@ -225,6 +237,7 @@ public class MedicServiceImpl implements MedicService {
                 appointmentDuration);
     }
 
+    @Transactional(readOnly = true)
     @Override
     public List<Schedule> getMedicSchedules(UUID medicId) {
         if (medicId == null) {
