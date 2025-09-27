@@ -9,9 +9,11 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.test.jdbc.JdbcTestUtils;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
 import java.time.LocalDate;
@@ -21,6 +23,7 @@ import static org.junit.Assert.assertNotNull;
 
 @RunWith(SpringJUnit4ClassRunner.class)
 @ContextConfiguration(classes = {TestConfig.class})
+@Transactional
 public class UserJdbcDaoTest {
 
     private static final String  ID_NUMBER = "DNI1234567";
@@ -46,6 +49,7 @@ public class UserJdbcDaoTest {
     }
 
 
+    @Rollback
     @Test
     public void testCreate(){
         // 1. Precondiciones
@@ -64,6 +68,7 @@ public class UserJdbcDaoTest {
         assertEquals(MOBILE, user.getMobile());
     }
 
+    @Rollback
     @Test
     public void testFindByEmail() {
         // 1) Precondiciones
@@ -77,6 +82,7 @@ public class UserJdbcDaoTest {
         assertEquals(EMAIL, user.getEmail());
     }
 
+    @Rollback
     @Test
     public void testFindByInvalidEmail(){
         // 1) Precondiciones
@@ -90,6 +96,7 @@ public class UserJdbcDaoTest {
     }
 
 
+    @Rollback
     @Test
     public void testFindByIdNumber(){
         // 1. Precondiciones
@@ -103,6 +110,7 @@ public class UserJdbcDaoTest {
         assertEquals(ID_NUMBER, user.getIdNumber());
     }
 
+    @Rollback
     @Test
     public void testFindByInvalidIdNumber(){
         // 1. Precondiciones
@@ -115,6 +123,7 @@ public class UserJdbcDaoTest {
         Assert.assertNull(user);
     }
 
+    @Rollback
     @Test
     public void testFindByMobile() {
         // 1. Precondiciones
@@ -128,6 +137,7 @@ public class UserJdbcDaoTest {
         assertEquals(MOBILE, user.getMobile());
     }
 
+    @Rollback
     @Test
     public void testFindByInvalidMobile(){
         // 1. Precondiciones

@@ -12,9 +12,11 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.test.jdbc.JdbcTestUtils;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
 
@@ -25,6 +27,7 @@ import static org.junit.Assert.assertEquals;
 
 @RunWith(SpringJUnit4ClassRunner.class)
 @ContextConfiguration(classes = {TestConfig.class})
+@Transactional
 public class MedicJdbcDaoTest {
 
     private static final String  ID_NUMBER = "DNI1234567";
@@ -55,6 +58,7 @@ public class MedicJdbcDaoTest {
     }
 
 
+    @Rollback
     @Test
     public void testCreate(){
         // 1. Precondiciones
@@ -71,6 +75,7 @@ public class MedicJdbcDaoTest {
         assertEquals(SPECIALTY, medic.getSpecialty());
     }
 
+    @Rollback
     @Test
     public void testFindBySpecialty(){
         // 1. Precondiciones
@@ -85,6 +90,7 @@ public class MedicJdbcDaoTest {
         assertEquals(SPECIALTY, medic.getSpecialty());
     }
 
+    @Rollback
     @Test
     public void testFindByInvalidSpecialty(){
         // 1. Precondiciones
@@ -98,6 +104,7 @@ public class MedicJdbcDaoTest {
         Assert.assertNull(medic);
     }
 
+    @Rollback
     @Test
     public void testFindByLicenseNumber(){
         // 1. Precondiciones
@@ -112,6 +119,7 @@ public class MedicJdbcDaoTest {
         assertEquals(LICENSE_NUMBER, medic.getLicenseNumber());
     }
 
+    @Rollback
     @Test
     public void testFindByInvalidLicenseNumber(){
         // 1. Precondiciones

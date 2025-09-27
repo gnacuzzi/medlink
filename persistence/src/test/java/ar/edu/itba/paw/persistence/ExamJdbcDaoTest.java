@@ -9,14 +9,17 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
 
 
 @RunWith(SpringJUnit4ClassRunner.class)
 @ContextConfiguration(classes = {TestConfig.class})
+@Transactional
 public class ExamJdbcDaoTest {
 
     private JdbcTemplate jdbcTemplate;
@@ -32,6 +35,7 @@ public class ExamJdbcDaoTest {
         jdbcTemplate = new JdbcTemplate(ds);
     }
 
+    @Rollback
     @Test
     public void testCreate(){
         // 1. Precondiciones
@@ -41,6 +45,7 @@ public class ExamJdbcDaoTest {
         //3. Postcondiciones
     }
 
+    @Rollback
     @Test
     public void testFindById(){
         // 1. Precondiciones
@@ -50,6 +55,7 @@ public class ExamJdbcDaoTest {
         //3. Postcondiciones
     }
 
+    @Rollback
     @Test
     public void testFindByAppointmentId(){
         // 1. Precondiciones
@@ -59,6 +65,7 @@ public class ExamJdbcDaoTest {
         //3. Postcondiciones
     }
 
+    @Rollback
     @Test
     public void testFindByPatientId(){
         // 1. Precondiciones
@@ -68,6 +75,7 @@ public class ExamJdbcDaoTest {
         //3. Postcondiciones
     }
 
+    @Rollback
     @Test
     public void testFindByType(){
         // 1. Precondiciones
@@ -78,6 +86,7 @@ public class ExamJdbcDaoTest {
     }
 
 
+    @Rollback
     @Test
     public void testGetResultsFolderId(){
         // 1. Precondiciones
@@ -88,6 +97,7 @@ public class ExamJdbcDaoTest {
     }
 
 
+    @Rollback
     @Test
     public void testLoadFileMetadataFromFolder(){
         // 1. Precondiciones

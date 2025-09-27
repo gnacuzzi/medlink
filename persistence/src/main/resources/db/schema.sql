@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
     used_at       TIMESTAMP NULL
 );
 
-CREATE INDEX IF NOT EXISTS prt_user_id_idx ON password_reset_tokens(user_id);
+--CREATE INDEX IF NOT EXISTS prt_user_id_idx ON password_reset_tokens(user_id);
 
 
 CREATE TABLE IF NOT EXISTS patients (

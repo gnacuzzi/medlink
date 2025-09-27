@@ -9,8 +9,10 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
 import java.time.DayOfWeek;
@@ -23,7 +25,9 @@ import static org.junit.Assert.*;
 
 @RunWith(SpringJUnit4ClassRunner.class)
 @ContextConfiguration(classes = {TestConfig.class})
+@Transactional
 public class ScheduleJdbcDaoTest {
+    //todo: revisar porque fallan los tipos de datos
 
     private static final String  ID_NUMBER = "DNI1234567";
     private static final String  FIRST     = "Dr. John";
@@ -51,6 +55,7 @@ public class ScheduleJdbcDaoTest {
         jdbcTemplate = new JdbcTemplate(ds);
     }
 
+    @Rollback
     @Test
     public void testCreate(){
         // 1. Precondiciones
@@ -68,6 +73,7 @@ public class ScheduleJdbcDaoTest {
         assertEquals(END_TIME, schedule.getEndTime());
     }
 
+    @Rollback
     @Test
     public void testFindById(){
         // 1. Precondiciones
@@ -85,6 +91,7 @@ public class ScheduleJdbcDaoTest {
         assertEquals(WEEKDAY, foundSchedule.getWeekday());
     }
 
+    @Rollback
     @Test
     public void testFindByMedicId(){
         // 1. Precondiciones
@@ -102,6 +109,7 @@ public class ScheduleJdbcDaoTest {
         assertTrue(schedules.stream().allMatch(s -> s.getMedicId().equals(medic.getId())));
     }
 
+    @Rollback
     @Test
     public void testFindByMedicIdAndWeekday(){
         // 1. Precondiciones
@@ -120,6 +128,7 @@ public class ScheduleJdbcDaoTest {
         assertEquals(medic.getId(), mondaySchedules.get(0).getMedicId());
     }
 
+    @Rollback
     @Test
     public void testHasTimeConflict(){
         // 1. Precondiciones
@@ -135,6 +144,7 @@ public class ScheduleJdbcDaoTest {
         assertTrue(hasConflict);
     }
 
+    @Rollback
     @Test
     public void testHasTimeConflictExcludingItself(){
         // 1. Precondiciones
@@ -150,6 +160,7 @@ public class ScheduleJdbcDaoTest {
         assertFalse(hasConflictExcludingItself);
     }
 
+    @Rollback
     @Test
     public void testIsMedicAvailableAt(){
         // 1. Precondiciones
@@ -164,6 +175,7 @@ public class ScheduleJdbcDaoTest {
         assertTrue(isAvailable);
     }
 
+    @Rollback
     @Test
     public void testIsMedicNotAvailableAt(){
         // 1. Precondiciones
