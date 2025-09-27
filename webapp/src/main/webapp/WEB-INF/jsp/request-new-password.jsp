@@ -87,12 +87,6 @@
             <!-- Form Card -->
             <div class="bg-white shadow-lg rounded-xl border border-border overflow-hidden">
                 <div class="px-8 py-8">
-                    <!-- Instructions -->
-                    <div class="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                        <p class="text-blue-800 text-sm">
-                            <c:out value="${instructions}"/>
-                        </p>
-                    </div>
 
                     <!-- Form -->
                     <form:form modelAttribute="requestNewPasswordForm" method="post" class="space-y-6">
