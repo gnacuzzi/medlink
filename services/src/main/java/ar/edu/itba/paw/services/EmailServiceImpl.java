@@ -213,4 +213,16 @@ public class EmailServiceImpl implements EmailService {
         }
     }
 
+    @Override
+    public void sendPasswordReset(String toEmail, String resetUrl) {
+        Locale userLocale = Locale.forLanguageTag("es");
+        String subject = messageSource.getMessage("email.password.reset.subject", null, userLocale);
+
+        Context ctx = new Context(userLocale);
+        ctx.setVariable("resetUrl", resetUrl);
+        ctx.setVariable("appUrl", baseURL);
+
+        String html = templateEngine.process("mail/passwordResetEmailTemplate", ctx);
+        sendHtmlEmail(toEmail, subject, html);
+    }
 }
