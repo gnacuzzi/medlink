@@ -330,16 +330,9 @@
                                         <div class="date-slots" data-date="${dateSlots.key}">
                                             <!-- Debug: Date ${dateSlots.key} has ${fn:length(dateSlots.value)} total slots -->
                                             <c:forEach items="${dateSlots.value}" var="slot">
-                                                <c:choose>
-                                                    <c:when test="${slot.available}">
-                                                        <!-- Available slot -->
-                                                        <span class="slot" data-start="${slot.startTime}" data-end="${slot.endTime}"></span>
-                                                    </c:when>
-                                                    <c:otherwise>
-                                                        <!-- Unavailable slot (commented out for debugging) -->
-                                                        <!-- <span class="unavailable-slot" data-start="${slot.startTime}" data-end="${slot.endTime}"></span> -->
-                                                    </c:otherwise>
-                                                </c:choose>
+                                                <!-- All slots from service are available -->
+                                                <!-- LocalDateTime will be in ISO format like "2023-10-15T09:30:00" -->
+                                                <span class="slot" data-start="${slot.startTime}" data-end="${slot.endTime}"></span>
                                             </c:forEach>
                                         </div>
                                     </c:forEach>
@@ -349,6 +342,25 @@
                                 <script type="text/javascript">
                                     var appointmentFormInitialized = false;
                                     var selectedTimeSlot = null;
+                                    
+                                    // Helper function to extract time from LocalDateTime ISO format
+                                    function formatTimeFromISO(isoDateTime) {
+                                        if (!isoDateTime) return '';
+                                        try {
+                                            // ISO format: "2023-10-15T09:30:00" -> extract "09:30"
+                                            if (isoDateTime.indexOf('T') !== -1) {
+                                                var timePart = isoDateTime.split('T')[1];
+                                                if (timePart) {
+                                                    // Remove seconds if present: "09:30:00" -> "09:30"
+                                                    return timePart.substring(0, 5);
+                                                }
+                                            }
+                                            // If it's already in HH:mm format, return as is
+                                            return isoDateTime;
+                                        } catch (e) {
+                                            return isoDateTime;
+                                        }
+                                    }
                                     
                                     // Función para mostrar slots de tiempo como botones clickeables
                                     function updateTimeSlots() {
@@ -457,7 +469,11 @@
                                         button.setAttribute('data-start-time', startTime);
                                         button.setAttribute('data-end-time', endTime);
                                         
-                                        var buttonText = startTime + ' - ' + endTime;
+                                        // Format the display text to show only time (HH:mm)
+                                        var startTimeFormatted = formatTimeFromISO(startTime);
+                                        var endTimeFormatted = formatTimeFromISO(endTime);
+                                        var buttonText = startTimeFormatted + ' - ' + endTimeFormatted;
+                                        
                                         if (button.textContent !== undefined) {
                                             button.textContent = buttonText;
                                         } else {
@@ -488,6 +504,8 @@
                                             var startTime = button.getAttribute('data-start-time');
                                             var appointmentTimeInput = document.getElementById('appointmentTime');
                                             
+                                            var formattedTime = formatTimeFromISO(startTime);
+                                            
                                             // Remover selección anterior
                                             var allSlotButtons = document.getElementsByClassName('time-slot-btn');
                                             for (var i = 0; i < allSlotButtons.length; i++) {
@@ -500,12 +518,12 @@
                                             button.className += ' selected';
                                             button.className = 'time-slot-btn selected px-4 py-3 text-sm font-medium rounded-lg border-2 border-primary bg-primary text-white';
                                             
-                                            // Actualizar input hidden
+                                            // Actualizar input hidden con solo la parte de tiempo
                                             if (appointmentTimeInput) {
-                                                appointmentTimeInput.value = startTime;
+                                                appointmentTimeInput.value = formattedTime;
                                             }
                                             
-                                            selectedTimeSlot = startTime;
+                                            selectedTimeSlot = formattedTime;
                                         } catch (error) {
                                         }
                                     }

@@ -1,9 +1,7 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.ZoneId;
-import java.time.DayOfWeek;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.LinkedHashMap;
@@ -42,9 +40,9 @@ import ar.edu.itba.paw.model.Schedule;
 import ar.edu.itba.paw.model.exceptions.InvalidPathException;
 import ar.edu.itba.paw.model.exceptions.MedicNotFoundException;
 import ar.edu.itba.paw.model.exceptions.PatientNotFoundException;
+import ar.edu.itba.paw.model.TimeSlotDto;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import ar.edu.itba.paw.webapp.form.AppointmentForm;
-import ar.edu.itba.paw.webapp.dto.TimeSlotDto;
 
 @Controller
 @RequestMapping("/appointments")
@@ -247,10 +245,11 @@ public class AppointmentController {
         );
         mav.addObject("medicSchedules", getMedicSchedulesForDisplay(medicId));
         
+        // Generate available slots using the service for each date
         Map<String, List<TimeSlotDto>> allSlots = new LinkedHashMap<>();
         for (LocalDate date : availableDates) {
             String dateKey = date.toString(); // yyyy-MM-dd format
-            List<TimeSlotDto> slots = generateAvailableSlots(medicId, date);
+            List<TimeSlotDto> slots = appointmentService.getTimeSlotsAvailableByDate(medicId, patientId, date);
             allSlots.put(dateKey, slots);
         }
         mav.addObject("availableSlots", allSlots);
@@ -285,94 +284,6 @@ public class AppointmentController {
         }
     }
 
-    // Helper method to generate available time slots for a medic on a specific date
-    private List<TimeSlotDto> generateAvailableSlots(UUID medicId, LocalDate date) {
-        try {
-            DayOfWeek weekday = date.getDayOfWeek();
-
-            // Get medic's schedules for this weekday
-            List<Schedule> schedules = scheduleService.getMedicSchedules(medicId);
-            List<Schedule> daySchedules = schedules.stream()
-                    .filter(s -> s.getWeekday() == weekday)
-                    .toList();
-
-            if (daySchedules.isEmpty()) {
-                return new ArrayList<>(); // No schedules for this day
-            }
-
-            // Get existing appointments for this date
-            List<Appointment> existingAppointments = appointmentService.getMedicAppointmentsByDate(medicId, date);
-
-            // Get medic's appointment duration
-            Medic medic = medicService.findById(medicId);
-            if (medic == null || medic.getAppointmentDuration() == null) {
-                return new ArrayList<>();
-            }
-
-            int durationMinutes = medic.getAppointmentDuration().toSecondOfDay() / 60;
-
-            // Generate time slots efficiently - only in free time between appointments
-            List<TimeSlotDto> slots = new ArrayList<>();
-
-            for (Schedule schedule : daySchedules) {
-                LocalTime scheduleStart = schedule.getStartTime();
-                LocalTime scheduleEnd = schedule.getEndTime();
-                
-                // Convert existing appointments to time periods for this schedule
-                List<TimePeriod> occupiedPeriods = new ArrayList<>();
-                for (Appointment appointment : existingAppointments) {
-                    LocalTime aptTime = appointment.getAppointmentAt().toLocalTime();
-                    
-                    // Only consider appointments within this schedule period
-                    if (aptTime.isBefore(scheduleEnd) && aptTime.plusMinutes(60).isAfter(scheduleStart)) {
-                        int appointmentDurationMinutes = appointment.getDuration() != null 
-                            ? appointment.getDuration().toSecondOfDay() / 60 
-                            : durationMinutes;
-                        
-                        LocalTime aptStart = aptTime.isBefore(scheduleStart) ? scheduleStart : aptTime;
-                        LocalTime aptEnd = aptTime.plusMinutes(appointmentDurationMinutes);
-                        aptEnd = aptEnd.isAfter(scheduleEnd) ? scheduleEnd : aptEnd;
-                        
-                        if (aptStart.isBefore(aptEnd)) {
-                            occupiedPeriods.add(new TimePeriod(aptStart, aptEnd));
-                        }
-                    }
-                }
-                
-                // Sort occupied periods by start time
-                occupiedPeriods.sort((a, b) -> a.start.compareTo(b.start));
-                
-                // Generate slots in free periods
-                LocalTime currentTime = scheduleStart;
-                
-                for (TimePeriod occupied : occupiedPeriods) {
-                    // Generate slots before this occupied period
-                    while (currentTime.plusMinutes(durationMinutes).compareTo(occupied.start) <= 0) {
-                        LocalTime slotEnd = currentTime.plusMinutes(durationMinutes);
-                        slots.add(new TimeSlotDto(currentTime, slotEnd, true, null));
-                        currentTime = currentTime.plusMinutes(durationMinutes);
-                    }
-                    
-                    // Skip to after the occupied period
-                    currentTime = occupied.end.isAfter(currentTime) ? occupied.end : currentTime;
-                }
-                
-                // Generate remaining slots after the last occupied period
-                while (currentTime.plusMinutes(durationMinutes).compareTo(scheduleEnd) <= 0) {
-                    LocalTime slotEnd = currentTime.plusMinutes(durationMinutes);
-                    slots.add(new TimeSlotDto(currentTime, slotEnd, true, null));
-                    currentTime = currentTime.plusMinutes(durationMinutes);
-                }
-            }
-
-            return slots;
-
-        } catch (Exception e) {
-            LOGGER.error("Error generating available slots for medic {} on date {}: {}", medicId, date, e.getMessage());
-            return new ArrayList<>();
-        }
-    }
-
     // Helper method to get medic's schedules for display
     private List<Schedule> getMedicSchedulesForDisplay(UUID medicId) {
         try {
@@ -399,17 +310,6 @@ public class AppointmentController {
 
     private Date toUtilDate(LocalDate d) {
         return Date.from(d.atStartOfDay(ZoneId.systemDefault()).toInstant());
-    }   
-
-    // Helper class to represent time periods for slot calculation
-    private static class TimePeriod {
-        public final LocalTime start;
-        public final LocalTime end;
-        
-        public TimePeriod(LocalTime start, LocalTime end) {
-            this.start = start;
-            this.end = end;
-        }
     }
 
 }
