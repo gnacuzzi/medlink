@@ -10,7 +10,7 @@
           <spring:message code="patient.status.completed" var="completed" />
           <spring:message code="appointment.create.new" var="createAppointment" />
 
-          <c:url value="/medics" var="backUrl" />
+          <c:url value="/medics/by-patient" var="backUrl" />
           <c:url value="/appointments/create/${medic.id}" var="createAppointmentUrl" />
 
           <paw:appLayout pageTitle="${i18nMedicDetails}" pageSubtitle="${i18nMedicIdNumber} ${medic.idNumber}"
