@@ -2,6 +2,7 @@ package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.PaginatedResult;
+import ar.edu.itba.paw.model.TimeSlotDto;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -21,4 +22,6 @@ public interface AppointmentService {
     void delete(UUID id);
 
     List<Appointment> getMedicAppointmentsByDate(UUID medicId, LocalDate date);
+
+    List<TimeSlotDto> getTimeSlotsAvailableByDate(UUID medicId, UUID patientId, LocalDate date);
 }
