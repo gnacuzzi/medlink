@@ -141,24 +141,49 @@
                                                     <div class="space-y-6">
                                                         <!-- Date Selection -->
                                                         <div>
-                                                            <label for="appointmentDate"
-                                                                class="block text-sm font-medium text-ink mb-2">
+                                                            <label class="block text-sm font-medium text-ink mb-2">
                                                                 ${appointmentDate} <span class="text-red-500">*</span>
                                                             </label>
                                                             <c:set var="appointmentDateError"
                                                                 value="${not empty errors.getFieldError('appointmentDate')}" />
-                                                            <form:select path="appointmentDate" id="appointmentDate"
-                                                                class="w-full bg-soft border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 ${appointmentDateError ? 'border-red-300' : ''}">
-                                                                <option value="">${selectDate}</option>
-                                                                <c:forEach items="${availableDates}" var="date">
-                                                                    <!-- value en ISO yyyy-MM-dd para el fetch -->
-                                                                    <fmt:formatDate value="${date}" pattern="yyyy-MM-dd" var="dateValue"/>
-                                                                    <option value="${dateValue}" ${appointmentForm.appointmentDate == dateValue ? 'selected' : ''}>
-                                                                    <!-- label “humano” -->
-                                                                    <fmt:formatDate value="${date}" pattern="EEEE, MMMM d, yyyy"/>
-                                                                    </option>
-                                                                </c:forEach>
-                                                            </form:select>
+                                                            
+                                                            <!-- Hidden input to store selected date -->
+                                                            <form:hidden path="appointmentDate" id="appointmentDate"/>
+                                                            
+                                                            <!-- Weekly Calendar Grid -->
+                                                            <div class="bg-soft rounded-xl border border-border p-4">
+                                                                <!-- Calendar Header -->
+                                                                <div class="flex items-center justify-between mb-4">
+                                                                    <button type="button" id="prevWeek" class="p-2 hover:bg-border rounded-lg transition-colors">
+                                                                        <svg class="w-4 h-4 text-ink" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                                                                        </svg>
+                                                                    </button>
+                                                                    <h4 id="calendarWeek" class="font-semibold text-ink text-sm"></h4>
+                                                                    <button type="button" id="nextWeek" class="p-2 hover:bg-border rounded-lg transition-colors">
+                                                                        <svg class="w-4 h-4 text-ink" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                                                                        </svg>
+                                                                    </button>
+                                                                </div>
+                                                                
+                                                                <!-- Days of week header -->
+                                                                <div class="grid grid-cols-7 gap-2 mb-3">
+                                                                    <div class="text-center text-xs font-medium text-muted py-2 uppercase tracking-wide">Lun</div>
+                                                                    <div class="text-center text-xs font-medium text-muted py-2 uppercase tracking-wide">Mar</div>
+                                                                    <div class="text-center text-xs font-medium text-muted py-2 uppercase tracking-wide">Mié</div>
+                                                                    <div class="text-center text-xs font-medium text-muted py-2 uppercase tracking-wide">Jue</div>
+                                                                    <div class="text-center text-xs font-medium text-muted py-2 uppercase tracking-wide">Vie</div>
+                                                                    <div class="text-center text-xs font-medium text-muted py-2 uppercase tracking-wide">Sáb</div>
+                                                                    <div class="text-center text-xs font-medium text-muted py-2 uppercase tracking-wide">Dom</div>
+                                                                </div>
+                                                                
+                                                                <!-- Calendar week grid -->
+                                                                <div id="calendarDays" class="grid grid-cols-7 gap-2">
+                                                                    <!-- Days will be populated by JavaScript -->
+                                                                </div>
+                                                            </div>
+                                                            
                                                             <c:if test="${appointmentDateError}">
                                                                 <p class="mt-1 text-sm text-red-600">
                                                                     ${errors.getFieldError('appointmentDate').defaultMessage}
@@ -342,6 +367,140 @@
                                 <script type="text/javascript">
                                     var appointmentFormInitialized = false;
                                     var selectedTimeSlot = null;
+                                    var currentCalendarDate = new Date();
+                                    var availableDatesArray = [];
+                                    
+                                    // Initialize available dates array from JSP data
+                                    <c:forEach items="${availableDates}" var="date">
+                                        <fmt:formatDate value="${date}" pattern="yyyy-MM-dd" var="dateValue"/>
+                                        availableDatesArray.push('${dateValue}');
+                                    </c:forEach>
+                                    
+                                    // Calendar functionality - Weekly view
+                                    function initializeCalendar() {
+                                        renderWeeklyCalendar();
+                                        
+                                        // Add event listeners for weekly navigation
+                                        document.getElementById('prevWeek').addEventListener('click', function() {
+                                            currentCalendarDate.setDate(currentCalendarDate.getDate() - 7);
+                                            renderWeeklyCalendar();
+                                        });
+                                        
+                                        document.getElementById('nextWeek').addEventListener('click', function() {
+                                            currentCalendarDate.setDate(currentCalendarDate.getDate() + 7);
+                                            renderWeeklyCalendar();
+                                        });
+                                    }
+                                    
+                                    function renderWeeklyCalendar() {
+                                        // Get the start of the week (Monday)
+                                        var currentDate = new Date(currentCalendarDate);
+                                        var dayOfWeek = (currentDate.getDay() + 6) % 7; // Monday = 0
+                                        var startOfWeek = new Date(currentDate);
+                                        startOfWeek.setDate(currentDate.getDate() - dayOfWeek);
+                                        
+                                        // Calculate week range for display
+                                        var endOfWeek = new Date(startOfWeek);
+                                        endOfWeek.setDate(startOfWeek.getDate() + 6);
+                                        
+                                        // Update week display
+                                        var monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+                                                         'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+                                        var startMonth = monthNames[startOfWeek.getMonth()];
+                                        var endMonth = monthNames[endOfWeek.getMonth()];
+                                        var displayText = '';
+                                        
+                                        if (startOfWeek.getMonth() === endOfWeek.getMonth()) {
+                                            // Same month
+                                            displayText = startOfWeek.getDate() + ' - ' + endOfWeek.getDate() + ' de ' + startMonth + ' ' + startOfWeek.getFullYear();
+                                        } else {
+                                            // Different months
+                                            displayText = startOfWeek.getDate() + ' de ' + startMonth + ' - ' + endOfWeek.getDate() + ' de ' + endMonth + ' ' + startOfWeek.getFullYear();
+                                        }
+                                        
+                                        document.getElementById('calendarWeek').textContent = displayText;
+                                        
+                                        // Clear previous days
+                                        var calendarDays = document.getElementById('calendarDays');
+                                        calendarDays.innerHTML = '';
+                                        
+                                        // Add days of the week (7 days)
+                                        for (var i = 0; i < 7; i++) {
+                                            var currentDay = new Date(startOfWeek);
+                                            currentDay.setDate(startOfWeek.getDate() + i);
+                                            
+                                            var dayElement = document.createElement('button');
+                                            dayElement.type = 'button';
+                                            dayElement.className = 'h-16 w-full text-sm rounded-xl transition-all duration-200 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary/50 flex flex-col items-center justify-center font-medium';
+                                            
+                                            // Check if this date is available
+                                            var dateString = currentDay.getFullYear() + '-' + 
+                                                           String(currentDay.getMonth() + 1).padStart(2, '0') + '-' + 
+                                                           String(currentDay.getDate()).padStart(2, '0');
+                                            var isAvailable = availableDatesArray.includes(dateString);
+                                            var isToday = new Date().toDateString() === currentDay.toDateString();
+                                            
+                                            // Day number
+                                            var dayNumber = document.createElement('span');
+                                            dayNumber.className = 'text-lg font-bold mb-1';
+                                            dayNumber.textContent = currentDay.getDate();
+                                            
+                                            // Month abbreviation (for days in different months)
+                                            var monthAbbrev = document.createElement('span');
+                                            monthAbbrev.className = 'text-xs opacity-75';
+                                            var monthShort = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun',
+                                                            'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dec'][currentDay.getMonth()];
+                                            monthAbbrev.textContent = monthShort;
+                                            
+                                            dayElement.appendChild(dayNumber);
+                                            dayElement.appendChild(monthAbbrev);
+                                            
+                                            if (isAvailable) {
+                                                dayElement.className += ' text-ink hover:bg-primary hover:text-white cursor-pointer border-2 border-border bg-white shadow-sm';
+                                                dayElement.onclick = (function(dateStr) {
+                                                    return function() {
+                                                        selectDate(dateStr);
+                                                    };
+                                                })(dateString);
+                                            } else {
+                                                dayElement.className += ' text-muted cursor-not-allowed opacity-40 bg-gray-50 border border-gray-200';
+                                                dayElement.disabled = true;
+                                            }
+                                            
+                                            if (isToday && isAvailable) {
+                                                dayElement.className += ' ring-2 ring-blue-400/50';
+                                                dayNumber.className += ' text-blue-600';
+                                                monthAbbrev.textContent += ' (Hoy)';
+                                            }
+                                            
+                                            // Check if this date is selected
+                                            var selectedDate = document.getElementById('appointmentDate').value;
+                                            if (selectedDate === dateString) {
+                                                dayElement.className = dayElement.className.replace('hover:bg-primary hover:text-white', '').replace('border-border', 'border-primary');
+                                                dayElement.className += ' bg-primary text-ink border-primary shadow-lg transform scale-105';
+                                                // Ensure the day number and month text are also dark
+                                                dayNumber.className += ' text-ink';
+                                                monthAbbrev.className += ' text-ink';
+                                            }
+                                            
+                                            calendarDays.appendChild(dayElement);
+                                        }
+                                    }
+                                    
+                                    function selectDate(dateString) {
+                                        // Update hidden input
+                                        document.getElementById('appointmentDate').value = dateString;
+                                        
+                                        // Update current calendar date to show the week containing the selected date
+                                        var selectedDate = new Date(dateString + 'T00:00:00');
+                                        currentCalendarDate = new Date(selectedDate);
+                                        
+                                        // Trigger time slots update
+                                        updateTimeSlots();
+                                        
+                                        // Update calendar visual selection
+                                        renderWeeklyCalendar();
+                                    }
                                     
                                     // Helper function to extract time from LocalDateTime ISO format
                                     function formatTimeFromISO(isoDateTime) {
@@ -540,7 +699,10 @@
                                                 return;
                                             }
                                             
-                                            // Event listener para cambio de fecha
+                                            // Initialize calendar
+                                            initializeCalendar();
+                                            
+                                            // Event listener for hidden date input changes
                                             if (dateSelect.addEventListener) {
                                                 dateSelect.addEventListener('change', updateTimeSlots, false);
                                             } else if (dateSelect.attachEvent) {
@@ -549,7 +711,7 @@
                                                 dateSelect.onchange = updateTimeSlots;
                                             }
                                             
-                                            // Actualizar si ya hay fecha seleccionada
+                                            // Update if date is already selected
                                             if (dateSelect.value && dateSelect.value !== '') {
                                                 setTimeout(updateTimeSlots, 100);
                                             }
