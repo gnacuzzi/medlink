@@ -61,6 +61,7 @@ public class HomeController {
         // Set active navigation based on current page
         mav.addObject("activeNav", "home");
 
+        //todo: esto es innecesario porque ya esta en globalmodel
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         boolean isPatient = false;
         boolean isMedic = false;
