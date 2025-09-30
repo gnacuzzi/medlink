@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Date;
@@ -69,25 +70,56 @@ public class AppointmentController {
             @RequestParam(value = "medicId", required = false) final UUID medicId,
             @RequestParam(value = "patientId", required = false) final UUID patientId,
             @RequestParam(value = "page", defaultValue = "1") final int page,
-            @RequestParam(value = "size", defaultValue = "10") final int size) {
+            @RequestParam(value = "size", defaultValue = "10") final int size,
+            @RequestParam(value = "past", defaultValue = "false") final boolean past) {
+        return getAppointmentsInternal(medicId, patientId, page, size, past);
+    }
+
+    @GetMapping("/past")
+    public ModelAndView getPastAppointments(
+            @RequestParam(value = "medicId", required = false) final UUID medicId,
+            @RequestParam(value = "patientId", required = false) final UUID patientId,
+            @RequestParam(value = "page", defaultValue = "1") final int page,
+            @RequestParam(value = "size", defaultValue = "10") final int size,
+            @RequestParam(value = "past", defaultValue = "true") final boolean past) {
+        return getAppointmentsInternal(medicId, patientId, page, size, true);
+    }
+
+    private ModelAndView getAppointmentsInternal(
+            final UUID medicId,
+            final UUID patientId,
+            final int page,
+            final int size,
+            final boolean isPast) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
         PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
         UUID roleId = pawUserDetails.getRoleId();
         boolean isPatient = pawUserDetails.isPatient();
 
-        final ModelAndView mav = new ModelAndView(isPatient ? "patient-appointments" : "medic-appointments");
+        // Always use the same view, let the JSP handle the display logic
+        String viewName = isPatient ? "patient-appointments" : "medic-appointments";
+
+        final ModelAndView mav = new ModelAndView(viewName);
         
         // Set active navigation
         mav.addObject("activeNav", "appointments");
+        
+        // Add past flag to the model for JSP logic
+        mav.addObject("isPast", isPast);
 
         try {
             PaginatedResult<Appointment> paginatedAppointments;
 
+            // Configure date filters based on appointment type
+            LocalDateTime fromDate = isPast ? null : LocalDateTime.now();
+            LocalDateTime toDate = isPast ? LocalDateTime.now() : null;
+            boolean isDescending = isPast;
+
             if (isPatient) {
-                paginatedAppointments = appointmentService.findAll(medicId, roleId, null, null, page, size);
+                paginatedAppointments = appointmentService.findAll(medicId, roleId, fromDate, toDate, isDescending, page, size);
             } else {
-                paginatedAppointments = appointmentService.findAll(roleId, patientId, null, null, page, size);
+                paginatedAppointments = appointmentService.findAll(roleId, patientId, fromDate, toDate, isDescending, page, size);
             }
 
             mav.addObject("paginatedResult", paginatedAppointments);
@@ -99,12 +131,14 @@ public class AppointmentController {
             mav.addObject("hasNext", paginatedAppointments.hasNext());
             mav.addObject("hasPrevious", paginatedAppointments.hasPrevious());
 
-            LOGGER.info("Retrieved {} appointments for {} ID: {} (page {}/{})",
-                    paginatedAppointments.getItems().size(), isPatient ? "patient" : "medic", roleId, page,
+            String appointmentType = isPast ? "past appointments" : "appointments";
+            LOGGER.info("Retrieved {} {} for {} ID: {} (page {}/{})",
+                    paginatedAppointments.getItems().size(), appointmentType, isPatient ? "patient" : "medic", roleId, page,
                     paginatedAppointments.getTotalPages());
         } catch (Exception e) {
             mav.addObject("appointments", java.util.Collections.emptyList());
-            LOGGER.error("Error retrieving appointments", e);
+            String appointmentType = isPast ? "past appointments" : "appointments";
+            LOGGER.error("Error retrieving {}", appointmentType, e);
         }
 
         return mav;
@@ -127,6 +161,80 @@ public class AppointmentController {
     }
 
     @GetMapping("/create")
+    public ModelAndView selectAppointmentUser(
+            @RequestParam(value = "page", defaultValue = "1") final int page,
+            @RequestParam(value = "size", defaultValue = "10") final int size,
+            @RequestParam(value = "showAll", defaultValue = "false") final boolean showAll,
+            // Patient filters
+            @RequestParam(value = "affiliateNumber", required = false) final String affiliateNumber,
+            @RequestParam(value = "idNumber", required = false) final String idNumber,
+            @RequestParam(value = "coverageName", required = false) final String coverageName,
+            // Medic filters
+            @RequestParam(value = "specialty", required = false) final String specialty,
+            @RequestParam(value = "licenseNumber", required = false) final String licenseNumber) {
+        
+        final ModelAndView mav = new ModelAndView("create-appointment-user");
+
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
+        
+        UUID roleId = pawUserDetails.getRoleId();
+        boolean isPatient = pawUserDetails.isPatient();
+        
+        mav.addObject("isPatient", isPatient);
+        mav.addObject("currentRoleId", roleId);
+        mav.addObject("showAll", showAll);
+        
+        try {
+            if (isPatient) {
+                // Patient selecting medics
+                PaginatedResult<Medic> paginatedMedics;
+                if (showAll) {
+                    paginatedMedics = medicService.findAllPaginated(null, specialty, licenseNumber, page, size);
+                } else {
+                    paginatedMedics = appointmentService.findMedicsByPatient(roleId, specialty, licenseNumber, page, size);
+                }
+                
+                mav.addObject("paginatedResult", paginatedMedics);
+                mav.addObject("medics", paginatedMedics.getItems());
+                mav.addObject("specialty", specialty);
+                mav.addObject("licenseNumber", licenseNumber);
+                
+                LOGGER.info("Loaded {} medics for patient appointment selection (page {}/{})", 
+                    paginatedMedics.getItems().size(), page, paginatedMedics.getTotalPages());
+            } else {
+                // Medic selecting patients
+                PaginatedResult<Patient> paginatedPatients;
+                if (showAll) {
+                    paginatedPatients = patientService.findAllPaginated(
+                        affiliateNumber, idNumber, coverageName, null, page, size);
+                } else {
+                    paginatedPatients = appointmentService.findPatientsByMedic(
+                        roleId, affiliateNumber, idNumber, coverageName, null, page, size);
+                }
+                
+                mav.addObject("paginatedResult", paginatedPatients);
+                mav.addObject("patients", paginatedPatients.getItems());
+                mav.addObject("affiliateNumber", affiliateNumber);
+                mav.addObject("idNumber", idNumber);
+                mav.addObject("coverageName", coverageName);
+                
+                LOGGER.info("Loaded {} patients for medic appointment selection (page {}/{})", 
+                    paginatedPatients.getItems().size(), page, paginatedPatients.getTotalPages());
+            }
+        } catch (Exception e) {
+            LOGGER.error("Error loading users for appointment selection", e);
+            if (isPatient) {
+                mav.addObject("medics", new ArrayList<>());
+            } else {
+                mav.addObject("patients", new ArrayList<>());
+            }
+        }
+
+        return mav;
+    }
+
+    @GetMapping("/create-generic")
     public ModelAndView createGenericAppointmentForm(final AppointmentForm form) {
         final ModelAndView mav = new ModelAndView("create-generic-appointment-form");
 
@@ -170,7 +278,7 @@ public class AppointmentController {
         return mav;
     }
 
-    @PostMapping("/create")
+    @PostMapping("/create-generic")
     public ModelAndView createGenericAppointment(
             @Valid @ModelAttribute("appointmentForm") final AppointmentForm form, 
             final BindingResult errors,

@@ -56,14 +56,14 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Transactional(readOnly = true)
     @Override
     public PaginatedResult<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate,
-            LocalDateTime endDate, int page, int pageSize) {
+            LocalDateTime endDate, boolean isDescending, int page, int pageSize) {
         if (page < 1) {
             page = 1;
         }
         if (pageSize < 1 || pageSize > 100) {
             pageSize = 10;
         }
-        return appointmentDao.findAll(medicId, patientId, startDate, endDate, page, pageSize);
+        return appointmentDao.findAll(medicId, patientId, startDate, endDate, isDescending, page, pageSize);
     }
 
     @Transactional(readOnly = true)
@@ -199,7 +199,7 @@ public class AppointmentServiceImpl implements AppointmentService {
         LocalDateTime startOfDay = date.atStartOfDay();
         LocalDateTime endOfDay = date.atTime(23, 59, 59);
 
-        PaginatedResult<Appointment> result = appointmentDao.findAll(medicId, null, startOfDay, endOfDay, 1, 1000);
+        PaginatedResult<Appointment> result = appointmentDao.findAll(medicId, null, startOfDay, endOfDay, false, 1, 1000);
         return result.getItems();
     }
 
@@ -225,7 +225,7 @@ public class AppointmentServiceImpl implements AppointmentService {
         // Encontrar los appontments del paciente en ese dia, desde el horario del primer schedule hasta el horario del ultimo schedule
         List<Appointment> patientsAppointments = findAll(null, patientId,
                 medicSchedule.getFirst().getStartTime().atDate(date),
-                medicSchedule.getLast().getEndTime().atDate(date),
+                medicSchedule.getLast().getEndTime().atDate(date), false,
                 1, 1000).getItems();
 
         long durationMinutes = toMinutes(medicService.getAppointmentDuration(medicId));

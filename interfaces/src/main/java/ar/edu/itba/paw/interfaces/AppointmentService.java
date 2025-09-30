@@ -14,7 +14,7 @@ import java.util.UUID;
 public interface AppointmentService {
     Appointment findById(UUID id);
 
-    PaginatedResult<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate, LocalDateTime endDate,
+    PaginatedResult<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate, LocalDateTime endDate, boolean isDescending,
             int page, int pageSize);
 
     PaginatedResult<Medic> findMedicsByPatient(UUID patientId, String specialty, String licenseNumber,
