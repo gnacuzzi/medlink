@@ -112,21 +112,21 @@
             <c:url value="/appointments/create" var="baseUrl">
                 <c:param name="showAll" value="${showAll}" />
                 <c:if test="${isPatient}">
-                    <c:if test="${not empty specialty}">
+                    <c:if test="${not empty specialty and fn:trim(specialty) ne ''}">
                         <c:param name="specialty" value="${specialty}" />
                     </c:if>
-                    <c:if test="${not empty licenseNumber}">
+                    <c:if test="${not empty licenseNumber and fn:trim(licenseNumber) ne ''}">
                         <c:param name="licenseNumber" value="${licenseNumber}" />
                     </c:if>
                 </c:if>
                 <c:if test="${not isPatient}">
-                    <c:if test="${not empty affiliateNumber}">
+                    <c:if test="${not empty affiliateNumber and fn:trim(affiliateNumber) ne ''}">
                         <c:param name="affiliateNumber" value="${affiliateNumber}" />
                     </c:if>
-                    <c:if test="${not empty idNumber}">
+                    <c:if test="${not empty idNumber and fn:trim(idNumber) ne ''}">
                         <c:param name="idNumber" value="${idNumber}" />
                     </c:if>
-                    <c:if test="${not empty coverageName}">
+                    <c:if test="${not empty coverageName and fn:trim(coverageName) ne ''}">
                         <c:param name="coverageName" value="${coverageName}" />
                     </c:if>
                 </c:if>

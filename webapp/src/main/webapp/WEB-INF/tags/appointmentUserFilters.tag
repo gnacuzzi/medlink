@@ -1,5 +1,6 @@
 <%@ tag language="java" pageEncoding="UTF-8" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
 <%@ attribute name="isPatient" required="true" type="java.lang.Boolean" %>
@@ -21,30 +22,29 @@
 <spring:message code="appointment.filter.apply" var="applyLabel" />
 
 <div class="bg-white rounded-xl border border-border shadow-sm p-6 mb-6">
-    <form method="get" action="${pageContext.request.contextPath}/appointments/create" class="space-y-4">
+    <form method="get" action="${pageContext.request.contextPath}/appointments/create" class="space-y-4" onsubmit="return cleanEmptyParams(this);">
         
         <!-- Show All Toggle -->
         <div class="flex items-center gap-4">
-            <label class="text-sm font-medium text-ink">Alcance:</label>
             <div class="inline-flex rounded-lg border border-border bg-soft p-1">
                 <c:url value="/appointments/create" var="showMineUrl">
                     <c:param name="showAll" value="false" />
                     <c:if test="${isPatient}">
-                        <c:if test="${not empty specialty}">
+                        <c:if test="${not empty specialty and fn:trim(specialty) ne ''}">
                             <c:param name="specialty" value="${specialty}" />
                         </c:if>
-                        <c:if test="${not empty licenseNumber}">
+                        <c:if test="${not empty licenseNumber and fn:trim(licenseNumber) ne ''}">
                             <c:param name="licenseNumber" value="${licenseNumber}" />
                         </c:if>
                     </c:if>
                     <c:if test="${not isPatient}">
-                        <c:if test="${not empty affiliateNumber}">
+                        <c:if test="${not empty affiliateNumber and fn:trim(affiliateNumber) ne ''}">
                             <c:param name="affiliateNumber" value="${affiliateNumber}" />
                         </c:if>
-                        <c:if test="${not empty idNumber}">
+                        <c:if test="${not empty idNumber and fn:trim(idNumber) ne ''}">
                             <c:param name="idNumber" value="${idNumber}" />
                         </c:if>
-                        <c:if test="${not empty coverageName}">
+                        <c:if test="${not empty coverageName and fn:trim(coverageName) ne ''}">
                             <c:param name="coverageName" value="${coverageName}" />
                         </c:if>
                     </c:if>
@@ -52,21 +52,21 @@
                 <c:url value="/appointments/create" var="showAllUrl">
                     <c:param name="showAll" value="true" />
                     <c:if test="${isPatient}">
-                        <c:if test="${not empty specialty}">
+                        <c:if test="${not empty specialty and fn:trim(specialty) ne ''}">
                             <c:param name="specialty" value="${specialty}" />
                         </c:if>
-                        <c:if test="${not empty licenseNumber}">
+                        <c:if test="${not empty licenseNumber and fn:trim(licenseNumber) ne ''}">
                             <c:param name="licenseNumber" value="${licenseNumber}" />
                         </c:if>
                     </c:if>
                     <c:if test="${not isPatient}">
-                        <c:if test="${not empty affiliateNumber}">
+                        <c:if test="${not empty affiliateNumber and fn:trim(affiliateNumber) ne ''}">
                             <c:param name="affiliateNumber" value="${affiliateNumber}" />
                         </c:if>
-                        <c:if test="${not empty idNumber}">
+                        <c:if test="${not empty idNumber and fn:trim(idNumber) ne ''}">
                             <c:param name="idNumber" value="${idNumber}" />
                         </c:if>
-                        <c:if test="${not empty coverageName}">
+                        <c:if test="${not empty coverageName and fn:trim(coverageName) ne ''}">
                             <c:param name="coverageName" value="${coverageName}" />
                         </c:if>
                     </c:if>
@@ -157,3 +157,88 @@
         </div>
     </form>
 </div>
+
+<script>
+function cleanEmptyParams(form) {
+    // Remove empty input fields before submit to avoid sending empty query params
+    const inputs = form.querySelectorAll('input[type="text"]');
+    inputs.forEach(input => {
+        if (!input.value || input.value.trim() === '') {
+            input.removeAttribute('name');
+        }
+    });
+    return true;
+}
+
+function handleUniqueFieldChange() {
+    // Handle unique field changes for both patient and medic views
+    const affiliateNumber = document.getElementById('affiliateNumber');
+    const idNumber = document.getElementById('idNumber');
+    const coverageName = document.getElementById('coverageName');
+    const specialty = document.getElementById('specialty');
+    const licenseNumber = document.getElementById('licenseNumber');
+
+    // For medic view (selecting patients)
+    if (affiliateNumber && idNumber && coverageName) {
+        const affiliateValue = affiliateNumber.value.trim();
+        const idValue = idNumber.value.trim();
+
+        if (affiliateValue || idValue) {
+            // If affiliate number or ID number is filled, disable the other unique field and coverage
+            if (affiliateValue) {
+                idNumber.disabled = true;
+                idNumber.classList.add('bg-gray-100', 'text-gray-400', 'cursor-not-allowed');
+                coverageName.disabled = true;
+                coverageName.classList.add('bg-gray-100', 'text-gray-400', 'cursor-not-allowed');
+            }
+            if (idValue) {
+                affiliateNumber.disabled = true;
+                affiliateNumber.classList.add('bg-gray-100', 'text-gray-400', 'cursor-not-allowed');
+                coverageName.disabled = true;
+                coverageName.classList.add('bg-gray-100', 'text-gray-400', 'cursor-not-allowed');
+            }
+        } else {
+            // Re-enable all fields if both unique fields are empty
+            [idNumber, affiliateNumber, coverageName].forEach(field => {
+                field.disabled = false;
+                field.classList.remove('bg-gray-100', 'text-gray-400', 'cursor-not-allowed');
+            });
+        }
+    }
+
+    // For patient view (selecting medics)
+    if (licenseNumber && specialty) {
+        const licenseValue = licenseNumber.value.trim();
+
+        if (licenseValue) {
+            // If license number is filled, disable specialty
+            specialty.disabled = true;
+            specialty.classList.add('bg-gray-100', 'text-gray-400', 'cursor-not-allowed');
+        } else {
+            // Re-enable specialty if license number is empty
+            specialty.disabled = false;
+            specialty.classList.remove('bg-gray-100', 'text-gray-400', 'cursor-not-allowed');
+        }
+    }
+}
+
+// Add event listeners when the page loads
+document.addEventListener('DOMContentLoaded', function() {
+    // Add listeners to all relevant fields
+    const fieldsToWatch = ['affiliateNumber', 'idNumber', 'licenseNumber'];
+    
+    fieldsToWatch.forEach(fieldId => {
+        const field = document.getElementById(fieldId);
+        if (field) {
+            field.addEventListener('input', handleUniqueFieldChange);
+            field.addEventListener('keyup', handleUniqueFieldChange);
+            field.addEventListener('paste', function() {
+                setTimeout(handleUniqueFieldChange, 100); // Delay to allow paste to complete
+            });
+        }
+    });
+
+    // Initial check on page load
+    handleUniqueFieldChange();
+});
+</script>
