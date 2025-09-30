@@ -72,6 +72,9 @@ public class UserJdbcDaoTest {
     @Test
     public void testFindByEmail() {
         // 1) Precondiciones
+        //TODO: corregir todos los tests porque esto esta mal, deberia ser un insert porque
+        // el create no es lo que se esta probando
+        //dijo mejor tener un sql con los insert
         userDao.create(new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH));
 
         // 2) Ejercitar

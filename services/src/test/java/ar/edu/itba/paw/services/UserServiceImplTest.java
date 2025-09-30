@@ -62,6 +62,8 @@ public class UserServiceImplTest {
                 .thenReturn(List.of());
 
         // 2. Ejercitar la class under class
+        //TODO: este test es redundante porque lo unico que hace es llamar al dao
+        //y se supone que el dao ya tiene sus propios tests
         List<User> users = us.findAll("notAnEmail", null, null);
 
         // 3. Postcondiciones
