@@ -1,7 +1,9 @@
 package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.Appointment;
+import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
+import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.TimeSlotDto;
 
 import java.time.LocalDate;
@@ -14,6 +16,12 @@ public interface AppointmentService {
 
     PaginatedResult<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate, LocalDateTime endDate,
             int page, int pageSize);
+
+    PaginatedResult<Medic> findMedicsByPatient(UUID patientId, String specialty, String licenseNumber,
+                                                      int page, int pageSize);
+
+    PaginatedResult<Patient> findPatientsByMedic(UUID medicId, String affiliateNumber, String idNumber, String coverageName, String medicEmail,
+                                                        int page, int pageSize);
 
     Appointment create(UUID medicId, UUID patientId, LocalDateTime appointmentAt, String reason);
 

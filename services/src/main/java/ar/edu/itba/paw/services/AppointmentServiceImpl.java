@@ -5,7 +5,9 @@ import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.ScheduleService;
 import ar.edu.itba.paw.model.Appointment;
+import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
+import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.Schedule;
 import ar.edu.itba.paw.model.TimeSlotDto;
 import ar.edu.itba.paw.model.exceptions.AppointmentConflictException;
@@ -62,6 +64,32 @@ public class AppointmentServiceImpl implements AppointmentService {
             pageSize = 10;
         }
         return appointmentDao.findAll(medicId, patientId, startDate, endDate, page, pageSize);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public PaginatedResult<Medic> findMedicsByPatient(UUID patientId, String specialty, String licenseNumber,
+                                                      int page, int pageSize) {
+        if (page < 1) {
+            page = 1;
+        }
+        if (pageSize < 1 || pageSize > 100) {
+            pageSize = 10;
+        }
+        return appointmentDao.findMedicsByPatient(patientId, specialty, licenseNumber, page, pageSize);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public PaginatedResult<Patient> findPatientsByMedic(UUID medicId, String affiliateNumber, String idNumber, String coverageName, String medicEmail,
+                                                        int page, int pageSize) {
+        if (page < 1) {
+            page = 1;
+        }
+        if (pageSize < 1 || pageSize > 100) {
+            pageSize = 10;
+        }
+        return appointmentDao.findPatientsByMedic(medicId, affiliateNumber, idNumber, coverageName, medicEmail, page, pageSize);
     }
 
     @Transactional
