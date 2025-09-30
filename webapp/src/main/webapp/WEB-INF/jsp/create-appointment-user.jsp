@@ -14,11 +14,13 @@
 <spring:message code="appointment.no.medics.description" var="noMedicsDescription" />
 <spring:message code="appointment.no.patients.description" var="noPatientsDescription" />
 
+<c:url value="/appointments" var="backUrl" />
+
 <!-- Dynamic title and description based on user type -->
 <c:set var="pageSubtitle" value="${isPatient ? patientDescription : medicDescription}" />
 <c:set var="listTitle" value="${isPatient ? selectMedicTitle : selectPatientTitle}" />
 
-<paw:appLayout pageTitle="${pageTitle}" pageSubtitle="${pageSubtitle}" activeNav="appointments" isPatient="${isPatient}">
+<paw:appLayout pageTitle="${pageTitle}" pageSubtitle="${pageSubtitle}" activeNav="appointments" backHref="${backUrl}" isPatient="${isPatient}">
 
     <div class="w-full max-w-6xl mx-auto space-y-6">
 

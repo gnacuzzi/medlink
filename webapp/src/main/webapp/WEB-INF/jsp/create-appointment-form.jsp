@@ -37,7 +37,7 @@
                             <spring:message code="weekday.saturday" var="saturday" />
                             <spring:message code="weekday.sunday" var="sunday" />
 
-                            <c:url value="/" var="backUrl" />
+                            <c:url value="/appointments/create" var="backUrl" />
 
                             <paw:appLayout pageTitle="${createAppointment}"
                                 pageSubtitle="${createSubtitle}" activeNav="appointments"

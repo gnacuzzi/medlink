@@ -34,10 +34,16 @@
 
 
                         <c:choose>
+                            <c:when test="${isPatient}">
+                                <!-- If user is a patient, go back to their exams list -->
+                                <c:url value="/exams" var="backUrl" />
+                            </c:when>
                             <c:when test="${not empty patientIdVal}">
+                                <!-- If user is a medic and patient ID exists, go back to patient details -->
                                 <c:url value="/patients/${patientIdVal}" var="backUrl" />
                             </c:when>
                             <c:otherwise>
+                                <!-- If user is a medic and no patient ID, go back to patients list -->
                                 <c:url value="/patients" var="backUrl" />
                             </c:otherwise>
                         </c:choose>
