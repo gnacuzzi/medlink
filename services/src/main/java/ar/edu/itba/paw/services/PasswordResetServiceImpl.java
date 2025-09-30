@@ -6,6 +6,7 @@ import ar.edu.itba.paw.interfaces.UserDao;
 import ar.edu.itba.paw.interfaces.EmailService;
 import ar.edu.itba.paw.model.PasswordResetToken;
 import ar.edu.itba.paw.model.User;
+import ar.edu.itba.paw.model.exceptions.InvalidTokenException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -86,7 +87,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     public void confirmReset(String token, String rawNewPassword) {
         if (token == null || token.trim().isEmpty() || rawNewPassword == null || rawNewPassword.trim().isEmpty()) {
             LOGGER.warn("Empty token or password provided during password reset confirmation");
-            throw new IllegalArgumentException("Token and password cannot be empty");
+            throw new InvalidTokenException("Token and password cannot be empty");
         }
 
         LOGGER.info("Confirming password reset for token: {}...", token.length() > 8 ? token.substring(0, 8) : "invalid");
@@ -94,7 +95,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         UUID userId = validateToken(token);
         if (userId == null) {
             LOGGER.warn("Invalid or expired token provided during password reset confirmation: {}...", token.length() > 8 ? token.substring(0, 8) : "invalid");
-            throw new IllegalArgumentException("Invalid or expired token");
+            throw new InvalidTokenException("Invalid or expired token");
         }
         
         String hashedPassword = passwordEncoder.encode(rawNewPassword);

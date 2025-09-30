@@ -23,7 +23,8 @@ public class GlobalExceptionHandler {
         return mav;
     }
 
-    @ExceptionHandler({ DuplicateEntityException.class, InvalidParameterException.class })
+    @ExceptionHandler({ DuplicateEntityException.class, InvalidParameterException.class, 
+            InvalidTokenException.class, DataInconsistencyException.class })
     public ModelAndView handleBadRequest(GenericRuntimeException ex, HttpServletRequest req) {
         ModelAndView mav = new ModelAndView("error/500");
         mav.addObject("path", req.getRequestURI());
