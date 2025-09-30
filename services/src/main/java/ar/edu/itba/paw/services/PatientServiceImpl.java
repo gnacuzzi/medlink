@@ -7,6 +7,7 @@ import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.exceptions.*;
+import ar.edu.itba.paw.model.exceptions.DataInconsistencyException;
 
 import java.time.LocalDate;
 import org.slf4j.Logger;
@@ -168,7 +169,7 @@ public class PatientServiceImpl implements PatientService {
                         List<User> existingUsers = userService.findAll(null, trimmedIdNumber, null);
                         if (existingUsers.isEmpty()) {
                                 LOGGER.error("User should exist but was not found with idNumber: {}", trimmedIdNumber);
-                                throw new IllegalStateException(
+                                throw new DataInconsistencyException(
                                                 "User should exist but was not found with idNumber: "
                                                                 + trimmedIdNumber);
                         }
