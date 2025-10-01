@@ -99,7 +99,7 @@
                                         <div>
                                             <label
                                                 class="block text-sm font-medium text-ink mb-1">${appointmentReason}</label>
-                                            <p class="text-sm text-muted"><c:out value="${appointment.reason}" /></p>
+                                            <p class="text-sm text-muted break-all"><c:out value="${appointment.reason}" /></p>
                                         </div>
 
                                         <!-- Duration -->
