@@ -125,7 +125,7 @@ public class MedicController {
             mav.addObject("hasPrevious", paginatedExams.hasPrevious());
 
             // Add appointments for this medic
-            final PaginatedResult<Appointment> paginatedAppointments = appointmentService.findAll(id, null, null, null, 1, 5);
+            final PaginatedResult<Appointment> paginatedAppointments = appointmentService.findAll(id, null, null, null, false, 1, 5);
             mav.addObject("paginatedAppointments", paginatedAppointments);
             mav.addObject("appointments", paginatedAppointments.getItems());
 

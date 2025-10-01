@@ -1,9 +1,8 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import java.time.LocalDate;
-import java.time.LocalTime;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.time.DayOfWeek;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.LinkedHashMap;
@@ -42,9 +41,9 @@ import ar.edu.itba.paw.model.Schedule;
 import ar.edu.itba.paw.model.exceptions.InvalidPathException;
 import ar.edu.itba.paw.model.exceptions.MedicNotFoundException;
 import ar.edu.itba.paw.model.exceptions.PatientNotFoundException;
+import ar.edu.itba.paw.model.TimeSlotDto;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import ar.edu.itba.paw.webapp.form.AppointmentForm;
-import ar.edu.itba.paw.webapp.dto.TimeSlotDto;
 
 @Controller
 @RequestMapping("/appointments")
@@ -71,25 +70,46 @@ public class AppointmentController {
             @RequestParam(value = "medicId", required = false) final UUID medicId,
             @RequestParam(value = "patientId", required = false) final UUID patientId,
             @RequestParam(value = "page", defaultValue = "1") final int page,
-            @RequestParam(value = "size", defaultValue = "10") final int size) {
+            @RequestParam(value = "size", defaultValue = "10") final int size,
+            @RequestParam(value = "past", defaultValue = "false") final boolean past) {
+        return getAppointmentsInternal(medicId, patientId, page, size, past);
+    }
+
+    private ModelAndView getAppointmentsInternal(
+            final UUID medicId,
+            final UUID patientId,
+            final int page,
+            final int size,
+            final boolean isPast) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
         PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
         UUID roleId = pawUserDetails.getRoleId();
         boolean isPatient = pawUserDetails.isPatient();
 
-        final ModelAndView mav = new ModelAndView(isPatient ? "patient-appointments" : "medic-appointments");
+        // Always use the same view, let the JSP handle the display logic
+        String viewName = isPatient ? "patient-appointments" : "medic-appointments";
+
+        final ModelAndView mav = new ModelAndView(viewName);
         
         // Set active navigation
         mav.addObject("activeNav", "appointments");
+        
+        // Add past flag to the model for JSP logic
+        mav.addObject("isPast", isPast);
 
         try {
             PaginatedResult<Appointment> paginatedAppointments;
 
+            // Configure date filters based on appointment type
+            LocalDateTime fromDate = isPast ? null : LocalDateTime.now();
+            LocalDateTime toDate = isPast ? LocalDateTime.now() : null;
+            boolean isDescending = isPast;
+
             if (isPatient) {
-                paginatedAppointments = appointmentService.findAll(medicId, roleId, null, null, page, size);
+                paginatedAppointments = appointmentService.findAll(medicId, roleId, fromDate, toDate, isDescending, page, size);
             } else {
-                paginatedAppointments = appointmentService.findAll(roleId, patientId, null, null, page, size);
+                paginatedAppointments = appointmentService.findAll(roleId, patientId, fromDate, toDate, isDescending, page, size);
             }
 
             mav.addObject("paginatedResult", paginatedAppointments);
@@ -101,12 +121,14 @@ public class AppointmentController {
             mav.addObject("hasNext", paginatedAppointments.hasNext());
             mav.addObject("hasPrevious", paginatedAppointments.hasPrevious());
 
-            LOGGER.info("Retrieved {} appointments for {} ID: {} (page {}/{})",
-                    paginatedAppointments.getItems().size(), isPatient ? "patient" : "medic", roleId, page,
+            String appointmentType = isPast ? "past appointments" : "appointments";
+            LOGGER.info("Retrieved {} {} for {} ID: {} (page {}/{})",
+                    paginatedAppointments.getItems().size(), appointmentType, isPatient ? "patient" : "medic", roleId, page,
                     paginatedAppointments.getTotalPages());
         } catch (Exception e) {
             mav.addObject("appointments", java.util.Collections.emptyList());
-            LOGGER.error("Error retrieving appointments", e);
+            String appointmentType = isPast ? "past appointments" : "appointments";
+            LOGGER.error("Error retrieving {}", appointmentType, e);
         }
 
         return mav;
@@ -129,6 +151,80 @@ public class AppointmentController {
     }
 
     @GetMapping("/create")
+    public ModelAndView selectAppointmentUser(
+            @RequestParam(value = "page", defaultValue = "1") final int page,
+            @RequestParam(value = "size", defaultValue = "10") final int size,
+            @RequestParam(value = "showAll", defaultValue = "false") final boolean showAll,
+            // Patient filters
+            @RequestParam(value = "affiliateNumber", required = false) final String affiliateNumber,
+            @RequestParam(value = "idNumber", required = false) final String idNumber,
+            @RequestParam(value = "coverageName", required = false) final String coverageName,
+            // Medic filters
+            @RequestParam(value = "specialty", required = false) final String specialty,
+            @RequestParam(value = "licenseNumber", required = false) final String licenseNumber) {
+        
+        final ModelAndView mav = new ModelAndView("create-appointment-user");
+
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
+        
+        UUID roleId = pawUserDetails.getRoleId();
+        boolean isPatient = pawUserDetails.isPatient();
+        
+        mav.addObject("isPatient", isPatient);
+        mav.addObject("currentRoleId", roleId);
+        mav.addObject("showAll", showAll);
+        
+        try {
+            if (isPatient) {
+                // Patient selecting medics
+                PaginatedResult<Medic> paginatedMedics;
+                if (showAll) {
+                    paginatedMedics = medicService.findAllPaginated(null, specialty, licenseNumber, page, size);
+                } else {
+                    paginatedMedics = appointmentService.findMedicsByPatient(roleId, specialty, licenseNumber, page, size);
+                }
+                
+                mav.addObject("paginatedResult", paginatedMedics);
+                mav.addObject("medics", paginatedMedics.getItems());
+                mav.addObject("specialty", specialty);
+                mav.addObject("licenseNumber", licenseNumber);
+                
+                LOGGER.info("Loaded {} medics for patient appointment selection (page {}/{})", 
+                    paginatedMedics.getItems().size(), page, paginatedMedics.getTotalPages());
+            } else {
+                // Medic selecting patients
+                PaginatedResult<Patient> paginatedPatients;
+                if (showAll) {
+                    paginatedPatients = patientService.findAllPaginated(
+                        affiliateNumber, idNumber, coverageName, null, page, size);
+                } else {
+                    paginatedPatients = appointmentService.findPatientsByMedic(
+                        roleId, affiliateNumber, idNumber, coverageName, null, page, size);
+                }
+                
+                mav.addObject("paginatedResult", paginatedPatients);
+                mav.addObject("patients", paginatedPatients.getItems());
+                mav.addObject("affiliateNumber", affiliateNumber);
+                mav.addObject("idNumber", idNumber);
+                mav.addObject("coverageName", coverageName);
+                
+                LOGGER.info("Loaded {} patients for medic appointment selection (page {}/{})", 
+                    paginatedPatients.getItems().size(), page, paginatedPatients.getTotalPages());
+            }
+        } catch (Exception e) {
+            LOGGER.error("Error loading users for appointment selection", e);
+            if (isPatient) {
+                mav.addObject("medics", new ArrayList<>());
+            } else {
+                mav.addObject("patients", new ArrayList<>());
+            }
+        }
+
+        return mav;
+    }
+
+    @GetMapping("/create-generic")
     public ModelAndView createGenericAppointmentForm(final AppointmentForm form) {
         final ModelAndView mav = new ModelAndView("create-generic-appointment-form");
 
@@ -172,7 +268,7 @@ public class AppointmentController {
         return mav;
     }
 
-    @PostMapping("/create")
+    @PostMapping("/create-generic")
     public ModelAndView createGenericAppointment(
             @Valid @ModelAttribute("appointmentForm") final AppointmentForm form, 
             final BindingResult errors,
@@ -247,10 +343,11 @@ public class AppointmentController {
         );
         mav.addObject("medicSchedules", getMedicSchedulesForDisplay(medicId));
         
+        // Generate available slots using the service for each date
         Map<String, List<TimeSlotDto>> allSlots = new LinkedHashMap<>();
         for (LocalDate date : availableDates) {
             String dateKey = date.toString(); // yyyy-MM-dd format
-            List<TimeSlotDto> slots = generateAvailableSlots(medicId, date);
+            List<TimeSlotDto> slots = appointmentService.getTimeSlotsAvailableByDate(medicId, patientId, date);
             allSlots.put(dateKey, slots);
         }
         mav.addObject("availableSlots", allSlots);
@@ -285,94 +382,6 @@ public class AppointmentController {
         }
     }
 
-    // Helper method to generate available time slots for a medic on a specific date
-    private List<TimeSlotDto> generateAvailableSlots(UUID medicId, LocalDate date) {
-        try {
-            DayOfWeek weekday = date.getDayOfWeek();
-
-            // Get medic's schedules for this weekday
-            List<Schedule> schedules = scheduleService.getMedicSchedules(medicId);
-            List<Schedule> daySchedules = schedules.stream()
-                    .filter(s -> s.getWeekday() == weekday)
-                    .toList();
-
-            if (daySchedules.isEmpty()) {
-                return new ArrayList<>(); // No schedules for this day
-            }
-
-            // Get existing appointments for this date
-            List<Appointment> existingAppointments = appointmentService.getMedicAppointmentsByDate(medicId, date);
-
-            // Get medic's appointment duration
-            Medic medic = medicService.findById(medicId);
-            if (medic == null || medic.getAppointmentDuration() == null) {
-                return new ArrayList<>();
-            }
-
-            int durationMinutes = medic.getAppointmentDuration().toSecondOfDay() / 60;
-
-            // Generate time slots efficiently - only in free time between appointments
-            List<TimeSlotDto> slots = new ArrayList<>();
-
-            for (Schedule schedule : daySchedules) {
-                LocalTime scheduleStart = schedule.getStartTime();
-                LocalTime scheduleEnd = schedule.getEndTime();
-                
-                // Convert existing appointments to time periods for this schedule
-                List<TimePeriod> occupiedPeriods = new ArrayList<>();
-                for (Appointment appointment : existingAppointments) {
-                    LocalTime aptTime = appointment.getAppointmentAt().toLocalTime();
-                    
-                    // Only consider appointments within this schedule period
-                    if (aptTime.isBefore(scheduleEnd) && aptTime.plusMinutes(60).isAfter(scheduleStart)) {
-                        int appointmentDurationMinutes = appointment.getDuration() != null 
-                            ? appointment.getDuration().toSecondOfDay() / 60 
-                            : durationMinutes;
-                        
-                        LocalTime aptStart = aptTime.isBefore(scheduleStart) ? scheduleStart : aptTime;
-                        LocalTime aptEnd = aptTime.plusMinutes(appointmentDurationMinutes);
-                        aptEnd = aptEnd.isAfter(scheduleEnd) ? scheduleEnd : aptEnd;
-                        
-                        if (aptStart.isBefore(aptEnd)) {
-                            occupiedPeriods.add(new TimePeriod(aptStart, aptEnd));
-                        }
-                    }
-                }
-                
-                // Sort occupied periods by start time
-                occupiedPeriods.sort((a, b) -> a.start.compareTo(b.start));
-                
-                // Generate slots in free periods
-                LocalTime currentTime = scheduleStart;
-                
-                for (TimePeriod occupied : occupiedPeriods) {
-                    // Generate slots before this occupied period
-                    while (currentTime.plusMinutes(durationMinutes).compareTo(occupied.start) <= 0) {
-                        LocalTime slotEnd = currentTime.plusMinutes(durationMinutes);
-                        slots.add(new TimeSlotDto(currentTime, slotEnd, true, null));
-                        currentTime = currentTime.plusMinutes(durationMinutes);
-                    }
-                    
-                    // Skip to after the occupied period
-                    currentTime = occupied.end.isAfter(currentTime) ? occupied.end : currentTime;
-                }
-                
-                // Generate remaining slots after the last occupied period
-                while (currentTime.plusMinutes(durationMinutes).compareTo(scheduleEnd) <= 0) {
-                    LocalTime slotEnd = currentTime.plusMinutes(durationMinutes);
-                    slots.add(new TimeSlotDto(currentTime, slotEnd, true, null));
-                    currentTime = currentTime.plusMinutes(durationMinutes);
-                }
-            }
-
-            return slots;
-
-        } catch (Exception e) {
-            LOGGER.error("Error generating available slots for medic {} on date {}: {}", medicId, date, e.getMessage());
-            return new ArrayList<>();
-        }
-    }
-
     // Helper method to get medic's schedules for display
     private List<Schedule> getMedicSchedulesForDisplay(UUID medicId) {
         try {
@@ -399,17 +408,6 @@ public class AppointmentController {
 
     private Date toUtilDate(LocalDate d) {
         return Date.from(d.atStartOfDay(ZoneId.systemDefault()).toInstant());
-    }   
-
-    // Helper class to represent time periods for slot calculation
-    private static class TimePeriod {
-        public final LocalTime start;
-        public final LocalTime end;
-        
-        public TimePeriod(LocalTime start, LocalTime end) {
-            this.start = start;
-            this.end = end;
-        }
     }
 
 }
