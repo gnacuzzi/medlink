@@ -1,5 +1,5 @@
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
-    <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
         <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
             <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
                 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
@@ -54,15 +54,14 @@
                                     <c:set var="yyyy" value="${fn:substring(ymd, 0, 4)}" />
                                     <c:set var="mm" value="${fn:substring(ymd, 5, 7)}" />
                                     <c:set var="dd" value="${fn:substring(ymd, 8, 10)}" />
-                                    <c:set var="dateStr" value="${dd}/${mm}/${yyyy}" />
+                                    <spring:message code="month.${mm}" var="monthName" />
+                                    <c:set var="dateStr" value="${dd} de ${monthName} del ${yyyy}" />
                                     <paw:studyCard title="${s.type}"
                                         status="${not empty s.resultFiles ? completed : inProgress}" date="${dateStr}"
                                         doctor="${s.medic.firstName} ${s.medic.lastName}"
                                         studyDescription="${s.description}"
                                         viewHref="${pageContext.request.contextPath}/exams/${s.id}" />
-                                </c:forEach>
-
-                                <c:if test="${empty exams}">
+                                </c:forEach>                                <c:if test="${empty exams}">
                                     <div class="text-center py-8 text-muted">
                                         <svg xmlns="http://www.w3.org/2000/svg"
                                             class="h-16 w-16 mx-auto mb-4 text-muted" fill="none" viewBox="0 0 24 24"
@@ -97,7 +96,8 @@
                                     <c:set var="yyyy" value="${fn:substring(appointmentDate, 0, 4)}" />
                                     <c:set var="mm" value="${fn:substring(appointmentDate, 5, 7)}" />
                                     <c:set var="dd" value="${fn:substring(appointmentDate, 8, 10)}" />
-                                    <c:set var="appointmentDateFormatted" value="${dd}/${mm}/${yyyy}" />
+                                    <spring:message code="month.${mm}" var="monthName" />
+                                    <c:set var="appointmentDateFormatted" value="${dd} de ${monthName} del ${yyyy}" />
                                     
                                     <paw:appointmentCard 
                                         medicName="${appointment.medic.user.firstName} ${appointment.medic.user.lastName}"

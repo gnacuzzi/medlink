@@ -37,6 +37,19 @@
                             <spring:message code="weekday.saturday" var="saturday" />
                             <spring:message code="weekday.sunday" var="sunday" />
 
+                            <spring:message code="month.01" var="month1" />
+                            <spring:message code="month.02" var="month2" />
+                            <spring:message code="month.03" var="month3" />
+                            <spring:message code="month.04" var="month4" />
+                            <spring:message code="month.05" var="month5" />
+                            <spring:message code="month.06" var="month6" />
+                            <spring:message code="month.07" var="month7" />
+                            <spring:message code="month.08" var="month8" />
+                            <spring:message code="month.09" var="month9" />
+                            <spring:message code="month.10" var="month10" />
+                            <spring:message code="month.11" var="month11" />
+                            <spring:message code="month.12" var="month12" />
+
                             <c:url value="/appointments/create" var="backUrl" />
 
                             <paw:appLayout pageTitle="${createAppointment}"
@@ -404,8 +417,8 @@
                                         endOfWeek.setDate(startOfWeek.getDate() + 6);
                                         
                                         // Update week display
-                                        var monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-                                                         'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+                                        var monthNames = ['<c:out value="${month1}"/>', '<c:out value="${month2}"/>', '<c:out value="${month3}"/>', '<c:out value="${month4}"/>', '<c:out value="${month5}"/>', '<c:out value="${month6}"/>',
+                                                         '<c:out value="${month7}"/>', '<c:out value="${month8}"/>', '<c:out value="${month9}"/>', '<c:out value="${month10}"/>', '<c:out value="${month11}"/>', '<c:out value="${month12}"/>'];
                                         var startMonth = monthNames[startOfWeek.getMonth()];
                                         var endMonth = monthNames[endOfWeek.getMonth()];
                                         var displayText = '';

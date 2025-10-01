@@ -171,7 +171,8 @@
                                             <c:set var="yyyy" value="${fn:substring(ymd, 0, 4)}" />
                                             <c:set var="mm" value="${fn:substring(ymd, 5, 7)}" />
                                             <c:set var="dd" value="${fn:substring(ymd, 8, 10)}" />
-                                            <c:set var="dateStr" value="${dd}/${mm}/${yyyy}" />
+                                            <spring:message code="month.${mm}" var="monthName" />
+                                            <c:set var="dateStr" value="${dd} de ${monthName} del ${yyyy}" />
                                             <c:out value="${dateStr}" />
                                           </span>
                                         </div>
@@ -254,7 +255,9 @@
                                                 <c:set var="yyyy" value="${fn:substring(ymd, 0, 4)}" />
                                                 <c:set var="mm" value="${fn:substring(ymd, 5, 7)}" />
                                                 <c:set var="dd" value="${fn:substring(ymd, 8, 10)}" />
-                                                <c:set var="dateStrApp" value="${dd}/${mm}/${yyyy}" />
+                                                <c:set var="monthNumber" value="${mm.startsWith('0') ? fn:substring(mm, 1, 2) : mm}" />
+                                                <spring:message code="month.${monthNumber}" var="monthName" />
+                                                <c:set var="dateStrApp" value="${dd} de ${monthName} del ${yyyy}" />
                                                 <c:out value="${dateStrApp}"/>
                                               </span>
                                             </div>
@@ -418,7 +421,8 @@
                                                   <c:set var="yyyy" value="${fn:substring(ymd, 0, 4)}" />
                                                   <c:set var="mm" value="${fn:substring(ymd, 5, 7)}" />
                                                   <c:set var="dd" value="${fn:substring(ymd, 8, 10)}" />
-                                                  <c:set var="dateStr" value="${dd}/${mm}/${yyyy}" />
+                                                  <spring:message code="month.${mm}" var="monthName" />
+                                                  <c:set var="dateStr" value="${dd} de ${monthName} del ${yyyy}" />
                                                   <c:out value="${dateStr}" />
                                                 </span>
                                               </div>
@@ -503,7 +507,8 @@
                                                   <c:set var="yyyy" value="${fn:substring(ymd, 0, 4)}" />
                                                   <c:set var="mm" value="${fn:substring(ymd, 5, 7)}" />
                                                   <c:set var="dd" value="${fn:substring(ymd, 8, 10)}" />
-                                                  <c:set var="dateStrApp" value="${dd}/${mm}/${yyyy}" />
+                                                  <spring:message code="month.${mm}" var="monthName" />
+                                                  <c:set var="dateStrApp" value="${dd} de ${monthName} del ${yyyy}" />
                                                   <c:out value="${dateStrApp}"/>
                                                 </span>
                                               </div>

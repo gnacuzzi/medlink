@@ -16,10 +16,9 @@
 <spring:message code="appointment.duration.minute" var="appointmentDurationMinute" />
 <spring:message code="appointment.duration.minutes" var="appointmentDurationMinutes" />
 
-<!-- Format date with month name -->
-<c:set var="monthNames" value="Enero,Febrero,Marzo,Abril,Mayo,Junio,Julio,Agosto,Septiembre,Octubre,Noviembre,Diciembre" />
-<c:set var="monthArray" value="${fn:split(monthNames, ',')}" />
-<c:set var="monthName" value="${monthArray[appointment.appointmentAt.monthValue - 1]}" />
+<c:set var="monthValue" value="${appointment.appointmentAt.monthValue}" />
+<c:set var="monthFormatted" value="${monthValue < 10 ? '0'.concat(monthValue) : monthValue}" />
+<spring:message code="month.${monthFormatted}" var="monthName" />
 <c:set var="appointmentDateFormatted" value="${appointment.appointmentAt.dayOfMonth} de ${monthName} del ${appointment.appointmentAt.year}" />
 
 <c:set var="appointmentTimeFormatted"

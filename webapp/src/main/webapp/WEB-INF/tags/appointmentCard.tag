@@ -16,6 +16,8 @@
 <%@ attribute name="viewHref" required="false" %>
 <%@ attribute name="isPatient" required="false" %>
 
+<c:set var="dateFormatted" value="${date}" />
+
 <!-- todo: mandar status -->
 <c:set var="statusText" value="${empty status ? i18nstatuspending : status}" />
 <c:set var="badgeCls" value="
@@ -51,7 +53,7 @@
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 002-2V7H3v12a2 2 0 002 2z"/>
                         </svg>
-                        <c:out value="${date}"/>
+                        <c:out value="${dateFormatted}"/>
                     </span>
                 </c:if>
 
