@@ -27,6 +27,8 @@ import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import ar.edu.itba.paw.webapp.form.OfficeInfoForm;
 import ar.edu.itba.paw.webapp.form.AppointmentDurationForm;
 import ar.edu.itba.paw.webapp.form.PatientProfileForm;
+import ar.edu.itba.paw.webapp.form.MedicProfileForm;
+import ar.edu.itba.paw.webapp.form.MedicPersonalForm;
 
 @Controller
 @RequestMapping("/profile")
@@ -74,7 +76,7 @@ public class ProfileController {
         UUID roleId = pawUserDetails.getRoleId();
         boolean isPatient = pawUserDetails.isPatient();
 
-        final ModelAndView mav = new ModelAndView(isPatient ? "error/404" : "profile/editMedicProfile");
+        final ModelAndView mav = new ModelAndView(isPatient ? "error/404" : "profile/editOfficeInfo");
 
         if (!isPatient) {
             LOGGER.debug("Showing edit profile page for medic");
@@ -251,7 +253,10 @@ public class ProfileController {
                 if (!user.getEmail().equals(form.getEmail())) {
                     if (userService.isEmailInUse(form.getEmail(), user.getId())) {
                         errors.rejectValue("email", "email.already.exists", "This email is already in use");
-                        return editPatientProfileForm(form);
+                        final ModelAndView errorMav = new ModelAndView("profile/editPatientProfile");
+                        errorMav.addObject("patient", patient);
+                        errorMav.addObject("patientProfileForm", form);
+                        return errorMav;
                     }
                 }
                 
@@ -270,6 +275,201 @@ public class ProfileController {
             }
         } else {
             LOGGER.debug("Showing 404 page - only patients can edit patient profile");
+        }
+
+        return new ModelAndView("redirect:/profile");
+    }
+
+    @GetMapping("/edit-medic-profile")
+    public ModelAndView editMedicProfileForm(@ModelAttribute("medicProfileForm") final MedicProfileForm form) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+
+        PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
+        UUID roleId = pawUserDetails.getRoleId();
+        boolean isPatient = pawUserDetails.isPatient();
+
+        final ModelAndView mav = new ModelAndView(isPatient ? "error/404" : "profile/editMedicProfile");
+
+        if (!isPatient) {
+            LOGGER.debug("Showing edit profile page for medic with id {}", roleId);
+            Medic medic = medicService.findById(roleId);
+            if (medic != null) {
+                form.setFirstName(medic.getFirstName());
+                form.setLastName(medic.getLastName());
+                form.setEmail(medic.getEmail());
+                form.setMobile(medic.getMobile());
+                form.setSpecialty(medic.getSpecialty());
+                form.setLicenseNumber(medic.getLicenseNumber());
+                form.setAddress(medic.getAddress());
+                form.setCity(medic.getCity());
+                form.setPostalCode(medic.getPostalCode());
+                form.setCountry(medic.getCountry());
+                form.setAppointmentDuration(medic.getAppointmentDuration().toString());
+                
+                mav.addObject("medic", medic);
+                mav.addObject("medicProfileForm", form);
+            } else {
+                LOGGER.debug("Medic with id {} not found, redirecting to profile page", roleId);
+                return new ModelAndView("redirect:/profile");
+            }
+        } else {
+            LOGGER.debug("Showing 404 page - only medics can edit medic profile");
+        }
+
+        return mav;
+    }
+
+    @PostMapping("/edit-medic-profile")
+    public ModelAndView editMedicProfileSubmit(@Valid @ModelAttribute("medicProfileForm") final MedicProfileForm form,
+                                   final BindingResult errors, final RedirectAttributes redirectAttributes) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+
+        PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
+        UUID roleId = pawUserDetails.getRoleId();
+        boolean isPatient = pawUserDetails.isPatient();
+
+        if (errors.hasErrors()) {
+            LOGGER.debug("There were errors in the form submitted for medic with id {}", roleId);
+            return editMedicProfileForm(form);
+        }
+
+        if (!isPatient) {
+            try {
+                LOGGER.debug("Submitting edit profile form for medic with id {}", roleId);
+                
+                Medic medic = medicService.findById(roleId);
+                if (medic == null) {
+                    redirectAttributes.addFlashAttribute("error", "Medic not found");
+                    return new ModelAndView("redirect:/profile");
+                }
+                
+                User user = userService.findById(medic.getUser().getId());
+                if (user == null) {
+                    redirectAttributes.addFlashAttribute("error", "User not found");
+                    return new ModelAndView("redirect:/profile");
+                }
+                
+                if (!user.getEmail().equals(form.getEmail())) {
+                    if (userService.isEmailInUse(form.getEmail(), user.getId())) {
+                        errors.rejectValue("email", "email.already.exists", "This email is already in use");
+                        final ModelAndView errorMav = new ModelAndView("profile/editMedicProfile");
+                        errorMav.addObject("medic", medic);
+                        errorMav.addObject("medicProfileForm", form);
+                        return errorMav;
+                    }
+                }
+                
+                userService.update(user.getId(), form.getFirstName(), form.getLastName(), 
+                    user.getDateOfBirth(), form.getEmail(), form.getMobile());
+                
+                medicService.update(medic.getId(), form.getSpecialty(), form.getLicenseNumber(), 
+                    form.getAddress(), form.getCity(), form.getPostalCode(), form.getCountry());
+                
+                medicService.updateAppointmentDuration(medic.getId(), java.time.LocalTime.of(0, Integer.parseInt(form.getAppointmentDuration())));
+                
+                redirectAttributes.addFlashAttribute("successMessageCode", "medicprofile.update.success");
+                LOGGER.info("Medic profile updated successfully for medic ID {}", roleId);
+                
+            } catch (Exception e) {
+                LOGGER.error("Error updating medic profile for ID {}: {}", roleId, e.getMessage());
+                redirectAttributes.addFlashAttribute("error", "Error updating profile: " + e.getMessage());
+            }
+        } else {
+            LOGGER.debug("Showing 404 page - only medics can edit medic profile");
+        }
+
+        return new ModelAndView("redirect:/profile");
+    }
+
+    @GetMapping("/edit-medic-personal")
+    public ModelAndView editMedicPersonalForm(@ModelAttribute("medicPersonalForm") final MedicPersonalForm form) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+
+        PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
+        UUID roleId = pawUserDetails.getRoleId();
+        boolean isPatient = pawUserDetails.isPatient();
+
+        final ModelAndView mav = new ModelAndView(isPatient ? "error/404" : "profile/editMedicPersonal");
+
+        if (!isPatient) {
+            LOGGER.debug("Showing edit personal data page for medic with id {}", roleId);
+            Medic medic = medicService.findById(roleId);
+            if (medic != null) {
+                form.setFirstName(medic.getFirstName());
+                form.setLastName(medic.getLastName());
+                form.setEmail(medic.getEmail());
+                form.setMobile(medic.getMobile());
+                form.setSpecialty(medic.getSpecialty());
+                form.setLicenseNumber(medic.getLicenseNumber());
+                
+                mav.addObject("medic", medic);
+                mav.addObject("medicPersonalForm", form);
+            } else {
+                LOGGER.debug("Medic with id {} not found, redirecting to profile page", roleId);
+                return new ModelAndView("redirect:/profile");
+            }
+        } else {
+            LOGGER.debug("Showing 404 page - only medics can edit medic personal data");
+        }
+
+        return mav;
+    }
+
+    @PostMapping("/edit-medic-personal")
+    public ModelAndView editMedicPersonalSubmit(@Valid @ModelAttribute("medicPersonalForm") final MedicPersonalForm form,
+                                   final BindingResult errors, final RedirectAttributes redirectAttributes) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+
+        PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
+        UUID roleId = pawUserDetails.getRoleId();
+        boolean isPatient = pawUserDetails.isPatient();
+
+        if (errors.hasErrors()) {
+            LOGGER.debug("There were errors in the form submitted for medic with id {}", roleId);
+            return editMedicPersonalForm(form);
+        }
+
+        if (!isPatient) {
+            try {
+                LOGGER.debug("Submitting edit personal data form for medic with id {}", roleId);
+                
+                Medic medic = medicService.findById(roleId);
+                if (medic == null) {
+                    redirectAttributes.addFlashAttribute("error", "Medic not found");
+                    return new ModelAndView("redirect:/profile");
+                }
+                
+                User user = userService.findById(medic.getUser().getId());
+                if (user == null) {
+                    redirectAttributes.addFlashAttribute("error", "User not found");
+                    return new ModelAndView("redirect:/profile");
+                }
+                
+                if (!user.getEmail().equals(form.getEmail())) {
+                    if (userService.isEmailInUse(form.getEmail(), user.getId())) {
+                        errors.rejectValue("email", "email.already.exists", "This email is already in use");
+                        final ModelAndView errorMav = new ModelAndView("profile/editMedicPersonal");
+                        errorMav.addObject("medic", medic);
+                        errorMav.addObject("medicPersonalForm", form);
+                        return errorMav;
+                    }
+                }
+                
+                userService.update(user.getId(), form.getFirstName(), form.getLastName(), 
+                    user.getDateOfBirth(), form.getEmail(), form.getMobile());
+                
+                medicService.update(medic.getId(), form.getSpecialty(), form.getLicenseNumber(), 
+                    medic.getAddress(), medic.getCity(), medic.getPostalCode(), medic.getCountry());
+                
+                redirectAttributes.addFlashAttribute("successMessageCode", "medicpersonal.update.success");
+                LOGGER.info("Medic personal data updated successfully for medic ID {}", roleId);
+                
+            } catch (Exception e) {
+                LOGGER.error("Error updating medic personal data for ID {}: {}", roleId, e.getMessage());
+                redirectAttributes.addFlashAttribute("error", "Error updating personal data: " + e.getMessage());
+            }
+        } else {
+            LOGGER.debug("Showing 404 page - only medics can edit medic personal data");
         }
 
         return new ModelAndView("redirect:/profile");

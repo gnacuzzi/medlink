@@ -25,6 +25,8 @@
             email="${medic.email}"
             specialty="${medic.specialty}"
             licensenumber="${medic.licenseNumber}"
+            editHref="/profile/edit-medic-personal"
+            editText="${i18nEditProfile}"
             />
 
     <paw:officeInfo
