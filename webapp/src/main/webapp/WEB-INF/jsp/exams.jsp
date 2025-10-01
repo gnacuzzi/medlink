@@ -31,12 +31,13 @@
             <c:set var="yyyy" value="${fn:substring(ymd, 0, 4)}" />
             <c:set var="mm"   value="${fn:substring(ymd, 5, 7)}" />
             <c:set var="dd"   value="${fn:substring(ymd, 8, 10)}" />
-            <c:set var="dateStr" value="${dd}/${mm}/${yyyy}" />
+            <spring:message code="month.${mm}" var="monthName" />
+            <c:set var="dateStr" value="${dd} de ${monthName} del ${yyyy}" />
             <paw:studyCard
                     title="${e.type}"
                     status="${not empty e.resultFiles ? completed : inProgress}"
                     date="${dateStr}"
-                    doctor="${e.medic.firstName} ${s.medic.lastName}"
+                    doctor="${e.medic.firstName} ${e.medic.lastName}"
                     studyDescription="${e.description}"
                     viewHref="${detailsUrl}"/>
         </c:forEach>

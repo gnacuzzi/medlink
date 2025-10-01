@@ -117,7 +117,7 @@
 
         <!-- Médicos - Solo visible para pacientes -->
         <c:if test="${isPatient == true}">
-        <a href="<c:url value='/medics'/>"
+        <a href="<c:url value='/medics/by-patient'/>"
            class="group flex items-center gap-2 px-3 py-2 rounded-lg transition-colors
             no-underline
             <c:out value='${active eq "medics"

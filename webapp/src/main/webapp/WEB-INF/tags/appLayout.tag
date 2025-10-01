@@ -21,6 +21,16 @@
 <%@ attribute name="lactionText"  required="false" %>
 <%@ attribute name="lactionType"  required="false" %>
 
+<%-- Dropdown button attributes --%>
+<%@ attribute name="dropdownId" required="false" description="ID for dropdown button" %>
+<%@ attribute name="dropdownMainText" required="false" description="Main text for dropdown button" %>
+<%@ attribute name="dropdownItem1Text" required="false" description="First dropdown item text" %>
+<%@ attribute name="dropdownItem1Href" required="false" description="First dropdown item href" %>
+<%@ attribute name="dropdownItem2Text" required="false" description="Second dropdown item text" %>
+<%@ attribute name="dropdownItem2Href" required="false" description="Second dropdown item href" %>
+<%@ attribute name="dropdownItem3Text" required="false" description="Third dropdown item text" %>
+<%@ attribute name="dropdownItem3Href" required="false" description="Third dropdown item href" %>
+
 <!DOCTYPE html>
 <html>
 <head>
@@ -72,7 +82,15 @@
                     lactionType="${lactionType}"
                     ractionHref="${ractionHref}"
                     ractionText="${ractionText}"
-                    ractionType="${ractionType}"/>
+                    ractionType="${ractionType}"
+                    dropdownId="${dropdownId}"
+                    dropdownMainText="${dropdownMainText}"
+                    dropdownItem1Text="${dropdownItem1Text}"
+                    dropdownItem1Href="${dropdownItem1Href}"
+                    dropdownItem2Text="${dropdownItem2Text}"
+                    dropdownItem2Href="${dropdownItem2Href}"
+                    dropdownItem3Text="${dropdownItem3Text}"
+                    dropdownItem3Href="${dropdownItem3Href}"/>
 
         <main class="flex-1 overflow-y-auto p-6 md:p-8">
             <div class="w-full max-w-6xl mx-auto">

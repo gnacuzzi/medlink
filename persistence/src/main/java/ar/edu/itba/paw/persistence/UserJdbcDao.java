@@ -54,6 +54,15 @@ public class UserJdbcDao implements UserDao {
     }
 
     @Override
+    public User findByEmail(String email) {
+        final List<User> list = jdbcTemplate.query("SELECT * FROM users WHERE email = ?", ROW_MAPPER, email);
+        if (list.isEmpty()) {
+            return null;
+        }
+        return list.get(0);
+    }
+
+    @Override
     public List<User> findAll(final String email, final String idNumber, final String mobile) {
         StringBuilder queryBuilder = new StringBuilder("SELECT * FROM users");
         boolean hasConditions = false;
@@ -139,5 +148,11 @@ public class UserJdbcDao implements UserDao {
         final String sql = "SELECT COUNT(*) FROM medics WHERE user_id = ?";
         Integer count = jdbcTemplate.queryForObject(sql, Integer.class, id);
         return count != null && count > 0;
+    }
+
+    @Override
+    public void updatePasswordHash(UUID userId, String newHash) {
+        final String sql = "UPDATE users SET password_hash = ? WHERE id = ?";
+        jdbcTemplate.update(sql, newHash, userId);
     }
 }

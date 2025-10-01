@@ -16,8 +16,6 @@ import org.springframework.stereotype.Service;
 
 import javax.mail.MessagingException;
 import javax.mail.internet.MimeMessage;
-import javax.mail.internet.MimeBodyPart;
-import javax.mail.internet.MimeMultipart;
 import javax.mail.util.ByteArrayDataSource;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -34,7 +32,7 @@ public class EmailServiceImpl implements EmailService {
     @Autowired
     private SpringTemplateEngine templateEngine;
 
-    @Value("http://localhost:8080")
+    @Value("${app.base.url}")
     private String baseURL;
 
     //todo: chequear que es legal
@@ -213,4 +211,16 @@ public class EmailServiceImpl implements EmailService {
         }
     }
 
+    @Override
+    public void sendPasswordReset(String toEmail, String resetUrl) {
+        Locale userLocale = Locale.forLanguageTag("es");
+        String subject = messageSource.getMessage("email.password.reset.subject", null, userLocale);
+
+        Context ctx = new Context(userLocale);
+        ctx.setVariable("resetUrl", resetUrl);
+        ctx.setVariable("appUrl", baseURL);
+
+        String html = templateEngine.process("mail/passwordResetEmailTemplate", ctx);
+        sendHtmlEmail(toEmail, subject, html);
+    }
 }

@@ -2,11 +2,9 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.ExamService;
+import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PatientService;
-import ar.edu.itba.paw.model.Appointment;
-import ar.edu.itba.paw.model.Exam;
-import ar.edu.itba.paw.model.PaginatedResult;
-import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.*;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.slf4j.Logger;
@@ -21,6 +19,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
 
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -33,54 +32,47 @@ public class PatientController {
     private final static Logger LOGGER = LoggerFactory.getLogger(PatientController.class);
 
     private final PatientService patientService;
+    private final MedicService medicService;
     private final ExamService examService;
     private final AppointmentService appointmentService;
 
     @Autowired
-    public PatientController(final PatientService patientService, final ExamService examService, 
-                            final AppointmentService appointmentService) {
+    public PatientController(final PatientService patientService, final MedicService medicService, final ExamService examService,
+                             final AppointmentService appointmentService) {
         this.patientService = patientService;
+        this.medicService = medicService;
         this.examService = examService;
         this.appointmentService = appointmentService;
     }
 
     // GET /patients
     @GetMapping({ "", "/" })
-    public ModelAndView getPatients(
+    public ModelAndView getPatients(//by medic
             @RequestParam(value = "medicEmail", required = false) final String medicEmail,
             @RequestParam(value = "affiliateNumber", required = false) final String affiliateNumber,
             @RequestParam(value = "coverageName", required = false) final String coverageName,
+            @RequestParam(value = "idNumber", required = false) final String idNumber,
             @RequestParam(value = "search", required = false) final String searchQuery,
             @RequestParam(value = "page", defaultValue = "1") final int page,
             @RequestParam(value = "size", defaultValue = "5") final int size) {
 
         final ModelAndView mav = new ModelAndView("patients");
 
-        mav.addObject("name", "World");
+        final Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) {
+            mav.addObject("error", "User not authenticated");
+            mav.addObject("medicsbypatient", java.util.Collections.emptyList());
+            return mav;
+        }
+        final Medic currentMedic = medicService.findByEmail(auth.getName());
+        if (currentMedic == null) {
+            mav.addObject("error", "Medic profile not found for current user");
+            mav.addObject("", java.util.Collections.emptyList());
+            return mav;
+        }
+
         try {
-            PaginatedResult<Patient> paginatedPatients;
-
-            if (searchQuery != null && !searchQuery.trim().isEmpty()) {
-                final List<Patient> allPatients = patientService.findAll(null, null, null, null);
-                List<Patient> filteredPatients = allPatients.stream()
-                        .filter(p -> p.getFirstName().toLowerCase().contains(searchQuery.toLowerCase()) ||
-                                p.getLastName().toLowerCase().contains(searchQuery.toLowerCase()) ||
-                                p.getEmail().toLowerCase().contains(searchQuery.toLowerCase()))
-                        .collect(Collectors.toList());
-
-                int totalItems = filteredPatients.size();
-                int totalPages = (int) Math.ceil((double) totalItems / size);
-                int startIndex = (page - 1) * size;
-                int endIndex = Math.min(startIndex + size, totalItems);
-
-                List<Patient> pageItems = totalItems > 0 && startIndex < totalItems
-                        ? filteredPatients.subList(startIndex, endIndex)
-                        : Collections.emptyList();
-
-                paginatedPatients = new PaginatedResult<>(pageItems, totalItems, size, page, totalPages);
-            } else {
-                paginatedPatients = patientService.findAllPaginated(null, null, null, null, page, size);
-            }
+            PaginatedResult<Patient> paginatedPatients = appointmentService.findPatientsByMedic(currentMedic.getId(), affiliateNumber, idNumber ,coverageName, medicEmail, page, size);
 
             mav.addObject("paginatedResult", paginatedPatients);
             mav.addObject("patients", paginatedPatients.getItems());
@@ -104,7 +96,8 @@ public class PatientController {
     @GetMapping("/{id}")
     public ModelAndView getPatientById(@PathVariable final UUID id,
             @RequestParam(value = "page", defaultValue = "1") final int page,
-            @RequestParam(value = "size", defaultValue = "5") final int size) {
+            @RequestParam(value = "size", defaultValue = "5") final int size,
+            @RequestParam(value = "showPastAppointments", defaultValue = "false") final boolean showPastAppointments) {
         final ModelAndView mav = new ModelAndView("patient");
 
         // Determinar si el usuario es paciente
@@ -115,6 +108,7 @@ public class PatientController {
                     .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_PATIENT"));
         }
         mav.addObject("isPatient", isPatient);
+        mav.addObject("showPastAppointments", showPastAppointments);
 
         final Patient patient = patientService.findById(id);
         if (patient == null) {
@@ -136,8 +130,13 @@ public class PatientController {
             mav.addObject("hasNext", paginatedExams.hasNext());
             mav.addObject("hasPrevious", paginatedExams.hasPrevious());
 
-            // Add appointments for this patient
-            final PaginatedResult<Appointment> paginatedAppointments = appointmentService.findAll(null, id, null, null, 1, 5);
+            // Add appointments for this patient with toggle between upcoming/past
+            // Configure date filters based on appointment type
+            LocalDateTime fromDate = showPastAppointments ? null : LocalDateTime.now();
+            LocalDateTime toDate = showPastAppointments ? LocalDateTime.now() : null;
+            boolean isDescending = showPastAppointments;
+            
+            final PaginatedResult<Appointment> paginatedAppointments = appointmentService.findAll(null, id, fromDate, toDate, isDescending, 1, 5);
             mav.addObject("paginatedAppointments", paginatedAppointments);
             mav.addObject("appointments", paginatedAppointments.getItems());
 
