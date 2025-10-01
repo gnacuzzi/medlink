@@ -12,17 +12,21 @@ import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import ar.edu.itba.paw.interfaces.MedicService;
+import ar.edu.itba.paw.interfaces.PatientService;
+import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.model.Medic;
+import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import ar.edu.itba.paw.webapp.form.OfficeInfoForm;
 import ar.edu.itba.paw.webapp.form.AppointmentDurationForm;
+import ar.edu.itba.paw.webapp.form.PatientProfileForm;
 
 @Controller
 @RequestMapping("/profile")
@@ -30,27 +34,33 @@ public class ProfileController {
     private final static Logger LOGGER = org.slf4j.LoggerFactory.getLogger(ProfileController.class);
 
     private final MedicService medicService;
+    private final PatientService patientService;
+    private final UserService userService;
 
     @Autowired
-    public ProfileController(final MedicService medicService) {
+    public ProfileController(final MedicService medicService, final PatientService patientService, final UserService userService) {
         this.medicService = medicService;
+        this.patientService = patientService;
+        this.userService = userService;
     }
 
     @GetMapping({ "", "/" })
     public ModelAndView getProfile() {
-                Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
         PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
         UUID roleId = pawUserDetails.getRoleId();
         boolean isPatient = pawUserDetails.isPatient();
 
-        final ModelAndView mav = new ModelAndView(isPatient ? "error/404" : "profile/medicProfile");
+        final ModelAndView mav = new ModelAndView(isPatient ? "profile/patientProfile" : "profile/medicProfile");
 
-        if (!isPatient) {
+        if (isPatient) {
+            LOGGER.debug("Showing profile page for patient with id {}", roleId);
+            Patient patient = patientService.findById(roleId);
+            mav.addObject("patient", patient);
+        } else {
             LOGGER.debug("Showing profile page for medic with id {}", roleId);
             mav.addObject("medic", medicService.findById(roleId));
-        } else {
-            LOGGER.debug("Showing 404 page until we implement patient profile");
         }
 
         return mav;
@@ -169,6 +179,98 @@ public class ProfileController {
 
         redirectAttributes.addFlashAttribute("successMessageCode", "appointmentduration.update.success");
         LOGGER.info("Appointment duration updated successfully for medic ID {}", roleId);
+
+        return new ModelAndView("redirect:/profile");
+    }
+
+    @GetMapping("/edit-patient-profile")
+    public ModelAndView editPatientProfileForm(@ModelAttribute("patientProfileForm") final PatientProfileForm form) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+
+        PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
+        UUID roleId = pawUserDetails.getRoleId();
+        boolean isPatient = pawUserDetails.isPatient();
+
+        final ModelAndView mav = new ModelAndView(isPatient ? "profile/editPatientProfile" : "error/404");
+
+        if (isPatient) {
+            LOGGER.debug("Showing edit profile page for patient with id {}", roleId);
+            Patient patient = patientService.findById(roleId);
+            if (patient != null) {
+                form.setFirstName(patient.getFirstName());
+                form.setLastName(patient.getLastName());
+                form.setEmail(patient.getEmail());
+                form.setMobile(patient.getMobile());
+                form.setCoverageName(patient.getCoverageName());
+                form.setCoveragePlan(patient.getCoveragePlan());
+                form.setAffiliateNumber(patient.getAffiliateNumber());
+                
+                mav.addObject("patient", patient);
+                mav.addObject("patientProfileForm", form);
+            } else {
+                LOGGER.debug("Patient with id {} not found, redirecting to profile page", roleId);
+                return new ModelAndView("redirect:/profile");
+            }
+        } else {
+            LOGGER.debug("Showing 404 page - only patients can edit patient profile");
+        }
+
+        return mav;
+    }
+
+    @PostMapping("/edit-patient-profile")
+    public ModelAndView editPatientProfileSubmit(@Valid @ModelAttribute("patientProfileForm") final PatientProfileForm form,
+                                   final BindingResult errors, final RedirectAttributes redirectAttributes) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+
+        PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
+        UUID roleId = pawUserDetails.getRoleId();
+        boolean isPatient = pawUserDetails.isPatient();
+
+        if (errors.hasErrors()) {
+            LOGGER.debug("There were errors in the form submitted for patient with id {}", roleId);
+            return editPatientProfileForm(form);
+        }
+
+        if (isPatient) {
+            try {
+                LOGGER.debug("Submitting edit profile form for patient with id {}", roleId);
+                
+                Patient patient = patientService.findById(roleId);
+                if (patient == null) {
+                    redirectAttributes.addFlashAttribute("error", "Patient not found");
+                    return new ModelAndView("redirect:/profile");
+                }
+                
+                User user = userService.findById(patient.getUser().getId());
+                if (user == null) {
+                    redirectAttributes.addFlashAttribute("error", "User not found");
+                    return new ModelAndView("redirect:/profile");
+                }
+                
+                if (!user.getEmail().equals(form.getEmail())) {
+                    if (userService.isEmailInUse(form.getEmail(), user.getId())) {
+                        errors.rejectValue("email", "email.already.exists", "This email is already in use");
+                        return editPatientProfileForm(form);
+                    }
+                }
+                
+                userService.update(user.getId(), form.getFirstName(), form.getLastName(), 
+                    user.getDateOfBirth(), form.getEmail(), form.getMobile());
+                
+                patientService.update(patient.getId(), form.getCoverageName(), 
+                    form.getCoveragePlan(), form.getAffiliateNumber());
+                
+                redirectAttributes.addFlashAttribute("successMessageCode", "patientprofile.update.success");
+                LOGGER.info("Patient profile updated successfully for patient ID {}", roleId);
+                
+            } catch (Exception e) {
+                LOGGER.error("Error updating patient profile for ID {}: {}", roleId, e.getMessage());
+                redirectAttributes.addFlashAttribute("error", "Error updating profile: " + e.getMessage());
+            }
+        } else {
+            LOGGER.debug("Showing 404 page - only patients can edit patient profile");
+        }
 
         return new ModelAndView("redirect:/profile");
     }

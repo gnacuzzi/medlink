@@ -9,7 +9,6 @@ import ar.edu.itba.paw.model.exceptions.UserNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -106,5 +105,23 @@ public class UserServiceImpl implements UserService {
             throw new UserNotFoundException("User with id " + id + " does not exist");
         }
         return userDao.isMedic(id);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public boolean isEmailInUse(String email, UUID excludeUserId) {
+        if (email == null || email.trim().isEmpty()) {
+            return false;
+        }
+        
+        List<User> users = userDao.findAll(email.trim(), null, null);
+        
+        if (excludeUserId != null) {
+            users = users.stream()
+                    .filter(user -> !user.getId().equals(excludeUserId))
+                    .collect(java.util.stream.Collectors.toList());
+        }
+        
+        return !users.isEmpty();
     }
 }

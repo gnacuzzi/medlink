@@ -164,8 +164,7 @@
 
     <!-- Sección inferior -->
     <div class="mt-auto pt-4 border-t border-border space-y-2">
-        <!-- Botón de Perfil - Solo visible para médicos -->
-        <c:if test="${not isPatient}">
+        <!-- Botón de Perfil - Visible para médicos y pacientes -->
         <a href="<c:url value='/profile'/>"
            class="group flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors
             no-underline font-medium
@@ -189,7 +188,6 @@
             </div>
             <span class="text-sm"><c:out value="${i18nprofile}"/></span>
         </a>
-        </c:if>
 
         <!-- Botón de Logout - Visible para médicos y pacientes -->
         <form action="<c:url value='/logout'/>" method="post" class="w-full">
