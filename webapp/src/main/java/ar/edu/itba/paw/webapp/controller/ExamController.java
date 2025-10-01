@@ -326,7 +326,16 @@ public class ExamController {
     // GET /exams/add-comment/{examId}
     @GetMapping("/add-comment/{examId}")
     public ModelAndView addCommentForm(@PathVariable final UUID examId,
-                                       @ModelAttribute("examCommentForm") final ExamCommentForm form) {
+                                       @ModelAttribute("examCommentForm") final ExamCommentForm form,
+                                       @ModelAttribute("isPatient") final Boolean isPatient,
+                                       @ModelAttribute("currentUsername") final String currentUsername) {
+        
+        // Solo los médicos pueden añadir comentarios
+        if (Boolean.TRUE.equals(isPatient)) {
+            LOGGER.warn("Patient user {} tried to access comment form for exam {}", currentUsername, examId);
+            throw new PageNotFoundException();
+        }
+        
         final ModelAndView mav = new ModelAndView("exam-comment-form");
 
         final Exam exam = examService.findById(examId);
@@ -355,12 +364,21 @@ public class ExamController {
     public ModelAndView addComment(@PathVariable final UUID examId,
                                    @Valid @ModelAttribute("examCommentForm") final ExamCommentForm form,
                                    final BindingResult errors,
-                                   final RedirectAttributes redirectAttributes) {
+                                   final RedirectAttributes redirectAttributes,
+                                   @ModelAttribute("isPatient") final Boolean isPatient,
+                                   @ModelAttribute("currentUsername") final String currentUsername) {
+        
+        // Solo los médicos pueden añadir comentarios
+        if (Boolean.TRUE.equals(isPatient)) {
+            LOGGER.warn("Patient user {} tried to add comment to exam {}", currentUsername, examId);
+            throw new PageNotFoundException();
+        }
+        
         // Forzamos coherencia: el ID es el del path
         form.setExamId(examId);
 
         if (errors.hasErrors()) {
-            return addCommentForm(examId, form);
+            return addCommentForm(examId, form, isPatient, currentUsername);
         }
 
         try {

@@ -20,6 +20,11 @@
 <spring:message code="medicForm.section.medicdata" var="i18nMedicDataSection" text="Datos Profesionales"/>
 <spring:message code="medicForm.specialty"    var="i18nspecialty"    text="Especialidad"/>
 <spring:message code="medicForm.licenseNumber"    var="i18nLicenseNumber"    text="Matrícula"/>
+<spring:message code="medicForm.address"            var="i18nAddress"          text="Dirección"/>
+<spring:message code="medicForm.city"            var="i18nCity"          text="Ciudad"/>
+<spring:message code="medicForm.postalCode"            var="i18nPostalCode"          text="Código Postal"/>
+<spring:message code="medicForm.country"            var="i18nCountry"          text="País"/>
+
 
 <spring:message code="patientForm.actions.save" var="i18nSave" text="Registrarse"/>
 <spring:message code="patientForm.actions.cancel" var="i18nCancel" text="Volver al login"/>
@@ -135,6 +140,27 @@
                         <form:input path="licenseNumber" id="licenseNumber"
                                     cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
                         <form:errors path="licenseNumber" element="p" cssClass="text-xs text-red-600 mt-1"/>
+                    </paw:formField>
+
+                    <paw:formField label="${i18nAddress}" forId="address">
+                        <form:input path="address" id="address"
+                                    cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                        <form:errors path="address" element="p" cssClass="text-xs text-red-600 mt-1"/>
+                    </paw:formField>
+                    <paw:formField label="${i18nCity}" forId="city">
+                        <form:input path="city" id="city"
+                                    cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                        <form:errors path="city" element="p" cssClass="text-xs text-red-600 mt-1"/>
+                    </paw:formField>
+                    <paw:formField label="${i18nPostalCode}" forId="postalCode">
+                        <form:input path="postalCode" id="postalCode"
+                                    cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                        <form:errors path="postalCode" element="p" cssClass="text-xs text-red-600 mt-1"/>
+                    </paw:formField>
+                    <paw:formField label="${i18nCountry}" forId="country">
+                        <form:input path="country" id="country"
+                                    cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                        <form:errors path="country" element="p" cssClass="text-xs text-red-600 mt-1"/>
                     </paw:formField>
 
                 </paw:formRow>

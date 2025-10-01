@@ -49,6 +49,22 @@ public class MedicForm {
     //todo: add password constraints
     private String password;
 
+    @Size(max = 128, message = "{officeForm.address.tooLong}")
+    @NotBlank(message = "{officeForm.address.required}")
+    private String address;
+
+    @NotBlank(message = "{officeForm.city.required}")
+    @Size(max = 64, message = "{officeForm.city.tooLong}")
+    private String city;
+
+    @NotBlank(message = "{officeForm.postalCode.required}")
+    @Size(max = 10, message = "{officeForm.postalCode.tooLong}")
+    private String postalCode;
+
+    @NotBlank(message = "{officeForm.country.required}")
+    @Size(max = 64, message = "{officeForm.country.tooLong}")
+    private String country;
+
     public String getIdNumber() {
         return idNumber;
     }
@@ -119,6 +135,38 @@ public class MedicForm {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public void setAddress(String address) {
+        this.address = address;
+    }
+
+    public String getCity() {
+        return city;
+    }
+
+    public void setCity(String city) {
+        this.city = city;
+    }
+
+    public String getPostalCode() {
+        return postalCode;
+    }
+
+    public void setPostalCode(String postalCode) {
+        this.postalCode = postalCode;
+    }
+
+    public String getCountry() {
+        return country;
+    }
+
+    public void setCountry(String country) {
+        this.country = country;
     }
 
 }
