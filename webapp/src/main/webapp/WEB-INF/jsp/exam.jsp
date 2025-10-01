@@ -32,13 +32,14 @@
 
                         <c:set var="patientIdVal" value="${empty examObj.patient.id ? '' : examObj.patient.id}" />
 
+                        <c:set var="medicIdVal" value="${empty examObj.medic.id ? '' : examObj.medic.id}" />
 
                         <c:choose>
-                            <c:when test="${not empty patientIdVal}">
+                            <c:when test="${isMedic}">
                                 <c:url value="/patients/${patientIdVal}" var="backUrl" />
                             </c:when>
                             <c:otherwise>
-                                <c:url value="/patients" var="backUrl" />
+                                <c:url value="/medics/${medicIdVal}" var="backUrl" />
                             </c:otherwise>
                         </c:choose>
 
@@ -119,6 +120,7 @@
 
                                 <paw:studyCommentSection observations="${examObj.resultResponse}" />
 
+                                <c:if test="${isMedic}">
                                 <div class="mt-6 pt-6 border-t border-gray-200">
                                     <div class="flex justify-end">
                                         <c:url value="/exams/add-comment/${examObj.id}" var="addCommentUrl" />
@@ -135,6 +137,7 @@
                                         </a>
                                     </div>
                                 </div>
+                                </c:if>
                             </div>
 
                         </paw:appLayout>

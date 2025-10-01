@@ -32,7 +32,7 @@ public class EmailServiceImpl implements EmailService {
     @Autowired
     private SpringTemplateEngine templateEngine;
 
-    @Value("http://localhost:8080")
+    @Value("${app.base.url}")
     private String baseURL;
 
     //todo: chequear que es legal

@@ -131,6 +131,17 @@ public class MedicServiceImpl implements MedicService {
 
     @Transactional
     @Override
+    public LocalTime getAppointmentDuration(final UUID id) {
+        Medic medic = medicDao.findById(id);
+        if (medic == null) {
+            LOGGER.error("Medic with id {} does not exist", id.toString());
+            throw new MedicNotFoundException("Medic with id " + id.toString() + " does not exist");
+        }
+        return medic.getAppointmentDuration();
+    }
+
+    @Transactional
+    @Override
     public Medic updateAppointmentDuration(final UUID id, final LocalTime appointmentDuration) {
         Medic medic = medicDao.findById(id);
         if (medic == null) {

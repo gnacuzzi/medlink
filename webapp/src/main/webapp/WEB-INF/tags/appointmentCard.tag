@@ -6,6 +6,7 @@
 
 <spring:message code="appointmentCard.viewAppointment" var="i18nview"/>
 <spring:message code="appointment.status.pending" var="i18nstatuspending"/>
+<spring:message code="appointment.status.completed" var="i18nstatuscompleted"/>
 
 <%@ attribute name="patientName" required="false" %>
 <%@ attribute name="medicName" required="false" %>
@@ -16,13 +17,17 @@
 <%@ attribute name="viewHref" required="false" %>
 <%@ attribute name="isPatient" required="false" %>
 
+<c:set var="dateFormatted" value="${date}" />
+
 <!-- todo: mandar status -->
-<c:set var="statusText" value="${empty status ? i18nstatuspending : status}" />
+<c:set var="statusText" value="
+  ${status eq 'Pending'    ? i18nstatuspending :
+    status eq 'Completed'  ? i18nstatuscompleted :
+    empty status           ? i18nstatuspending : status}" />
 <c:set var="badgeCls" value="
-  ${status eq 'Completed'    ? 'bg-green-100 text-green-800' :
-    status eq 'Confirmed'    ? 'bg-blue-100 text-blue-800' :
-    status eq 'Cancelled'    ? 'bg-red-100 text-red-800' :
-                                'bg-blue-100 text-blue-800'}" />
+  ${status eq 'Completed'    ? 'bg-primary text-white' :
+    status eq 'Pending'      ? 'bg-chip text-ink' :
+                                'bg-chip text-ink'}" />
 
 <article class="rounded-xl border border-border bg-soft px-5 py-4 shadow-sm">
     <div class="flex items-center justify-between gap-4">
@@ -51,7 +56,7 @@
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 002-2V7H3v12a2 2 0 002 2z"/>
                         </svg>
-                        <c:out value="${date}"/>
+                        <c:out value="${dateFormatted}"/>
                     </span>
                 </c:if>
 

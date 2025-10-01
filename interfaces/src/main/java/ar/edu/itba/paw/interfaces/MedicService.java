@@ -28,6 +28,8 @@ public interface MedicService {
 
         Medic updateAppointmentDuration(UUID id, LocalTime appointmentDuration);
 
+        LocalTime getAppointmentDuration(UUID id);
+
         void delete(UUID id);
 
         Medic createOrUpdateMedic(String idNumber, String firstName, String lastName, LocalDate dateOfBirth,
