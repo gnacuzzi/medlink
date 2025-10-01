@@ -7,20 +7,31 @@
                     <spring:message code="patient.status.inprogress" var="inProgress" />
                     <spring:message code="patient.status.completed" var="completed" />
                     <spring:message code="coverage.name" var="coverageName" />
-                    <spring:message code="index.patients.request" var="patientRequest" />
                     <spring:message code="patient.details" var="i18nPatientDetails" />
                     <spring:message code="appointment.create.new" var="createAppointment" />
+                    <spring:message code="dropdown.new" var="dropdownNew" />
+                    <spring:message code="dropdown.new.study" var="dropdownNewStudy" />
+                    <spring:message code="dropdown.new.appointment" var="dropdownNewAppointment" />
 
                     <c:url value="/patients" var="backUrl" />
                     <c:set var="noAge" value="${null}" />
                     <c:url value="/exams/create/${patient.id}" var="requestUrl" />
                     <c:url value="/appointments/create/${patient.id}" var="createAppointmentUrl" />
 
+                    <!-- Set dropdown parameters conditionally for medics -->
+                    <c:set var="isMedic" value="${sessionScope['SPRING_SECURITY_CONTEXT'].authentication.principal.roleId != patient.id}" />
+                    
                     <paw:appLayout pageTitle="${i18nPatientDetails}"
                         pageSubtitle="${coverageName} ${patient.coverageName}" activeNav="patients"
                         backHref="${backUrl}"
                         avatarText="${fn:substring(patient.firstName,0,1)}${fn:substring(patient.lastName,0,1)}"
-                        ractionText="${patientRequest}" ractionHref="${requestUrl}" isPatient="false">
+                        isPatient="false"
+                        dropdownId="${isMedic ? 'patient-actions' : ''}"
+                        dropdownMainText="${isMedic ? dropdownNew : ''}"
+                        dropdownItem1Text="${isMedic ? dropdownNewStudy : ''}"
+                        dropdownItem1Href="${isMedic ? requestUrl : ''}"
+                        dropdownItem2Text="${isMedic ? dropdownNewAppointment : ''}"
+                        dropdownItem2Href="${isMedic ? createAppointmentUrl : ''}">
 
                         <div class="w-full max-w-5xl mx-auto space-y-6">
 
@@ -130,21 +141,5 @@
                                         baseUrl="${patientAppointmentsBaseUrl}" defaultSize="5" />
                                 </c:if>
                             </paw:appointmentsSection>
-
-                            <!-- Botón de crear cita - Solo visible para médicos -->
-                            <c:if
-                                    test="${sessionScope['SPRING_SECURITY_CONTEXT'].authentication.principal.roleId != patient.id}">
-                                <div class="flex justify-end mb-4">
-                                    <a href="${createAppointmentUrl}" class="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg
-                          hover:bg-green-700 focus:outline-none focus:ring-4 focus:ring-green-200 transition-colors">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
-                                             viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                  d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                                        </svg>
-                                            ${createAppointment}
-                                    </a>
-                                </div>
-                            </c:if>
                         </div>
                     </paw:appLayout>
