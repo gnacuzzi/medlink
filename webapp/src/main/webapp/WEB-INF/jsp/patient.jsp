@@ -6,6 +6,8 @@
 
                     <spring:message code="patient.status.inprogress" var="inProgress" />
                     <spring:message code="patient.status.completed" var="completed" />
+                    <spring:message code="appointment.status.pending" var="appointmentPending" />
+                    <spring:message code="appointment.status.completed" var="appointmentCompleted" />
                     <spring:message code="coverage.name" var="coverageName" />
                     <spring:message code="patient.details" var="i18nPatientDetails" />
                     <spring:message code="appointment.create.new" var="createAppointment" />
@@ -97,7 +99,7 @@
                             </paw:studiesSection>
 
                             <!-- Appointments Section -->
-                            <paw:appointmentsSection>
+                            <paw:appointmentsSection showToggle="true" isPast="${showPastAppointments}" patientId="${patient.id}">
                                 <c:forEach items="${appointments}" var="appointment">
                                     <c:set var="appointmentDateTime" value="${appointment.appointmentAt}" />
                                     <c:set var="appointmentDate" value="${fn:substringBefore(appointmentDateTime, 'T')}" />
@@ -115,6 +117,7 @@
                                         date="${appointmentDateFormatted}"
                                         time="${appointmentTimeFormatted}"
                                         reason="${appointment.reason}"
+                                        status="${showPastAppointments ? 'Completed' : 'Pending'}"
                                         viewHref="${pageContext.request.contextPath}/appointments/${appointment.id}"
                                         isPatient="true" />
                                 </c:forEach>

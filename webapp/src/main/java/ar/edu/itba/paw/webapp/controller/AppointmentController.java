@@ -75,16 +75,6 @@ public class AppointmentController {
         return getAppointmentsInternal(medicId, patientId, page, size, past);
     }
 
-    @GetMapping("/past")
-    public ModelAndView getPastAppointments(
-            @RequestParam(value = "medicId", required = false) final UUID medicId,
-            @RequestParam(value = "patientId", required = false) final UUID patientId,
-            @RequestParam(value = "page", defaultValue = "1") final int page,
-            @RequestParam(value = "size", defaultValue = "10") final int size,
-            @RequestParam(value = "past", defaultValue = "true") final boolean past) {
-        return getAppointmentsInternal(medicId, patientId, page, size, true);
-    }
-
     private ModelAndView getAppointmentsInternal(
             final UUID medicId,
             final UUID patientId,

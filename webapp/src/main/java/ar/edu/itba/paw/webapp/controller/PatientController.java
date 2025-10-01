@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
 
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -95,7 +96,8 @@ public class PatientController {
     @GetMapping("/{id}")
     public ModelAndView getPatientById(@PathVariable final UUID id,
             @RequestParam(value = "page", defaultValue = "1") final int page,
-            @RequestParam(value = "size", defaultValue = "5") final int size) {
+            @RequestParam(value = "size", defaultValue = "5") final int size,
+            @RequestParam(value = "showPastAppointments", defaultValue = "false") final boolean showPastAppointments) {
         final ModelAndView mav = new ModelAndView("patient");
 
         // Determinar si el usuario es paciente
@@ -106,6 +108,7 @@ public class PatientController {
                     .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_PATIENT"));
         }
         mav.addObject("isPatient", isPatient);
+        mav.addObject("showPastAppointments", showPastAppointments);
 
         final Patient patient = patientService.findById(id);
         if (patient == null) {
@@ -127,8 +130,13 @@ public class PatientController {
             mav.addObject("hasNext", paginatedExams.hasNext());
             mav.addObject("hasPrevious", paginatedExams.hasPrevious());
 
-            // Add appointments for this patient
-            final PaginatedResult<Appointment> paginatedAppointments = appointmentService.findAll(null, id, null, null, false, 1, 5);
+            // Add appointments for this patient with toggle between upcoming/past
+            // Configure date filters based on appointment type
+            LocalDateTime fromDate = showPastAppointments ? null : LocalDateTime.now();
+            LocalDateTime toDate = showPastAppointments ? LocalDateTime.now() : null;
+            boolean isDescending = showPastAppointments;
+            
+            final PaginatedResult<Appointment> paginatedAppointments = appointmentService.findAll(null, id, fromDate, toDate, isDescending, 1, 5);
             mav.addObject("paginatedAppointments", paginatedAppointments);
             mav.addObject("appointments", paginatedAppointments.getItems());
 

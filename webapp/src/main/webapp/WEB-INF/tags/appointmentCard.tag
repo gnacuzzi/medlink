@@ -6,6 +6,7 @@
 
 <spring:message code="appointmentCard.viewAppointment" var="i18nview"/>
 <spring:message code="appointment.status.pending" var="i18nstatuspending"/>
+<spring:message code="appointment.status.completed" var="i18nstatuscompleted"/>
 
 <%@ attribute name="patientName" required="false" %>
 <%@ attribute name="medicName" required="false" %>
@@ -19,12 +20,14 @@
 <c:set var="dateFormatted" value="${date}" />
 
 <!-- todo: mandar status -->
-<c:set var="statusText" value="${empty status ? i18nstatuspending : status}" />
+<c:set var="statusText" value="
+  ${status eq 'Pending'    ? i18nstatuspending :
+    status eq 'Completed'  ? i18nstatuscompleted :
+    empty status           ? i18nstatuspending : status}" />
 <c:set var="badgeCls" value="
-  ${status eq 'Completed'    ? 'bg-green-100 text-green-800' :
-    status eq 'Confirmed'    ? 'bg-blue-100 text-blue-800' :
-    status eq 'Cancelled'    ? 'bg-red-100 text-red-800' :
-                                'bg-blue-100 text-blue-800'}" />
+  ${status eq 'Completed'    ? 'bg-primary text-white' :
+    status eq 'Pending'      ? 'bg-chip text-ink' :
+                                'bg-chip text-ink'}" />
 
 <article class="rounded-xl border border-border bg-soft px-5 py-4 shadow-sm">
     <div class="flex items-center justify-between gap-4">
