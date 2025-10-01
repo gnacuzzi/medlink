@@ -1,8 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
-import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Schedule;
-import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.persistence.config.TestConfig;
 import org.junit.Before;
 import org.junit.Test;
@@ -15,8 +13,11 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
+import java.sql.PreparedStatement;
+import java.sql.Timestamp;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
@@ -27,8 +28,6 @@ import static org.junit.Assert.*;
 @ContextConfiguration(classes = {TestConfig.class})
 @Transactional
 public class ScheduleJdbcDaoTest {
-    //todo: revisar porque fallan los tipos de datos
-
     private static final String  ID_NUMBER = "DNI1234567";
     private static final String  FIRST     = "Dr. John";
     private static final String  LAST      = "Doe";
@@ -55,89 +54,194 @@ public class ScheduleJdbcDaoTest {
         jdbcTemplate = new JdbcTemplate(ds);
     }
 
+    // Helper methods for SQL operations
+    private UUID insertTestUserAndMedic() {
+        final Timestamp now = Timestamp.valueOf(LocalDateTime.now());
+        final java.sql.Date dobSql = java.sql.Date.valueOf(DOB);
+        
+        String userId = UUID.randomUUID().toString();
+        String medicId = UUID.randomUUID().toString();
+        
+        // Insert user
+        jdbcTemplate.update(con -> {
+            final PreparedStatement ps = con.prepareStatement(
+                    "INSERT INTO users (" +
+                            " id, id_number, first_name, last_name, date_of_birth," +
+                            " email, mobile, password_hash, created_at, updated_at" +
+                            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            );
+            ps.setString(1, userId);
+            ps.setString(2, ID_NUMBER);
+            ps.setString(3, FIRST);
+            ps.setString(4, LAST);
+            ps.setDate(5, dobSql);
+            ps.setString(6, EMAIL);
+            ps.setString(7, MOBILE);
+            ps.setString(8, PWD_HASH);
+            ps.setTimestamp(9, now);
+            ps.setTimestamp(10, now);
+            return ps;
+        });
+        
+        // Insert medic
+        jdbcTemplate.update(con -> {
+            final PreparedStatement ps = con.prepareStatement(
+                    "INSERT INTO medics (" +
+                            " id, user_id, license_number, specialty, created_at, updated_at" +
+                            ") VALUES (?, ?, ?, ?, ?, ?)"
+            );
+            ps.setString(1, medicId);
+            ps.setString(2, userId);
+            ps.setString(3, LICENSE_NUMBER);
+            ps.setString(4, SPECIALTY);
+            ps.setTimestamp(5, now);
+            ps.setTimestamp(6, now);
+            return ps;
+        });
+        
+        return UUID.fromString(medicId);
+    }
+
+    private UUID insertTestSchedule(UUID medicId, DayOfWeek weekday, LocalTime startTime, LocalTime endTime) {
+        final Timestamp now = Timestamp.valueOf(LocalDateTime.now());
+        String scheduleId = UUID.randomUUID().toString();
+        
+        jdbcTemplate.update(con -> {
+            final PreparedStatement ps = con.prepareStatement(
+                    "INSERT INTO schedules (" +
+                            " id, medic_id, weekday, start_time, end_time, created_at, updated_at" +
+                            ") VALUES (?, ?, ?, ?, ?, ?, ?)"
+            );
+            ps.setString(1, scheduleId);
+            ps.setString(2, medicId.toString());
+            ps.setString(3, weekday.name());
+            ps.setTime(4, java.sql.Time.valueOf(startTime));
+            ps.setTime(5, java.sql.Time.valueOf(endTime));
+            ps.setTimestamp(6, now);
+            ps.setTimestamp(7, now);
+            return ps;
+        });
+        
+        return UUID.fromString(scheduleId);
+    }
+
     @Rollback
     @Test
     public void testCreate(){
-        // 1. Precondiciones
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
-        Medic medic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
+        // 1. Precondiciones - Insert medic data directly
+        UUID medicId = insertTestUserAndMedic();
 
-        // 2. Ejercitar la class under test
-        Schedule schedule = scheduleJdbcDao.create(medic.getId(), WEEKDAY, START_TIME, END_TIME);
+        // 2. Ejercitar la class under test con horarios explícitos
+        Schedule schedule = scheduleJdbcDao.create(medicId, WEEKDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
 
         //3. Postcondiciones
         assertNotNull(schedule);
-        assertEquals(medic.getId(), schedule.getMedicId());
+        assertEquals(medicId, schedule.getMedicId());
         assertEquals(WEEKDAY, schedule.getWeekday());
-        assertEquals(START_TIME, schedule.getStartTime());
-        assertEquals(END_TIME, schedule.getEndTime());
+        assertEquals(LocalTime.of(9, 0), schedule.getStartTime());
+        assertEquals(LocalTime.of(17, 0), schedule.getEndTime());
+    }
+
+    @Rollback
+    @Test
+    public void testDelete(){
+        // 1. Precondiciones - Insert medic and schedule data directly
+        UUID medicId = insertTestUserAndMedic();
+        UUID scheduleId = insertTestSchedule(medicId, WEEKDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
+
+        // 2. Ejercitar la class under test
+        scheduleJdbcDao.delete(scheduleId);
+
+        // 3. Postcondiciones - Schedule should not be found
+        try {
+            Schedule deletedSchedule = scheduleJdbcDao.findById(scheduleId);
+            fail("Expected schedule to be deleted");
+        } catch (Exception e) {
+            // Expected - schedule should not exist
+        }
+    }
+
+    @Rollback
+    @Test
+    public void testDeleteByMedicId(){
+        // 1. Precondiciones - Insert medic and multiple schedules
+        UUID medicId = insertTestUserAndMedic();
+        insertTestSchedule(medicId, DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
+        insertTestSchedule(medicId, DayOfWeek.TUESDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
+        
+        // Verify schedules exist
+        List<Schedule> beforeDelete = scheduleJdbcDao.findByMedicId(medicId);
+        assertEquals(2, beforeDelete.size());
+
+        // 2. Ejercitar la class under test
+        scheduleJdbcDao.deleteByMedicId(medicId);
+
+        // 3. Postcondiciones - All schedules for medic should be deleted
+        List<Schedule> afterDelete = scheduleJdbcDao.findByMedicId(medicId);
+        assertEquals(0, afterDelete.size());
     }
 
     @Rollback
     @Test
     public void testFindById(){
-        // 1. Precondiciones
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
-        Medic medic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
-        Schedule createdSchedule = scheduleJdbcDao.create(medic.getId(), WEEKDAY, START_TIME, END_TIME);
+        // 1. Precondiciones - Insert medic data directly
+        UUID medicId = insertTestUserAndMedic();
+        UUID scheduleId = insertTestSchedule(medicId, WEEKDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
 
         // 2. Ejercitar la class under test
-        Schedule foundSchedule = scheduleJdbcDao.findById(createdSchedule.getId());
+        Schedule foundSchedule = scheduleJdbcDao.findById(scheduleId);
 
         //3. Postcondiciones
         assertNotNull(foundSchedule);
-        assertEquals(createdSchedule.getId(), foundSchedule.getId());
-        assertEquals(medic.getId(), foundSchedule.getMedicId());
+        assertEquals(scheduleId, foundSchedule.getId());
+        assertEquals(medicId, foundSchedule.getMedicId());
         assertEquals(WEEKDAY, foundSchedule.getWeekday());
     }
 
     @Rollback
     @Test
     public void testFindByMedicId(){
-        // 1. Precondiciones
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
-        Medic medic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
-        scheduleJdbcDao.create(medic.getId(), DayOfWeek.MONDAY, START_TIME, END_TIME);
-        scheduleJdbcDao.create(medic.getId(), DayOfWeek.TUESDAY, START_TIME, END_TIME);
+        // 1. Precondiciones - Insert medic data directly
+        UUID medicId = insertTestUserAndMedic();
+        insertTestSchedule(medicId, DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
+        insertTestSchedule(medicId, DayOfWeek.TUESDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
 
         // 2. Ejercitar la class under test
-        List<Schedule> schedules = scheduleJdbcDao.findByMedicId(medic.getId());
+        List<Schedule> schedules = scheduleJdbcDao.findByMedicId(medicId);
 
         //3. Postcondiciones
         assertNotNull(schedules);
         assertEquals(2, schedules.size());
-        assertTrue(schedules.stream().allMatch(s -> s.getMedicId().equals(medic.getId())));
+        assertTrue(schedules.stream().allMatch(s -> s.getMedicId().equals(medicId)));
     }
 
     @Rollback
     @Test
     public void testFindByMedicIdAndWeekday(){
-        // 1. Precondiciones
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
-        Medic medic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
-        scheduleJdbcDao.create(medic.getId(), DayOfWeek.MONDAY, START_TIME, END_TIME);
-        scheduleJdbcDao.create(medic.getId(), DayOfWeek.TUESDAY, START_TIME, END_TIME);
+        // 1. Precondiciones - Insert medic data directly
+        UUID medicId = insertTestUserAndMedic();
+        insertTestSchedule(medicId, DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
+        insertTestSchedule(medicId, DayOfWeek.TUESDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
 
         // 2. Ejercitar la class under test
-        List<Schedule> mondaySchedules = scheduleJdbcDao.findByMedicIdAndWeekday(medic.getId(), DayOfWeek.MONDAY);
+        List<Schedule> mondaySchedules = scheduleJdbcDao.findByMedicIdAndWeekday(medicId, DayOfWeek.MONDAY);
 
         //3. Postcondiciones
         assertNotNull(mondaySchedules);
         assertEquals(1, mondaySchedules.size());
         assertEquals(DayOfWeek.MONDAY, mondaySchedules.get(0).getWeekday());
-        assertEquals(medic.getId(), mondaySchedules.get(0).getMedicId());
+        assertEquals(medicId, mondaySchedules.get(0).getMedicId());
     }
 
     @Rollback
     @Test
     public void testHasTimeConflict(){
-        // 1. Precondiciones
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
-        Medic medic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
-        scheduleJdbcDao.create(medic.getId(), WEEKDAY, START_TIME, END_TIME);
+        // 1. Precondiciones - Insert medic data directly
+        UUID medicId = insertTestUserAndMedic();
+        insertTestSchedule(medicId, WEEKDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
 
-        // 2. Ejercitar la class under test
-        boolean hasConflict = scheduleJdbcDao.hasTimeConflict(medic.getId(), WEEKDAY, 
+        // 2. Ejercitar la class under test - horario que se superpone (10:00-12:00 con 9:00-17:00)
+        boolean hasConflict = scheduleJdbcDao.hasTimeConflict(medicId, WEEKDAY, 
                 LocalTime.of(10, 0), LocalTime.of(12, 0), null);
 
         //3. Postcondiciones
@@ -147,14 +251,13 @@ public class ScheduleJdbcDaoTest {
     @Rollback
     @Test
     public void testHasTimeConflictExcludingItself(){
-        // 1. Precondiciones
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
-        Medic medic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
-        Schedule schedule = scheduleJdbcDao.create(medic.getId(), WEEKDAY, START_TIME, END_TIME);
+        // 1. Precondiciones - Insert medic data directly
+        UUID medicId = insertTestUserAndMedic();
+        UUID scheduleId = insertTestSchedule(medicId, WEEKDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
 
-        // 2. Ejercitar la class under test
-        boolean hasConflictExcludingItself = scheduleJdbcDao.hasTimeConflict(medic.getId(), WEEKDAY, 
-                START_TIME, END_TIME, schedule.getId());
+        // 2. Ejercitar la class under test - mismo horario pero excluyendo este schedule
+        boolean hasConflictExcludingItself = scheduleJdbcDao.hasTimeConflict(medicId, WEEKDAY, 
+                LocalTime.of(9, 0), LocalTime.of(17, 0), scheduleId);
 
         //3. Postcondiciones
         assertFalse(hasConflictExcludingItself);
@@ -163,13 +266,12 @@ public class ScheduleJdbcDaoTest {
     @Rollback
     @Test
     public void testIsMedicAvailableAt(){
-        // 1. Precondiciones
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
-        Medic medic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
-        scheduleJdbcDao.create(medic.getId(), WEEKDAY, START_TIME, END_TIME);
+        // 1. Precondiciones - Insert medic data directly
+        UUID medicId = insertTestUserAndMedic();
+        insertTestSchedule(medicId, WEEKDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
 
-        // 2. Ejercitar la class under test
-        boolean isAvailable = scheduleJdbcDao.isMedicAvailableAt(medic.getId(), WEEKDAY, LocalTime.of(10, 0));
+        // 2. Ejercitar la class under test - hora dentro del rango (9:00-17:00)
+        boolean isAvailable = scheduleJdbcDao.isMedicAvailableAt(medicId, WEEKDAY, LocalTime.of(10, 0));
 
         //3. Postcondiciones
         assertTrue(isAvailable);
@@ -177,18 +279,40 @@ public class ScheduleJdbcDaoTest {
 
     @Rollback
     @Test
-    public void testIsMedicNotAvailableAt(){
-        // 1. Precondiciones
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
-        Medic medic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
-        scheduleJdbcDao.create(medic.getId(), WEEKDAY, START_TIME, END_TIME);
+    public void testUpdate(){
+        // 1. Precondiciones - Insert medic and schedule data directly
+        UUID medicId = insertTestUserAndMedic();
+        UUID scheduleId = insertTestSchedule(medicId, WEEKDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
+        
+        Schedule schedule = new Schedule();
+        schedule.setId(scheduleId);
+        schedule.setMedicId(medicId);
+        schedule.setWeekday(DayOfWeek.TUESDAY);
+        schedule.setStartTime(LocalTime.of(10, 0));
+        schedule.setEndTime(LocalTime.of(18, 0));
 
         // 2. Ejercitar la class under test
-        boolean isAvailable = scheduleJdbcDao.isMedicAvailableAt(medic.getId(), WEEKDAY, LocalTime.of(18, 0));
+        Schedule updatedSchedule = scheduleJdbcDao.update(schedule);
+
+        // 3. Postcondiciones
+        assertNotNull(updatedSchedule);
+        assertEquals(scheduleId, updatedSchedule.getId());
+        assertEquals(DayOfWeek.TUESDAY, updatedSchedule.getWeekday());
+        assertEquals(LocalTime.of(10, 0), updatedSchedule.getStartTime());
+        assertEquals(LocalTime.of(18, 0), updatedSchedule.getEndTime());
+    }
+
+    @Rollback
+    @Test
+    public void testIsMedicNotAvailableAt(){
+        // 1. Precondiciones - Insert medic data directly
+        UUID medicId = insertTestUserAndMedic();
+        insertTestSchedule(medicId, WEEKDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
+
+        // 2. Ejercitar la class under test - hora fuera del rango (18:00 > 17:00)
+        boolean isAvailable = scheduleJdbcDao.isMedicAvailableAt(medicId, WEEKDAY, LocalTime.of(18, 0));
 
         //3. Postcondiciones
         assertFalse(isAvailable);
     }
-
-
 }
