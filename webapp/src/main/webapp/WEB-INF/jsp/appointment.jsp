@@ -27,8 +27,10 @@
 
                         <c:url value="/appointments" var="backUrl" />
 
-                        <c:set var="appointmentDateFormatted"
-                            value="${appointment.appointmentAt.dayOfMonth}/${appointment.appointmentAt.monthValue}/${appointment.appointmentAt.year}" />
+                        <c:set var="monthValue" value="${appointment.appointmentAt.monthValue}" />
+                        <c:set var="monthFormatted" value="${monthValue < 10 ? '0' : ''}${monthValue}" />
+                        <spring:message code="month.${monthFormatted}" var="monthName" />
+                        <c:set var="appointmentDateFormatted" value="${appointment.appointmentAt.dayOfMonth} de ${monthName} del ${appointment.appointmentAt.year}" />
                         <c:set var="appointmentTimeFormatted"
                             value="${appointment.appointmentAt.hour}:${appointment.appointmentAt.minute < 10 ? '0' : ''}${appointment.appointmentAt.minute}" />
 
@@ -99,7 +101,7 @@
                                         <div>
                                             <label
                                                 class="block text-sm font-medium text-ink mb-1">${appointmentReason}</label>
-                                            <p class="text-sm text-muted"><c:out value="${appointment.reason}" /></p>
+                                            <p class="text-sm text-muted break-all"><c:out value="${appointment.reason}" /></p>
                                         </div>
 
                                         <!-- Duration -->

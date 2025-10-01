@@ -21,6 +21,7 @@ import org.springframework.web.servlet.ModelAndView;
 import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Collections;
 import java.util.UUID;
@@ -146,7 +147,7 @@ public class HomeController {
                     // Get appointments without pagination for display
                     LocalDateTime now = LocalDateTime.now();
                     PaginatedResult<Appointment> pendingAppointmentsResult =
-                            appointmentService.findAll(currentMedicId, null, now, null, 1, 5);
+                            appointmentService.findAll(currentMedicId, null, now, null, false, 1, 5);
                     List<Appointment> pendingAppointments = pendingAppointmentsResult.getItems();
                     mav.addObject("pendingAppointmentsResult", pendingAppointmentsResult);
                     mav.addObject("pendingAppointments", pendingAppointments);
@@ -156,7 +157,7 @@ public class HomeController {
                     // Get appointments with pagination
                     LocalDateTime now = LocalDateTime.now();
                     PaginatedResult<Appointment> pendingAppointmentsResult =
-                            appointmentService.findAll(currentMedicId, null, now, null, page, size);
+                            appointmentService.findAll(currentMedicId, null, now, null, false, page, size);
                     List<Appointment> pendingAppointments = pendingAppointmentsResult.getItems();
                     mav.addObject("pendingAppointmentsResult", pendingAppointmentsResult);
                     mav.addObject("pendingAppointments", pendingAppointments);
@@ -206,7 +207,7 @@ public class HomeController {
                     // Get appointments without pagination for display
                     LocalDateTime now = LocalDateTime.now();
                     PaginatedResult<Appointment> pendingPatientAppointmentsResult =
-                            appointmentService.findAll(null, currentPatientId, now, null, 1, 5);
+                            appointmentService.findAll(null, currentPatientId, now, null, false, 1, 5);
                     List<Appointment> pendingPatientAppointments = pendingPatientAppointmentsResult.getItems();
                     mav.addObject("pendingPatientAppointmentsResult", pendingPatientAppointmentsResult);
                     mav.addObject("pendingPatientAppointments", pendingPatientAppointments);
@@ -218,7 +219,7 @@ public class HomeController {
                     // Get appointments with pagination
                     LocalDateTime now = LocalDateTime.now();
                     PaginatedResult<Appointment> pendingPatientAppointmentsResult =
-                            appointmentService.findAll(null, currentPatientId, now, null, page, size);
+                            appointmentService.findAll(null, currentPatientId, now, null, false, page, size);
                     List<Appointment> pendingPatientAppointments = pendingPatientAppointmentsResult.getItems();
                     mav.addObject("pendingPatientAppointmentsResult", pendingPatientAppointmentsResult);
                     mav.addObject("pendingPatientAppointments", pendingPatientAppointments);
@@ -258,7 +259,7 @@ public class HomeController {
                     // Get pending appointments for this patient
                     LocalDateTime now = LocalDateTime.now();
                     PaginatedResult<Appointment> pendingPatientAppointmentsResult =
-                            appointmentService.findAll(null, currentPatientId, now, null, 1, 5);
+                            appointmentService.findAll(null, currentPatientId, now, null, false, 1, 5);
                     List<Appointment> pendingPatientAppointments = pendingPatientAppointmentsResult.getItems();
                     mav.addObject("pendingPatientAppointmentsResult", pendingPatientAppointmentsResult);
                     mav.addObject("pendingPatientAppointments", pendingPatientAppointments);
@@ -365,6 +366,16 @@ public class HomeController {
                 form.getLicenseNumber(),
                 form.getSpecialty(),
                 form.getPassword());
+
+        medicService.updateOfficeData(
+                medic.getId(),
+                form.getFirstName(),
+                form.getAddress(),
+                form.getCity(),
+                form.getPostalCode(),
+                form.getCountry(),
+                LocalTime.of(0, 30)
+        );
 
         autoLogin(form.getEmail(), form.getPassword(), request);
 

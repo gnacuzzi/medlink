@@ -28,6 +28,7 @@
 
     <c:url value="/" var="backUrl" />
     <c:url value="/schedules/create" var="createUrl" />
+    <c:url value="/schedules" var="schedulesBaseUrl" />
 
                             <paw:appLayout pageTitle="${scheduleTitle}" pageSubtitle="${scheduleSubtitle}"
                                 activeNav="schedules" ractionHref="${createUrl}"
@@ -79,5 +80,6 @@
 
                                 <paw:deleteScheduleModal 
                                     deleteConfirm="${deleteConfirm}" 
-                                    deleteButton="${deleteButton}" />
+                                    deleteButton="${deleteButton}"
+                                    schedulesBaseUrl="${schedulesBaseUrl}" />
                             </paw:appLayout>

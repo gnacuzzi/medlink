@@ -4,6 +4,7 @@ import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.TimeSlotDto;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -13,7 +14,7 @@ import java.util.UUID;
 public interface AppointmentService {
     Appointment findById(UUID id);
 
-    PaginatedResult<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate, LocalDateTime endDate,
+    PaginatedResult<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate, LocalDateTime endDate, boolean isDescending,
             int page, int pageSize);
 
     PaginatedResult<Medic> findMedicsByPatient(UUID patientId, String specialty, String licenseNumber,
@@ -29,4 +30,6 @@ public interface AppointmentService {
     void delete(UUID id);
 
     List<Appointment> getMedicAppointmentsByDate(UUID medicId, LocalDate date);
+
+    List<TimeSlotDto> getTimeSlotsAvailableByDate(UUID medicId, UUID patientId, LocalDate date);
 }

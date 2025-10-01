@@ -219,7 +219,7 @@ public class AppointmentJdbcDao implements AppointmentDao {
 
     @Override
     public PaginatedResult<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate,
-            LocalDateTime endDate, int page, int pageSize) {
+            LocalDateTime endDate, boolean isDescending, int page, int pageSize) {
         StringBuilder queryBuilder = new StringBuilder(SELECT_QUERY + " WHERE 1=1");
         StringBuilder countQueryBuilder = new StringBuilder("SELECT COUNT(*) FROM appointments a WHERE 1=1");
         List<Object> params = new ArrayList<>();
@@ -261,7 +261,7 @@ public class AppointmentJdbcDao implements AppointmentDao {
         int offset = (page - 1) * pageSize;
 
         String paginatedQuery = queryBuilder.toString() +
-                " ORDER BY a.appointment_at ASC LIMIT ? OFFSET ?";
+                " ORDER BY a.appointment_at " + (isDescending ? "DESC" : "ASC") + " LIMIT ? OFFSET ?";
 
         params.add(pageSize);
         params.add(offset);

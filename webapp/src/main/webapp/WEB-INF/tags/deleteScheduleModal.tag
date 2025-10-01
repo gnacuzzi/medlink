@@ -3,6 +3,7 @@
 
 <%@ attribute name="deleteConfirm" required="true" %>
 <%@ attribute name="deleteButton" required="true" %>
+<%@ attribute name="schedulesBaseUrl" required="false" %>
 
 <!-- Delete Confirmation Modal -->
 <div id="deleteModal" class="fixed inset-0 z-50 hidden">
@@ -54,7 +55,7 @@
             // Create a form to submit DELETE request
             const form = document.createElement('form');
             form.method = 'POST';
-            form.action = '/schedules/' + scheduleToDelete;
+            form.action = '${not empty schedulesBaseUrl ? schedulesBaseUrl : "/schedules"}' + '/' + scheduleToDelete;
 
             // Add CSRF token if needed
             const csrfToken = document.querySelector('meta[name="_csrf"]');
