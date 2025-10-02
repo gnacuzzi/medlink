@@ -9,12 +9,17 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class FileServiceImpl implements FileService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(FileServiceImpl.class);
+
 
     private final FileDao fileDao;
 
@@ -26,43 +31,77 @@ public class FileServiceImpl implements FileService {
     @Transactional
     @Override
     public UUID createFolder() {
-        return fileDao.createFolder();
+        LOGGER.info("Creating new folder");
+        UUID folderId = fileDao.createFolder();
+        if (folderId != null) {
+            LOGGER.info("Successfully created folder with ID: {}", folderId);
+        } else {
+            LOGGER.warn("Failed to create folder - returned null ID");
+        }
+        return folderId;
     }
 
     @Transactional(readOnly = true)
     @Override
     public File findById(UUID id) {
-        return fileDao.findById(id);
+        LOGGER.info("Finding file by ID: {}", id);
+        File file = fileDao.findById(id);
+        if (file != null) {
+            LOGGER.info("Found file with ID: {}, filename: {}, size: {} bytes", 
+                       id, file.getFilename(), file.getFile() != null ? file.getFile().length : 0);
+        } else {
+            LOGGER.warn("File not found with ID: {}", id);
+        }
+        return file;
     }
 
     @Transactional
     @Override
     public File create(UUID folderId, File file) {
+        LOGGER.info("Creating file in folder: {}, filename: {}, size: {} bytes", 
+                   folderId, file != null ? file.getFilename() : null, 
+                   file != null && file.getFile() != null ? file.getFile().length : 0);
         if (folderId == null) {
+            LOGGER.error("Attempted to create file with null folder ID");
             throw new InvalidParameterException("Folder id is required");
         }
 
         if (file.getFilename() == null || file.getFilename().isEmpty()) {
+            LOGGER.error("Attempted to create file with null or empty filename");
             throw new InvalidParameterException("Filename is required");
         }
 
         if (file.getFile() == null) {
+            LOGGER.error("Attempted to create file with null file content");
             throw new InvalidParameterException("File is required");
         }
 
         file.setFolderId(folderId);
-        return fileDao.create(file);
+        File createdFile = fileDao.create(file);
+        if (createdFile != null) {
+            LOGGER.info("Successfully created file with ID: {} in folder: {}", createdFile.getId(), folderId);
+        } else {
+            LOGGER.warn("File creation returned null for filename: {} in folder: {}", file.getFilename(), folderId);
+        }
+        return createdFile;
     }
 
     @Transactional
     @Override
     public List<File> create(UUID folderId, List<File> files) {
-        return files.stream().map(file -> create(folderId, file)).collect(Collectors.toList());
+        LOGGER.info("Creating {} files in folder: {}", files != null ? files.size() : 0, folderId);
+        List<File> createdFiles = files.stream().map(file -> create(folderId, file)).collect(Collectors.toList());
+        long successfulCreations = createdFiles.stream().filter(f -> f != null).count();
+        LOGGER.info("Successfully created {} out of {} files in folder: {}", 
+                   successfulCreations, files.size(), folderId);
+        return createdFiles;
     }
 
     @Transactional
     @Override
     public void delete(UUID id) {
+        LOGGER.info("Deleting file with ID: {}", id);
         fileDao.delete(id);
+        LOGGER.info("Successfully deleted file with ID: {}", id);
     }
 }

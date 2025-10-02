@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS users (
      email                     varchar(80) not null unique,
      mobile                    varchar(20) not null unique,
      password_hash             text not null,
+     locale                    varchar(5) not null default 'en',
      created_at                timestamp default now(),
      updated_at                timestamp default now(),
      primary key (id)

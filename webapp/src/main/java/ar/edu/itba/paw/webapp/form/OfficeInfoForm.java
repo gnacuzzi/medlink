@@ -1,18 +1,23 @@
 package ar.edu.itba.paw.webapp.form;
 
+import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Size;
 
 public class OfficeInfoForm {
-    @Size(max = 128, message = "{officeForm.address.tooLong}")
+    @NotBlank(message = "{validation.address.required}")
+    @Size(max = 200, message = "{validation.address.size}")
     private String address;
     
-    @Size(max = 64, message = "{officeForm.city.tooLong}")
+    @NotBlank(message = "{validation.city.required}")
+    @Size(max = 100, message = "{validation.city.size}")
     private String city;
     
-    @Size(max = 10, message = "{officeForm.postalCode.tooLong}")
+    @NotBlank(message = "{validation.postalCode.required}")
+    @Size(max = 20, message = "{validation.postalCode.size}")
     private String postalCode;
     
-    @Size(max = 64, message = "{officeForm.country.tooLong}")
+    @NotBlank(message = "{validation.country.required}")
+    @Size(max = 100, message = "{validation.country.size}")
     private String country;
 
     public OfficeInfoForm() {

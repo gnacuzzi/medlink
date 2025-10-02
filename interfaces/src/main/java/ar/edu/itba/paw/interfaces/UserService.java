@@ -7,17 +7,23 @@ import java.util.List;
 import java.util.UUID;
 
 public interface UserService {
-    User findById(UUID id);
+        User findById(UUID id);
 
-    List<User> findAll(String email, String idNumber, String mobile);
+        List<User> findAll(String email, String idNumber, String mobile);
 
-    boolean isPatient(UUID id);
+        boolean isPatient(UUID id);
 
-    boolean isMedic(UUID id);
+        boolean isMedic(UUID id);
 
-    User create(String idNumber, String firstName, String lastName, LocalDate dateOfBirth, String email, String mobile, String password);
+        User create(String idNumber, String firstName, String lastName, LocalDate dateOfBirth, String email,
+                        String mobile, String password, String locale);
 
-    User update(UUID id, String firstName, String lastName, LocalDate dateOfBirth, String email, String mobile);
+        User update(UUID id, String firstName, String lastName, LocalDate dateOfBirth, String email, String mobile,
+                        String locale);
 
-    void delete(UUID id);
+        boolean isEmailInUse(String email, UUID excludeUserId);
+
+        boolean isMobileInUse(String mobile, UUID excludeUserId);
+
+        void delete(UUID id);
 }

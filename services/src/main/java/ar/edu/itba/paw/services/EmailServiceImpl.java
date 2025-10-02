@@ -4,6 +4,8 @@ import ar.edu.itba.paw.interfaces.EmailService;
 import ar.edu.itba.paw.interfaces.FileService;
 import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.File;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.thymeleaf.context.Context;
 import org.thymeleaf.spring4.SpringTemplateEngine;
@@ -22,6 +24,8 @@ import java.util.*;
 
 @Service
 public class EmailServiceImpl implements EmailService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(EmailServiceImpl.class);
 
     @Autowired
     private JavaMailSender mailSender;
@@ -46,6 +50,7 @@ public class EmailServiceImpl implements EmailService {
     @Async
     @Override
     public void sendExamUploadedEmail(String to, Exam exam) {
+            LOGGER.info("Sending exam uploaded email to: {} for exam ID: {}, type: {}", to, exam.getId(), exam.getType());
             Locale userLocale = Locale.forLanguageTag("es");
             Object[] subjectArgs = new Object[] { exam.getType() };
             String subject = messageSource.getMessage("email.exam.uploaded.subject", subjectArgs, userLocale);
@@ -77,13 +82,18 @@ public class EmailServiceImpl implements EmailService {
             Context ctx = new Context(userLocale);
             ctx.setVariable("exam", examVm);
 
-            String html = templateEngine.process("template/mail/examUploadedEmailTemplate", ctx);
+            LOGGER.info("Processing exam uploaded email template for patient: {} {}, medic: {} {}", 
+                       exam.getPatient().getFirstName(), exam.getPatient().getLastName(),
+                       exam.getMedic().getFirstName(), exam.getMedic().getLastName());
+            String html = templateEngine.process("mail/examUploadedEmailTemplate", ctx);
             sendHtmlEmail(to, subject, html);
+            LOGGER.info("Successfully sent exam uploaded email to: {} for exam ID: {}", to, exam.getId());
     }
 
     @Async
     @Override
     public void sendExamRequestEmail(String to, Exam exam) {
+        LOGGER.info("Sending exam request email to: {} for exam ID: {}, type: {}", to, exam.getId(), exam.getType());
         Locale userLocale = Locale.forLanguageTag("es");
         Object[] subjectArgs = new Object[] { exam.getType() };
         String subject = messageSource.getMessage("email.exam.request.subject", subjectArgs, userLocale);
@@ -118,6 +128,7 @@ public class EmailServiceImpl implements EmailService {
         
         List<File> orderFiles = exam.getOrderFiles();
         List<File> completeOrderFiles = new ArrayList<>();
+        LOGGER.info("Processing {} order files for exam request email", orderFiles != null ? orderFiles.size() : 0);
         
         if (orderFiles != null) {
             for (File file : orderFiles) {
@@ -126,19 +137,26 @@ public class EmailServiceImpl implements EmailService {
                     File completeFile = fileService.findById(file.getId());
                     if (completeFile != null && completeFile.getFile() != null) {
                         completeOrderFiles.add(completeFile);
+                        LOGGER.info("Added complete file {} to attachments", completeFile.getFilename());
+                    } else {
+                        LOGGER.warn("Could not load complete file for ID: {}", file.getId());
                     }
                 } else if (file.getFile() != null) {
                     completeOrderFiles.add(file);
+                    LOGGER.info("Added file {} to attachments", file.getFilename());
                 }
             }
         }
         
+        LOGGER.info("Sending exam request email with {} attachments to: {}", completeOrderFiles.size(), to);
         sendHtmlEmailWithAttachments(to, subject, html, completeOrderFiles);
+        LOGGER.info("Successfully sent exam request email to: {} for exam ID: {}", to, exam.getId());
     }
 
     @Async
     @Override
     public void sendExamCommentAddedEmail(String to, Exam exam) {
+        LOGGER.info("Sending exam comment added email to: {} for exam ID: {}, type: {}", to, exam.getId(), exam.getType());
         Locale userLocale = Locale.forLanguageTag("es");
         Object[] subjectArgs = new Object[] { exam.getType() };
         String subject = messageSource.getMessage("email.exam.comment.subject", subjectArgs, userLocale);
@@ -170,11 +188,14 @@ public class EmailServiceImpl implements EmailService {
         ctx.setVariable("appUrl", baseURL);
         ctx.setVariable("exam", examVm);
 
+        LOGGER.info("Processing exam comment email template with observations for exam ID: {}", exam.getId());
         String html = templateEngine.process("mail/examCommentAddedEmailTemplate", ctx);
         sendHtmlEmail(to, subject, html);
+        LOGGER.info("Successfully sent exam comment email to: {} for exam ID: {}", to, exam.getId());
     }
 
     private void sendHtmlEmail(String to, String subject, String htmlBody) {
+        LOGGER.info("Sending HTML email to: {} with subject: {}", to, subject);
         try {
             MimeMessage mimeMessage = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, "UTF-8");
@@ -182,12 +203,15 @@ public class EmailServiceImpl implements EmailService {
             helper.setSubject(subject);
             helper.setText(htmlBody, true);
             mailSender.send(mimeMessage);
+            LOGGER.info("Successfully sent HTML email to: {}", to);
         } catch (MessagingException e) {
+            LOGGER.error("Failed to send HTML email to: {} - {}", to, e.getMessage());
             //sendPlainEmail(to, subject, htmlBody);
         }
     }
 
     private void sendHtmlEmailWithAttachments(String to, String subject, String htmlBody, List<File> attachments) {
+        LOGGER.info("Sending HTML email with {} attachments to: {}", attachments != null ? attachments.size() : 0, to);
         try {
             MimeMessage mimeMessage = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, "UTF-8");
@@ -200,19 +224,26 @@ public class EmailServiceImpl implements EmailService {
                     if (file != null && file.getFile() != null && file.getFilename() != null) {
                         helper.addAttachment(file.getFilename(), new ByteArrayDataSource(
                             file.getFile(), "application/octet-stream"));
+                        LOGGER.info("Attached file: {} to email for: {}", file.getFilename(), to);
+                    } else {
+                        LOGGER.warn("Skipped invalid attachment for email to: {}", to);
                     }
                 }
             } else {
+                LOGGER.info("No attachments to add for email to: {}", to);
             }
             
             mailSender.send(mimeMessage);
+            LOGGER.info("Successfully sent HTML email with attachments to: {}", to);
         } catch (MessagingException e) {
+            LOGGER.error("Failed to send HTML email with attachments to: {} - {}", to, e.getMessage());
             //sendPlainEmail(to, subject, htmlBody);
         }
     }
 
     @Override
     public void sendPasswordReset(String toEmail, String resetUrl) {
+        LOGGER.info("Sending password reset email to: {}", toEmail);
         Locale userLocale = Locale.forLanguageTag("es");
         String subject = messageSource.getMessage("email.password.reset.subject", null, userLocale);
 
@@ -220,7 +251,9 @@ public class EmailServiceImpl implements EmailService {
         ctx.setVariable("resetUrl", resetUrl);
         ctx.setVariable("appUrl", baseURL);
 
+        LOGGER.info("Processing password reset email template for: {}", toEmail);
         String html = templateEngine.process("mail/passwordResetEmailTemplate", ctx);
         sendHtmlEmail(toEmail, subject, html);
+        LOGGER.info("Successfully sent password reset email to: {}", toEmail);
     }
 }

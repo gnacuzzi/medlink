@@ -37,8 +37,8 @@ public class PatientJdbcDao implements PatientDao {
 
         patient.setUser(new User(rs.getString("id_number"), rs.getString("first_name"), rs.getString("last_name"),
                 rs.getDate("date_of_birth").toLocalDate(), rs.getString("email"), rs.getString("mobile"),
-                rs.getString("password_hash")));
-        patient.getUser().setId(UUID.fromString(rs.getString("user_id")));
+                rs.getString("password_hash"), rs.getString("locale")));
+        patient.getUser().setId(rs.getObject("user_id", java.util.UUID.class));
 
         return patient;
     };
@@ -46,7 +46,7 @@ public class PatientJdbcDao implements PatientDao {
     private static final String SELECT_QUERY = "SELECT p.id as patient_id, p.user_id as user_id, p.coverage_name, p.coverage_plan, p.affiliate_number, "
             +
             "p.created_at as patient_created_at, p.updated_at as patient_updated_at, " +
-            "u.id_number, u.first_name, u.last_name, u.date_of_birth, u.email, u.mobile, u.password_hash " +
+            "u.id_number, u.first_name, u.last_name, u.date_of_birth, u.email, u.mobile, u.password_hash, u.locale " +
             "FROM patients p " +
             "INNER JOIN users u ON p.user_id = u.id";
 

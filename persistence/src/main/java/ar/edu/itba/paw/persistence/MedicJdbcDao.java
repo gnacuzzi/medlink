@@ -31,7 +31,8 @@ public class MedicJdbcDao implements MedicDao {
     private static final String SELECT_QUERY = "SELECT m.id as medic_id, m.license_number, m.specialty, " +
             "m.name, m.address, m.city, m.postal_code, m.country, m.appointment_duration, " +
             "m.created_at as medic_created_at, m.updated_at as medic_updated_at, " +
-            "m.user_id, u.id_number, u.first_name, u.last_name, u.date_of_birth, u.email, u.mobile, u.password_hash, " +
+            "m.user_id, u.id_number, u.first_name, u.last_name, u.date_of_birth, u.email, u.mobile, u.password_hash, u.locale, "
+            +
             "u.created_at as user_created_at, u.updated_at as user_updated_at " +
             "FROM medics m " +
             "INNER JOIN users u ON m.user_id = u.id";
@@ -46,6 +47,7 @@ public class MedicJdbcDao implements MedicDao {
         user.setEmail(rs.getString("email"));
         user.setMobile(rs.getString("mobile"));
         user.setPasswordHash(rs.getString("password_hash"));
+        user.setLocale(rs.getString("locale"));
         user.setCreatedAt(rs.getTimestamp("user_created_at").toLocalDateTime());
         user.setUpdatedAt(rs.getTimestamp("user_updated_at").toLocalDateTime());
 
