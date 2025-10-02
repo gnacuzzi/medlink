@@ -21,7 +21,7 @@ import java.util.UUID;
 @Service
 public class PasswordResetServiceImpl implements PasswordResetService {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(MedicServiceImpl.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(PasswordResetServiceImpl.class);
 
     private final PasswordResetTokenDao passwordResetTokenDao;
     private final UserDao userDao;
@@ -45,12 +45,16 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     @Transactional
     @Override
     public void requestReset(String email) {
+        LOGGER.info("Password reset requested for email: {}", email);
         User user = userDao.findByEmail(email);
         if (user == null) {
+            LOGGER.warn("Password reset requested for non-existent email: {}", email);
             return;
         }
+        LOGGER.info("Found user with ID: {} for password reset request", user.getId());
 
         passwordResetTokenDao.deleteExpired(LocalDateTime.now());
+        LOGGER.info("Cleaned up expired password reset tokens");
 
         String token = UUID.randomUUID().toString();
         
@@ -60,13 +64,16 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         LOGGER.info("Created password reset token for user ID {} with token: {}...", user.getId(), token.length() > 8 ? token.substring(0, 8) : "invalid");
         
         String resetUrl = baseUrl + "/reset-password/?token=" + token;
-        
+        LOGGER.info("Sending password reset email to: {} with reset URL", email);
+
         emailService.sendPasswordReset(email, resetUrl, user.getLocale());
+        LOGGER.info("Successfully processed password reset request for email: {}", email);
     }
 
     @Transactional
     @Override
     public UUID validateToken(String token) {
+        LOGGER.info("Validating password reset token: {}...", token != null && token.length() > 8 ? token.substring(0, 8) : "invalid");
         if (token == null || token.trim().isEmpty()) {
             LOGGER.warn("Empty token provided for validation");
             return null;
@@ -79,14 +86,16 @@ public class PasswordResetServiceImpl implements PasswordResetService {
             return null;
         }
         
+        LOGGER.info("Successfully validated token for user ID: {}", resetToken.getUserId());
         return resetToken.getUserId();
     }
 
     @Transactional
     @Override
     public void confirmReset(String token, String rawNewPassword) {
+        LOGGER.info("Confirming password reset for token: {}...", token != null && token.length() > 8 ? token.substring(0, 8) : "invalid");
         if (token == null || token.trim().isEmpty() || rawNewPassword == null || rawNewPassword.trim().isEmpty()) {
-            LOGGER.warn("Empty token or password provided during password reset confirmation");
+            LOGGER.error("Empty token or password provided during password reset confirmation");
             throw new InvalidTokenException("Token and password cannot be empty");
         }
 
@@ -94,14 +103,19 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         
         UUID userId = validateToken(token);
         if (userId == null) {
-            LOGGER.warn("Invalid or expired token provided during password reset confirmation: {}...", token.length() > 8 ? token.substring(0, 8) : "invalid");
+            LOGGER.error("Invalid or expired token provided during password reset confirmation: {}...", token.length() > 8 ? token.substring(0, 8) : "invalid");
             throw new InvalidTokenException("Invalid or expired token");
         }
         
+        LOGGER.info("Encoding new password for user: {}", userId);
         String hashedPassword = passwordEncoder.encode(rawNewPassword);
         
+        LOGGER.info("Updating password hash for user: {}", userId);
         userDao.updatePasswordHash(userId, hashedPassword);
         
+        LOGGER.info("Marking token as used for user: {}", userId);
         passwordResetTokenDao.markUsed(token, LocalDateTime.now());
+
+        LOGGER.info("Successfully completed password reset for user: {}", userId);
     }
 }

@@ -43,6 +43,7 @@ public class FileController {
         final File file = fileService.findById(id);
 
         if (file == null) {
+            LOGGER.warn("File not found for id: {}", id);
             return ResponseEntity.notFound().build();
         }
 
@@ -57,6 +58,7 @@ public class FileController {
             headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
             headers.setContentDispositionFormData("attachment", file.getFilename());
             headers.setContentLength(file.getFile().length);
+            LOGGER.info("Forcing download for file: {}", file.getFilename());
             return new ResponseEntity<>(file.getFile(), headers, HttpStatus.OK);
         } else {
             String mime = Optional.ofNullable(servletContext.getMimeType(file.getFilename()))
@@ -88,11 +90,13 @@ public class FileController {
                 
                 headers.setContentType(MediaType.TEXT_HTML);
                 headers.set(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + file.getFilename() + "\"");
+                LOGGER.info("Serving image file inline: {}", file.getFilename());
                 return new ResponseEntity<>(htmlContent.getBytes(), headers, HttpStatus.OK);
             } else {
                 headers.set(HttpHeaders.CONTENT_TYPE, mime);
                 headers.set(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + file.getFilename() + "\"");
                 headers.setContentLength(file.getFile().length);
+                LOGGER.info("Serving file inline: {} with MIME type: {}", file.getFilename(), mime);
                 return new ResponseEntity<>(file.getFile(), headers, HttpStatus.OK);
             }
         }

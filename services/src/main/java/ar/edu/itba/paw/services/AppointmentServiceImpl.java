@@ -14,6 +14,8 @@ import ar.edu.itba.paw.model.exceptions.AppointmentConflictException;
 import ar.edu.itba.paw.model.exceptions.AppointmentNotFoundException;
 import ar.edu.itba.paw.model.exceptions.InvalidAppointmentTimeException;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +29,8 @@ import java.util.UUID;
 
 @Service
 public class AppointmentServiceImpl implements AppointmentService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(AppointmentServiceImpl.class);
 
     private final AppointmentDao appointmentDao;
     private final ScheduleService scheduleService;
@@ -43,13 +47,17 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Transactional(readOnly = true)
     @Override
     public Appointment findById(UUID id) {
+        LOGGER.info("Finding appointment by ID: {}", id);
         if (id == null) {
+            LOGGER.error("Attempted to find appointment with null ID");
             throw new InvalidParameterException("Appointment ID cannot be null");
         }
         Appointment appointment = appointmentDao.findById(id);
         if (appointment == null) {
+            LOGGER.warn("Appointment not found with ID: {}", id);
             throw new AppointmentNotFoundException("Appointment with ID " + id + " not found");
         }
+        LOGGER.info("Successfully found appointment with ID: {} for patient: {}", id, appointment.getPatient().getId());
         return appointment;
     }
 
@@ -57,13 +65,19 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Override
     public PaginatedResult<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate,
             LocalDateTime endDate, boolean isDescending, int page, int pageSize) {
+        LOGGER.info("Finding appointments - medicId: {}, patientId: {}, startDate: {}, endDate: {}, page: {}, pageSize: {}", 
+                   medicId, patientId, startDate, endDate, page, pageSize);
         if (page < 1) {
+            LOGGER.warn("Invalid page number {} provided, defaulting to 1", page);
             page = 1;
         }
         if (pageSize < 1 || pageSize > 100) {
+            LOGGER.warn("Invalid page size {} provided, defaulting to 10", pageSize);
             pageSize = 10;
         }
-        return appointmentDao.findAll(medicId, patientId, startDate, endDate, isDescending, page, pageSize);
+        PaginatedResult<Appointment> result = appointmentDao.findAll(medicId, patientId, startDate, endDate, isDescending, page, pageSize);
+        LOGGER.info("Found {} appointments", result.getItems().size());
+        return result;
     }
 
     @Transactional(readOnly = true)
@@ -95,9 +109,11 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Transactional
     @Override
     public Appointment create(UUID medicId, UUID patientId, LocalDateTime appointmentAt, String reason) {
+        LOGGER.info("Creating appointment - medicId: {}, patientId: {}, appointmentAt: {}", medicId, patientId, appointmentAt);
         validateAppointmentParameters(medicId, patientId, appointmentAt, reason);
 
         if (appointmentAt.isBefore(LocalDateTime.now())) {
+            LOGGER.error("Attempted to schedule appointment in the past: {}", appointmentAt);
             throw new InvalidAppointmentTimeException("Cannot schedule appointments in the past");
         }
 
@@ -105,26 +121,34 @@ public class AppointmentServiceImpl implements AppointmentService {
         LocalTime timeOfDay = appointmentAt.toLocalTime();
 
         if (!scheduleService.isMedicAvailable(medicId, dayOfWeek, timeOfDay)) {
+            LOGGER.warn("Medic {} is not available at requested time: {} {}", medicId, dayOfWeek, timeOfDay);
             throw new InvalidAppointmentTimeException(
                     "Medic is not available at the requested time according to their schedule");
         }
 
         if (appointmentDao.hasConflictingAppointment(medicId, appointmentAt, null)) {
+            LOGGER.warn("Appointment conflict detected for medic {} at time {}", medicId, appointmentAt);
             throw new AppointmentConflictException("Medic already has an appointment at this time");
         }
 
-        return appointmentDao.create(medicId, patientId, appointmentAt, reason);
+        Appointment appointment = appointmentDao.create(medicId, patientId, appointmentAt, reason);
+        LOGGER.info("Successfully created appointment with ID: {} for medic: {} and patient: {}", 
+                   appointment.getId(), medicId, patientId);
+        return appointment;
     }
 
     @Transactional
     @Override
     public Appointment update(Appointment appointment) {
+        LOGGER.info("Updating appointment with ID: {}", appointment != null ? appointment.getId() : null);
         if (appointment == null || appointment.getId() == null) {
+            LOGGER.error("Attempted to update appointment with null appointment or ID");
             throw new InvalidParameterException("Appointment and appointment ID cannot be null");
         }
 
         Appointment existingAppointment = appointmentDao.findById(appointment.getId());
         if (existingAppointment == null) {
+            LOGGER.warn("Attempted to update non-existent appointment with ID: {}", appointment.getId());
             throw new AppointmentNotFoundException("Appointment with ID " + appointment.getId() + " does not exist");
         }
 
@@ -132,6 +156,7 @@ public class AppointmentServiceImpl implements AppointmentService {
                 appointment.getAppointmentAt(), appointment.getReason());
 
         if (appointment.getAppointmentAt().isBefore(LocalDateTime.now())) {
+            LOGGER.error("Attempted to update appointment {} to past time: {}", appointment.getId(), appointment.getAppointmentAt());
             throw new InvalidAppointmentTimeException("Cannot schedule appointments in the past");
         }
 
@@ -139,6 +164,8 @@ public class AppointmentServiceImpl implements AppointmentService {
         LocalTime timeOfDay = appointment.getAppointmentAt().toLocalTime();
 
         if (!scheduleService.isMedicAvailable(appointment.getMedic().getId(), dayOfWeek, timeOfDay)) {
+            LOGGER.warn("Medic {} not available for appointment update at: {} {}", 
+                       appointment.getMedic().getId(), dayOfWeek, timeOfDay);
             throw new InvalidAppointmentTimeException(
                     "Medic is not available at the requested time according to their schedule");
         }
@@ -146,25 +173,33 @@ public class AppointmentServiceImpl implements AppointmentService {
         if (appointmentDao.hasConflictingAppointment(appointment.getMedic().getId(),
                 appointment.getAppointmentAt(),
                 appointment.getId())) {
+            LOGGER.warn("Update conflict detected for appointment {} at time {}", 
+                       appointment.getId(), appointment.getAppointmentAt());
             throw new AppointmentConflictException("Medic already has an appointment at this time");
         }
 
-        return appointmentDao.update(appointment);
+        Appointment updatedAppointment = appointmentDao.update(appointment);
+        LOGGER.info("Successfully updated appointment with ID: {}", appointment.getId());
+        return updatedAppointment;
     }
 
     @Transactional
     @Override
     public void delete(UUID id) {
+        LOGGER.info("Deleting appointment with ID: {}", id);
         if (id == null) {
+            LOGGER.error("Attempted to delete appointment with null ID");
             throw new InvalidParameterException("Appointment ID cannot be null");
         }
 
         Appointment existingAppointment = appointmentDao.findById(id);
         if (existingAppointment == null) {
+            LOGGER.warn("Attempted to delete non-existent appointment with ID: {}", id);
             throw new AppointmentNotFoundException("Appointment with ID " + id + " does not exist");
         }
 
         appointmentDao.delete(id);
+        LOGGER.info("Successfully deleted appointment with ID: {}", id);
     }
 
     private void validateAppointmentParameters(UUID medicId, UUID patientId, LocalDateTime appointmentAt,
@@ -189,10 +224,13 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Transactional(readOnly = true)
     @Override
     public List<Appointment> getMedicAppointmentsByDate(UUID medicId, LocalDate date) {
+        LOGGER.info("Getting medic appointments for medicId: {} on date: {}", medicId, date);
         if (medicId == null) {
+            LOGGER.error("Attempted to get medic appointments with null medic ID");
             throw new InvalidParameterException("Medic ID cannot be null");
         }
         if (date == null) {
+            LOGGER.error("Attempted to get medic appointments with null date");
             throw new InvalidParameterException("Date cannot be null");
         }
 
@@ -200,24 +238,30 @@ public class AppointmentServiceImpl implements AppointmentService {
         LocalDateTime endOfDay = date.atTime(23, 59, 59);
 
         PaginatedResult<Appointment> result = appointmentDao.findAll(medicId, null, startOfDay, endOfDay, false, 1, 1000);
+        LOGGER.info("Found {} appointments for medic {} on date {}", result.getItems().size(), medicId, date);
         return result.getItems();
     }
 
     @Transactional(readOnly = true)
     @Override
     public List<TimeSlotDto> getTimeSlotsAvailableByDate(UUID medicId, UUID patientId, LocalDate date) {
+        LOGGER.info("Getting available time slots for medicId: {}, patientId: {}, date: {}", medicId, patientId, date);
         if (medicId == null) {
+            LOGGER.error("Attempted to get time slots with null medic ID");
             throw new InvalidParameterException("Medic ID cannot be null");
         }
         if (patientId == null) {
+            LOGGER.error("Attempted to get time slots with null patient ID");
             throw new InvalidParameterException("Patient ID cannot be null");
         }
         if (date == null) {
+            LOGGER.error("Attempted to get time slots with null date");
             throw new InvalidParameterException("Date cannot be null");
         }
 
         List<Schedule> medicSchedule = scheduleService.getMedicSchedulesForDay(medicId, date.getDayOfWeek());
         if(medicSchedule.isEmpty()) {
+            LOGGER.info("No schedule found for medic {} on {}, returning empty time slots", medicId, date.getDayOfWeek());
             return List.of();
         }
 
@@ -230,8 +274,10 @@ public class AppointmentServiceImpl implements AppointmentService {
 
         long durationMinutes = toMinutes(medicService.getAppointmentDuration(medicId));
         if (durationMinutes <= 0) {
+            LOGGER.error("Invalid appointment duration {} for medic {}", durationMinutes, medicId);
             throw new InvalidParameterException("Appointment duration must be positive");
         }
+        LOGGER.info("Processing time slots with duration {} minutes for {} medic schedules", durationMinutes, medicSchedule.size());
 
         // Build availability intervals for the day from schedules
         java.util.List<Interval> availability = new java.util.ArrayList<>();
@@ -245,8 +291,10 @@ public class AppointmentServiceImpl implements AppointmentService {
                     }
                 });
         if (availability.isEmpty()) {
+            LOGGER.info("No valid availability intervals found for medic {} on {}", medicId, date);
             return java.util.List.of();
         }
+        LOGGER.info("Built {} availability intervals for medic {} on {}", availability.size(), medicId, date);
 
         // Build busy intervals from medic and patient appointments
         java.util.List<Interval> busy = new java.util.ArrayList<>();
@@ -263,6 +311,8 @@ public class AppointmentServiceImpl implements AppointmentService {
 
         // Merge busy intervals to simplify sweep
         busy = mergeIntervals(busy);
+        LOGGER.info("Processing {} medic appointments and {} patient appointments (merged to {} busy intervals)", 
+                   medicsAppointments.size(), patientsAppointments.size(), busy.size());
 
         // Sweep availability blocks and collect free slots of fixed duration
         java.util.List<TimeSlotDto> result = new java.util.ArrayList<>();
@@ -298,6 +348,8 @@ public class AppointmentServiceImpl implements AppointmentService {
             }
         }
 
+        LOGGER.info("Found {} available time slots for medic {} and patient {} on {}", 
+                   result.size(), medicId, patientId, date);
         return result;
     }
 
