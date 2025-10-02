@@ -213,7 +213,7 @@ public class MedicServiceImpl implements MedicService {
     @Override
     public Medic createOrUpdateMedic(final String idNumber, final String firstName, final String lastName,
             final LocalDate dateOfBirth, final String email, final String mobile,
-            final String licenseNumber, final String specialty, final String password) {
+            final String licenseNumber, final String specialty, final String password, final String locale) {
         LOGGER.info("Creating or updating medic - idNumber: {}, email: {}, license: {}, specialty: {}", 
                    idNumber, email, licenseNumber, specialty);
         // Trim input parameters
@@ -243,7 +243,7 @@ public class MedicServiceImpl implements MedicService {
                         "User not found for existing medic with idNumber: " + existingMedic.getIdNumber());
             }
             UUID userId = users.get(0).getId();
-            userService.update(userId, firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile);
+            userService.update(userId, firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile, locale);
 
             existingMedic.setSpecialty(trimmedSpecialty);
             Medic updatedMedic = medicDao.update(existingMedic);
@@ -255,14 +255,15 @@ public class MedicServiceImpl implements MedicService {
             if (existingUser == null) {
                 LOGGER.info("Creating new user and medic for idNumber: {}", trimmedIdNumber);
                 User newUser = userService.create(trimmedIdNumber, firstName, lastName, dateOfBirth, trimmedEmail,
-                        trimmedMobile, password);
+                        trimmedMobile, password, locale);
                 Medic newMedic = new Medic(newUser, trimmedLicenseNumber, trimmedSpecialty);
                 Medic createdMedic = medicDao.create(newMedic);
                 LOGGER.info("Successfully created new medic with ID: {} for new user: {}", createdMedic.getId(), newUser.getId());
                 return createdMedic;
             } else {
                 LOGGER.info("Found existing user for idNumber: {}, creating new medic", trimmedIdNumber);
-                userService.update(existingUser.getId(), firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile);
+                userService.update(existingUser.getId(), firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile,
+                        locale);
                 Medic newMedic = new Medic(existingUser, trimmedLicenseNumber, trimmedSpecialty);
                 Medic createdMedic = medicDao.create(newMedic);
                 LOGGER.info("Successfully created new medic with ID: {} for existing user: {}", createdMedic.getId(), existingUser.getId());
@@ -337,6 +338,30 @@ public class MedicServiceImpl implements MedicService {
         List<Schedule> schedules = medicDao.getMedicSchedules(medicId);
         LOGGER.info("Found {} schedules for medic: {}", schedules.size(), medicId);
         return schedules;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public boolean isLicenseNumberInUse(String licenseNumber, UUID excludeMedicId) {
+        if (licenseNumber == null || licenseNumber.trim().isEmpty()) {
+            return false;
+        }
+
+        List<Medic> medics = medicDao.findAll(null, null, licenseNumber.trim());
+
+        // If no medics found with this license number, it's not in use
+        if (medics.isEmpty()) {
+            return false;
+        }
+
+        // If we found medics, check if any of them is different from the excluded one
+        for (Medic medic : medics) {
+            if (!medic.getId().equals(excludeMedicId)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
 }

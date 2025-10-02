@@ -164,7 +164,7 @@ public class PatientServiceImpl implements PatientService {
         @Override
         public Patient createOrUpdatePatient(String idNumber, String firstName, String lastName, LocalDate dateOfBirth,
                         String email, String mobile, String coverageName, String coveragePlan, String affiliateNumber,
-                        String password) {
+                        String password, String locale) {
                 LOGGER.info("Creating or updating patient - idNumber: {}, email: {}, coverage: {}, affiliate: {}", 
                            idNumber, email, coverageName, affiliateNumber);
 
@@ -196,7 +196,8 @@ public class PatientServiceImpl implements PatientService {
                                                 + existingPatient.getIdNumber());
                         }
                         UUID userId = users.get(0).getId();
-                        userService.update(userId, firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile);
+                        userService.update(userId, firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile,
+                                        locale);
 
                         existingPatient.setCoverageName(coverageName);
                         existingPatient.setCoveragePlan(coveragePlan);
@@ -207,7 +208,7 @@ public class PatientServiceImpl implements PatientService {
                 } else if (userService.findAll(null, trimmedIdNumber, null).isEmpty()) {
                         LOGGER.info("Creating new user and patient for idNumber: {}", trimmedIdNumber);
                         User newUser = userService.create(trimmedIdNumber, firstName, lastName, dateOfBirth,
-                                        trimmedEmail, trimmedMobile, password);
+                                        trimmedEmail, trimmedMobile, password, locale);
                         Patient newPatient = new Patient(newUser, coverageName, coveragePlan, trimmedAffiliateNumber);
                         Patient createdPatient = patientDao.create(newPatient);
                         LOGGER.info("Successfully created new patient with ID: {} for new user: {}", createdPatient.getId(), newUser.getId());
@@ -223,7 +224,7 @@ public class PatientServiceImpl implements PatientService {
                         LOGGER.info("Found existing user for idNumber: {}, creating new patient", trimmedIdNumber);
                         User existingUser = existingUsers.get(0);
                         userService.update(existingUser.getId(), firstName, lastName, dateOfBirth, trimmedEmail,
-                                        trimmedMobile);
+                                        trimmedMobile, locale);
                         Patient newPatient = new Patient(existingUser, coverageName, coveragePlan,
                                         trimmedAffiliateNumber);
                         Patient createdPatient = patientDao.create(newPatient);

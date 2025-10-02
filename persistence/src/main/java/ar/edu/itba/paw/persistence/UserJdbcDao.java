@@ -33,6 +33,7 @@ public class UserJdbcDao implements UserDao {
         user.setPasswordHash(rs.getString("password_hash"));
         user.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
         user.setUpdatedAt(rs.getTimestamp("updated_at").toLocalDateTime());
+        user.setLocale(rs.getString("locale"));
         return user;
     };
 
@@ -41,7 +42,8 @@ public class UserJdbcDao implements UserDao {
         jdbcTemplate = new JdbcTemplate(ds);
         jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
                 .withTableName("users")
-                .usingColumns("id", "id_number", "first_name", "last_name", "date_of_birth", "email", "mobile", "password_hash");
+                .usingColumns("id", "id_number", "first_name", "last_name", "date_of_birth", "email", "mobile",
+                        "password_hash", "locale");
     }
 
     @Override
@@ -87,7 +89,8 @@ public class UserJdbcDao implements UserDao {
             types.add(Types.VARCHAR);
         }
 
-        return jdbcTemplate.query(queryBuilder.toString(), params.toArray(), types.stream().mapToInt(i -> i).toArray(), ROW_MAPPER);
+        return jdbcTemplate.query(queryBuilder.toString(), params.toArray(), types.stream().mapToInt(i -> i).toArray(),
+                ROW_MAPPER);
     }
 
     @Override
@@ -100,6 +103,7 @@ public class UserJdbcDao implements UserDao {
         args.put("email", user.getEmail());
         args.put("mobile", user.getMobile());
         args.put("password_hash", user.getPasswordHash());
+        args.put("locale", user.getLocale());
 
         final UUID userId = UUID.randomUUID();
         args.put("id", userId);
@@ -112,17 +116,17 @@ public class UserJdbcDao implements UserDao {
 
     @Override
     public User update(final User user) {
-        final String sql = "UPDATE users SET first_name = ?, last_name = ?, email = ?, mobile = ?, password_hash = ? WHERE id = ?";
-        
-        jdbcTemplate.update(sql, 
-            user.getFirstName(),
-            user.getLastName(), 
-            user.getEmail(),
-            user.getMobile(),
-            user.getPasswordHash(),
-            user.getId()
-        );
-        
+        final String sql = "UPDATE users SET first_name = ?, last_name = ?, email = ?, mobile = ?, password_hash = ?, locale = ? WHERE id = ?";
+
+        jdbcTemplate.update(sql,
+                user.getFirstName(),
+                user.getLastName(),
+                user.getEmail(),
+                user.getMobile(),
+                user.getPasswordHash(),
+                user.getLocale(),
+                user.getId());
+
         return findById(user.getId());
     }
 

@@ -9,7 +9,6 @@ import ar.edu.itba.paw.model.exceptions.UserNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +24,7 @@ public class UserServiceImpl implements UserService {
 
     private final UserDao userDao;
     private final PasswordEncoder passwordEncoder;
+
     @Autowired
     public UserServiceImpl(final UserDao userDao, final PasswordEncoder passwordEncoder) {
         this.userDao = userDao;
@@ -55,9 +55,9 @@ public class UserServiceImpl implements UserService {
 
     @Transactional
     @Override
-    public User create(final String idNumber, final String firstName, final String lastName, 
-                      final LocalDate dateOfBirth, final String email, final String mobile,
-                       final String password) {
+    public User create(final String idNumber, final String firstName, final String lastName,
+            final LocalDate dateOfBirth, final String email, final String mobile,
+            final String password, final String locale) {
         LOGGER.info("Creating user - idNumber: {}, email: {}, name: {} {}", idNumber, email, firstName, lastName);
         // Trim input parameters
         final String trimmedIdNumber = idNumber != null ? idNumber.trim() : null;
@@ -67,20 +67,20 @@ public class UserServiceImpl implements UserService {
         LOGGER.info("Encoding password for new user with idNumber: {}", trimmedIdNumber);
         // TODO: implement password hash
         User createdUser = userDao.create(new User(trimmedIdNumber, firstName, lastName, dateOfBirth,
-                trimmedEmail, trimmedMobile, passwordEncoder.encode(password)));
+                trimmedEmail, trimmedMobile, passwordEncoder.encode(password), locale));
         LOGGER.info("Successfully created user with ID: {} for idNumber: {}", createdUser.getId(), trimmedIdNumber);
         return createdUser;
     }
 
     @Transactional
     @Override
-    public User update(final UUID id, final String firstName, final String lastName, 
-                      final LocalDate dateOfBirth, final String email, final String mobile) {
+    public User update(final UUID id, final String firstName, final String lastName,
+            final LocalDate dateOfBirth, final String email, final String mobile, final String locale) {
         LOGGER.info("Updating user with ID: {}, email: {}, name: {} {}", id, email, firstName, lastName);
         // Trim input parameters
         final String trimmedEmail = email != null ? email.trim() : null;
         final String trimmedMobile = mobile != null ? mobile.trim() : null;
-        
+
         User user = userDao.findById(id);
         if (user == null) {
             LOGGER.error("User with id {} does not exist", id);
@@ -91,6 +91,7 @@ public class UserServiceImpl implements UserService {
         user.setDateOfBirth(dateOfBirth);
         user.setEmail(trimmedEmail);
         user.setMobile(trimmedMobile);
+        user.setLocale(locale);
         // TODO: implement password hash update
         User updatedUser = userDao.update(user);
         LOGGER.info("Successfully updated user with ID: {}", id);
@@ -132,4 +133,41 @@ public class UserServiceImpl implements UserService {
         LOGGER.info("User with ID: {} is medic: {}", id, isMedic);
         return isMedic;
     }
+
+    @Transactional(readOnly = true)
+    @Override
+    public boolean isEmailInUse(String email, UUID excludeUserId) {
+        if (email == null || email.trim().isEmpty()) {
+            return false;
+        }
+
+        List<User> users = userDao.findAll(email.trim(), null, null);
+
+        if (excludeUserId != null) {
+            users = users.stream()
+                    .filter(user -> !user.getId().equals(excludeUserId))
+                    .collect(java.util.stream.Collectors.toList());
+        }
+
+        return !users.isEmpty();
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public boolean isMobileInUse(String mobile, UUID excludeUserId) {
+        if (mobile == null || mobile.trim().isEmpty()) {
+            return false;
+        }
+
+        List<User> users = userDao.findAll(null, null, mobile.trim());
+
+        if (excludeUserId != null) {
+            users = users.stream()
+                    .filter(user -> !user.getId().equals(excludeUserId))
+                    .collect(java.util.stream.Collectors.toList());
+        }
+
+        return !users.isEmpty();
+    }
+
 }

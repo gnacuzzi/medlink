@@ -1,0 +1,6 @@
+ALTER TABLE users 
+ADD COLUMN IF NOT EXISTS locale VARCHAR(5) NOT NULL DEFAULT 'en';
+
+UPDATE users 
+SET locale = 'en' 
+WHERE locale IS NULL;
