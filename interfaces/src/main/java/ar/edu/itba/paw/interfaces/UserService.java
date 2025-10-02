@@ -19,5 +19,9 @@ public interface UserService {
 
     User update(UUID id, String firstName, String lastName, LocalDate dateOfBirth, String email, String mobile);
 
+    boolean isEmailInUse(String email, UUID excludeUserId);
+
+    boolean isMobileInUse(String mobile, UUID excludeUserId);
+
     void delete(UUID id);
 }

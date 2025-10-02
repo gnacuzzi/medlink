@@ -40,4 +40,6 @@ public interface MedicService {
 
         List<Schedule> getMedicSchedules(UUID medicId);
 
+        boolean isLicenseNumberInUse(String licenseNumber, UUID excludeMedicId);
+
 }
