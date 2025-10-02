@@ -401,19 +401,19 @@ public class HomeController {
                        form.getEmail(), errors.getFieldErrors().size());
             return createPatient(form);
         }
-
-        Patient patient = patientService.createOrUpdatePatient(
-                form.getIdNumber(),
-                form.getFirstName(),
-                form.getLastName(),
-                form.getDateOfBirth(),
-                form.getEmail(),
-                form.getMobile(),
-                form.getCoverageName(),
-                form.getCoveragePlan(),
-                form.getAffiliateNumber(),
-                form.getPassword(),
-                request.getLocale().getLanguage());
+        try {
+            Patient patient = patientService.createOrUpdatePatient(
+                    form.getIdNumber(),
+                    form.getFirstName(),
+                    form.getLastName(),
+                    form.getDateOfBirth(),
+                    form.getEmail(),
+                    form.getMobile(),
+                    form.getCoverageName(),
+                    form.getCoveragePlan(),
+                    form.getAffiliateNumber(),
+                    form.getPassword(),
+                    request.getLocale().getLanguage());
 
             LOGGER.info("Patient successfully registered: {} {} (ID: {}, email: {})", 
                        patient.getFirstName(), patient.getLastName(), patient.getId(), patient.getUser().getEmail());
@@ -465,6 +465,7 @@ public class HomeController {
                        medic.getFirstName(), medic.getLastName(), medic.getId(), 
                        medic.getUser().getEmail(), medic.getLicenseNumber());
 
+        try {
             medicService.updateOfficeData(
                     medic.getId(),
                     form.getFirstName(),
