@@ -180,12 +180,13 @@ public class ExamServiceImpl implements ExamService {
         Exam createdExam = examDao.create(exam, orderFolderId, resultFolderId);
 
         String patientEmail = null;
+        String patientLocale = null;
         if (createdExam != null && createdExam.getPatient() != null) {
             patientEmail = createdExam.getPatient().getEmail();
-
+            patientLocale = createdExam.getPatient().getUser().getLocale();
         }
         if (patientEmail != null) {
-            emailService.sendExamRequestEmail(patientEmail, createdExam);
+            emailService.sendExamRequestEmail(patientEmail, createdExam, patientLocale);
         }
 
 
@@ -215,8 +216,9 @@ public class ExamServiceImpl implements ExamService {
         // Si se actualizó el resultResponse, enviar email al paciente
         if (resultResponse != null && updatedExam != null && updatedExam.getPatient() != null) {
             String patientEmail = updatedExam.getPatient().getEmail();
+            String patientLocale = updatedExam.getPatient().getUser().getLocale();
             if (patientEmail != null) {
-                emailService.sendExamCommentAddedEmail(patientEmail, updatedExam);
+                emailService.sendExamCommentAddedEmail(patientEmail, updatedExam, patientLocale);
             }
         }
         
@@ -244,8 +246,9 @@ public class ExamServiceImpl implements ExamService {
         String doctorEmail = null;
         if (exam != null && exam.getMedic() != null) {
             doctorEmail = exam.getMedic().getEmail();
+            String doctorLocale = exam.getMedic().getUser().getLocale();
             if (doctorEmail != null) {
-                emailService.sendExamUploadedEmail(doctorEmail, exam);
+                emailService.sendExamUploadedEmail(doctorEmail, exam, doctorLocale);
             }
         }
 

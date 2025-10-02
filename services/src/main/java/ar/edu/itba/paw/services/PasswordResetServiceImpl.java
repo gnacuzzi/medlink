@@ -61,7 +61,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         
         String resetUrl = baseUrl + "/reset-password/?token=" + token;
         
-        emailService.sendPasswordReset(email, resetUrl);
+        emailService.sendPasswordReset(email, resetUrl, user.getLocale());
     }
 
     @Transactional
