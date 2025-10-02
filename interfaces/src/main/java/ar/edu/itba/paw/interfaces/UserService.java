@@ -15,9 +15,11 @@ public interface UserService {
 
     boolean isMedic(UUID id);
 
-    User create(String idNumber, String firstName, String lastName, LocalDate dateOfBirth, String email, String mobile, String password);
+    User create(String idNumber, String firstName, String lastName, LocalDate dateOfBirth, String email, String mobile,
+            String password, String locale);
 
-    User update(UUID id, String firstName, String lastName, LocalDate dateOfBirth, String email, String mobile);
+    User update(UUID id, String firstName, String lastName, LocalDate dateOfBirth, String email, String mobile,
+            String locale);
 
     boolean isEmailInUse(String email, UUID excludeUserId);
 

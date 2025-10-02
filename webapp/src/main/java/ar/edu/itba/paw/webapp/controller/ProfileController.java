@@ -2,6 +2,7 @@ package ar.edu.itba.paw.webapp.controller;
 
 import java.util.UUID;
 
+import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
 
 import org.slf4j.Logger;
@@ -41,7 +42,8 @@ public class ProfileController {
     private final UserService userService;
 
     @Autowired
-    public ProfileController(final MedicService medicService, final PatientService patientService, final UserService userService) {
+    public ProfileController(final MedicService medicService, final PatientService patientService,
+            final UserService userService) {
         this.medicService = medicService;
         this.patientService = patientService;
         this.userService = userService;
@@ -104,7 +106,7 @@ public class ProfileController {
 
     @PostMapping("/edit-office-info")
     public ModelAndView editOfficeInfoSubmit(@Valid @ModelAttribute("officeInfoForm") final OfficeInfoForm form,
-                                   final BindingResult errors, final RedirectAttributes redirectAttributes) {
+            final BindingResult errors, final RedirectAttributes redirectAttributes) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
         PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
@@ -118,12 +120,11 @@ public class ProfileController {
 
         if (!isPatient) {
             LOGGER.debug("Submitting edit office info form for medic with id {}", roleId);
-            medicService.update(roleId, null, null, form.getAddress(), form.getCity(), form.getPostalCode(), form.getCountry());
+            medicService.update(roleId, null, null, form.getAddress(), form.getCity(), form.getPostalCode(),
+                    form.getCountry());
         } else {
             LOGGER.debug("Showing 404 page until we implement patient profile");
         }
-
-
 
         redirectAttributes.addFlashAttribute("successMessageCode", "officeinfo.update.success");
         LOGGER.info("Office info updated successfully for medic ID {}", roleId);
@@ -132,7 +133,8 @@ public class ProfileController {
     }
 
     @GetMapping("/edit-appointment-duration")
-    public ModelAndView editAppointmentDurationForm(@ModelAttribute("appointmentDurationForm") final AppointmentDurationForm form) {
+    public ModelAndView editAppointmentDurationForm(
+            @ModelAttribute("appointmentDurationForm") final AppointmentDurationForm form) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
         PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
@@ -144,12 +146,12 @@ public class ProfileController {
         if (!isPatient) {
             LOGGER.debug("Showing edit appointment duration form for medic with id {}", roleId);
             Medic medic = medicService.findById(roleId);
-            
+
             // Pre-populate form with existing data
             if (medic != null && medic.getAppointmentDuration() != null) {
                 form.setAppointmentDuration(medic.getAppointmentDuration());
             }
-            
+
             mav.addObject("medic", medic);
             mav.addObject("appointmentDurationForm", form);
         } else {
@@ -160,8 +162,9 @@ public class ProfileController {
     }
 
     @PostMapping("/edit-appointment-duration")
-    public ModelAndView editAppointmentDurationSubmit(@Valid @ModelAttribute("appointmentDurationForm") final AppointmentDurationForm form,
-                                   final BindingResult errors, final RedirectAttributes redirectAttributes) {
+    public ModelAndView editAppointmentDurationSubmit(
+            @Valid @ModelAttribute("appointmentDurationForm") final AppointmentDurationForm form,
+            final BindingResult errors, final RedirectAttributes redirectAttributes) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
         PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
@@ -207,7 +210,7 @@ public class ProfileController {
                 form.setCoverageName(patient.getCoverageName());
                 form.setCoveragePlan(patient.getCoveragePlan());
                 form.setAffiliateNumber(patient.getAffiliateNumber());
-                
+
                 mav.addObject("patient", patient);
                 mav.addObject("patientProfileForm", form);
             } else {
@@ -222,8 +225,9 @@ public class ProfileController {
     }
 
     @PostMapping("/edit-patient-profile")
-    public ModelAndView editPatientProfileSubmit(@Valid @ModelAttribute("patientProfileForm") final PatientProfileForm form,
-                                   final BindingResult errors, final RedirectAttributes redirectAttributes) {
+    public ModelAndView editPatientProfileSubmit(
+            @Valid @ModelAttribute("patientProfileForm") final PatientProfileForm form,
+            final BindingResult errors, final RedirectAttributes redirectAttributes, HttpServletRequest request) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
         PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
@@ -238,48 +242,48 @@ public class ProfileController {
         if (isPatient) {
             try {
                 LOGGER.debug("Submitting edit profile form for patient with id {}", roleId);
-                
+
                 Patient patient = patientService.findById(roleId);
                 if (patient == null) {
                     redirectAttributes.addFlashAttribute("error", "Patient not found");
                     return new ModelAndView("redirect:/profile");
                 }
-                
+
                 User user = userService.findById(patient.getUser().getId());
                 if (user == null) {
                     redirectAttributes.addFlashAttribute("error", "User not found");
                     return new ModelAndView("redirect:/profile");
                 }
-                
+
                 // Validate all unique fields
                 boolean hasValidationErrors = false;
-                
+
                 // Validate email uniqueness
-                if (validateUniqueField(user.getEmail(), form.getEmail(), "email", 
-                    "email.already.exists", errors, user)) {
+                if (validateUniqueField(user.getEmail(), form.getEmail(), "email",
+                        "email.already.exists", errors, user)) {
                     hasValidationErrors = true;
                 }
-                
+
                 // Validate mobile uniqueness
-                if (validateUniqueField(user.getMobile(), form.getMobile(), "mobile", 
-                    "mobile.already.exists", errors, user)) {
+                if (validateUniqueField(user.getMobile(), form.getMobile(), "mobile",
+                        "mobile.already.exists", errors, user)) {
                     hasValidationErrors = true;
                 }
-                
+
                 // If there are validation errors, return the form with all errors
                 if (hasValidationErrors) {
                     return createErrorModelAndView("profile/editPatientProfile", patient, form);
                 }
-                
-                userService.update(user.getId(), form.getFirstName(), form.getLastName(), 
-                    user.getDateOfBirth(), form.getEmail(), form.getMobile());
-                
-                patientService.update(patient.getId(), form.getCoverageName(), 
-                    form.getCoveragePlan(), form.getAffiliateNumber());
-                
+
+                userService.update(user.getId(), form.getFirstName(), form.getLastName(),
+                        user.getDateOfBirth(), form.getEmail(), form.getMobile(), request.getLocale().getLanguage());
+
+                patientService.update(patient.getId(), form.getCoverageName(),
+                        form.getCoveragePlan(), form.getAffiliateNumber());
+
                 redirectAttributes.addFlashAttribute("successMessageCode", "patientprofile.update.success");
                 LOGGER.info("Patient profile updated successfully for patient ID {}", roleId);
-                
+
             } catch (Exception e) {
                 LOGGER.error("Error updating patient profile for ID {}: {}", roleId, e.getMessage());
                 redirectAttributes.addFlashAttribute("error", "Error updating profile: " + e.getMessage());
@@ -316,7 +320,7 @@ public class ProfileController {
                 form.setPostalCode(medic.getPostalCode());
                 form.setCountry(medic.getCountry());
                 form.setAppointmentDuration(medic.getAppointmentDuration().toString());
-                
+
                 mav.addObject("medic", medic);
                 mav.addObject("medicProfileForm", form);
             } else {
@@ -332,7 +336,7 @@ public class ProfileController {
 
     @PostMapping("/edit-medic-profile")
     public ModelAndView editMedicProfileSubmit(@Valid @ModelAttribute("medicProfileForm") final MedicProfileForm form,
-                                   final BindingResult errors, final RedirectAttributes redirectAttributes) {
+            final BindingResult errors, final RedirectAttributes redirectAttributes, HttpServletRequest request) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
         PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
@@ -347,55 +351,56 @@ public class ProfileController {
         if (!isPatient) {
             try {
                 LOGGER.debug("Submitting edit profile form for medic with id {}", roleId);
-                
+
                 Medic medic = medicService.findById(roleId);
                 if (medic == null) {
                     redirectAttributes.addFlashAttribute("error", "Medic not found");
                     return new ModelAndView("redirect:/profile");
                 }
-                
+
                 User user = userService.findById(medic.getUser().getId());
                 if (user == null) {
                     redirectAttributes.addFlashAttribute("error", "User not found");
                     return new ModelAndView("redirect:/profile");
                 }
-                
+
                 // Validate all unique fields
                 boolean hasValidationErrors = false;
-                
+
                 // Validate email uniqueness
-                if (validateUniqueField(user.getEmail(), form.getEmail(), "email", 
-                    "email.already.exists", errors, user)) {
+                if (validateUniqueField(user.getEmail(), form.getEmail(), "email",
+                        "email.already.exists", errors, user)) {
                     hasValidationErrors = true;
                 }
-                
+
                 // Validate license number uniqueness
                 if (validateUniqueLicenseNumber(medic.getLicenseNumber(), form.getLicenseNumber(), medic, errors)) {
                     hasValidationErrors = true;
                 }
-                
+
                 // Validate mobile uniqueness
-                if (validateUniqueField(user.getMobile(), form.getMobile(), "mobile", 
-                    "mobile.already.exists", errors, user)) {
+                if (validateUniqueField(user.getMobile(), form.getMobile(), "mobile",
+                        "mobile.already.exists", errors, user)) {
                     hasValidationErrors = true;
                 }
-                
+
                 // If there are validation errors, return the form with all errors
                 if (hasValidationErrors) {
                     return createErrorModelAndView("profile/editMedicProfile", medic, form);
                 }
-                
-                userService.update(user.getId(), form.getFirstName(), form.getLastName(), 
-                    user.getDateOfBirth(), form.getEmail(), form.getMobile());
-                
-                medicService.update(medic.getId(), form.getLicenseNumber(), form.getSpecialty(), 
-                    form.getAddress(), form.getCity(), form.getPostalCode(), form.getCountry());
-                
-                medicService.updateAppointmentDuration(medic.getId(), java.time.LocalTime.of(0, Integer.parseInt(form.getAppointmentDuration())));
-                
+
+                userService.update(user.getId(), form.getFirstName(), form.getLastName(),
+                        user.getDateOfBirth(), form.getEmail(), form.getMobile(), request.getLocale().getLanguage());
+
+                medicService.update(medic.getId(), form.getLicenseNumber(), form.getSpecialty(),
+                        form.getAddress(), form.getCity(), form.getPostalCode(), form.getCountry());
+
+                medicService.updateAppointmentDuration(medic.getId(),
+                        java.time.LocalTime.of(0, Integer.parseInt(form.getAppointmentDuration())));
+
                 redirectAttributes.addFlashAttribute("successMessageCode", "medicprofile.update.success");
                 LOGGER.info("Medic profile updated successfully for medic ID {}", roleId);
-                
+
             } catch (Exception e) {
                 LOGGER.error("Error updating medic profile for ID {}: {}", roleId, e.getMessage());
                 redirectAttributes.addFlashAttribute("error", "Error updating profile: " + e.getMessage());
@@ -427,7 +432,7 @@ public class ProfileController {
                 form.setMobile(medic.getMobile());
                 form.setSpecialty(medic.getSpecialty());
                 form.setLicenseNumber(medic.getLicenseNumber());
-                
+
                 mav.addObject("medic", medic);
                 mav.addObject("medicPersonalForm", form);
             } else {
@@ -442,8 +447,9 @@ public class ProfileController {
     }
 
     @PostMapping("/edit-medic-personal")
-    public ModelAndView editMedicPersonalSubmit(@Valid @ModelAttribute("medicPersonalForm") final MedicPersonalForm form,
-                                   final BindingResult errors, final RedirectAttributes redirectAttributes) {
+    public ModelAndView editMedicPersonalSubmit(
+            @Valid @ModelAttribute("medicPersonalForm") final MedicPersonalForm form,
+            final BindingResult errors, final RedirectAttributes redirectAttributes, HttpServletRequest request) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
         PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
@@ -458,53 +464,53 @@ public class ProfileController {
         if (!isPatient) {
             try {
                 LOGGER.debug("Submitting edit personal data form for medic with id {}", roleId);
-                
+
                 Medic medic = medicService.findById(roleId);
                 if (medic == null) {
                     redirectAttributes.addFlashAttribute("error", "Medic not found");
                     return new ModelAndView("redirect:/profile");
                 }
-                
+
                 User user = userService.findById(medic.getUser().getId());
                 if (user == null) {
                     redirectAttributes.addFlashAttribute("error", "User not found");
                     return new ModelAndView("redirect:/profile");
                 }
-                
+
                 // Validate all unique fields
                 boolean hasValidationErrors = false;
-                
+
                 // Validate email uniqueness
-                if (validateUniqueField(user.getEmail(), form.getEmail(), "email", 
-                    "email.already.exists", errors, user)) {
+                if (validateUniqueField(user.getEmail(), form.getEmail(), "email",
+                        "email.already.exists", errors, user)) {
                     hasValidationErrors = true;
                 }
-                
+
                 // Validate license number uniqueness
                 if (validateUniqueLicenseNumber(medic.getLicenseNumber(), form.getLicenseNumber(), medic, errors)) {
                     hasValidationErrors = true;
                 }
-                
+
                 // Validate mobile uniqueness
-                if (validateUniqueField(user.getMobile(), form.getMobile(), "mobile", 
-                    "mobile.already.exists", errors, user)) {
+                if (validateUniqueField(user.getMobile(), form.getMobile(), "mobile",
+                        "mobile.already.exists", errors, user)) {
                     hasValidationErrors = true;
                 }
-                
+
                 // If there are validation errors, return the form with all errors
                 if (hasValidationErrors) {
                     return createErrorModelAndView("profile/editMedicPersonal", medic, form);
                 }
-                
-                userService.update(user.getId(), form.getFirstName(), form.getLastName(), 
-                    user.getDateOfBirth(), form.getEmail(), form.getMobile());
-                
-                medicService.update(medic.getId(), form.getLicenseNumber(), form.getSpecialty(), 
-                    medic.getAddress(), medic.getCity(), medic.getPostalCode(), medic.getCountry());
-                
+
+                userService.update(user.getId(), form.getFirstName(), form.getLastName(),
+                        user.getDateOfBirth(), form.getEmail(), form.getMobile(), request.getLocale().getLanguage());
+
+                medicService.update(medic.getId(), form.getLicenseNumber(), form.getSpecialty(),
+                        medic.getAddress(), medic.getCity(), medic.getPostalCode(), medic.getCountry());
+
                 redirectAttributes.addFlashAttribute("successMessageCode", "medicpersonal.update.success");
                 LOGGER.info("Medic personal data updated successfully for medic ID {}", roleId);
-                
+
             } catch (Exception e) {
                 LOGGER.error("Error updating medic personal data for ID {}: {}", roleId, e.getMessage());
                 redirectAttributes.addFlashAttribute("error", "Error updating personal data: " + e.getMessage());
@@ -517,21 +523,23 @@ public class ProfileController {
     }
 
     /**
-     * Validates if a field value is unique and adds error to the errors object if not.
+     * Validates if a field value is unique and adds error to the errors object if
+     * not.
      * 
      * @param currentValue The current value of the field
-     * @param newValue The new value to validate
-     * @param fieldName The name of the field for error reporting
-     * @param errorCode The error code for internationalization
-     * @param errors The binding result errors object
-     * @param user The user object for validation
-     * @return true if validation fails (field is not unique), false if validation passes
+     * @param newValue     The new value to validate
+     * @param fieldName    The name of the field for error reporting
+     * @param errorCode    The error code for internationalization
+     * @param errors       The binding result errors object
+     * @param user         The user object for validation
+     * @return true if validation fails (field is not unique), false if validation
+     *         passes
      */
-    private boolean validateUniqueField(String currentValue, String newValue, String fieldName, 
-                                      String errorCode, Errors errors, User user) {
+    private boolean validateUniqueField(String currentValue, String newValue, String fieldName,
+            String errorCode, Errors errors, User user) {
         if (!currentValue.equals(newValue)) {
             boolean isInUse = false;
-            
+
             switch (fieldName) {
                 case "email":
                     isInUse = userService.isEmailInUse(newValue, user.getId());
@@ -543,7 +551,7 @@ public class ProfileController {
                     LOGGER.warn("Unknown field name for validation: {}", fieldName);
                     return false;
             }
-            
+
             if (isInUse) {
                 errors.rejectValue(fieldName, errorCode, "This " + fieldName + " is already in use");
                 return true;
@@ -553,18 +561,21 @@ public class ProfileController {
     }
 
     /**
-     * Validates if a license number is unique for a medic and adds error to the errors object if not.
+     * Validates if a license number is unique for a medic and adds error to the
+     * errors object if not.
      * 
      * @param currentValue The current license number
-     * @param newValue The new license number to validate
-     * @param medic The medic object
-     * @param errors The binding result errors object
-     * @return true if validation fails (license number is not unique), false if validation passes
+     * @param newValue     The new license number to validate
+     * @param medic        The medic object
+     * @param errors       The binding result errors object
+     * @return true if validation fails (license number is not unique), false if
+     *         validation passes
      */
     private boolean validateUniqueLicenseNumber(String currentValue, String newValue, Medic medic, Errors errors) {
         if (!currentValue.equals(newValue)) {
             if (medicService.isLicenseNumberInUse(newValue, medic.getId())) {
-                errors.rejectValue("licenseNumber", "licenseNumber.already.exists", "This license number is already in use");
+                errors.rejectValue("licenseNumber", "licenseNumber.already.exists",
+                        "This license number is already in use");
                 return true;
             }
         }
@@ -572,16 +583,17 @@ public class ProfileController {
     }
 
     /**
-     * Creates an error ModelAndView with the appropriate objects for the given entity and form.
+     * Creates an error ModelAndView with the appropriate objects for the given
+     * entity and form.
      * 
      * @param viewName The view name to return
-     * @param entity The entity object (Patient or Medic)
-     * @param form The form object
+     * @param entity   The entity object (Patient or Medic)
+     * @param form     The form object
      * @return ModelAndView configured with the appropriate objects
      */
     private ModelAndView createErrorModelAndView(String viewName, Object entity, Object form) {
         final ModelAndView errorMav = new ModelAndView(viewName);
-        
+
         if (entity instanceof Patient) {
             errorMav.addObject("patient", entity);
             errorMav.addObject("patientProfileForm", form);
@@ -593,7 +605,7 @@ public class ProfileController {
                 errorMav.addObject("medicPersonalForm", form);
             }
         }
-        
+
         return errorMav;
     }
 

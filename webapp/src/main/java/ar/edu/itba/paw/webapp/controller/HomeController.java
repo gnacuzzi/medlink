@@ -55,14 +55,14 @@ public class HomeController {
 
     @GetMapping({ "", "/" })
     public ModelAndView index(@RequestParam(value = "page", defaultValue = "1") int page,
-                             @RequestParam(value = "size", defaultValue = "5") int size,
-                             @RequestParam(value = "section", defaultValue = "studies") String section) {
+            @RequestParam(value = "size", defaultValue = "5") int size,
+            @RequestParam(value = "section", defaultValue = "studies") String section) {
         final ModelAndView mav = new ModelAndView("index");
-        
+
         // Set active navigation based on current page
         mav.addObject("activeNav", "home");
 
-        //todo: esto es innecesario porque ya esta en globalmodel
+        // todo: esto es innecesario porque ya esta en globalmodel
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         boolean isPatient = false;
         boolean isMedic = false;
@@ -125,44 +125,45 @@ public class HomeController {
                 // Handle different sections for medic
                 if ("studies".equals(section)) {
                     // Get pending exams with pagination using the service method
-                    List<Exam> pendingExams = examService.findPendingExamsByMedic(currentMedicId, 1000); // Get all pending
+                    List<Exam> pendingExams = examService.findPendingExamsByMedic(currentMedicId, 1000); // Get all
+                                                                                                         // pending
                     long totalPendingExams = pendingExams.size();
-                    
+
                     // Calculate pagination manually
                     int pageSize = size;
                     int totalPages = (int) Math.ceil((double) totalPendingExams / pageSize);
                     int startIndex = (page - 1) * pageSize;
                     int endIndex = Math.min(startIndex + pageSize, (int) totalPendingExams);
-                    
+
                     List<Exam> paginatedPendingExams = pendingExams.subList(startIndex, endIndex);
-                    
+
                     // Create a custom paginated result
-                    PaginatedResult<Exam> pendingExamsResult =
-                        new PaginatedResult<>(paginatedPendingExams, (int) totalPendingExams, pageSize, page, totalPages);
-                    
+                    PaginatedResult<Exam> pendingExamsResult = new PaginatedResult<>(paginatedPendingExams,
+                            (int) totalPendingExams, pageSize, page, totalPages);
+
                     mav.addObject("pendingExamsResult", pendingExamsResult);
                     mav.addObject("pendingExams", paginatedPendingExams);
                     mav.addObject("pendingExamsCount", totalPendingExams);
-                    
+
                     // Get appointments without pagination for display
                     LocalDateTime now = LocalDateTime.now();
-                    PaginatedResult<Appointment> pendingAppointmentsResult =
-                            appointmentService.findAll(currentMedicId, null, now, null, false, 1, 5);
+                    PaginatedResult<Appointment> pendingAppointmentsResult = appointmentService.findAll(currentMedicId,
+                            null, now, null, false, 1, 5);
                     List<Appointment> pendingAppointments = pendingAppointmentsResult.getItems();
                     mav.addObject("pendingAppointmentsResult", pendingAppointmentsResult);
                     mav.addObject("pendingAppointments", pendingAppointments);
                     mav.addObject("pendingAppointmentsCount", pendingAppointmentsResult.getTotalItems());
-                    
+
                 } else if ("appointments".equals(section)) {
                     // Get appointments with pagination
                     LocalDateTime now = LocalDateTime.now();
-                    PaginatedResult<Appointment> pendingAppointmentsResult =
-                            appointmentService.findAll(currentMedicId, null, now, null, false, page, size);
+                    PaginatedResult<Appointment> pendingAppointmentsResult = appointmentService.findAll(currentMedicId,
+                            null, now, null, false, page, size);
                     List<Appointment> pendingAppointments = pendingAppointmentsResult.getItems();
                     mav.addObject("pendingAppointmentsResult", pendingAppointmentsResult);
                     mav.addObject("pendingAppointments", pendingAppointments);
                     mav.addObject("pendingAppointmentsCount", pendingAppointmentsResult.getTotalItems());
-                    
+
                     // Get studies without pagination for display
                     List<Exam> pendingExams = examService.findPendingExamsByMedic(currentMedicId, 5); // Get first 4
                     mav.addObject("pendingExams", pendingExams);
@@ -171,102 +172,110 @@ public class HomeController {
 
             } else if (isPatient && currentPatient != null) {
                 final UUID currentPatientId = currentPatient.getId();
-                
-                LOGGER.info("Patient authenticated: ID={}, User ID={}", currentPatientId, currentPatient.getUser().getId());
+
+                LOGGER.info("Patient authenticated: ID={}, User ID={}", currentPatientId,
+                        currentPatient.getUser().getId());
 
                 // Count unique medics for this patient using the service method
                 long patientMedicsCount = examService.countUniqueMedicsByPatient(currentPatientId);
                 mav.addObject("patientMedicsCount", patientMedicsCount);
-                
+
                 LOGGER.info("Patient medics count: {}", patientMedicsCount);
 
                 // Handle different sections for patient
                 if ("patient-studies".equals(section)) {
                     // Get pending exams for this patient with pagination using the service method
-                    List<Exam> pendingPatientExams = examService.findPendingExamsByPatient(currentPatientId, 1000); // Get all pending
+                    List<Exam> pendingPatientExams = examService.findPendingExamsByPatient(currentPatientId, 1000); // Get
+                                                                                                                    // all
+                                                                                                                    // pending
                     long totalPendingPatientExams = pendingPatientExams.size();
-                    
+
                     LOGGER.info("Found {} pending exams for patient {}", totalPendingPatientExams, currentPatientId);
-                    
+
                     // Calculate pagination for patient exams
                     int pageSize = size;
                     int totalPages = (int) Math.ceil((double) totalPendingPatientExams / pageSize);
                     int startIndex = (page - 1) * pageSize;
                     int endIndex = Math.min(startIndex + pageSize, (int) totalPendingPatientExams);
-                    
+
                     List<Exam> paginatedPendingPatientExams = pendingPatientExams.subList(startIndex, endIndex);
-                    
+
                     // Create a custom paginated result for patient exams
-                    PaginatedResult<Exam> pendingPatientExamsResult =
-                        new PaginatedResult<>(paginatedPendingPatientExams, (int) totalPendingPatientExams, pageSize, page, totalPages);
-                    
+                    PaginatedResult<Exam> pendingPatientExamsResult = new PaginatedResult<>(
+                            paginatedPendingPatientExams, (int) totalPendingPatientExams, pageSize, page, totalPages);
+
                     mav.addObject("pendingPatientExamsResult", pendingPatientExamsResult);
                     mav.addObject("pendingPatientExams", paginatedPendingPatientExams);
                     mav.addObject("pendingPatientExamsCount", totalPendingPatientExams);
-                    
+
                     // Get appointments without pagination for display
                     LocalDateTime now = LocalDateTime.now();
-                    PaginatedResult<Appointment> pendingPatientAppointmentsResult =
-                            appointmentService.findAll(null, currentPatientId, now, null, false, 1, 5);
+                    PaginatedResult<Appointment> pendingPatientAppointmentsResult = appointmentService.findAll(null,
+                            currentPatientId, now, null, false, 1, 5);
                     List<Appointment> pendingPatientAppointments = pendingPatientAppointmentsResult.getItems();
                     mav.addObject("pendingPatientAppointmentsResult", pendingPatientAppointmentsResult);
                     mav.addObject("pendingPatientAppointments", pendingPatientAppointments);
                     mav.addObject("pendingPatientAppointmentsCount", pendingPatientAppointmentsResult.getTotalItems());
-                    
-                    LOGGER.info("Found {} pending appointments for patient {}", pendingPatientAppointmentsResult.getTotalItems(), currentPatientId);
-                    
+
+                    LOGGER.info("Found {} pending appointments for patient {}",
+                            pendingPatientAppointmentsResult.getTotalItems(), currentPatientId);
+
                 } else if ("patient-appointments".equals(section)) {
                     // Get appointments with pagination
                     LocalDateTime now = LocalDateTime.now();
-                    PaginatedResult<Appointment> pendingPatientAppointmentsResult =
-                            appointmentService.findAll(null, currentPatientId, now, null, false, page, size);
+                    PaginatedResult<Appointment> pendingPatientAppointmentsResult = appointmentService.findAll(null,
+                            currentPatientId, now, null, false, page, size);
                     List<Appointment> pendingPatientAppointments = pendingPatientAppointmentsResult.getItems();
                     mav.addObject("pendingPatientAppointmentsResult", pendingPatientAppointmentsResult);
                     mav.addObject("pendingPatientAppointments", pendingPatientAppointments);
                     mav.addObject("pendingPatientAppointmentsCount", pendingPatientAppointmentsResult.getTotalItems());
-                    
+
                     // Get studies without pagination for display
-                    List<Exam> pendingPatientExams = examService.findPendingExamsByPatient(currentPatientId, 5); // Get first 4
+                    List<Exam> pendingPatientExams = examService.findPendingExamsByPatient(currentPatientId, 5); // Get
+                                                                                                                 // first
+                                                                                                                 // 4
                     mav.addObject("pendingPatientExams", pendingPatientExams);
                     mav.addObject("pendingPatientExamsCount", pendingPatientExams.size());
-                    
-                    LOGGER.info("Found {} pending appointments and {} pending exams for patient {}", 
-                        pendingPatientAppointmentsResult.getTotalItems(), pendingPatientExams.size(), currentPatientId);
+
+                    LOGGER.info("Found {} pending appointments and {} pending exams for patient {}",
+                            pendingPatientAppointmentsResult.getTotalItems(), pendingPatientExams.size(),
+                            currentPatientId);
                 } else {
                     // Default section - load both studies and appointments
                     LOGGER.info("Loading default section for patient {}", currentPatientId);
-                    
+
                     // Get pending exams for this patient with pagination
                     List<Exam> pendingPatientExams = examService.findPendingExamsByPatient(currentPatientId, 1000);
                     long totalPendingPatientExams = pendingPatientExams.size();
-                    
+
                     // Calculate pagination for patient exams
                     int pageSize = size;
                     int totalPages = (int) Math.ceil((double) totalPendingPatientExams / pageSize);
                     int startIndex = (page - 1) * pageSize;
                     int endIndex = Math.min(startIndex + pageSize, (int) totalPendingPatientExams);
-                    
+
                     List<Exam> paginatedPendingPatientExams = pendingPatientExams.subList(startIndex, endIndex);
-                    
+
                     // Create a custom paginated result for patient exams
-                    PaginatedResult<Exam> pendingPatientExamsResult =
-                        new PaginatedResult<>(paginatedPendingPatientExams, (int) totalPendingPatientExams, pageSize, page, totalPages);
-                    
+                    PaginatedResult<Exam> pendingPatientExamsResult = new PaginatedResult<>(
+                            paginatedPendingPatientExams, (int) totalPendingPatientExams, pageSize, page, totalPages);
+
                     mav.addObject("pendingPatientExamsResult", pendingPatientExamsResult);
                     mav.addObject("pendingPatientExams", paginatedPendingPatientExams);
                     mav.addObject("pendingPatientExamsCount", totalPendingPatientExams);
-                    
+
                     // Get pending appointments for this patient
                     LocalDateTime now = LocalDateTime.now();
-                    PaginatedResult<Appointment> pendingPatientAppointmentsResult =
-                            appointmentService.findAll(null, currentPatientId, now, null, false, 1, 5);
+                    PaginatedResult<Appointment> pendingPatientAppointmentsResult = appointmentService.findAll(null,
+                            currentPatientId, now, null, false, 1, 5);
                     List<Appointment> pendingPatientAppointments = pendingPatientAppointmentsResult.getItems();
                     mav.addObject("pendingPatientAppointmentsResult", pendingPatientAppointmentsResult);
                     mav.addObject("pendingPatientAppointments", pendingPatientAppointments);
                     mav.addObject("pendingPatientAppointmentsCount", pendingPatientAppointmentsResult.getTotalItems());
-                    
-                    LOGGER.info("Default section - Found {} pending exams and {} pending appointments for patient {}", 
-                        totalPendingPatientExams, pendingPatientAppointmentsResult.getTotalItems(), currentPatientId);
+
+                    LOGGER.info("Default section - Found {} pending exams and {} pending appointments for patient {}",
+                            totalPendingPatientExams, pendingPatientAppointmentsResult.getTotalItems(),
+                            currentPatientId);
                 }
 
             } else {
@@ -335,7 +344,8 @@ public class HomeController {
                 form.getCoverageName(),
                 form.getCoveragePlan(),
                 form.getAffiliateNumber(),
-                form.getPassword());
+                form.getPassword(),
+                request.getLocale().getLanguage());
 
         autoLogin(form.getEmail(), form.getPassword(), request);
 
@@ -365,7 +375,8 @@ public class HomeController {
                 form.getMobile(),
                 form.getLicenseNumber(),
                 form.getSpecialty(),
-                form.getPassword());
+                form.getPassword(),
+                request.getLocale().getLanguage());
 
         medicService.updateOfficeData(
                 medic.getId(),
@@ -374,8 +385,7 @@ public class HomeController {
                 form.getCity(),
                 form.getPostalCode(),
                 form.getCountry(),
-                LocalTime.of(0, 30)
-        );
+                LocalTime.of(0, 30));
 
         autoLogin(form.getEmail(), form.getPassword(), request);
 

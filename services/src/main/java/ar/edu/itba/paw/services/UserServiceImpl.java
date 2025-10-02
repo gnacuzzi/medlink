@@ -24,6 +24,7 @@ public class UserServiceImpl implements UserService {
 
     private final UserDao userDao;
     private final PasswordEncoder passwordEncoder;
+
     @Autowired
     public UserServiceImpl(final UserDao userDao, final PasswordEncoder passwordEncoder) {
         this.userDao = userDao;
@@ -44,27 +45,27 @@ public class UserServiceImpl implements UserService {
 
     @Transactional
     @Override
-    public User create(final String idNumber, final String firstName, final String lastName, 
-                      final LocalDate dateOfBirth, final String email, final String mobile,
-                       final String password) {
+    public User create(final String idNumber, final String firstName, final String lastName,
+            final LocalDate dateOfBirth, final String email, final String mobile,
+            final String password, final String locale) {
         // Trim input parameters
         final String trimmedIdNumber = idNumber != null ? idNumber.trim() : null;
         final String trimmedEmail = email != null ? email.trim() : null;
         final String trimmedMobile = mobile != null ? mobile.trim() : null;
-        
+
         // TODO: implement password hash
         return userDao.create(new User(trimmedIdNumber, firstName, lastName, dateOfBirth,
-                trimmedEmail, trimmedMobile, passwordEncoder.encode(password)));
+                trimmedEmail, trimmedMobile, passwordEncoder.encode(password), locale));
     }
 
     @Transactional
     @Override
-    public User update(final UUID id, final String firstName, final String lastName, 
-                      final LocalDate dateOfBirth, final String email, final String mobile) {
+    public User update(final UUID id, final String firstName, final String lastName,
+            final LocalDate dateOfBirth, final String email, final String mobile, final String locale) {
         // Trim input parameters
         final String trimmedEmail = email != null ? email.trim() : null;
         final String trimmedMobile = mobile != null ? mobile.trim() : null;
-        
+
         User user = userDao.findById(id);
         if (user == null) {
             LOGGER.error("User with id {} does not exist", id);
@@ -73,6 +74,7 @@ public class UserServiceImpl implements UserService {
         user.setFirstName(firstName);
         user.setLastName(lastName);
         user.setDateOfBirth(dateOfBirth);
+        user.setLocale(locale);
         user.setEmail(trimmedEmail);
         user.setMobile(trimmedMobile);
         // TODO: implement password hash update
@@ -113,15 +115,15 @@ public class UserServiceImpl implements UserService {
         if (email == null || email.trim().isEmpty()) {
             return false;
         }
-        
+
         List<User> users = userDao.findAll(email.trim(), null, null);
-        
+
         if (excludeUserId != null) {
             users = users.stream()
                     .filter(user -> !user.getId().equals(excludeUserId))
                     .collect(java.util.stream.Collectors.toList());
         }
-        
+
         return !users.isEmpty();
     }
 
@@ -131,15 +133,15 @@ public class UserServiceImpl implements UserService {
         if (mobile == null || mobile.trim().isEmpty()) {
             return false;
         }
-        
+
         List<User> users = userDao.findAll(null, null, mobile.trim());
-        
+
         if (excludeUserId != null) {
             users = users.stream()
                     .filter(user -> !user.getId().equals(excludeUserId))
                     .collect(java.util.stream.Collectors.toList());
         }
-        
+
         return !users.isEmpty();
     }
 }
