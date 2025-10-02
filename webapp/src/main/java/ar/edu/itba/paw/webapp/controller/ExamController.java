@@ -59,76 +59,108 @@ public class ExamController {
             @ModelAttribute("isPatient") final Boolean isPatient,
             @ModelAttribute("currentUsername") final String currentUsername) {
 
-        LOGGER.info("User authentication: username={}, isPatient={}", currentUsername, isPatient);
+        LOGGER.info("Exam list request - user: {}, isPatient: {}, patientId: {}, medicId: {}, page: {}, size: {}", 
+                   currentUsername, isPatient, patientId, medicId, page, size);
 
         UUID effectivePatientId;
 
         if (Boolean.TRUE.equals(isPatient)) {
-            LOGGER.info("User is patient, looking up patient record for username: {}", currentUsername);
+            LOGGER.info("Patient user {} requesting own exams", currentUsername);
 
             final Patient me = patientService.findByEmail(currentUsername);
 
-            LOGGER.info("Patient lookup result: {}", me != null ? "found" : "not found");
-
             if (me == null) {
-                LOGGER.error("Patient record not found for username: {}", currentUsername);
+                LOGGER.error("Patient record not found for authenticated user: {}", currentUsername);
                 return new ModelAndView("redirect:/");
             }
             
             effectivePatientId = me.getId();
-            LOGGER.info("Found patient record: id={}, name={} {}", effectivePatientId, me.getFirstName(), me.getLastName());
+            LOGGER.info("Patient access granted - user: {}, patientId: {}, name: {} {}", 
+                       currentUsername, effectivePatientId, me.getFirstName(), me.getLastName());
         } else {
-            LOGGER.info("User is not patient, using provided patientId: {}", patientId);
+            LOGGER.info("Medic user {} requesting exams for patientId: {}", currentUsername, patientId);
+            
             if (patientId == null) {
-                LOGGER.warn("No patientId provided for non-patient user, redirecting to patients");
+                LOGGER.warn("Medic user {} attempted to access exams without specifying patientId", currentUsername);
                 return new ModelAndView("redirect:/patients");
             }
             effectivePatientId = patientId;
         }
 
-        LOGGER.info("Querying exams with effectivePatientId={}, medicId={}, page={}, size={}",
-                effectivePatientId, medicId, page, size);
+        try {
+            // Validate and sanitize pagination parameters
+            int safePage = page < 1 ? 1 : page;
+            int safeSize = size < 1 ? 10 : (size > 100 ? 100 : size);
+            
+            if (page != safePage || size != safeSize) {
+                LOGGER.info("Pagination parameters adjusted - original: page={}, size={}, adjusted: page={}, size={}", 
+                           page, size, safePage, safeSize);
+            }
 
-        final PaginatedResult<Exam> pageResult = examService.findAllPaginated(
-                null,
-                effectivePatientId,
-                null,
-                page < 1 ? 1 : page,
-                size < 1 ? 10 : size > 100 ? 100 : size,
-                medicId
-        );
-        
-        LOGGER.info("Query returned {} exams, totalItems={}, currentPage={}, totalPages={}", 
-                pageResult.getItems().size(), 
-                pageResult.getTotalItems(), 
-                pageResult.getCurrentPage(), 
-                pageResult.getTotalPages());
+            LOGGER.info("Querying exams - effectivePatientId: {}, medicId: {}, page: {}, size: {}",
+                    effectivePatientId, medicId, safePage, safeSize);
 
-        final ModelAndView mav = new ModelAndView("exams");
-        mav.addObject("exams", pageResult.getItems());
-        mav.addObject("paginatedResult", pageResult);
+            final PaginatedResult<Exam> pageResult = examService.findAllPaginated(
+                    null,
+                    effectivePatientId,
+                    null,
+                    safePage,
+                    safeSize,
+                    medicId
+            );
+            
+            LOGGER.info("Successfully retrieved {} exams (total: {}, page: {} of {}) for patient: {}", 
+                    pageResult.getItems().size(), pageResult.getTotalItems(), 
+                    pageResult.getCurrentPage(), pageResult.getTotalPages(), effectivePatientId);
 
-        if (!Boolean.TRUE.equals(isPatient)) {
-            mav.addObject("patientId", effectivePatientId);
-            LOGGER.info("Added patientId to model for non-patient user");
+            final ModelAndView mav = new ModelAndView("exams");
+            mav.addObject("exams", pageResult.getItems());
+            mav.addObject("paginatedResult", pageResult);
+
+            if (!Boolean.TRUE.equals(isPatient)) {
+                mav.addObject("patientId", effectivePatientId);
+                LOGGER.info("Added patientId to model for medic user: {}", currentUsername);
+            }
+
+            return mav;
+        } catch (Exception e) {
+            LOGGER.error("Error retrieving exams for user: {}, patientId: {}, medicId: {}: {}", 
+                        currentUsername, effectivePatientId, medicId, e.getMessage(), e);
+            
+            final ModelAndView mav = new ModelAndView("exams");
+            mav.addObject("error", "Error retrieving exams");
+            mav.addObject("exams", new ArrayList<>());
+            return mav;
         }
-
-        LOGGER.info("Returning view 'exams' with {} exam records", pageResult.getItems().size());
-        return mav;
     }
 
 
     // GET /exams/{id} - Get specific exam by ID
     @GetMapping("/{id}")
     public ModelAndView getExamById(@PathVariable final UUID id) {
-        final ModelAndView mav = new ModelAndView("exam");
-        final Exam exam = examService.findById(id);
-        if (exam == null) {
+        LOGGER.info("Exam detail request for ID: {}", id);
+        
+        try {
+            final ModelAndView mav = new ModelAndView("exam");
+            final Exam exam = examService.findById(id);
+            
+            if (exam == null) {
+                LOGGER.warn("Exam not found for ID: {}", id);
+                throw new PageNotFoundException();
+            }
+            
+            LOGGER.info("Successfully retrieved exam - ID: {}, patient: {} {}, medic: {} {}, type: {}", 
+                       id, exam.getPatient().getFirstName(), exam.getPatient().getLastName(),
+                       exam.getMedic().getFirstName(), exam.getMedic().getLastName(), exam.getType());
+            
+            mav.addObject("exam", exam);
+            return mav;
+        } catch (PageNotFoundException e) {
+            throw e;
+        } catch (Exception e) {
+            LOGGER.error("Error retrieving exam with ID {}: {}", id, e.getMessage(), e);
             throw new PageNotFoundException();
         }
-        mav.addObject("exam", exam);
-        LOGGER.info("Retrieved exam with id: {}", id);
-        return mav;
     }
 
     @GetMapping("/create/{patientId}")
@@ -136,39 +168,56 @@ public class ExamController {
             final ExamForm form,
             @ModelAttribute("isPatient") final Boolean isPatient,
             @ModelAttribute("currentUsername") final String currentUsername) {
-        final ModelAndView mav = new ModelAndView("exam-request-form");
-
+        
+        LOGGER.info("Exam creation form request - user: {}, isPatient: {}, patientId: {}", 
+                   currentUsername, isPatient, patientId);
+        
         if (Boolean.TRUE.equals(isPatient)) {
-            LOGGER.warn("Patient user {} tried to access exam creation form", currentUsername);
+            LOGGER.warn("Patient user {} attempted to access exam creation form for patient {}", 
+                       currentUsername, patientId);
             throw new PageNotFoundException();
         }
 
-        final Medic currentMedic = medicService.findByEmail(currentUsername);
-        if (currentMedic == null) {
-            LOGGER.error("Medic record not found for username: {}", currentUsername);
+        try {
+            final Medic currentMedic = medicService.findByEmail(currentUsername);
+            if (currentMedic == null) {
+                LOGGER.error("Medic record not found for authenticated user: {}", currentUsername);
+                throw new PageNotFoundException();
+            }
+
+            Patient patient = patientService.findById(patientId);
+            if (patient == null) {
+                LOGGER.warn("Patient not found for ID: {} (requested by medic: {})", patientId, currentUsername);
+                throw new PageNotFoundException();
+            }
+            
+            LOGGER.info("Exam creation form authorized - medic: {} {} (ID: {}), patient: {} {} (ID: {})", 
+                       currentMedic.getFirstName(), currentMedic.getLastName(), currentMedic.getId(),
+                       patient.getFirstName(), patient.getLastName(), patient.getId());
+            
+            final ModelAndView mav = new ModelAndView("exam-request-form");
+            mav.addObject("patient", patient);
+            mav.addObject("currentMedic", currentMedic);
+            
+            if (form != null) {
+                form.setPatientId(patientId);
+                form.setMedicId(currentMedic.getId());
+                mav.addObject("examForm", form);
+            } else {
+                ExamForm newForm = new ExamForm();
+                newForm.setPatientId(patientId);
+                newForm.setMedicId(currentMedic.getId());
+                mav.addObject("examForm", newForm);
+            }
+
+            return mav;
+        } catch (PageNotFoundException e) {
+            throw e;
+        } catch (Exception e) {
+            LOGGER.error("Error loading exam creation form for user: {}, patientId: {}: {}", 
+                        currentUsername, patientId, e.getMessage(), e);
             throw new PageNotFoundException();
         }
-
-        Patient patient = patientService.findById(patientId);
-        if (patient == null) {
-            throw new PageNotFoundException();
-        }
-        
-        mav.addObject("patient", patient);
-        mav.addObject("currentMedic", currentMedic);
-        
-        if (form != null) {
-            form.setPatientId(patientId);
-            form.setMedicId(currentMedic.getId());
-            mav.addObject("examForm", form);
-        } else {
-            ExamForm newForm = new ExamForm();
-            newForm.setPatientId(patientId);
-            newForm.setMedicId(currentMedic.getId());
-            mav.addObject("examForm", newForm);
-        }
-
-        return mav;
     }
 
     // POST /exams/request - Request new exam (create without appointment)
@@ -181,26 +230,49 @@ public class ExamController {
             @ModelAttribute("isPatient") final Boolean isPatient,
             @ModelAttribute("currentUsername") final String currentUsername) {
 
+        LOGGER.info("Exam creation request - user: {}, patientId: {}, type: {}, description: '{}'", 
+                   currentUsername, patientId, form.getType(), form.getDescription());
+
         try {
             if (Boolean.TRUE.equals(isPatient)) {
+                LOGGER.warn("Patient user {} attempted to create exam for patient {}", currentUsername, patientId);
                 throw new PageNotFoundException();
             }
 
             if (errors.hasErrors()) {
+                LOGGER.warn("Exam creation failed due to validation errors - user: {}, patientId: {}, errors: {}", 
+                           currentUsername, patientId, errors.getFieldErrors().size());
                 return requestExamForm(form.getPatientId(), form, isPatient, currentUsername);
             }
 
+            // Validate file uploads
             boolean hasAnyFile = form.getOrderFiles() != null && form.getOrderFiles().stream()
                     .anyMatch(f -> f != null && !f.isEmpty());
+            
             if (!hasAnyFile) {
+                LOGGER.warn("Exam creation failed - no order files provided by user: {}, patientId: {}", 
+                           currentUsername, patientId);
                 errors.rejectValue("orderFiles", "examForm.orderFiles.required");
                 return requestExamForm(form.getPatientId(), form, isPatient, currentUsername);
             }
 
+            // Process uploaded files
             List<File> orderFiles = new ArrayList<>();
+            int fileCount = 0;
+            long totalSize = 0;
+            
             for (MultipartFile orderFile : form.getOrderFiles()) {
-                orderFiles.add(new File(orderFile.getOriginalFilename(), orderFile.getBytes()));
+                if (orderFile != null && !orderFile.isEmpty()) {
+                    fileCount++;
+                    totalSize += orderFile.getSize();
+                    orderFiles.add(new File(orderFile.getOriginalFilename(), orderFile.getBytes()));
+                    LOGGER.info("Processing order file - name: '{}', size: {} bytes", 
+                               orderFile.getOriginalFilename(), orderFile.getSize());
+                }
             }
+            
+            LOGGER.info("Creating exam with {} order files (total size: {} bytes) - user: {}, patientId: {}", 
+                       fileCount, totalSize, currentUsername, patientId);
 
             examService.create(
                     form.getPatientId(),
@@ -210,13 +282,20 @@ public class ExamController {
                     orderFiles
             );
 
+            LOGGER.info("Exam created successfully - medic: {}, patient: {}, type: {}, files: {}", 
+                       currentUsername, form.getPatientId(), form.getType(), fileCount);
+            
             redirectAttributes.addFlashAttribute("successMessageCode", "exam.request.success");
-            LOGGER.info("Exam requested successfully for patient ID {}", form.getPatientId());
             return new ModelAndView("redirect:/patients/" + form.getPatientId().toString());
+            
+        } catch (PageNotFoundException e) {
+            throw e;
         } catch (Exception e) {
+            LOGGER.error("Error creating exam - user: {}, patientId: {}, type: {}: {}", 
+                        currentUsername, form.getPatientId(), form.getType(), e.getMessage(), e);
+            
             final ModelAndView mav = requestExamForm(form.getPatientId(), form, isPatient, currentUsername);
             mav.addObject("error", "Error requesting exam: " + e.getMessage());
-            LOGGER.error("Error requesting exam for patient ID {}: {}", form.getPatientId(), e.getMessage());
             return mav;
         }
     }
@@ -270,55 +349,96 @@ public class ExamController {
                                          final BindingResult errors,
                                          @ModelAttribute("isPatient") final Boolean isPatient,
                                          @ModelAttribute("currentUsername") final String currentUsername) {
+        
+        LOGGER.info("Result upload request - user: {}, examId: {}", currentUsername, examId);
+        
         form.setExamId(examId);
 
-        final Exam exam = examService.findById(examId);
-        if (exam == null) {
-            throw new PageNotFoundException();
-        }
-
-        if (exam.getResultFiles() != null && !exam.getResultFiles().isEmpty()) {
-            LOGGER.warn("User {} tried to upload results for exam {} that already has result files", 
-                       currentUsername, examId);
-            return new ModelAndView("redirect:/exams/" + examId.toString());
-        }
-
-        if (!Boolean.TRUE.equals(isPatient)) {
-            LOGGER.warn("Non-patient user {} tried to upload results for exam {}", 
-                       currentUsername, examId);
-            throw new PageNotFoundException();
-        }
-
-        final Patient currentPatient = patientService.findByEmail(currentUsername);
-        if (currentPatient == null || !currentPatient.getId().equals(exam.getPatient().getId())) {
-            LOGGER.warn("Patient {} tried to upload results for exam {} that doesn't belong to them", 
-                       currentUsername, examId);
-            throw new PageNotFoundException();
-        }
-
-        if (errors.hasErrors()) {
-            return uploadExamResultForm(examId, form, isPatient, currentUsername);
-        }
-
         try {
-            List<File> resultFiles = new ArrayList<>();
-            for (MultipartFile mf : form.getResultFiles()) {
-                if (mf != null && !mf.isEmpty()) {
-                    resultFiles.add(new File(mf.getOriginalFilename(), mf.getBytes()));
-                }
+            final Exam exam = examService.findById(examId);
+            if (exam == null) {
+                LOGGER.warn("Result upload failed - exam not found: {}", examId);
+                throw new PageNotFoundException();
             }
 
+            if (exam.getResultFiles() != null && !exam.getResultFiles().isEmpty()) {
+                LOGGER.warn("Result upload denied - exam {} already has results (user: {})", examId, currentUsername);
+                return new ModelAndView("redirect:/exams/" + examId.toString());
+            }
+
+            if (!Boolean.TRUE.equals(isPatient)) {
+                LOGGER.warn("Result upload denied - non-patient user {} attempted to upload results for exam {}", 
+                           currentUsername, examId);
+                throw new PageNotFoundException();
+            }
+
+            final Patient currentPatient = patientService.findByEmail(currentUsername);
+            if (currentPatient == null || !currentPatient.getId().equals(exam.getPatient().getId())) {
+                LOGGER.error("Result upload security violation - patient {} attempted to upload results for exam {} (owner: {})", 
+                           currentUsername, examId, exam.getPatient().getUser().getEmail());
+                throw new PageNotFoundException();
+            }
+            
+            LOGGER.info("Result upload authorized - patient: {} uploading for exam: {}", currentUsername, examId);
+
+            if (errors.hasErrors()) {
+                LOGGER.warn("Result upload failed due to validation errors - user: {}, examId: {}, errors: {}", 
+                           currentUsername, examId, errors.getFieldErrors().size());
+                return uploadExamResultForm(examId, form, isPatient, currentUsername);
+            }
+
+            // Process uploaded result files
+            List<File> resultFiles = new ArrayList<>();
+            int fileCount = 0;
+            long totalSize = 0;
+            
+            for (MultipartFile mf : form.getResultFiles()) {
+                if (mf != null && !mf.isEmpty()) {
+                    fileCount++;
+                    totalSize += mf.getSize();
+                    resultFiles.add(new File(mf.getOriginalFilename(), mf.getBytes()));
+                    LOGGER.info("Processing result file - name: '{}', size: {} bytes", 
+                               mf.getOriginalFilename(), mf.getSize());
+                }
+            }
+            
+            if (fileCount == 0) {
+                LOGGER.warn("Result upload failed - no files provided by user: {}, examId: {}", 
+                           currentUsername, examId);
+                final ModelAndView mav = new ModelAndView("exam-upload-form");
+                mav.addObject("error", "No files were uploaded");
+                mav.addObject("exam", exam);
+                mav.addObject("examResultForm", form);
+                return mav;
+            }
+            
+            LOGGER.info("Uploading {} result files (total size: {} bytes) for exam: {} by patient: {}", 
+                       fileCount, totalSize, examId, currentUsername);
+
             examService.addResultFiles(examId, resultFiles);
-            LOGGER.info("Result files uploaded successfully for exam ID {} by patient {}", examId, currentUsername);
+            
+            LOGGER.info("Result files uploaded successfully - examId: {}, patient: {}, files: {}, totalSize: {} bytes", 
+                       examId, currentUsername, fileCount, totalSize);
 
             return new ModelAndView("redirect:/exams/" + examId.toString());
 
+        } catch (PageNotFoundException e) {
+            throw e;
         } catch (Exception e) {
+            LOGGER.error("Error uploading results - user: {}, examId: {}: {}", 
+                        currentUsername, examId, e.getMessage(), e);
+            
             final ModelAndView mav = new ModelAndView("exam-upload-form");
             mav.addObject("error", "Error uploading result: " + e.getMessage());
-            mav.addObject("exam", exam);
+            
+            try {
+                final Exam exam = examService.findById(examId);
+                mav.addObject("exam", exam);
+            } catch (Exception ignored) {
+                LOGGER.error("Additional error retrieving exam {} for error page", examId);
+            }
+            
             mav.addObject("examResultForm", form);
-            LOGGER.error("Error uploading result for exam ID {}: {}", examId, e.getMessage());
             return mav;
         }
     }
@@ -368,9 +488,11 @@ public class ExamController {
                                    @ModelAttribute("isPatient") final Boolean isPatient,
                                    @ModelAttribute("currentUsername") final String currentUsername) {
         
+        LOGGER.info("Comment submission request - user: {}, examId: {}", currentUsername, examId);
+        
         // Solo los médicos pueden añadir comentarios
         if (Boolean.TRUE.equals(isPatient)) {
-            LOGGER.warn("Patient user {} tried to add comment to exam {}", currentUsername, examId);
+            LOGGER.warn("Patient user {} attempted to add comment to exam {}", currentUsername, examId);
             throw new PageNotFoundException();
         }
         
@@ -378,6 +500,8 @@ public class ExamController {
         form.setExamId(examId);
 
         if (errors.hasErrors()) {
+            LOGGER.warn("Comment submission failed due to validation errors - user: {}, examId: {}, errors: {}", 
+                       currentUsername, examId, errors.getFieldErrors().size());
             return addCommentForm(examId, form, isPatient, currentUsername);
         }
 
@@ -385,7 +509,21 @@ public class ExamController {
             // Obtenemos el examen actual para preservar los valores existentes
             final Exam currentExam = examService.findById(examId);
             if (currentExam == null) {
+                LOGGER.warn("Comment submission failed - exam not found: {}", examId);
                 throw new PageNotFoundException();
+            }
+            
+            String previousComment = currentExam.getResultResponse();
+            boolean isUpdate = previousComment != null && !previousComment.trim().isEmpty();
+            
+            LOGGER.info("Comment {} for exam {} - medic: {}, patient: {} {}, {} comment", 
+                       isUpdate ? "update" : "addition", examId, currentUsername,
+                       currentExam.getPatient().getFirstName(), currentExam.getPatient().getLastName(),
+                       isUpdate ? "previous" : "new");
+            
+            if (isUpdate) {
+                LOGGER.info("Updating existing comment for exam {} (previous length: {} chars, new length: {} chars)", 
+                           examId, previousComment.length(), form.getComment().length());
             }
 
             // Llamamos al método update con los valores actuales y el nuevo comentario
@@ -394,15 +532,21 @@ public class ExamController {
                              currentExam.getType(), 
                              form.getComment());
 
-            redirectAttributes.addFlashAttribute("successMessageCode", "exam.comment.success");
-            LOGGER.info("Comment added successfully for exam ID {}", examId);
+            LOGGER.info("Comment {} successfully for exam {} by medic {}", 
+                       isUpdate ? "updated" : "added", examId, currentUsername);
             
+            redirectAttributes.addFlashAttribute("successMessageCode", "exam.comment.success");
             return new ModelAndView("redirect:/exams/" + examId);
+            
+        } catch (PageNotFoundException e) {
+            throw e;
         } catch (Exception e) {
+            LOGGER.error("Error {} comment for exam {} by user {}: {}", 
+                        "adding/updating", examId, currentUsername, e.getMessage(), e);
+            
             final ModelAndView mav = new ModelAndView("exam-comment-form");
             mav.addObject("error", "Error adding comment: " + e.getMessage());
             mav.addObject("examId", examId);
-            LOGGER.error("Error adding comment for exam ID {}: {}", examId, e.getMessage());
             return mav;
         }
     }

@@ -53,10 +53,17 @@ public class ProfileController {
     public ModelAndView getProfile() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
+        if (auth == null || !(auth.getPrincipal() instanceof PawUserDetails)) {
+            LOGGER.error("Authentication is null or invalid when accessing profile");
+            return new ModelAndView("redirect:/login");
+        }
+
         PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
         UUID roleId = pawUserDetails.getRoleId();
         boolean isPatient = pawUserDetails.isPatient();
 
+        LOGGER.info("User {} accessing profile page, role: {}, roleId: {}", 
+                   pawUserDetails.getUsername(), isPatient ? "patient" : "medic", roleId);
         final ModelAndView mav = new ModelAndView(isPatient ? "profile/patientProfile" : "profile/medicProfile");
 
         if (isPatient) {
@@ -75,6 +82,11 @@ public class ProfileController {
     public ModelAndView editOfficeInfoForm(@ModelAttribute("officeInfoForm") final OfficeInfoForm form) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
+        if (auth == null || !(auth.getPrincipal() instanceof PawUserDetails)) {
+            LOGGER.error("Authentication is null or invalid when accessing edit office info form");
+            return new ModelAndView("redirect:/login");
+        }
+
         PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
         UUID roleId = pawUserDetails.getRoleId();
         boolean isPatient = pawUserDetails.isPatient();
@@ -82,24 +94,33 @@ public class ProfileController {
         final ModelAndView mav = new ModelAndView(isPatient ? "error/404" : "profile/editOfficeInfo");
 
         if (!isPatient) {
-            LOGGER.debug("Showing edit profile page for medic");
+            if (roleId == null) {
+                LOGGER.error("Medic role ID is null for user: {}", pawUserDetails.getUsername());
+                return new ModelAndView("error/500");
+            }
+            
+            try {
+                final Medic medic = medicService.findById(roleId);
+                if (medic != null) {
+                    form.setAddress(medic.getAddress());
+                    form.setCity(medic.getCity());
+                    form.setCountry(medic.getCountry());
+                    form.setPostalCode(medic.getPostalCode());
+                    
+                    LOGGER.info("Successfully loaded office info form for medic ID: {}", roleId);
+                    mav.addObject("medic", medic);
+                    mav.addObject("officeInfoForm", form);
+                } else {
+                    LOGGER.warn("Medic with ID {} not found when loading office info form, redirecting to profile", roleId);
+                    return new ModelAndView("redirect:/profile");
+                }
+            } catch (Exception e) {
+                LOGGER.error("Error loading office info form for medic ID {}: {}", roleId, e.getMessage(), e);
+                return new ModelAndView("error/500");
+            }
         } else {
-            LOGGER.debug("Showing 404 page until we implement patient profile");
+            LOGGER.warn("Patient user {} attempted to access medic office info form", pawUserDetails.getUsername());
         }
-
-        final Medic medic = medicService.findById(roleId);
-        if (medic != null) {
-            form.setAddress(medic.getAddress());
-            form.setCity(medic.getCity());
-            form.setCountry(medic.getCountry());
-            form.setPostalCode(medic.getPostalCode());
-        } else {
-            LOGGER.debug("Medic with id {} not found, redirecting to profile page", roleId);
-            return new ModelAndView("redirect:/profile");
-        }
-
-        mav.addObject("medic", medic);
-        mav.addObject("officeInfoForm", form);
 
         return mav;
     }
@@ -109,12 +130,20 @@ public class ProfileController {
             final BindingResult errors, final RedirectAttributes redirectAttributes) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
+        if (auth == null || !(auth.getPrincipal() instanceof PawUserDetails)) {
+            LOGGER.error("Authentication is null or invalid when submitting office info form");
+            return new ModelAndView("redirect:/login");
+        }
+
         PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
         UUID roleId = pawUserDetails.getRoleId();
         boolean isPatient = pawUserDetails.isPatient();
 
+        LOGGER.info("User {} submitting office info form, role: {}", 
+                   pawUserDetails.getUsername(), isPatient ? "patient" : "medic");
+
         if (errors.hasErrors()) {
-            LOGGER.debug("There were errors in the form submitted for medic with id {}", roleId);
+            LOGGER.warn("Office info form validation errors for medic ID {}: {}", roleId, errors.getAllErrors());
             return editOfficeInfoForm(form);
         }
 
@@ -123,7 +152,7 @@ public class ProfileController {
             medicService.update(roleId, null, null, form.getAddress(), form.getCity(), form.getPostalCode(),
                     form.getCountry());
         } else {
-            LOGGER.debug("Showing 404 page until we implement patient profile");
+            LOGGER.warn("Patient user {} attempted to submit medic office info form", pawUserDetails.getUsername());
         }
 
         redirectAttributes.addFlashAttribute("successMessageCode", "officeinfo.update.success");
@@ -137,9 +166,17 @@ public class ProfileController {
             @ModelAttribute("appointmentDurationForm") final AppointmentDurationForm form) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
+        if (auth == null || !(auth.getPrincipal() instanceof PawUserDetails)) {
+            LOGGER.error("Authentication is null or invalid when accessing edit appointment duration form");
+            return new ModelAndView("redirect:/login");
+        }
+
         PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
         UUID roleId = pawUserDetails.getRoleId();
         boolean isPatient = pawUserDetails.isPatient();
+
+        LOGGER.info("User {} accessing edit appointment duration form, role: {}", 
+                   pawUserDetails.getUsername(), isPatient ? "patient" : "medic");
 
         final ModelAndView mav = new ModelAndView(isPatient ? "error/404" : "profile/editAppointmentDuration");
 
@@ -155,7 +192,7 @@ public class ProfileController {
             mav.addObject("medic", medic);
             mav.addObject("appointmentDurationForm", form);
         } else {
-            LOGGER.debug("Showing 404 page until we implement patient profile");
+            LOGGER.warn("Patient user {} attempted to access medic appointment duration form", pawUserDetails.getUsername());
         }
 
         return mav;
@@ -167,24 +204,44 @@ public class ProfileController {
             final BindingResult errors, final RedirectAttributes redirectAttributes) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
+        if (auth == null || !(auth.getPrincipal() instanceof PawUserDetails)) {
+            LOGGER.error("Authentication is null or invalid when submitting appointment duration form");
+            return new ModelAndView("redirect:/login");
+        }
+
         PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
         UUID roleId = pawUserDetails.getRoleId();
         boolean isPatient = pawUserDetails.isPatient();
 
+        LOGGER.info("User {} submitting appointment duration form, role: {}", 
+                   pawUserDetails.getUsername(), isPatient ? "patient" : "medic");
+
         if (errors.hasErrors()) {
-            LOGGER.debug("There were errors in the form submitted for medic with id {}", roleId);
+            LOGGER.warn("Appointment duration form validation errors for medic ID {}: {}", roleId, errors.getAllErrors());
             return editAppointmentDurationForm(form);
         }
 
         if (!isPatient) {
-            LOGGER.debug("Submitting edit appointment duration form for medic with id {}", roleId);
-            medicService.updateAppointmentDuration(roleId, form.getAppointmentDuration());
+            if (roleId == null) {
+                LOGGER.error("Medic role ID is null for user: {} when updating appointment duration", pawUserDetails.getUsername());
+                return new ModelAndView("error/500");
+            }
+            
+            try {
+                LOGGER.info("Updating appointment duration for medic ID: {} to: {}", 
+                           roleId, form.getAppointmentDuration());
+                
+                medicService.updateAppointmentDuration(roleId, form.getAppointmentDuration());
+                
+                LOGGER.info("Appointment duration updated successfully for medic ID: {}", roleId);
+                redirectAttributes.addFlashAttribute("successMessageCode", "appointmentduration.update.success");
+            } catch (Exception e) {
+                LOGGER.error("Error updating appointment duration for medic ID {}: {}", roleId, e.getMessage(), e);
+                redirectAttributes.addFlashAttribute("error", "Error updating appointment duration");
+            }
         } else {
-            LOGGER.debug("Showing 404 page until we implement patient profile");
+            LOGGER.warn("Patient user {} attempted to submit medic appointment duration form", pawUserDetails.getUsername());
         }
-
-        redirectAttributes.addFlashAttribute("successMessageCode", "appointmentduration.update.success");
-        LOGGER.info("Appointment duration updated successfully for medic ID {}", roleId);
 
         return new ModelAndView("redirect:/profile");
     }
