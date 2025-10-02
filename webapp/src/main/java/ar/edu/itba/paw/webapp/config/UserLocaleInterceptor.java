@@ -8,12 +8,12 @@ import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.LocaleResolver;
-import org.springframework.web.servlet.i18n.SessionLocaleResolver;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -30,13 +30,21 @@ public class UserLocaleInterceptor implements HandlerInterceptor {
     @Autowired
     private MedicService medicService;
 
+    @Autowired
+    private LocaleResolver localeResolver;
+
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         try {
             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            LOGGER.debug("UserLocaleInterceptor: auth = {}, isAuthenticated = {}",
+                    auth != null ? auth.getName() : "null",
+                    auth != null ? auth.isAuthenticated() : "false");
 
             if (auth != null && auth.isAuthenticated() && !auth.getName().equals("anonymousUser")) {
                 PawUserDetails userDetails = (PawUserDetails) auth.getPrincipal();
+                LOGGER.debug("UserLocaleInterceptor: roleId = {}, isPatient = {}, isMedic = {}",
+                        userDetails.getRoleId(), userDetails.isPatient(), userDetails.isMedic());
 
                 User user = null;
                 if (userDetails.isPatient()) {
@@ -47,16 +55,26 @@ public class UserLocaleInterceptor implements HandlerInterceptor {
                     throw new InvalidStateException();
                 }
 
+                LOGGER.debug("UserLocaleInterceptor: user = {}, locale = {}",
+                        user != null ? user.getId() : "null",
+                        user != null ? user.getLocale() : "null");
+
                 if (user != null && user.getLocale() != null) {
                     Locale userLocale = Locale.forLanguageTag(user.getLocale());
-                    LocaleResolver localeResolver = new SessionLocaleResolver();
                     localeResolver.setLocale(request, response, userLocale);
+                    LocaleContextHolder.setLocale(userLocale);
 
-                    LOGGER.debug("Set user locale to {} for user {}", user.getLocale(), user.getId());
+                    LOGGER.info("UserLocaleInterceptor: Set user locale to {} for user {}", user.getLocale(),
+                            user.getId());
+                } else {
+                    LOGGER.debug("UserLocaleInterceptor: No locale to set for user {}",
+                            user != null ? user.getId() : "null");
                 }
+            } else {
+                LOGGER.debug("UserLocaleInterceptor: User not authenticated, skipping");
             }
         } catch (Exception e) {
-            LOGGER.warn("Error setting user locale: {}", e.getMessage());
+            LOGGER.warn("Error setting user locale: {}", e.getMessage(), e);
         }
 
         return true;

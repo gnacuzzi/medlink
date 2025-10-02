@@ -82,10 +82,7 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Bean
     public LocaleResolver localeResolver() {
-        AcceptHeaderLocaleResolver resolver = new AcceptHeaderLocaleResolver();
-        resolver.setSupportedLocales(Arrays.asList(
-                Locale.forLanguageTag("es"),
-                Locale.forLanguageTag("en")));
+        SessionLocaleResolver resolver = new SessionLocaleResolver();
         resolver.setDefaultLocale(Locale.forLanguageTag("en"));
         return resolver;
     }
@@ -95,13 +92,21 @@ public class WebConfig implements WebMvcConfigurer {
         return new UserLocaleInterceptor();
     }
 
+    @Bean
+    public BrowserLocaleInterceptor browserLocaleInterceptor() {
+        return new BrowserLocaleInterceptor();
+    }
+
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         LocaleChangeInterceptor localeInterceptor = new LocaleChangeInterceptor();
         localeInterceptor.setParamName("lang");
         registry.addInterceptor(localeInterceptor);
 
-        // Add user locale interceptor
+        // Add browser locale interceptor (for anonymous users)
+        registry.addInterceptor(browserLocaleInterceptor());
+
+        // Add user locale interceptor (for authenticated users)
         registry.addInterceptor(userLocaleInterceptor());
     }
 
