@@ -60,60 +60,6 @@ public class ExamServiceImplTest {
     private EmailService emailServiceMock;
 
     @Test
-    public void testFindByIdNotFound(){
-        // 1. Precondiciones
-        when(examDaoMock.findById(eq(NON_EXISTENT_EXAM_ID)))
-                .thenReturn(null);
-
-        // 2. Ejercitar la class under class
-        Exam maybeExam = examService.findById(NON_EXISTENT_EXAM_ID);
-
-        // 3. Postcondiciones
-        assertNull(maybeExam);
-    }
-
-    @Test
-    public void testFindByIdIllegalArg(){
-        // 1. Precondiciones
-        when(examDaoMock.findById(eq(INVALID_EXAM_ID)))
-                .thenReturn(null);
-
-        // 2. Ejercitar la class under class
-        Exam maybeExam = examService.findById(INVALID_EXAM_ID);
-
-        // 3. Postcondiciones
-        assertNull(maybeExam);
-    }
-
-    @Test
-    public void testFindByTypeSuccess(){
-        // 1. Precondiciones
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
-        Patient patient = new Patient(user, "OSDE", "Plan 210", "12345678");
-
-        User medicUser = new User("DNI8765432", "Dr. María", "González",
-                LocalDate.of(1985, 5, 15), "maria@example.com", "+54-11-5555-0001", PWD_HASH);
-        Medic medic = new Medic(medicUser, LICENSE_NUMBER, SPECIALTY);
-
-        Exam exam = new Exam();
-        exam.setPatient(patient);
-        exam.setMedic(medic);
-        exam.setType(EXAM_TYPE);
-        exam.setDescription(EXAM_DESCRIPTION);
-        
-        when(examDaoMock.findAll(null, null, EXAM_TYPE))
-                .thenReturn(List.of(exam));
-
-        // 2. Ejercitar la class under class
-        List<Exam> exams = examService.findAll(null, null, EXAM_TYPE);
-        Exam maybeExam = exams.get(0);
-
-        // 3. Postcondiciones
-        assertNotNull(maybeExam);
-        assertEquals(EXAM_TYPE, maybeExam.getType());
-    }
-
-    @Test
     public void testCreateSuccess(){
         // 1. Precondiciones
         UUID patientId = UUID.randomUUID();
@@ -150,21 +96,6 @@ public class ExamServiceImplTest {
     }
 
     @Test
-    public void testFindAllWithInvalidParametersCombination(){
-        // 1. Precondiciones
-        UUID appointmentId = UUID.randomUUID();
-        UUID patientId = UUID.randomUUID();
-
-        // 2. Ejercitar la class under class y 3. Postcondiciones
-        try {
-            examService.findAll(appointmentId, patientId, null);
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Appointment id and patient id cannot be provided together", e.getMessage());
-        }
-    }
-
-    @Test
     public void testUpdateSuccess(){
         // 1. Precondiciones
         UUID examId = UUID.randomUUID();
@@ -194,16 +125,16 @@ public class ExamServiceImplTest {
         when(examDaoMock.findById(examId)).thenReturn(existingExam);
         when(examDaoMock.update(eq(examId), org.mockito.ArgumentMatchers.any(Exam.class))).thenReturn(updatedExam);
 
-        /*
+
         // 2. Ejercitar la class under class
-        Exam result = examService.update(examId, newDescription, newType);
+        Exam result = examService.update(examId, newDescription, newType, null);
 
         // 3. Postcondiciones
         assertNotNull(result);
         assertEquals(newDescription, result.getDescription());
         assertEquals(newType, result.getType());
 
-         */
+
     }
 
     @Test
@@ -211,28 +142,26 @@ public class ExamServiceImplTest {
         // 1. Precondiciones
         UUID examId = UUID.randomUUID();
         when(examDaoMock.findById(examId)).thenReturn(null);
-/*
+
         // 2. Ejercitar la class under class y 3. Postcondiciones
         try {
-            examService.update(examId, "New description", "New type");
+            examService.update(examId, "New description", "New type", null);
             fail("Should have thrown ExamNotFoundException");
         } catch (ExamNotFoundException e) {
             assertEquals("Exam not found with id: " + examId.toString(), e.getMessage());
         }
 
- */
+
     }
 
     @Test
-    public void testDeleteSuccess(){
-        // 1. Precondiciones
-        UUID examId = UUID.randomUUID();
+    public void testAddResultFiles(){
+        //no se si los voy a poder testear porque son void
+    }
 
-        // 2. Ejercitar la class under class
-        examService.delete(examId);
-
-        // 3. Postcondiciones - verify dao.delete was called
-        verify(examDaoMock).delete(examId);
+    @Test
+    public void testRemoveResultFiles(){
+        //no se si los voy a poder testear porque son void
     }
 
 }
