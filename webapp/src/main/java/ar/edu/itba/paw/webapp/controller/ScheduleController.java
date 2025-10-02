@@ -57,27 +57,35 @@ public class ScheduleController {
         try {
             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
             PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
+            
             if (!pawUserDetails.isMedic()) {
+                LOGGER.warn("Non-medic user {} attempted to access schedules page", pawUserDetails.getUsername());
                 throw new PageNotFoundException();
             }
 
             UUID medicId = pawUserDetails.getRoleId();
+            LOGGER.info("Retrieving schedules for medic ID: {}", medicId);
 
             if (medicId == null) {
+                LOGGER.error("Medic ID is null for authenticated user: {}", pawUserDetails.getUsername());
                 throw new MedicNotFoundException("Medic with ID " + medicId + " not found");
             }
 
             Medic medic = medicService.findById(medicId);
 
             if (medic == null) {
+                LOGGER.error("Medic not found in database for ID: {}", medicId);
                 throw new MedicNotFoundException("Medic with ID " + medicId + " not found");
             }
 
             List<Schedule> schedules = scheduleService.getMedicSchedules(medicId);
+            LOGGER.info("Successfully retrieved {} schedules for medic ID: {}", schedules.size(), medicId);
+            
             mav.addObject("schedules", schedules);
             mav.addObject("medic", medic);
             return mav;
         } catch (Exception e) {
+            LOGGER.error("Error retrieving schedules: {}", e.getMessage(), e);
             String errorMessage = messageSource.getMessage("schedule.retrieve.error", 
                 new Object[]{e.getMessage()}, LocaleContextHolder.getLocale());
             mav.addObject("error", errorMessage);
@@ -91,17 +99,22 @@ public class ScheduleController {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         
         if (auth == null || !(auth.getPrincipal() instanceof PawUserDetails)) {
+            LOGGER.warn("Unauthenticated access attempt to schedule creation form");
             return new ModelAndView("redirect:/login");
         }
 
         PawUserDetails userDetails = (PawUserDetails) auth.getPrincipal();
         
         if (!userDetails.isMedic()) {
+            LOGGER.warn("Non-medic user {} attempted to access schedule creation form", userDetails.getUsername());
             return new ModelAndView("redirect:/403");
         }
 
         UUID medicId = userDetails.getRoleId();
+        LOGGER.info("Loading schedule creation form for medic ID: {}", medicId);
+        
         List<Schedule> schedules = scheduleService.getMedicSchedules(medicId);
+        LOGGER.info("Loaded {} existing schedules for medic ID: {}", schedules.size(), medicId);
 
         ModelAndView mav = new ModelAndView("create-schedule-form");
         mav.addObject("schedules", schedules);
@@ -117,64 +130,82 @@ public class ScheduleController {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
         if(errors.hasErrors()){
+            LOGGER.warn("Schedule creation form has validation errors: {}", errors.getAllErrors());
             return requestScheduleForm(form);
         }
         
         if (auth == null) {
+            LOGGER.error("Authentication is null during schedule creation attempt");
             throw new PageNotFoundException();
         }
         
         PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
         
         if (!pawUserDetails.isMedic()) {
+            LOGGER.warn("Non-medic user {} attempted to create schedule", pawUserDetails.getUsername());
             throw new PageNotFoundException();
         }
 
         UUID medicId = pawUserDetails.getRoleId();
         if (medicId == null) {
+            LOGGER.error("Medic ID is null for user {} during schedule creation", pawUserDetails.getUsername());
             throw new MedicNotFoundException("Medic with ID " + medicId + " not found");
         }
 
+        LOGGER.info("Creating schedule for medic ID: {} with {} weekdays", medicId, 
+                    form.getWeekdays() != null ? form.getWeekdays().size() : 0);
+
         try {
             if (form.getWeekdays() == null || form.getWeekdays().isEmpty()) {
+                LOGGER.warn("No weekdays selected for schedule creation by medic ID: {}", medicId);
                 errors.rejectValue("weekdays", "scheduleForm.weekday.required");
             }
             if (form.getStartTime() == null) {
+                LOGGER.warn("Start time is null for schedule creation by medic ID: {}", medicId);
                 errors.rejectValue("startTime", "scheduleForm.startTime.required");
             }
             if (form.getEndTime() == null) {
+                LOGGER.warn("End time is null for schedule creation by medic ID: {}", medicId);
                 errors.rejectValue("endTime", "scheduleForm.endTime.required");
             }
             
             if (form.getStartTime() != null && form.getEndTime() != null) {
                 if (form.getStartTime().isAfter(form.getEndTime()) || form.getStartTime().equals(form.getEndTime())) {
+                    LOGGER.warn("Invalid time range: start time {} is not before end time {} for medic ID: {}", 
+                               form.getStartTime(), form.getEndTime(), medicId);
                     errors.rejectValue("endTime", "schedule.validation.end.after.start");
                 }
                 
                 long durationMinutes = java.time.Duration.between(form.getStartTime(), form.getEndTime()).toMinutes();
                 if (durationMinutes < 30) {
+                    LOGGER.warn("Schedule duration too short: {} minutes for medic ID: {}", durationMinutes, medicId);
                     errors.rejectValue("endTime", "schedule.validation.min.duration");
                 }
                 
                 if (form.getStartTime().getHour() < 6) {
+                    LOGGER.warn("Start time {} is too early (before 6 AM) for medic ID: {}", form.getStartTime(), medicId);
                     errors.rejectValue("startTime", "schedule.validation.time.range");
                 }
                 if (form.getEndTime().getHour() > 22 || (form.getEndTime().getHour() == 22 && form.getEndTime().getMinute() > 0)) {
+                    LOGGER.warn("End time {} is too late (after 10 PM) for medic ID: {}", form.getEndTime(), medicId);
                     errors.rejectValue("endTime", "schedule.validation.time.range");
                 }
                 
                 long durationHours = java.time.Duration.between(form.getStartTime(), form.getEndTime()).toHours();
                 if (durationHours > 12) {
+                    LOGGER.warn("Schedule duration too long: {} hours for medic ID: {}", durationHours, medicId);
                     errors.rejectValue("endTime", "schedule.validation.max.duration");
                 }
             }
             
             if (errors.hasErrors()) {
+                LOGGER.warn("Schedule validation failed for medic ID: {} with {} errors", medicId, errors.getErrorCount());
                 return requestScheduleForm(form);
             }
             
             String validationError = validateScheduleOverlaps(medicId, form);
             if (validationError != null) {
+                LOGGER.warn("Schedule overlap detected for medic ID: {}", medicId);
                 final ModelAndView mav = requestScheduleForm(form);
                 String errorMessage = messageSource.getMessage(validationError, null, LocaleContextHolder.getLocale());
                 mav.addObject("error", errorMessage);
@@ -188,8 +219,11 @@ public class ScheduleController {
                         day,
                         form.getStartTime(),
                         form.getEndTime());
+                LOGGER.info("Created schedule for medic ID: {} on {} from {} to {}", 
+                           medicId, day, form.getStartTime(), form.getEndTime());
             }
 
+            LOGGER.info("Successfully created {} schedules for medic ID: {}", form.getWeekdays().size(), medicId);
             String successMessage = messageSource.getMessage("schedule.create.success", null, LocaleContextHolder.getLocale());
             redirectAttributes.addFlashAttribute("success", successMessage);
             return new ModelAndView("redirect:create");
@@ -198,7 +232,7 @@ public class ScheduleController {
             String errorMessage = messageSource.getMessage("schedule.create.error", 
                 new Object[]{e.getMessage()}, LocaleContextHolder.getLocale());
             mav.addObject("error", errorMessage);
-            LOGGER.error("Error creating schedule for medic ID {}: {}", medicId.toString(), e.getMessage());
+            LOGGER.error("Error creating schedule for medic ID {}: {}", medicId, e.getMessage(), e);
             return mav;
         }
     }
@@ -207,8 +241,13 @@ public class ScheduleController {
     public ModelAndView deleteSchedule(@PathVariable final UUID id,
             @RequestParam(value = "from", defaultValue = "schedules") final String from,
             final RedirectAttributes redirectAttributes) {
+        
+        LOGGER.info("Attempting to delete schedule with ID: {} from page: {}", id, from);
+        
         try {
             scheduleService.deleteSchedule(id);
+            LOGGER.info("Successfully deleted schedule with ID: {}", id);
+            
             redirectAttributes.addFlashAttribute("successMessageCode", "schedule.delete.success");
 
             // Redirect based on the source page
@@ -218,10 +257,11 @@ public class ScheduleController {
                 return new ModelAndView("redirect:");
             }
         } catch (Exception e) {
+            LOGGER.error("Error deleting schedule with ID {}: {}", id, e.getMessage(), e);
+            
             String errorMessage = messageSource.getMessage("schedule.delete.error", 
                 new Object[]{e.getMessage()}, LocaleContextHolder.getLocale());
             redirectAttributes.addFlashAttribute("error", errorMessage);
-            LOGGER.error("Error deleting schedule for ID {}: {}", id, e.getMessage());
 
             // Redirect based on the source page
             if ("create".equals(from)) {
