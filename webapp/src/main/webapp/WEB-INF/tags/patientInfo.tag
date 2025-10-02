@@ -19,6 +19,7 @@
 <%@ attribute name="email"         required="false" %>
 <%@ attribute name="coveragename"       required="false" %>
 <%@ attribute name="coverageplan"     required="false" %>
+<%@ attribute name="locale"         required="false" %>
 <%@ attribute name="editHref"     required="false" %>
 <%@ attribute name="editText"     required="false" %>
 
@@ -74,9 +75,19 @@
 
         <div class="space-y-6">
             <div>
-                <div class="text-muted text-sm"><spring:message code="patientinfo.field.age" text="Edad"/></div>
+                <div class="text-muted text-sm"><spring:message code="patientinfo.field.locale" text="Idioma"/></div>
                 <div class="text-ink font-semibold">
-                    <c:out value="${age}"/>
+                    <c:choose>
+                        <c:when test="${locale == 'es'}">
+                            <spring:message code="form.field.locale.option.es" text="Español"/>
+                        </c:when>
+                        <c:when test="${locale == 'en'}">
+                            <spring:message code="form.field.locale.option.en" text="English"/>
+                        </c:when>
+                        <c:otherwise>
+                            <c:out value="${locale}"/>
+                        </c:otherwise>
+                    </c:choose>
                 </div>
             </div>
 

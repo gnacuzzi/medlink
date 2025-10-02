@@ -74,9 +74,9 @@ public class UserServiceImpl implements UserService {
         user.setFirstName(firstName);
         user.setLastName(lastName);
         user.setDateOfBirth(dateOfBirth);
-        user.setLocale(locale);
         user.setEmail(trimmedEmail);
         user.setMobile(trimmedMobile);
+        user.setLocale(locale);
         // TODO: implement password hash update
         return userDao.update(user);
     }
@@ -144,4 +144,5 @@ public class UserServiceImpl implements UserService {
 
         return !users.isEmpty();
     }
+
 }

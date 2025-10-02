@@ -210,6 +210,7 @@ public class ProfileController {
                 form.setCoverageName(patient.getCoverageName());
                 form.setCoveragePlan(patient.getCoveragePlan());
                 form.setAffiliateNumber(patient.getAffiliateNumber());
+                form.setLocale(patient.getUser().getLocale());
 
                 mav.addObject("patient", patient);
                 mav.addObject("patientProfileForm", form);
@@ -276,7 +277,7 @@ public class ProfileController {
                 }
 
                 userService.update(user.getId(), form.getFirstName(), form.getLastName(),
-                        user.getDateOfBirth(), form.getEmail(), form.getMobile(), request.getLocale().getLanguage());
+                        user.getDateOfBirth(), form.getEmail(), form.getMobile(), form.getLocale());
 
                 patientService.update(patient.getId(), form.getCoverageName(),
                         form.getCoveragePlan(), form.getAffiliateNumber());
@@ -320,6 +321,7 @@ public class ProfileController {
                 form.setPostalCode(medic.getPostalCode());
                 form.setCountry(medic.getCountry());
                 form.setAppointmentDuration(medic.getAppointmentDuration().toString());
+                form.setLocale(medic.getUser().getLocale());
 
                 mav.addObject("medic", medic);
                 mav.addObject("medicProfileForm", form);
@@ -390,7 +392,7 @@ public class ProfileController {
                 }
 
                 userService.update(user.getId(), form.getFirstName(), form.getLastName(),
-                        user.getDateOfBirth(), form.getEmail(), form.getMobile(), request.getLocale().getLanguage());
+                        user.getDateOfBirth(), form.getEmail(), form.getMobile(), form.getLocale());
 
                 medicService.update(medic.getId(), form.getLicenseNumber(), form.getSpecialty(),
                         form.getAddress(), form.getCity(), form.getPostalCode(), form.getCountry());
@@ -432,6 +434,7 @@ public class ProfileController {
                 form.setMobile(medic.getMobile());
                 form.setSpecialty(medic.getSpecialty());
                 form.setLicenseNumber(medic.getLicenseNumber());
+                form.setLocale(medic.getUser().getLocale());
 
                 mav.addObject("medic", medic);
                 mav.addObject("medicPersonalForm", form);
@@ -503,7 +506,7 @@ public class ProfileController {
                 }
 
                 userService.update(user.getId(), form.getFirstName(), form.getLastName(),
-                        user.getDateOfBirth(), form.getEmail(), form.getMobile(), request.getLocale().getLanguage());
+                        user.getDateOfBirth(), form.getEmail(), form.getMobile(), form.getLocale());
 
                 medicService.update(medic.getId(), form.getLicenseNumber(), form.getSpecialty(),
                         medic.getAddress(), medic.getCity(), medic.getPostalCode(), medic.getCountry());

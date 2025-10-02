@@ -37,6 +37,10 @@ public class PatientProfileForm {
     @Size(max = 50, message = "{validation.affiliateNumber.size}")
     private String affiliateNumber;
 
+    @NotBlank(message = "{validation.locale.required}")
+    @Pattern(regexp = "^(es|en)$", message = "{validation.locale.invalid}")
+    private String locale;
+
     // Default constructor
     public PatientProfileForm() {
     }
@@ -96,5 +100,13 @@ public class PatientProfileForm {
 
     public void setAffiliateNumber(String affiliateNumber) {
         this.affiliateNumber = affiliateNumber;
+    }
+
+    public String getLocale() {
+        return locale;
+    }
+
+    public void setLocale(String locale) {
+        this.locale = locale;
     }
 }
