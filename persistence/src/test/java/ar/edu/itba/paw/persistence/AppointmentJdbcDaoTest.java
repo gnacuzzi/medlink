@@ -613,7 +613,7 @@ public class AppointmentJdbcDaoTest {
         UUID patientId3 = insertTestPatient(patientUserId3, "AFF999999", "OtherCare", "Standard");
         
         UUID patientUserId4 = insertTestUser("DNI7654324", "patient4@example.com", "+54-11-5555-4444");
-        UUID patientId4 = insertTestPatient(patientUserId4, "AFF111111", "HealthPlusExtra", "Gold");
+        UUID patientId4 = insertTestPatient(patientUserId4, "AFF111111", "Osde", "Gold");
         
         insertTestAppointment(medicId, patientId1, LocalDateTime.now().plusDays(1), "Patient 1 appointment");
         insertTestAppointment(medicId, patientId2, LocalDateTime.now().plusDays(2), "Patient 2 appointment");
