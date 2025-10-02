@@ -33,7 +33,8 @@ public interface MedicService {
         void delete(UUID id);
 
         Medic createOrUpdateMedic(String idNumber, String firstName, String lastName, LocalDate dateOfBirth,
-                        String email, String mobile, String licenseNumber, String specialty, String password);
+                        String email, String mobile, String licenseNumber, String specialty, String password,
+                        String locale);
 
         Medic updateOfficeData(UUID medicId, String name, String address, String city,
                         String postalCode, String country, LocalTime appointmentDuration);

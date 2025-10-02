@@ -33,6 +33,10 @@ public class MedicPersonalForm {
     @Size(max = 50, message = "{validation.licenseNumber.size}")
     private String licenseNumber;
 
+    @NotBlank(message = "{validation.locale.required}")
+    @Pattern(regexp = "^(es|en)$", message = "{validation.locale.invalid}")
+    private String locale;
+
     // Default constructor
     public MedicPersonalForm() {
     }
@@ -84,5 +88,13 @@ public class MedicPersonalForm {
 
     public void setLicenseNumber(String licenseNumber) {
         this.licenseNumber = licenseNumber;
+    }
+
+    public String getLocale() {
+        return locale;
+    }
+
+    public void setLocale(String locale) {
+        this.locale = locale;
     }
 }

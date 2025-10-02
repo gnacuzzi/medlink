@@ -53,6 +53,10 @@ public class MedicProfileForm {
     @Pattern(regexp = "^[1-9][0-9]*$", message = "{validation.appointmentDuration.invalid}")
     private String appointmentDuration;
 
+    @NotBlank(message = "{validation.locale.required}")
+    @Pattern(regexp = "^(es|en)$", message = "{validation.locale.invalid}")
+    private String locale;
+
     // Default constructor
     public MedicProfileForm() {
     }
@@ -144,5 +148,13 @@ public class MedicProfileForm {
 
     public void setAppointmentDuration(String appointmentDuration) {
         this.appointmentDuration = appointmentDuration;
+    }
+
+    public String getLocale() {
+        return locale;
+    }
+
+    public void setLocale(String locale) {
+        this.locale = locale;
     }
 }

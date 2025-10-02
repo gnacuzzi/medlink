@@ -125,7 +125,7 @@ public class PatientServiceImpl implements PatientService {
         @Override
         public Patient createOrUpdatePatient(String idNumber, String firstName, String lastName, LocalDate dateOfBirth,
                         String email, String mobile, String coverageName, String coveragePlan, String affiliateNumber,
-                        String password) {
+                        String password, String locale) {
 
                 /*
                  * If patient exists, update patient and user
@@ -154,7 +154,8 @@ public class PatientServiceImpl implements PatientService {
                                                 + existingPatient.getIdNumber());
                         }
                         UUID userId = users.get(0).getId();
-                        userService.update(userId, firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile);
+                        userService.update(userId, firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile,
+                                        locale);
 
                         existingPatient.setCoverageName(coverageName);
                         existingPatient.setCoveragePlan(coveragePlan);
@@ -162,7 +163,7 @@ public class PatientServiceImpl implements PatientService {
                         return patientDao.update(existingPatient);
                 } else if (userService.findAll(null, trimmedIdNumber, null).isEmpty()) {
                         User newUser = userService.create(trimmedIdNumber, firstName, lastName, dateOfBirth,
-                                        trimmedEmail, trimmedMobile, password);
+                                        trimmedEmail, trimmedMobile, password, locale);
                         Patient newPatient = new Patient(newUser, coverageName, coveragePlan, trimmedAffiliateNumber);
                         return patientDao.create(newPatient);
                 } else {
@@ -175,7 +176,7 @@ public class PatientServiceImpl implements PatientService {
                         }
                         User existingUser = existingUsers.get(0);
                         userService.update(existingUser.getId(), firstName, lastName, dateOfBirth, trimmedEmail,
-                                        trimmedMobile);
+                                        trimmedMobile, locale);
                         Patient newPatient = new Patient(existingUser, coverageName, coveragePlan,
                                         trimmedAffiliateNumber);
                         return patientDao.create(newPatient);
