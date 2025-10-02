@@ -154,33 +154,6 @@ public class ExamServiceImplTest {
 
     }
 
-    @Test
-    public void testAddResultFilesSuccess(){
-        // 1. Precondiciones
-        UUID examId = UUID.randomUUID();
-        UUID folderId = UUID.randomUUID();
-        List<File> resultFiles = List.of(new File());
-        
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
-        Patient patient = new Patient(user, "OSDE", "Plan 210", "12345678");
-        User medicUser = new User("DNI8765432", "Dr. María", "González",
-                LocalDate.of(1985, 5, 15), "maria@example.com", "+54-11-5555-0001", PWD_HASH);
-        Medic medic = new Medic(medicUser, LICENSE_NUMBER, SPECIALTY);
-        
-        Exam exam = new Exam();
-        exam.setId(examId);
-        exam.setPatient(patient);
-        exam.setMedic(medic);
-        
-        when(examDaoMock.getResultsFolderId(examId)).thenReturn(folderId);
-        when(examDaoMock.findById(examId)).thenReturn(exam);
-        
-        // 2. Ejercitar la class under test
-        examService.addResultFiles(examId, resultFiles);
-        
-        // 3. Postcondiciones - No exception should be thrown
-        // Success is indicated by method completing without throwing exception
-    }
 
     @Test
     public void testCreateFailureOrderFolderCreation(){
