@@ -209,7 +209,7 @@ public class UserJdbcDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under class
-        User user = userDao.create(new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH));
+        User user = userDao.create(new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "es_AR"));
 
         //3. Postcondiciones
         assertNotNull(user);

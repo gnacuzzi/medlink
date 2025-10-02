@@ -54,7 +54,7 @@ public class PatientServiceImplTest {
     public void testCreatePatientSuccess(){
         // 1. Precondiciones
         UUID userId = UUID.randomUUID();
-        User user = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH);
+        User user = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH, "en");
 
         Patient expectedPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
 
@@ -92,7 +92,7 @@ public class PatientServiceImplTest {
     public void testCreatePatientAlreadyExists(){
         // 1. Precondiciones
         UUID userId = UUID.randomUUID();
-        User user = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH);
+        User user = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH, "en");
         user.setId(userId);
         
         Patient existingPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
@@ -114,7 +114,7 @@ public class PatientServiceImplTest {
         // 1. Precondiciones
         UUID userId = UUID.randomUUID();
         String affiliateWithSpaces = "  " + AFFILIATE_NUMBER + "  ";
-        User user = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH);
+        User user = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH, "en");
         user.setId(userId);
         
         Patient expectedPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
@@ -140,7 +140,7 @@ public class PatientServiceImplTest {
         String newCoveragePlan = "Plan SMG1";
         String newAffiliateNumber = "87654321";
         
-        User user = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH);
+        User user = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH, "en");
         user.setId(userId);
         
         Patient existingPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
@@ -187,7 +187,7 @@ public class PatientServiceImplTest {
         String affiliateWithSpaces = "  87654321  ";
         String expectedTrimmed = "87654321";
         
-        User user = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH);
+        User user = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH, "en");
         user.setId(userId);
         
         Patient existingPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
@@ -211,7 +211,7 @@ public class PatientServiceImplTest {
     public void testCreateOrUpdatePatientExistingPatient(){
         // 1. Precondiciones - Patient ya existe
         UUID userId = UUID.randomUUID();
-        User user = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH);
+        User user = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH, "en");
         user.setId(userId);
         
         Patient existingPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
@@ -226,7 +226,7 @@ public class PatientServiceImplTest {
         
         // 2. Ejercitar la class under test
         Patient result = patientService.createOrUpdatePatient(ID_NUMBER, "Updated Name", "Updated Last", 
-                DATE_OF_BIRTH, "updated@email.com", "+54-11-9999-9999", "New Coverage", "New Plan", "99999999", "password");
+                DATE_OF_BIRTH, "updated@email.com", "+54-11-9999-9999", "New Coverage", "New Plan", "99999999", "password", "en");
         
         // 3. Postcondiciones
         assertNotNull(result);
@@ -239,7 +239,7 @@ public class PatientServiceImplTest {
     @Test
     public void testCreateOrUpdatePatientNewUserAndPatient(){
         // 1. Precondiciones - No existe patient ni user
-        User newUser = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH);
+        User newUser = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH, "en");
         newUser.setId(UUID.randomUUID());
         
         Patient newPatient = new Patient(newUser, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
@@ -247,12 +247,12 @@ public class PatientServiceImplTest {
         
         when(patientDaoMock.findAll(null, null, ID_NUMBER, null, null)).thenReturn(List.of());
         when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of());
-        when(userServiceMock.create(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, "password")).thenReturn(newUser);
+        when(userServiceMock.create(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, "password", "en")).thenReturn(newUser);
         when(patientDaoMock.create(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(newPatient);
         
         // 2. Ejercitar la class under test
         Patient result = patientService.createOrUpdatePatient(ID_NUMBER, FIRST_NAME, LAST_NAME, 
-                DATE_OF_BIRTH, EMAIL, MOBILE, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER, "password");
+                DATE_OF_BIRTH, EMAIL, MOBILE, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER, "password", "en");
         
         // 3. Postcondiciones
         assertNotNull(result);
@@ -266,7 +266,7 @@ public class PatientServiceImplTest {
     public void testCreateOrUpdatePatientExistingUserNewPatient(){
         // 1. Precondiciones - User existe pero patient no
         UUID userId = UUID.randomUUID();
-        User existingUser = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH);
+        User existingUser = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH, "en");
         existingUser.setId(userId);
         
         Patient newPatient = new Patient(existingUser, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
@@ -278,7 +278,7 @@ public class PatientServiceImplTest {
         
         // 2. Ejercitar la class under test
         Patient result = patientService.createOrUpdatePatient(ID_NUMBER, "Updated Name", "Updated Last", 
-                DATE_OF_BIRTH, "updated@email.com", "+54-11-9999-9999", COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER, "password");
+                DATE_OF_BIRTH, "updated@email.com", "+54-11-9999-9999", COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER, "password", "en");
         
         // 3. Postcondiciones
         assertNotNull(result);
@@ -292,7 +292,7 @@ public class PatientServiceImplTest {
     public void testCreateOrUpdatePatientUserNotFoundForExistingPatient(){
         // 1. Precondiciones - Patient existe pero su user no se encuentra
         UUID userId = UUID.randomUUID();
-        User user = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH);
+        User user = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH, "en");
         user.setId(userId);
         
         Patient existingPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
@@ -304,7 +304,7 @@ public class PatientServiceImplTest {
         // 2. Ejercitar la class under test y 3. Postcondiciones
         try {
             patientService.createOrUpdatePatient(ID_NUMBER, FIRST_NAME, LAST_NAME, 
-                    DATE_OF_BIRTH, EMAIL, MOBILE, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER, "password");
+                    DATE_OF_BIRTH, EMAIL, MOBILE, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER, "password", "en");
             fail("Should have thrown UserNotFoundException");
         } catch (UserNotFoundException e) {
             assertEquals("User not found for existing patient with idNumber: " + ID_NUMBER, e.getMessage());
@@ -319,7 +319,7 @@ public class PatientServiceImplTest {
         String mobileWithSpaces = "  " + MOBILE + "  ";
         String affiliateWithSpaces = "  " + AFFILIATE_NUMBER + "  ";
         
-        User newUser = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH);
+        User newUser = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH, "en");
         newUser.setId(UUID.randomUUID());
         
         Patient newPatient = new Patient(newUser, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
@@ -327,12 +327,12 @@ public class PatientServiceImplTest {
         
         when(patientDaoMock.findAll(null, null, ID_NUMBER, null, null)).thenReturn(List.of());
         when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of());
-        when(userServiceMock.create(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, "password")).thenReturn(newUser);
+        when(userServiceMock.create(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, "password", "en")).thenReturn(newUser);
         when(patientDaoMock.create(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(newPatient);
         
         // 2. Ejercitar la class under test
         Patient result = patientService.createOrUpdatePatient(idNumberWithSpaces, FIRST_NAME, LAST_NAME, 
-                DATE_OF_BIRTH, emailWithSpaces, mobileWithSpaces, COVERAGE_NAME, COVERAGE_PLAN, affiliateWithSpaces, "password");
+                DATE_OF_BIRTH, emailWithSpaces, mobileWithSpaces, COVERAGE_NAME, COVERAGE_PLAN, affiliateWithSpaces, "password", "en");
         
         // 3. Postcondiciones
         assertNotNull(result);

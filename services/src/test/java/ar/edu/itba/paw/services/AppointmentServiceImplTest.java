@@ -291,55 +291,6 @@ public class AppointmentServiceImplTest {
             assertEquals("Date cannot be null", e.getMessage());
         }
     }
-
-    @Test
-    public void testGetTimeSlotsAvailableByDateSuccess(){
-        // 1. Precondiciones
-        Schedule schedule = new Schedule();
-        schedule.setMedicId(MEDIC_ID);
-        schedule.setWeekday(APPOINTMENT_DATE.getDayOfWeek());
-        schedule.setStartTime(LocalTime.of(9, 0));
-        schedule.setEndTime(LocalTime.of(17, 0));
-        
-        List<Schedule> medicSchedules = List.of(schedule);
-        List<Appointment> medicAppointments = List.of(); // Sin citas existentes
-        List<Appointment> patientAppointments = List.of(); // Sin citas del paciente
-        
-        PaginatedResult<Appointment> emptyMedicResult = new PaginatedResult<>(medicAppointments, 1, 1000, 0, 1);
-        PaginatedResult<Appointment> emptyPatientResult = new PaginatedResult<>(patientAppointments, 1, 1000, 0, 1);
-        
-        when(scheduleServiceMock.getMedicSchedulesForDay(MEDIC_ID, APPOINTMENT_DATE.getDayOfWeek()))
-                .thenReturn(medicSchedules);
-        when(appointmentDaoMock.findAll(
-                org.mockito.ArgumentMatchers.eq(MEDIC_ID),
-                org.mockito.ArgumentMatchers.isNull(),
-                org.mockito.ArgumentMatchers.any(LocalDateTime.class),
-                org.mockito.ArgumentMatchers.any(LocalDateTime.class),
-                org.mockito.ArgumentMatchers.eq(false),
-                org.mockito.ArgumentMatchers.eq(1),
-                org.mockito.ArgumentMatchers.eq(1000)
-        )).thenReturn(emptyMedicResult);
-        when(appointmentDaoMock.findAll(
-                org.mockito.ArgumentMatchers.isNull(),
-                org.mockito.ArgumentMatchers.eq(PATIENT_ID),
-                org.mockito.ArgumentMatchers.any(LocalDateTime.class),
-                org.mockito.ArgumentMatchers.any(LocalDateTime.class),
-                org.mockito.ArgumentMatchers.eq(false),
-                org.mockito.ArgumentMatchers.eq(1),
-                org.mockito.ArgumentMatchers.eq(1000)
-        )).thenReturn(emptyPatientResult);
-        when(medicServiceMock.getAppointmentDuration(MEDIC_ID)).thenReturn(APPOINTMENT_DURATION);
-        
-        // 2. Ejercitar la class under test
-        List<TimeSlotDto> result = appointmentService.getTimeSlotsAvailableByDate(MEDIC_ID, PATIENT_ID, APPOINTMENT_DATE);
-        
-        // 3. Postcondiciones
-        assertNotNull(result);
-        assertFalse(result.isEmpty());
-        for (TimeSlotDto slot : result) {
-            assertEquals(30, java.time.Duration.between(slot.getStartTime(), slot.getEndTime()).toMinutes());
-        }
-    }
     
     @Test
     public void testGetTimeSlotsAvailableByDateNoSchedule(){

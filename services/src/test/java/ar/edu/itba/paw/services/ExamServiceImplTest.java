@@ -71,11 +71,11 @@ public class ExamServiceImplTest {
                 .thenReturn(ORDER_FOLDER_ID)
                 .thenReturn(RESULT_FOLDER_ID);
         
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "es");
         Patient patient = new Patient(user, "OSDE", "Plan 210", "12345678");
 
         User medicUser = new User("DNI8765432", "Dr. María", "González",
-                LocalDate.of(1985, 5, 15), "maria@example.com", "+54-11-5555-0001", PWD_HASH);
+                LocalDate.of(1985, 5, 15), "maria@example.com", "+54-11-5555-0001", PWD_HASH, "es");
         Medic medic = new Medic(medicUser, LICENSE_NUMBER, SPECIALTY);
 
         Exam createdExam = new Exam();
@@ -103,10 +103,10 @@ public class ExamServiceImplTest {
         String newDescription = "Updated description";
         String newType = "Updated type";
         
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "es");
         Patient patient = new Patient(user, "OSDE", "Plan 210", "12345678");
         User medicUser = new User("DNI8765432", "Dr. María", "González",
-                LocalDate.of(1985, 5, 15), "maria@example.com", "+54-11-5555-0001", PWD_HASH);
+                LocalDate.of(1985, 5, 15), "maria@example.com", "+54-11-5555-0001", PWD_HASH, "es");
         Medic medic = new Medic(medicUser, LICENSE_NUMBER, SPECIALTY);
 
         Exam existingExam = new Exam();
@@ -201,10 +201,10 @@ public class ExamServiceImplTest {
         String newType = "Updated type";
         String resultResponse = "Test result response";
         
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "es");
         Patient patient = new Patient(user, "OSDE", "Plan 210", "12345678");
         User medicUser = new User("DNI8765432", "Dr. María", "González",
-                LocalDate.of(1985, 5, 15), "maria@example.com", "+54-11-5555-0001", PWD_HASH);
+                LocalDate.of(1985, 5, 15), "maria@example.com", "+54-11-5555-0001", PWD_HASH, "es");
         Medic medic = new Medic(medicUser, LICENSE_NUMBER, SPECIALTY);
 
         Exam existingExam = new Exam();

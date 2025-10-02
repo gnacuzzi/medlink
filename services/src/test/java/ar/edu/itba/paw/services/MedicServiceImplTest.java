@@ -55,7 +55,7 @@ public class MedicServiceImplTest {
     public void testCreateSuccess(){
         // 1. Precondiciones
         UUID userId = UUID.randomUUID();
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "en");
 
         when(userServiceMock.findById(userId)).thenReturn(user);
         when(medicDaoMock.create(org.mockito.ArgumentMatchers.any(Medic.class)))
@@ -90,7 +90,7 @@ public class MedicServiceImplTest {
     public void testCreateMedicAlreadyExists(){
         // 1. Precondiciones
         UUID userId = UUID.randomUUID();
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "en");
         user.setId(userId);
         
         Medic existingMedic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
@@ -114,7 +114,7 @@ public class MedicServiceImplTest {
         String licenseWithSpaces = "  " + LICENSE_NUMBER + "  ";
         String specialtyWithSpaces = "  " + SPECIALTY + "  ";
         
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "en");
         user.setId(userId);
         
         Medic expectedMedic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
@@ -143,7 +143,7 @@ public class MedicServiceImplTest {
         String newPostalCode = "C1043";
         String newCountry = "Argentina";
         
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "en");
         Medic existingMedic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
         existingMedic.setId(medicId);
 
@@ -193,7 +193,7 @@ public class MedicServiceImplTest {
         String licenseWithSpaces = "  MP999888  ";
         String specialtyWithSpaces = "  Neurología  ";
         
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "en");
         Medic existingMedic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
         existingMedic.setId(medicId);
         
@@ -217,7 +217,7 @@ public class MedicServiceImplTest {
     public void testCreateOrUpdateExistingMedic(){
         // 1. Precondiciones - Medic ya existe
         UUID userId = UUID.randomUUID();
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "en");
         user.setId(userId);
         
         Medic existingMedic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
@@ -233,7 +233,7 @@ public class MedicServiceImplTest {
         
         // 2. Ejercitar la class under test
         Medic result = medicService.createOrUpdateMedic(ID_NUMBER, "Updated Name", "Updated Last",
-                DOB, "updated@email.com", "+54-11-9999-9999", LICENSE_NUMBER, newSpecialty, "password");
+                DOB, "updated@email.com", "+54-11-9999-9999", LICENSE_NUMBER, newSpecialty, "password", "en");
         
         // 3. Postcondiciones
         assertNotNull(result);
@@ -245,7 +245,7 @@ public class MedicServiceImplTest {
     @Test
     public void testCreateOrUpdateNewUserAndMedic(){
         // 1. Precondiciones - No existe medic ni user
-        User newUser = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        User newUser = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "en");
         newUser.setId(UUID.randomUUID());
         
         Medic newMedic = new Medic(newUser, LICENSE_NUMBER, SPECIALTY);
@@ -253,12 +253,12 @@ public class MedicServiceImplTest {
         
         when(medicDaoMock.findAll(null, null, LICENSE_NUMBER)).thenReturn(List.of());
         when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of());
-        when(userServiceMock.create(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, "password")).thenReturn(newUser);
+        when(userServiceMock.create(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, "password", "en")).thenReturn(newUser);
         when(medicDaoMock.create(org.mockito.ArgumentMatchers.any(Medic.class))).thenReturn(newMedic);
         
         // 2. Ejercitar la class under test
         Medic result = medicService.createOrUpdateMedic(ID_NUMBER, FIRST, LAST,
-                DOB, EMAIL, MOBILE, LICENSE_NUMBER, SPECIALTY, "password");
+                DOB, EMAIL, MOBILE, LICENSE_NUMBER, SPECIALTY, "password", "en");
         
         // 3. Postcondiciones
         assertNotNull(result);
@@ -271,7 +271,7 @@ public class MedicServiceImplTest {
     public void testCreateOrUpdateExistingUserNewMedic(){
         // 1. Precondiciones - User existe pero medic no
         UUID userId = UUID.randomUUID();
-        User existingUser = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        User existingUser = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "en");
         existingUser.setId(userId);
         
         Medic newMedic = new Medic(existingUser, LICENSE_NUMBER, SPECIALTY);
@@ -283,7 +283,7 @@ public class MedicServiceImplTest {
         
         // 2. Ejercitar la class under test
         Medic result = medicService.createOrUpdateMedic(ID_NUMBER, "Updated Name", "Updated Last",
-                DOB, "updated@email.com", "+54-11-9999-9999", LICENSE_NUMBER, SPECIALTY, "password");
+                DOB, "updated@email.com", "+54-11-9999-9999", LICENSE_NUMBER, SPECIALTY, "password", "en");
         
         // 3. Postcondiciones
         assertNotNull(result);
@@ -296,7 +296,7 @@ public class MedicServiceImplTest {
     public void testCreateOrUpdateUserNotFoundForExistingMedic(){
         // 1. Precondiciones - Medic existe pero su user no se encuentra
         UUID userId = UUID.randomUUID();
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "en");
         user.setId(userId);
         
         Medic existingMedic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
@@ -308,7 +308,7 @@ public class MedicServiceImplTest {
         // 2. Ejercitar la class under test y 3. Postcondiciones
         try {
             medicService.createOrUpdateMedic(ID_NUMBER, FIRST, LAST,
-                    DOB, EMAIL, MOBILE, LICENSE_NUMBER, SPECIALTY, "password");
+                    DOB, EMAIL, MOBILE, LICENSE_NUMBER, SPECIALTY, "password", "en");
             fail("Should have thrown UserNotFoundException");
         } catch (UserNotFoundException e) {
             assertEquals("User not found for existing medic with idNumber: " + ID_NUMBER, e.getMessage());
@@ -326,7 +326,7 @@ public class MedicServiceImplTest {
         String country = "Argentina";
         LocalTime duration = LocalTime.of(0, 30); // 30 minutos
         
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "en");
         Medic existingMedic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
         existingMedic.setId(medicId);
         
@@ -389,7 +389,7 @@ public class MedicServiceImplTest {
         UUID medicId = UUID.randomUUID();
         String tooLongName = "a".repeat(65);
         
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "en");
         Medic existingMedic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
         existingMedic.setId(medicId);
         
@@ -411,7 +411,7 @@ public class MedicServiceImplTest {
         String nameWithSpaces = "  Office Name  ";
         String addressWithSpaces = "  Av. Corrientes 1234  ";
         
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH);
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "en");
         Medic existingMedic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
         existingMedic.setId(medicId);
         
