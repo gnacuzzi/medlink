@@ -138,17 +138,19 @@ public class UserServiceImpl implements UserService {
     @Override
     public boolean isEmailInUse(String email, UUID excludeUserId) {
         if (email == null || email.trim().isEmpty()) {
+            LOGGER.info("Email is null or empty, cannot be in use");
             return false;
         }
 
         List<User> users = userDao.findAll(email.trim(), null, null);
 
         if (excludeUserId != null) {
+            LOGGER.info("Excluding user ID: {} from email in use check", excludeUserId);
             users = users.stream()
                     .filter(user -> !user.getId().equals(excludeUserId))
                     .collect(java.util.stream.Collectors.toList());
         }
-
+        LOGGER.info("Email {} is in use by {} users", email.trim(), users.size());
         return !users.isEmpty();
     }
 
@@ -156,17 +158,20 @@ public class UserServiceImpl implements UserService {
     @Override
     public boolean isMobileInUse(String mobile, UUID excludeUserId) {
         if (mobile == null || mobile.trim().isEmpty()) {
+            LOGGER.info("Mobile number is null or empty, cannot be in use");
             return false;
         }
 
         List<User> users = userDao.findAll(null, null, mobile.trim());
 
         if (excludeUserId != null) {
+            LOGGER.info("Excluding user ID: {} from mobile in use check", excludeUserId);
             users = users.stream()
                     .filter(user -> !user.getId().equals(excludeUserId))
                     .collect(java.util.stream.Collectors.toList());
         }
 
+        LOGGER.info("Mobile number {} is in use by {} users", mobile.trim(), users.size());
         return !users.isEmpty();
     }
 
