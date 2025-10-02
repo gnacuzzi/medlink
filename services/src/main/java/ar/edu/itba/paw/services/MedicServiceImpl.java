@@ -263,4 +263,28 @@ public class MedicServiceImpl implements MedicService {
         return medicDao.getMedicSchedules(medicId);
     }
 
+    @Transactional(readOnly = true)
+    @Override
+    public boolean isLicenseNumberInUse(String licenseNumber, UUID excludeMedicId) {
+        if (licenseNumber == null || licenseNumber.trim().isEmpty()) {
+            return false;
+        }
+        
+        List<Medic> medics = medicDao.findAll(null, null, licenseNumber.trim());
+        
+        // If no medics found with this license number, it's not in use
+        if (medics.isEmpty()) {
+            return false;
+        }
+        
+        // If we found medics, check if any of them is different from the excluded one
+        for (Medic medic : medics) {
+            if (!medic.getId().equals(excludeMedicId)) {
+                return true;
+            }
+        }
+        
+        return false;
+    }
+
 }

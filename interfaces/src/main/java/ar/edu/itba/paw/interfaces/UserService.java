@@ -21,5 +21,7 @@ public interface UserService {
 
     boolean isEmailInUse(String email, UUID excludeUserId);
 
+    boolean isMobileInUse(String mobile, UUID excludeUserId);
+
     void delete(UUID id);
 }

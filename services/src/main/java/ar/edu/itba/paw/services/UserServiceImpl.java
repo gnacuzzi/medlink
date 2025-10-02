@@ -124,4 +124,22 @@ public class UserServiceImpl implements UserService {
         
         return !users.isEmpty();
     }
+
+    @Transactional(readOnly = true)
+    @Override
+    public boolean isMobileInUse(String mobile, UUID excludeUserId) {
+        if (mobile == null || mobile.trim().isEmpty()) {
+            return false;
+        }
+        
+        List<User> users = userDao.findAll(null, null, mobile.trim());
+        
+        if (excludeUserId != null) {
+            users = users.stream()
+                    .filter(user -> !user.getId().equals(excludeUserId))
+                    .collect(java.util.stream.Collectors.toList());
+        }
+        
+        return !users.isEmpty();
+    }
 }
