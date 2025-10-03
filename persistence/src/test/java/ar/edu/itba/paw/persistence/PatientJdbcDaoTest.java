@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.PatientDao;
-import ar.edu.itba.paw.interfaces.UserDao;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.User;

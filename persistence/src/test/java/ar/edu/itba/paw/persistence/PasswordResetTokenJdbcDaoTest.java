@@ -13,11 +13,8 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.UUID;
 
 import static ar.edu.itba.paw.persistence.TestUtils.insertTestUser;
@@ -40,10 +37,8 @@ public class PasswordResetTokenJdbcDaoTest {
     private static final String ID_NUMBER = "DNI123456";
     private static final String FIRST_NAME = "Test";
     private static final String LAST_NAME = "User";
-    private static final LocalDate DATE_OF_BIRTH = LocalDate.of(1990, 1, 1);
     private static final String EMAIL = "test@example.com";
     private static final String MOBILE = "1234567890";
-    private static final String PASSWORD_HASH = "$2a$10$hashedpassword";
     private static final String TEST_TOKEN = "test-token-123";
 
     @Before

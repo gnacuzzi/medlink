@@ -1,11 +1,8 @@
 package ar.edu.itba.paw.persistence;
 
-import ar.edu.itba.paw.interfaces.ExamDao;
-import ar.edu.itba.paw.interfaces.UserDao;
 import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.Medic;
-import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.persistence.config.TestConfig;
@@ -22,11 +19,7 @@ import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
-import java.sql.PreparedStatement;
-import java.sql.Timestamp;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 

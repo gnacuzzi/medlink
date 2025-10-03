@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.FileDao;
-import ar.edu.itba.paw.interfaces.UserDao;
 import ar.edu.itba.paw.persistence.config.TestConfig;
 import ar.edu.itba.paw.model.File;
 import org.junit.Before;
@@ -15,8 +14,6 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
 import java.util.UUID;
 
 import static ar.edu.itba.paw.persistence.TestUtils.insertTestFile;
@@ -39,8 +36,6 @@ public class FileJdbcDaoTest {
     // Test constants
     private static final String FILENAME = "test-document.pdf";
     private static final byte[] FILE_CONTENT = "Test file content for PDF document".getBytes();
-    private static final String FILENAME_2 = "test-image.jpg";
-    private static final byte[] FILE_CONTENT_2 = "Test image content".getBytes();
 
     @Before
     public void setUp() {
@@ -51,7 +46,7 @@ public class FileJdbcDaoTest {
     @Rollback
     @Test
     public void testCreate(){
-        // 1. Precondiciones - Insert folder directly
+        // 1. Precondiciones
         UUID folderId = insertTestFolder(jdbcTemplate);
         File file = new File(FILENAME, FILE_CONTENT);
         file.setFolderId(folderId);
@@ -69,7 +64,7 @@ public class FileJdbcDaoTest {
     @Rollback
     @Test
     public void testCreateFolder(){
-        // 1. Precondiciones - No setup needed for folder creation
+        // 1. Precondiciones
 
         // 2. Ejercitar la class under test
         UUID folderId = fileDao.createFolder();
@@ -87,7 +82,7 @@ public class FileJdbcDaoTest {
     @Rollback
     @Test
     public void testDelete(){
-        // 1. Precondiciones - Insert test file directly
+        // 1. Precondiciones
         UUID folderId = insertTestFolder(jdbcTemplate);
         UUID fileId = insertTestFile(jdbcTemplate, folderId, FILENAME, FILE_CONTENT);
         Integer countBefore = jdbcTemplate.queryForObject(
@@ -100,7 +95,7 @@ public class FileJdbcDaoTest {
         // 2. Ejercitar la class under test
         fileDao.delete(fileId);
 
-        //3. Postcondiciones - File should be deleted
+        //3. Postcondiciones
         Integer countAfter = jdbcTemplate.queryForObject(
             "SELECT COUNT(*) FROM folder_files WHERE id = ?", 
             Integer.class, 
@@ -112,7 +107,7 @@ public class FileJdbcDaoTest {
     @Rollback
     @Test
     public void testFindById(){
-        // 1. Precondiciones - Insert test file directly
+        // 1. Precondiciones
         UUID folderId = insertTestFolder(jdbcTemplate);
         UUID fileId = insertTestFile(jdbcTemplate, folderId, FILENAME, FILE_CONTENT);
 
