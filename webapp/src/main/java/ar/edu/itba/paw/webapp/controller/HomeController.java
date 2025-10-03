@@ -442,6 +442,8 @@ public class HomeController {
             final HttpServletRequest request) {
         
         LOGGER.info("Medic registration attempt for email: {}, license: {}", form.getEmail(), form.getLicenseNumber());
+        LOGGER.info("Office data - Address: {}, City: {}, PostalCode: {}, Country: {}", 
+                   form.getAddress(), form.getCity(), form.getPostalCode(), form.getCountry());
         
         if (errors.hasErrors()) {
             LOGGER.warn("Medic registration failed due to validation errors for email: {}, errors: {}", 
@@ -459,25 +461,21 @@ public class HomeController {
                 form.getLicenseNumber(),
                 form.getSpecialty(),
                 form.getPassword(),
-                request.getLocale().getLanguage());
+                request.getLocale().getLanguage(),
+                form.getFirstName(),
+                form.getAddress(),
+                form.getCity(),
+                form.getPostalCode(),
+                form.getCountry());
 
             LOGGER.info("Medic successfully registered: {} {} (ID: {}, email: {}, license: {})", 
                        medic.getFirstName(), medic.getLastName(), medic.getId(), 
                        medic.getUser().getEmail(), medic.getLicenseNumber());
+            LOGGER.info("Saved office data - Name: {}, Address: {}, City: {}, PostalCode: {}, Country: {}",
+                       medic.getName(), medic.getAddress(), medic.getCity(), medic.getPostalCode(), medic.getCountry());
 
         try {
-            medicService.updateOfficeData(
-                    medic.getId(),
-                    form.getFirstName(),
-                    form.getAddress(),
-                    form.getCity(),
-                    form.getPostalCode(),
-                    form.getCountry(),
-                    LocalTime.of(0, 30)
-            );
             
-            LOGGER.info("Office data updated for medic: {} (ID: {})", medic.getUser().getEmail(), medic.getId());
-
             autoLogin(form.getEmail(), form.getPassword(), request);
             
             LOGGER.info("Auto-login successful for newly registered medic: {}", form.getEmail());

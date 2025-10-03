@@ -11,7 +11,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
-import org.springframework.validation.Errors;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -313,26 +312,6 @@ public class ProfileController {
                     return new ModelAndView("redirect:/profile");
                 }
 
-                // Validate all unique fields
-                boolean hasValidationErrors = false;
-
-                // Validate email uniqueness
-                if (validateUniqueField(user.getEmail(), form.getEmail(), "email",
-                        "email.already.exists", errors, user)) {
-                    hasValidationErrors = true;
-                }
-
-                // Validate mobile uniqueness
-                if (validateUniqueField(user.getMobile(), form.getMobile(), "mobile",
-                        "mobile.already.exists", errors, user)) {
-                    hasValidationErrors = true;
-                }
-
-                // If there are validation errors, return the form with all errors
-                if (hasValidationErrors) {
-                    return createErrorModelAndView("profile/editPatientProfile", patient, form);
-                }
-
                 userService.update(user.getId(), form.getFirstName(), form.getLastName(),
                         user.getDateOfBirth(), form.getEmail(), form.getMobile(), form.getLocale());
 
@@ -421,31 +400,6 @@ public class ProfileController {
                 if (user == null) {
                     redirectAttributes.addFlashAttribute("error", "User not found");
                     return new ModelAndView("redirect:/profile");
-                }
-
-                // Validate all unique fields
-                boolean hasValidationErrors = false;
-
-                // Validate email uniqueness
-                if (validateUniqueField(user.getEmail(), form.getEmail(), "email",
-                        "email.already.exists", errors, user)) {
-                    hasValidationErrors = true;
-                }
-
-                // Validate license number uniqueness
-                if (validateUniqueLicenseNumber(medic.getLicenseNumber(), form.getLicenseNumber(), medic, errors)) {
-                    hasValidationErrors = true;
-                }
-
-                // Validate mobile uniqueness
-                if (validateUniqueField(user.getMobile(), form.getMobile(), "mobile",
-                        "mobile.already.exists", errors, user)) {
-                    hasValidationErrors = true;
-                }
-
-                // If there are validation errors, return the form with all errors
-                if (hasValidationErrors) {
-                    return createErrorModelAndView("profile/editMedicProfile", medic, form);
                 }
 
                 userService.update(user.getId(), form.getFirstName(), form.getLastName(),
@@ -537,30 +491,6 @@ public class ProfileController {
                     return new ModelAndView("redirect:/profile");
                 }
 
-                // Validate all unique fields
-                boolean hasValidationErrors = false;
-
-                // Validate email uniqueness
-                if (validateUniqueField(user.getEmail(), form.getEmail(), "email",
-                        "email.already.exists", errors, user)) {
-                    hasValidationErrors = true;
-                }
-
-                // Validate license number uniqueness
-                if (validateUniqueLicenseNumber(medic.getLicenseNumber(), form.getLicenseNumber(), medic, errors)) {
-                    hasValidationErrors = true;
-                }
-
-                // Validate mobile uniqueness
-                if (validateUniqueField(user.getMobile(), form.getMobile(), "mobile",
-                        "mobile.already.exists", errors, user)) {
-                    hasValidationErrors = true;
-                }
-
-                // If there are validation errors, return the form with all errors
-                if (hasValidationErrors) {
-                    return createErrorModelAndView("profile/editMedicPersonal", medic, form);
-                }
 
                 userService.update(user.getId(), form.getFirstName(), form.getLastName(),
                         user.getDateOfBirth(), form.getEmail(), form.getMobile(), form.getLocale());
@@ -582,91 +512,5 @@ public class ProfileController {
         return new ModelAndView("redirect:/profile");
     }
 
-    /**
-     * Validates if a field value is unique and adds error to the errors object if
-     * not.
-     * 
-     * @param currentValue The current value of the field
-     * @param newValue     The new value to validate
-     * @param fieldName    The name of the field for error reporting
-     * @param errorCode    The error code for internationalization
-     * @param errors       The binding result errors object
-     * @param user         The user object for validation
-     * @return true if validation fails (field is not unique), false if validation
-     *         passes
-     */
-    private boolean validateUniqueField(String currentValue, String newValue, String fieldName,
-            String errorCode, Errors errors, User user) {
-        if (!currentValue.equals(newValue)) {
-            boolean isInUse = false;
-
-            switch (fieldName) {
-                case "email":
-                    isInUse = userService.isEmailInUse(newValue, user.getId());
-                    break;
-                case "mobile":
-                    isInUse = userService.isMobileInUse(newValue, user.getId());
-                    break;
-                default:
-                    LOGGER.warn("Unknown field name for validation: {}", fieldName);
-                    return false;
-            }
-
-            if (isInUse) {
-                errors.rejectValue(fieldName, errorCode, "This " + fieldName + " is already in use");
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Validates if a license number is unique for a medic and adds error to the
-     * errors object if not.
-     * 
-     * @param currentValue The current license number
-     * @param newValue     The new license number to validate
-     * @param medic        The medic object
-     * @param errors       The binding result errors object
-     * @return true if validation fails (license number is not unique), false if
-     *         validation passes
-     */
-    private boolean validateUniqueLicenseNumber(String currentValue, String newValue, Medic medic, Errors errors) {
-        if (!currentValue.equals(newValue)) {
-            if (medicService.isLicenseNumberInUse(newValue, medic.getId())) {
-                errors.rejectValue("licenseNumber", "licenseNumber.already.exists",
-                        "This license number is already in use");
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Creates an error ModelAndView with the appropriate objects for the given
-     * entity and form.
-     * 
-     * @param viewName The view name to return
-     * @param entity   The entity object (Patient or Medic)
-     * @param form     The form object
-     * @return ModelAndView configured with the appropriate objects
-     */
-    private ModelAndView createErrorModelAndView(String viewName, Object entity, Object form) {
-        final ModelAndView errorMav = new ModelAndView(viewName);
-
-        if (entity instanceof Patient) {
-            errorMav.addObject("patient", entity);
-            errorMav.addObject("patientProfileForm", form);
-        } else if (entity instanceof Medic) {
-            errorMav.addObject("medic", entity);
-            if (form.getClass().getSimpleName().contains("Profile")) {
-                errorMav.addObject("medicProfileForm", form);
-            } else {
-                errorMav.addObject("medicPersonalForm", form);
-            }
-        }
-
-        return errorMav;
-    }
 
 }

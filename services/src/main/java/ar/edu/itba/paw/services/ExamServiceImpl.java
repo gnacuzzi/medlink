@@ -69,9 +69,9 @@ public class ExamServiceImpl implements ExamService {
     @Override
     public PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, 
             int page, int pageSize, UUID medicId) {
-        LOGGER.info("Finding paginated exams - appointmentId: {}, patientId: {}, type: {}, medicId: {}, page: {}, pageSize: {}", 
+        LOGGER.info("Finding paginated exams - appointmentId: {}, patientId: {}, type: {}, medicId: {}, page: {}, pageSize: {}",
                    appointmentId, patientId, type, medicId, page, pageSize);
-        
+
         if (appointmentId != null && patientId != null) {
             LOGGER.error("Appointment id and patient id cannot be provided together");
             throw new InvalidParameterException("Appointment id and patient id cannot be provided together");
@@ -106,7 +106,7 @@ public class ExamServiceImpl implements ExamService {
                 .filter(e -> e.getResultFiles() == null || e.getResultFiles().isEmpty())
                 .limit(limit)
                 .toList();
-        LOGGER.info("Found {} pending exams for medic: {} out of {} total exams", 
+        LOGGER.info("Found {} pending exams for medic: {} out of {} total exams",
                    pendingExams.size(), medicId, examResult.getItems().size());
         return pendingExams;
     }
@@ -143,7 +143,7 @@ public class ExamServiceImpl implements ExamService {
                 .filter(e -> e.getResultFiles() == null || e.getResultFiles().isEmpty())
                 .limit(limit)
                 .toList();
-        LOGGER.info("Found {} pending exams for patient: {} out of {} total exams", 
+        LOGGER.info("Found {} pending exams for patient: {} out of {} total exams",
                    pendingExams.size(), patientId, examResult.getItems().size());
         return pendingExams;
     }
@@ -181,7 +181,7 @@ public class ExamServiceImpl implements ExamService {
                 .map(e -> e.getMedic().getId())
                 .distinct()
                 .count();
-        LOGGER.info("Patient {} has exams from {} unique medics (total {} exams)", 
+        LOGGER.info("Patient {} has exams from {} unique medics (total {} exams)",
                    patientId, uniqueMedicCount, examResult.getItems().size());
         return uniqueMedicCount;
     }
@@ -189,7 +189,7 @@ public class ExamServiceImpl implements ExamService {
     @Transactional
     @Override
     public Exam create(final UUID patientId, UUID medicId, String description, String type, List<File> orderFiles){
-        LOGGER.info("Creating exam for patient: {}, medic: {}, type: {} with {} order files", 
+        LOGGER.info("Creating exam for patient: {}, medic: {}, type: {} with {} order files",
                    patientId, medicId, type, orderFiles != null ? orderFiles.size() : 0);
         // TODO: validar que si pasa appointment, no se pase patientId ni medicId
 
@@ -223,17 +223,18 @@ public class ExamServiceImpl implements ExamService {
         }
 
         Exam createdExam = examDao.create(exam, orderFolderId, resultFolderId);
-        LOGGER.info("Successfully created exam with ID: {} for patient: {} and medic: {}", 
+        LOGGER.info("Successfully created exam with ID: {} for patient: {} and medic: {}",
                    createdExam.getId(), patientId, medicId);
 
         String patientEmail = null;
+        String patientLocale = null;
         if (createdExam != null && createdExam.getPatient() != null) {
             patientEmail = createdExam.getPatient().getEmail();
-
+            patientLocale = createdExam.getPatient().getUser().getLocale();
         }
         if (patientEmail != null) {
             LOGGER.info("Sending exam request email to patient: {}", patientEmail);
-            emailService.sendExamRequestEmail(patientEmail, createdExam);
+            emailService.sendExamRequestEmail(patientEmail, createdExam, patientLocale);
         } else {
             LOGGER.warn("Could not send exam request email - patient email not available for exam: {}", createdExam.getId());
         }
@@ -246,7 +247,7 @@ public class ExamServiceImpl implements ExamService {
     @Transactional
     @Override
     public Exam update(UUID id, String description, String type, String resultResponse) {
-        LOGGER.info("Updating exam with ID: {}, description: {}, type: {}, resultResponse provided: {}", 
+        LOGGER.info("Updating exam with ID: {}, description: {}, type: {}, resultResponse provided: {}",
                    id, description != null, type != null, resultResponse != null);
         Exam exam = examDao.findById(id);
         if (exam == null) {
@@ -267,13 +268,14 @@ public class ExamServiceImpl implements ExamService {
         }
         Exam updatedExam = examDao.update(id, exam);
         LOGGER.info("Successfully updated exam with ID: {}", id);
-        
+
         // Si se actualizó el resultResponse, enviar email al paciente
         if (resultResponse != null && updatedExam != null && updatedExam.getPatient() != null) {
             String patientEmail = updatedExam.getPatient().getEmail();
+            String patientLocale = updatedExam.getPatient().getUser().getLocale();
             if (patientEmail != null) {
                 LOGGER.info("Sending exam comment email to patient: {} for exam: {}", patientEmail, id);
-                emailService.sendExamCommentAddedEmail(patientEmail, updatedExam);
+                emailService.sendExamCommentAddedEmail(patientEmail, updatedExam, patientLocale);
             } else {
                 LOGGER.warn("Could not send exam comment email - patient email not available for exam: {}", id);
             }
@@ -308,9 +310,10 @@ public class ExamServiceImpl implements ExamService {
         String doctorEmail = null;
         if (exam != null && exam.getMedic() != null) {
             doctorEmail = exam.getMedic().getEmail();
+            String doctorLocale = exam.getMedic().getUser().getLocale();
             if (doctorEmail != null) {
                 LOGGER.info("Sending exam uploaded email to doctor: {} for exam: {}", doctorEmail, examId);
-                emailService.sendExamUploadedEmail(doctorEmail, exam);
+                emailService.sendExamUploadedEmail(doctorEmail, exam, doctorLocale);
             } else {
                 LOGGER.warn("Could not send exam uploaded email - doctor email not available for exam: {}", examId);
             }

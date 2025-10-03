@@ -65,8 +65,8 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         
         String resetUrl = baseUrl + "/reset-password/?token=" + token;
         LOGGER.info("Sending password reset email to: {} with reset URL", email);
-        
-        emailService.sendPasswordReset(email, resetUrl);
+
+        emailService.sendPasswordReset(email, resetUrl, user.getLocale());
         LOGGER.info("Successfully processed password reset request for email: {}", email);
     }
 
@@ -115,7 +115,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         
         LOGGER.info("Marking token as used for user: {}", userId);
         passwordResetTokenDao.markUsed(token, LocalDateTime.now());
-        
+
         LOGGER.info("Successfully completed password reset for user: {}", userId);
     }
 }
