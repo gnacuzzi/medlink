@@ -49,11 +49,11 @@ public class EmailServiceImpl implements EmailService {
 
     @Async
     @Override
-    public void sendExamUploadedEmail(String to, Exam exam) {
+    public void sendExamUploadedEmail(String to, Exam exam, String userLocale) {
+            Locale locale = userLocale != null ? Locale.forLanguageTag(userLocale) : Locale.forLanguageTag("en");
             LOGGER.info("Sending exam uploaded email to: {} for exam ID: {}, type: {}", to, exam.getId(), exam.getType());
-            Locale userLocale = Locale.forLanguageTag("es");
             Object[] subjectArgs = new Object[] { exam.getType() };
-            String subject = messageSource.getMessage("email.exam.uploaded.subject", subjectArgs, userLocale);
+            String subject = messageSource.getMessage("email.exam.uploaded.subject", subjectArgs, locale);
 
             Map<String, Object> examVm = new HashMap<>();
             Map<String, Object> patientVm = new HashMap<>();
@@ -79,10 +79,10 @@ public class EmailServiceImpl implements EmailService {
                 examVm.put("uploadedAt", uploadedDate);
             }
 
-            Context ctx = new Context(userLocale);
+            Context ctx = new Context(locale);
             ctx.setVariable("exam", examVm);
 
-            LOGGER.info("Processing exam uploaded email template for patient: {} {}, medic: {} {}", 
+            LOGGER.info("Processing exam uploaded email template for patient: {} {}, medic: {} {}",
                        exam.getPatient().getFirstName(), exam.getPatient().getLastName(),
                        exam.getMedic().getFirstName(), exam.getMedic().getLastName());
             String html = templateEngine.process("mail/examUploadedEmailTemplate", ctx);
@@ -92,11 +92,11 @@ public class EmailServiceImpl implements EmailService {
 
     @Async
     @Override
-    public void sendExamRequestEmail(String to, Exam exam) {
+    public void sendExamRequestEmail(String to, Exam exam, String userLocale) {
+        Locale locale = userLocale != null ? Locale.forLanguageTag(userLocale) : Locale.forLanguageTag("en");
         LOGGER.info("Sending exam request email to: {} for exam ID: {}, type: {}", to, exam.getId(), exam.getType());
-        Locale userLocale = Locale.forLanguageTag("es");
         Object[] subjectArgs = new Object[] { exam.getType() };
-        String subject = messageSource.getMessage("email.exam.request.subject", subjectArgs, userLocale);
+        String subject = messageSource.getMessage("email.exam.request.subject", subjectArgs, locale);
 
         // Build template variables, matching the template expectations
         Map<String, Object> examVm = new HashMap<>();
@@ -120,7 +120,7 @@ public class EmailServiceImpl implements EmailService {
             examVm.put("requestDate", requestDate);
         }
 
-        Context ctx = new Context(userLocale);
+        Context ctx = new Context(locale);
         ctx.setVariable("appUrl", baseURL);
         ctx.setVariable("exam", examVm);
 
@@ -129,7 +129,7 @@ public class EmailServiceImpl implements EmailService {
         List<File> orderFiles = exam.getOrderFiles();
         List<File> completeOrderFiles = new ArrayList<>();
         LOGGER.info("Processing {} order files for exam request email", orderFiles != null ? orderFiles.size() : 0);
-        
+
         if (orderFiles != null) {
             for (File file : orderFiles) {
 
@@ -155,11 +155,11 @@ public class EmailServiceImpl implements EmailService {
 
     @Async
     @Override
-    public void sendExamCommentAddedEmail(String to, Exam exam) {
+    public void sendExamCommentAddedEmail(String to, Exam exam, String userLocale) {
+        Locale locale = userLocale != null ? Locale.forLanguageTag(userLocale) : Locale.forLanguageTag("en");
         LOGGER.info("Sending exam comment added email to: {} for exam ID: {}, type: {}", to, exam.getId(), exam.getType());
-        Locale userLocale = Locale.forLanguageTag("es");
         Object[] subjectArgs = new Object[] { exam.getType() };
-        String subject = messageSource.getMessage("email.exam.comment.subject", subjectArgs, userLocale);
+        String subject = messageSource.getMessage("email.exam.comment.subject", subjectArgs, locale);
 
         // Build template variables, matching the template expectations
         Map<String, Object> examVm = new HashMap<>();
@@ -184,7 +184,7 @@ public class EmailServiceImpl implements EmailService {
             examVm.put("commentDate", commentDate);
         }
 
-        Context ctx = new Context(userLocale);
+        Context ctx = new Context(locale);
         ctx.setVariable("appUrl", baseURL);
         ctx.setVariable("exam", examVm);
 
@@ -242,12 +242,12 @@ public class EmailServiceImpl implements EmailService {
     }
 
     @Override
-    public void sendPasswordReset(String toEmail, String resetUrl) {
+    public void sendPasswordReset(String toEmail, String resetUrl, String userLocale) {
+        Locale locale = userLocale != null ? Locale.forLanguageTag(userLocale) : Locale.forLanguageTag("en");
+        String subject = messageSource.getMessage("email.password.reset.subject", null, locale);
         LOGGER.info("Sending password reset email to: {}", toEmail);
-        Locale userLocale = Locale.forLanguageTag("es");
-        String subject = messageSource.getMessage("email.password.reset.subject", null, userLocale);
 
-        Context ctx = new Context(userLocale);
+        Context ctx = new Context(locale);
         ctx.setVariable("resetUrl", resetUrl);
         ctx.setVariable("appUrl", baseURL);
 
