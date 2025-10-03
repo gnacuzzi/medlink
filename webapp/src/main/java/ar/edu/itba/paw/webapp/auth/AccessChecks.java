@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.ExamService;
 
 @Component("accessChecks")
@@ -14,9 +15,11 @@ public class AccessChecks {
     private static final Logger LOGGER = LoggerFactory.getLogger(AccessChecks.class);
 
     private final ExamService examService;
+    private final AppointmentService appointmentService;
 
-    public AccessChecks(ExamService examService) {
+    public AccessChecks(ExamService examService, AppointmentService appointmentService) {
         this.examService = examService;
+        this.appointmentService = appointmentService;
     }
 
     public boolean canSeeExam(Authentication auth, UUID examId) {
@@ -51,6 +54,144 @@ public class AccessChecks {
             return false;
         } catch (Exception e) {
             LOGGER.warn("Unexpected error in canSeeExamByIdString for '{}' : {}", examIdStr, e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean canSeeAppointment(Authentication auth, UUID appointmentId) {
+        try {
+            if (auth == null || !auth.isAuthenticated()) return false;
+
+            String username = auth.getName();
+
+            boolean isMedic = auth.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_MEDIC"));
+            if (isMedic) {
+                return appointmentService.isOwnedByMedicUsername(appointmentId, username);
+            }
+
+            boolean isPatient = auth.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_PATIENT"));
+            if (!isPatient) return false;
+
+            return appointmentService.isOwnedByPatientUsername(appointmentId, username);
+        } catch (Exception e) {
+            LOGGER.warn("Error while evaluating canSeeAppointment for appointmentId {}: {}", appointmentId, e.getMessage());
+            return false;
+        }
+    }
+
+    // New safe wrapper: accept id as String, parse to UUID and delegate; return false on invalid format
+    public boolean canSeeAppointmentByIdString(Authentication auth, String appointmentIdStr) {
+        if (appointmentIdStr == null) return false;
+        try {
+            LOGGER.debug("canSeeAppointmentByIdString called with appointmentIdStr={}", appointmentIdStr);
+            UUID appointmentId = UUID.fromString(appointmentIdStr);
+            return canSeeAppointment(auth, appointmentId);
+        } catch (IllegalArgumentException e) {
+            LOGGER.debug("Invalid UUID format for appointment id '{}': {}", appointmentIdStr, e.getMessage());
+            return false;
+        } catch (Exception e) {
+            LOGGER.warn("Unexpected error in canSeeAppointmentByIdString for '{}' : {}", appointmentIdStr, e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean canAccessFile(Authentication auth, UUID fileId) {
+        try {
+            if (auth == null || !auth.isAuthenticated()) return false;
+
+            String username = auth.getName();
+
+            boolean isMedic = auth.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_MEDIC"));
+            if (isMedic) {
+                return examService.isFileOwnedByMedicUsername(fileId, username);
+            }
+
+            boolean isPatient = auth.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_PATIENT"));
+            if (!isPatient) return false;
+
+            return examService.isFileOwnedByPatientUsername(fileId, username);
+        } catch (Exception e) {
+            LOGGER.warn("Error while evaluating canAccessFile for fileId {}: {}", fileId, e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean canAccessFileByIdString(Authentication auth, String fileIdStr) {
+        if (fileIdStr == null) return false;
+        try {
+            LOGGER.debug("canAccessFileByIdString called with fileIdStr={}", fileIdStr);
+            UUID fileId = UUID.fromString(fileIdStr);
+            return canAccessFile(auth, fileId);
+        } catch (IllegalArgumentException e) {
+            LOGGER.debug("Invalid UUID format for file id '{}': {}", fileIdStr, e.getMessage());
+            return false;
+        } catch (Exception e) {
+            LOGGER.warn("Unexpected error in canAccessFileByIdString for '{}' : {}", fileIdStr, e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean canAccessPatientDetailsByIdString(Authentication auth, String patientIdStr) {
+        if (patientIdStr == null) return false;
+        try {
+            UUID patientId = UUID.fromString(patientIdStr);
+            if (auth == null || !auth.isAuthenticated()) return false;
+
+            boolean isMedic = auth.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_MEDIC"));
+            if (!isMedic) {
+                LOGGER.debug("User {} tried to access patient {} without MEDIC role", auth.getName(), patientId);
+                return false;
+            }
+
+            String username = auth.getName();
+            boolean allowed = appointmentService.hasAppointmentWithMedic(patientId, username);
+            if (!allowed) {
+                LOGGER.debug("Medic {} has no appointment history with patient {}", username, patientId);
+            }
+            return allowed;
+        } catch (IllegalArgumentException e) {
+            LOGGER.debug("Invalid UUID format for patient id '{}': {}", patientIdStr, e.getMessage());
+            return false;
+        } catch (Exception e) {
+            LOGGER.warn("Unexpected error in canAccessPatientDetailsByIdString for '{}' : {}", patientIdStr, e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean canMedicCommentExam(Authentication auth, UUID examId) {
+        try {
+            if (auth == null || !auth.isAuthenticated()) return false;
+
+            boolean isMedic = auth.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_MEDIC"));
+            if (!isMedic) {
+                return false;
+            }
+
+            String username = auth.getName();
+            return examService.isOwnedByMedicUsername(examId, username);
+        } catch (Exception e) {
+            LOGGER.warn("Error while evaluating canMedicCommentExam for examId {}: {}", examId, e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean canMedicCommentExamByIdString(Authentication auth, String examIdStr) {
+        if (examIdStr == null) return false;
+        try {
+            LOGGER.debug("canMedicCommentExamByIdString called with examIdStr={}", examIdStr);
+            UUID examId = UUID.fromString(examIdStr);
+            return canMedicCommentExam(auth, examId);
+        } catch (IllegalArgumentException e) {
+            LOGGER.debug("Invalid UUID format for exam id '{}': {}", examIdStr, e.getMessage());
+            return false;
+        } catch (Exception e) {
+            LOGGER.warn("Unexpected error in canMedicCommentExamByIdString for '{}' : {}", examIdStr, e.getMessage());
             return false;
         }
     }
