@@ -45,6 +45,32 @@ public class MedicJdbcDaoTest {
     private static final String  PWD_HASH  = "$2a$10$hashDeEjemplo";
     private static final String LICENSE_NUMBER = "MED123456";
     private static final String SPECIALTY = "Cardiology";
+    
+    private static final String TEST_ID_NUMBER_1 = "DNI1111111";
+    private static final String TEST_ID_NUMBER_2 = "DNI2222222";
+    private static final String TEST_ID_NUMBER_3 = "DNI3333333";
+    private static final String TEST_EMAIL_1 = "medic1@example.com";
+    private static final String TEST_EMAIL_2 = "medic2@example.com";
+    private static final String TEST_EMAIL_3 = "medic3@example.com";
+    private static final String TEST_MOBILE_1 = "+54-11-1111-1111";
+    private static final String TEST_MOBILE_2 = "+54-11-2222-2222";
+    private static final String TEST_MOBILE_3 = "+54-11-3333-3333";
+    private static final String TEST_LICENSE_1 = "LIC111111";
+    private static final String TEST_LICENSE_2 = "LIC222222";
+    private static final String TEST_LICENSE_3 = "LIC333333";
+    private static final String TEST_SPECIALTY_NEUROLOGY = "Neurology";
+    
+    private static final String NEW_SPECIALTY = "Neurology";
+    private static final String NEW_OFFICE_NAME = "New Office Name";
+    private static final String NEW_OFFICE_ADDRESS = "New Office Address 123";
+    private static final String NEW_OFFICE_CITY = "Buenos Aires";
+    private static final String NEW_OFFICE_POSTAL_CODE = "C1000";
+    private static final String NEW_OFFICE_COUNTRY = "Argentina";
+    
+    private static final String INVALID_SUFFIX = "invalid!";
+    private static final String INVALID_EMAIL = "invalid@email.com";
+    
+    private static final String GENERIC_USER = "user";
 
 
     private JdbcTemplate jdbcTemplate;
@@ -232,7 +258,7 @@ public class MedicJdbcDaoTest {
         insertTestUserAndMedic(jdbcTemplate);
 
         // 2. Ejercitar la class under test
-        Medic medic = medicDao.findByEmail("invalid@email.com");
+        Medic medic = medicDao.findByEmail(INVALID_EMAIL);
 
         // 3. Postcondiciones
         assertNull(medic);
@@ -259,7 +285,7 @@ public class MedicJdbcDaoTest {
         insertTestUserAndMedic(jdbcTemplate);
 
         // 2. Ejercitar la class under test
-        Medic medic = medicDao.findAll(null, SPECIALTY+"invalid!", null).stream().findFirst().orElse(null);
+        Medic medic = medicDao.findAll(null, SPECIALTY+INVALID_SUFFIX, null).stream().findFirst().orElse(null);
 
         //3. Postcondiciones
         assertNull(medic);
@@ -286,7 +312,7 @@ public class MedicJdbcDaoTest {
         insertTestUserAndMedic(jdbcTemplate);
 
         // 2. Ejercitar la class under test
-        Medic medic = medicDao.findAll(null, null, LICENSE_NUMBER+"invalid!").stream().findFirst().orElse(null);
+        Medic medic = medicDao.findAll(null, null, LICENSE_NUMBER+INVALID_SUFFIX).stream().findFirst().orElse(null);
 
         //3. Postcondiciones
         assertNull(medic);
@@ -304,20 +330,15 @@ public class MedicJdbcDaoTest {
             LICENSE_NUMBER
         );
 
-        String newOfficeName = "New Office Name";
-        String newOfficeAddress = "New Office Address 123";
-        String newOfficeCity = "Buenos Aires";
-        String newOfficePostalCode = "C1000";
-        String newOfficeCountry = "Argentina";
         LocalTime newAppointmentDuration = LocalTime.of(1, 0);
 
         // 2. Ejercitar la class under test
-        medicDao.updateOfficeData(UUID.fromString(medicId), newOfficeName, newOfficeAddress, newOfficeCity, newOfficePostalCode, newOfficeCountry, newAppointmentDuration);
+        medicDao.updateOfficeData(UUID.fromString(medicId), NEW_OFFICE_NAME, NEW_OFFICE_ADDRESS, NEW_OFFICE_CITY, NEW_OFFICE_POSTAL_CODE, NEW_OFFICE_COUNTRY, newAppointmentDuration);
 
         // 3. Postcondiciones
         Medic updatedMedic = medicDao.findById(UUID.fromString(medicId));
         assertNotNull(updatedMedic);
-        assertEquals(newOfficeAddress, updatedMedic.getAddress());
+        assertEquals(NEW_OFFICE_ADDRESS, updatedMedic.getAddress());
     }
 
 
@@ -376,15 +397,14 @@ public class MedicJdbcDaoTest {
         String medicId = getMedicIdByLicenseNumber(LICENSE_NUMBER);
 
         Medic medic = medicDao.findById(UUID.fromString(medicId));
-        String newSpecialty = "Neurology";
-        medic.setSpecialty(newSpecialty);
+        medic.setSpecialty(NEW_SPECIALTY);
 
         // 2. Ejercitar la class under test
         Medic updatedMedic = medicDao.update(medic);
 
         // 3. Postcondiciones
         assertNotNull(updatedMedic);
-        assertEquals(newSpecialty, updatedMedic.getSpecialty());
+        assertEquals(NEW_SPECIALTY, updatedMedic.getSpecialty());
     }
 
 
@@ -393,24 +413,24 @@ public class MedicJdbcDaoTest {
     @Test
     public void testFindMedicsWithMultipleFilters(){
         // 1. Precondiciones
-        UUID userId1 = insertTestUser(jdbcTemplate, "DNI1111111", "user", "user", "medic1@example.com", "+54-11-1111-1111");
-        UUID userId2 = insertTestUser(jdbcTemplate, "DNI2222222", "user", "user","medic2@example.com", "+54-11-2222-2222");
-        UUID userId3 = insertTestUser(jdbcTemplate, "DNI3333333", "user", "user","medic3@example.com", "+54-11-3333-3333");
+        UUID userId1 = insertTestUser(jdbcTemplate, TEST_ID_NUMBER_1, GENERIC_USER, GENERIC_USER, TEST_EMAIL_1, TEST_MOBILE_1);
+        UUID userId2 = insertTestUser(jdbcTemplate, TEST_ID_NUMBER_2, GENERIC_USER, GENERIC_USER,TEST_EMAIL_2, TEST_MOBILE_2);
+        UUID userId3 = insertTestUser(jdbcTemplate, TEST_ID_NUMBER_3, GENERIC_USER, GENERIC_USER,TEST_EMAIL_3, TEST_MOBILE_3);
         
-        UUID medicId1 = insertTestMedic(jdbcTemplate, userId1, "LIC111111", "Cardiology");
-        UUID medicId2 = insertTestMedic(jdbcTemplate, userId2, "LIC222222", "Neurology");
-        UUID medicId3 = insertTestMedic(jdbcTemplate, userId3, "LIC333333", "Cardiology");
+        UUID medicId1 = insertTestMedic(jdbcTemplate, userId1, TEST_LICENSE_1, SPECIALTY);
+        UUID medicId2 = insertTestMedic(jdbcTemplate, userId2, TEST_LICENSE_2, TEST_SPECIALTY_NEUROLOGY);
+        UUID medicId3 = insertTestMedic(jdbcTemplate, userId3, TEST_LICENSE_3, SPECIALTY);
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Medic> result = medicDao.findAllPaginated(userId1, "Cardiology", "LIC111111", 1, 10);
+        PaginatedResult<Medic> result = medicDao.findAllPaginated(userId1, SPECIALTY, TEST_LICENSE_1, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(result);
         assertEquals(1, result.getItems().size());
         assertEquals(1, result.getTotalItems());
         assertEquals(medicId1, result.getItems().get(0).getId());
-        assertEquals("Cardiology", result.getItems().get(0).getSpecialty());
-        assertEquals("LIC111111", result.getItems().get(0).getLicenseNumber());
+        assertEquals(SPECIALTY, result.getItems().get(0).getSpecialty());
+        assertEquals(TEST_LICENSE_1, result.getItems().get(0).getLicenseNumber());
     }
 
     @Rollback
@@ -438,7 +458,7 @@ public class MedicJdbcDaoTest {
     public void testPaginationPage2(){
         // 1. Precondiciones
         for (int i = 1; i <= 5; i++) {
-            UUID userId = insertTestUser(jdbcTemplate, "DNI000000" + i,"user", "user", "medic" + i + "@example.com", "+54-11-0000-000" + i);
+            UUID userId = insertTestUser(jdbcTemplate, "DNI000000" + i,GENERIC_USER, GENERIC_USER, "medic" + i + "@example.com", "+54-11-0000-000" + i);
             insertTestMedic(jdbcTemplate, userId, "LIC00000" + i, "Specialty" + i);
         }
 
@@ -458,7 +478,7 @@ public class MedicJdbcDaoTest {
     public void testPaginationPage3LastPage(){
         // 1. Precondiciones
         for (int i = 1; i <= 5; i++) {
-            UUID userId = insertTestUser(jdbcTemplate, "DNI000000" + i,"user", "user", "medic" + i + "@example.com", "+54-11-0000-000" + i);
+            UUID userId = insertTestUser(jdbcTemplate, "DNI000000" + i,GENERIC_USER, GENERIC_USER, "medic" + i + "@example.com", "+54-11-0000-000" + i);
             insertTestMedic(jdbcTemplate, userId, "LIC00000" + i, "Specialty" + i);
         }
 
@@ -478,13 +498,13 @@ public class MedicJdbcDaoTest {
     public void testPaginationWithFiltersPage1(){
         // 1. Precondiciones
         for (int i = 1; i <= 7; i++) {
-            UUID userId = insertTestUser(jdbcTemplate, "DNI000000" + i,"user", "user", "medic" + i + "@example.com", "+54-11-0000-000" + i);
-            String specialty = (i <= 5) ? "Cardiology" : "Neurology";
+            UUID userId = insertTestUser(jdbcTemplate, "DNI000000" + i,GENERIC_USER, GENERIC_USER, "medic" + i + "@example.com", "+54-11-0000-000" + i);
+            String specialty = (i <= 5) ? SPECIALTY : TEST_SPECIALTY_NEUROLOGY;
             insertTestMedic(jdbcTemplate, userId, "LIC00000" + i, specialty);
         }
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Medic> page1 = medicDao.findAllPaginated(null, "Cardiology", null, 1, 2);
+        PaginatedResult<Medic> page1 = medicDao.findAllPaginated(null, SPECIALTY, null, 1, 2);
 
         // 3. Postcondiciones
         assertNotNull(page1);
@@ -492,7 +512,7 @@ public class MedicJdbcDaoTest {
         assertEquals(5, page1.getTotalItems());
         assertEquals(3, page1.getTotalPages());
         assertEquals(1, page1.getCurrentPage());
-        assertTrue(page1.getItems().stream().allMatch(m -> "Cardiology".equals(m.getSpecialty())));
+        assertTrue(page1.getItems().stream().allMatch(m -> SPECIALTY.equals(m.getSpecialty())));
     }
 
     @Rollback
@@ -500,13 +520,13 @@ public class MedicJdbcDaoTest {
     public void testPaginationWithFiltersPage2(){
         // 1. Precondiciones
         for (int i = 1; i <= 7; i++) {
-            UUID userId = insertTestUser(jdbcTemplate, "DNI000000" + i,"user", "user", "medic" + i + "@example.com", "+54-11-0000-000" + i);
-            String specialty = (i <= 5) ? "Cardiology" : "Neurology";
+            UUID userId = insertTestUser(jdbcTemplate, "DNI000000" + i,GENERIC_USER, GENERIC_USER, "medic" + i + "@example.com", "+54-11-0000-000" + i);
+            String specialty = (i <= 5) ? SPECIALTY : TEST_SPECIALTY_NEUROLOGY;
             insertTestMedic(jdbcTemplate, userId, "LIC00000" + i, specialty);
         }
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Medic> page2 = medicDao.findAllPaginated(null, "Cardiology", null, 2, 2);
+        PaginatedResult<Medic> page2 = medicDao.findAllPaginated(null, SPECIALTY, null, 2, 2);
 
         // 3. Postcondiciones
         assertNotNull(page2);
@@ -514,7 +534,7 @@ public class MedicJdbcDaoTest {
         assertEquals(5, page2.getTotalItems());
         assertEquals(3, page2.getTotalPages());
         assertEquals(2, page2.getCurrentPage());
-        assertTrue(page2.getItems().stream().allMatch(m -> "Cardiology".equals(m.getSpecialty())));
+        assertTrue(page2.getItems().stream().allMatch(m -> SPECIALTY.equals(m.getSpecialty())));
     }
 
     @Rollback
@@ -522,13 +542,13 @@ public class MedicJdbcDaoTest {
     public void testPaginationWithFiltersPage3LastPage(){
         // 1. Precondiciones
         for (int i = 1; i <= 7; i++) {
-            UUID userId = insertTestUser(jdbcTemplate, "DNI000000" + i,"user", "user", "medic" + i + "@example.com", "+54-11-0000-000" + i);
-            String specialty = (i <= 5) ? "Cardiology" : "Neurology";
+            UUID userId = insertTestUser(jdbcTemplate, "DNI000000" + i,GENERIC_USER, GENERIC_USER, "medic" + i + "@example.com", "+54-11-0000-000" + i);
+            String specialty = (i <= 5) ? SPECIALTY : TEST_SPECIALTY_NEUROLOGY;
             insertTestMedic(jdbcTemplate, userId, "LIC00000" + i, specialty);
         }
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Medic> page3 = medicDao.findAllPaginated(null, "Cardiology", null, 3, 2);
+        PaginatedResult<Medic> page3 = medicDao.findAllPaginated(null, SPECIALTY, null, 3, 2);
 
         // 3. Postcondiciones
         assertNotNull(page3);
@@ -536,7 +556,7 @@ public class MedicJdbcDaoTest {
         assertEquals(5, page3.getTotalItems());
         assertEquals(3, page3.getTotalPages());
         assertEquals(3, page3.getCurrentPage());
-        assertTrue(page3.getItems().stream().allMatch(m -> "Cardiology".equals(m.getSpecialty())));
+        assertTrue(page3.getItems().stream().allMatch(m -> SPECIALTY.equals(m.getSpecialty())));
     }
 
 }

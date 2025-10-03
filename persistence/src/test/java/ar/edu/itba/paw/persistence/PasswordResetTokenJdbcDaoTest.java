@@ -13,7 +13,6 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -33,13 +32,22 @@ public class PasswordResetTokenJdbcDaoTest {
     @Autowired
     private DataSource ds;
 
-    // Test constants
     private static final String ID_NUMBER = "DNI123456";
     private static final String FIRST_NAME = "Test";
     private static final String LAST_NAME = "User";
     private static final String EMAIL = "test@example.com";
     private static final String MOBILE = "1234567890";
     private static final String TEST_TOKEN = "test-token-123";
+    
+    private static final String TEST_ID_NUMBER_2 = "DNI654321";
+    private static final String TEST_USER_2 = "user";
+    private static final String TEST_EMAIL_2 = "user2@example.com";
+    private static final String TEST_MOBILE_2 = "0987654321";
+    
+    private static final String EXPIRED_PREFIX = "expired-";
+    private static final String NONEXISTENT_PREFIX = "nonexistent-";
+    private static final String VALID_PREFIX = "valid-";
+    private static final String USED_PREFIX = "used-";
 
     @Before
     public void setUp() {
@@ -123,7 +131,7 @@ public class PasswordResetTokenJdbcDaoTest {
     @Rollback
     public void testFindValidByTokenNonExistent(){
         // 1. Precondiciones
-        String nonExistentToken = "nonexistent-" + UUID.randomUUID().toString().substring(0, 8);
+        String nonExistentToken = NONEXISTENT_PREFIX + UUID.randomUUID().toString().substring(0, 8);
 
         // 2. Ejercitar la class under test
         PasswordResetToken nonExistentResult = passwordResetTokenJdbcDao.findValidByToken(nonExistentToken, LocalDateTime.now());
@@ -161,11 +169,11 @@ public class PasswordResetTokenJdbcDaoTest {
     public void testDeleteExpired(){
         // 1. Precondiciones
         UUID userId1 = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST_NAME, LAST_NAME, EMAIL, MOBILE);
-        UUID userId2 = insertTestUser(jdbcTemplate,"DNI654321", "user", "user",  "user2@example.com", "0987654321");
+        UUID userId2 = insertTestUser(jdbcTemplate,TEST_ID_NUMBER_2, TEST_USER_2, TEST_USER_2,  TEST_EMAIL_2, TEST_MOBILE_2);
         
-        String validToken = "valid-" + UUID.randomUUID().toString().substring(0, 8);
-        String expiredToken = "expired-" + UUID.randomUUID().toString().substring(0, 8);
-        String usedToken = "used-" + UUID.randomUUID().toString().substring(0, 8);
+        String validToken = VALID_PREFIX + UUID.randomUUID().toString().substring(0, 8);
+        String expiredToken = EXPIRED_PREFIX + UUID.randomUUID().toString().substring(0, 8);
+        String usedToken = USED_PREFIX + UUID.randomUUID().toString().substring(0, 8);
         
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime futureExpiry = now.plusHours(24);
