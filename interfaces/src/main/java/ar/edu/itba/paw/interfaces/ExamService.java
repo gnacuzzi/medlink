@@ -24,6 +24,8 @@ public interface ExamService {
 
     long countUniqueMedicsByPatient(UUID patientId);
 
+    boolean isOwnedByPatientUsername(UUID examId, String username);
+
     Exam create(UUID patientId, UUID medicId, String description, String type, List<File> orderFiles);
 
     void addResultFiles(UUID examId, List<File> resultFiles);

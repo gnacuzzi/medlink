@@ -18,6 +18,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 
 import java.io.IOException;
 import java.util.concurrent.TimeUnit;
+import javax.servlet.http.HttpServletResponse;
 
 @EnableWebSecurity
 @Configuration
@@ -56,6 +57,7 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
                 .antMatchers("/login", "/register", "/register/medic", "/register/patient", "/request-new-password", "/reset-password/**").anonymous()
                 .antMatchers("/patients/**", "/schedules/**").hasRole("MEDIC")
                 .antMatchers("/medics/**").hasRole("PATIENT")
+                .antMatchers("/exams/*").access("@accessChecks.canSeeExamByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
                 .antMatchers("/exams/**", "/appointments/**", "/files/**").hasAnyRole("PATIENT", "MEDIC")
                 .anyRequest().authenticated()
                 .and().formLogin()
@@ -72,7 +74,10 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
                 .logoutUrl("/logout")
                 .logoutSuccessUrl("/")
                 .and().exceptionHandling()
-                .accessDeniedPage("/403")// todo: no estaria funcionando esto
+                .accessDeniedHandler((request, response, accessDeniedException) -> {
+                    response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                    request.getRequestDispatcher("/WEB-INF/jsp/error/403.jsp").forward(request, response);
+                })
                 .and().csrf().disable()
                 .headers()
                 .frameOptions().sameOrigin()

@@ -186,6 +186,21 @@ public class ExamServiceImpl implements ExamService {
         return uniqueMedicCount;
     }
 
+    @Transactional(readOnly = true)
+    @Override
+    public boolean isOwnedByPatientUsername(UUID examId, String username) {
+        if (examId == null || username == null) {
+            throw new InvalidParameterException("Exam ID and username cannot be null");
+        }
+
+        Exam exam = examDao.findById(examId);
+        if (exam == null) {
+            return false;
+        }
+
+        return exam.getPatient().getEmail().equals(username);
+    }
+
     @Transactional
     @Override
     public Exam create(final UUID patientId, UUID medicId, String description, String type, List<File> orderFiles){
