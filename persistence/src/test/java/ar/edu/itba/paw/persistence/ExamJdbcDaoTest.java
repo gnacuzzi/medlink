@@ -214,7 +214,7 @@ public class ExamJdbcDaoTest {
     @Rollback
     @Test
     public void testCreate() {
-        // 1. Precondiciones - Insert all required data directly
+        // 1. Precondiciones
         UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
         UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
         UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
@@ -223,12 +223,10 @@ public class ExamJdbcDaoTest {
         UUID orderFolderId = insertTestFolder();
         UUID resultFolderId = insertTestFolder();
         
-        // Create Exam object
         Exam exam = new Exam();
         exam.setDescription(EXAM_DESCRIPTION);
         exam.setType(EXAM_TYPE);
         
-        // Set related entities (usando objetos mock para el test)
         Appointment appointment = new Appointment();
         appointment.setId(appointmentId);
         exam.setAppointment(appointment);
@@ -257,7 +255,7 @@ public class ExamJdbcDaoTest {
     @Rollback
     @Test
     public void testUpdate(){
-        // 1. Precondiciones - Insert exam data directly
+        // 1. Precondiciones
         UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
         UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
         UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
@@ -267,7 +265,6 @@ public class ExamJdbcDaoTest {
         UUID resultFolderId = insertTestFolder();
         UUID examId = insertTestExam(appointmentId, patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFolderId, resultFolderId);
         
-        // Create updated exam object
         Exam updatedExam = new Exam();
         updatedExam.setDescription("Updated description");
         updatedExam.setType("Updated Type");
@@ -287,7 +284,7 @@ public class ExamJdbcDaoTest {
     @Rollback
     @Test
     public void testDelete(){
-        // 1. Precondiciones - Insert exam data directly
+        // 1. Precondiciones
         UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
         UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
         UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
@@ -300,7 +297,7 @@ public class ExamJdbcDaoTest {
         // 2. Ejercitar la class under test
         examDao.delete(examId);
 
-        //3. Postcondiciones - Exam should not be found
+        //3. Postcondiciones
         Exam deletedExam = examDao.findById(examId);
         assertNull(deletedExam);
         assertEquals(0, JdbcTestUtils.countRowsInTable(jdbcTemplate, "exams"));
@@ -309,7 +306,7 @@ public class ExamJdbcDaoTest {
     @Rollback
     @Test
     public void testFindById(){
-        // 1. Precondiciones - Insert exam data directly
+        // 1. Precondiciones
         UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
         UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
         UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
@@ -334,7 +331,7 @@ public class ExamJdbcDaoTest {
     @Rollback
     @Test
     public void testFindByInvalidId(){
-        // 1. Precondiciones - Use a random UUID that doesn't exist
+        // 1. Precondiciones
         UUID invalidId = UUID.randomUUID();
 
         // 2. Ejercitar la class under test
@@ -351,7 +348,7 @@ public class ExamJdbcDaoTest {
     @Rollback
     @Test
     public void testFindByPatientId(){
-        // 1. Precondiciones - Insert multiple exams for same patient
+        // 1. Precondiciones
         UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
         UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
         UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
@@ -364,7 +361,6 @@ public class ExamJdbcDaoTest {
         insertTestExam(appointmentId1, patientId, medicId, "Blood test", "Blood Test", orderFolderId, resultFolderId);
         insertTestExam(appointmentId2, patientId, medicId, "X-Ray", "Radiology", orderFolderId, resultFolderId);
         
-        // Insert exam for different patient to verify filtering
         UUID otherPatientUserId = insertTestUser("DNI9876543", "otherpatient@example.com", "+54-11-5555-2222");
         UUID otherPatientId = insertTestPatient(otherPatientUserId, "AFF987654");
         UUID otherAppointmentId = insertTestAppointment(medicId, otherPatientId, LocalDateTime.now().plusDays(3));
@@ -382,7 +378,7 @@ public class ExamJdbcDaoTest {
     @Rollback
     @Test
     public void testFindByInvalidPatientId(){
-        // 1. Precondiciones - Insert some exams but search with invalid patient ID
+        // 1. Precondiciones
         UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
         UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
         UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
@@ -406,7 +402,7 @@ public class ExamJdbcDaoTest {
     @Rollback
     @Test
     public void testFindByType(){
-        // 1. Precondiciones - Insert multiple exams with same type
+        // 1. Precondiciones
         UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
         UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
         UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
@@ -420,7 +416,6 @@ public class ExamJdbcDaoTest {
         insertTestExam(appointmentId1, patientId, medicId, "Blood test 1", specificType, orderFolderId, resultFolderId);
         insertTestExam(appointmentId2, patientId, medicId, "Blood test 2", specificType, orderFolderId, resultFolderId);
         
-        // Insert exam with different type to verify filtering
         UUID appointmentId3 = insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(3));
         insertTestExam(appointmentId3, patientId, medicId, "X-Ray", "Radiology", orderFolderId, resultFolderId);
 
@@ -436,7 +431,7 @@ public class ExamJdbcDaoTest {
     @Rollback
     @Test
     public void testFindByInvalidType(){
-        // 1. Precondiciones - Insert some exams but search with invalid type
+        // 1. Precondiciones
         UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
         UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
         UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
@@ -461,7 +456,7 @@ public class ExamJdbcDaoTest {
     @Rollback
     @Test
     public void testGetResultsFolderId(){
-        // 1. Precondiciones - Insert exam data directly
+        // 1. Precondiciones
         UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
         UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
         UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
@@ -479,4 +474,238 @@ public class ExamJdbcDaoTest {
         assertEquals(resultFolderId, retrievedResultFolderId);
     }
 
+    @Rollback
+    @Test
+    public void testFindExamsWithMultipleFilters(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
+        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(patientUserId, "AFF765432");
+        
+        UUID orderFolderId = insertTestFolder();
+        UUID resultFolderId = insertTestFolder();
+        
+        UUID appointmentId1 = insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(1));
+        UUID appointmentId2 = insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(2));
+        
+        String targetType = "Blood Test";
+        UUID targetExamId = insertTestExam(appointmentId1, patientId, medicId, "Target exam", targetType, orderFolderId, resultFolderId);
+        insertTestExam(appointmentId2, patientId, medicId, "Different type", "X-Ray", orderFolderId, resultFolderId);
+        
+        UUID otherPatientUserId = insertTestUser("DNI9999999", "other@example.com", "+54-11-5555-9999");
+        UUID otherPatientId = insertTestPatient(otherPatientUserId, "AFF999999");
+        UUID otherAppointmentId = insertTestAppointment(medicId, otherPatientId, LocalDateTime.now().plusDays(3));
+        insertTestExam(otherAppointmentId, otherPatientId, medicId, "Other patient exam", targetType, orderFolderId, resultFolderId);
+
+        // 2. Ejercitar la class under test
+        List<Exam> result = examDao.findAll(appointmentId1, patientId, targetType);
+
+        // 3. Postcondiciones
+        assertNotNull(result);
+        assertEquals(1, result.size());
+        Exam exam = result.get(0);
+        assertEquals(targetExamId, exam.getId());
+        assertEquals(patientId, exam.getPatient().getId());
+        assertEquals(targetType, exam.getType());
+        assertEquals("Target exam", exam.getDescription());
+    }
+
+    @Rollback
+    @Test
+    public void testPaginationPage1(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
+        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(patientUserId, "AFF765432");
+        
+        UUID orderFolderId = insertTestFolder();
+        UUID resultFolderId = insertTestFolder();
+        
+        for (int i = 1; i <= 5; i++) {
+            UUID appointmentId = insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(i));
+            insertTestExam(appointmentId, patientId, medicId, "Exam " + i, "Type " + i, orderFolderId, resultFolderId);
+        }
+
+        // 2. Ejercitar la class under test
+        PaginatedResult<Exam> page1 = examDao.findAllPaginated(null, patientId, null, 1, 2, null);
+
+        // 3. Postcondiciones
+        assertNotNull(page1);
+        assertEquals(2, page1.getItems().size());
+        assertEquals(5, page1.getTotalItems());
+        assertEquals(3, page1.getTotalPages());
+        assertEquals(1, page1.getCurrentPage());
+    }
+
+    @Rollback
+    @Test
+    public void testPaginationPage2(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
+        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(patientUserId, "AFF765432");
+        
+        UUID orderFolderId = insertTestFolder();
+        UUID resultFolderId = insertTestFolder();
+        
+        for (int i = 1; i <= 5; i++) {
+            UUID appointmentId = insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(i));
+            insertTestExam(appointmentId, patientId, medicId, "Exam " + i, "Type " + i, orderFolderId, resultFolderId);
+        }
+
+        // 2. Ejercitar la class under test
+        PaginatedResult<Exam> page2 = examDao.findAllPaginated(null, patientId, null, 2, 2, null);
+
+        // 3. Postcondiciones
+        assertNotNull(page2);
+        assertEquals(2, page2.getItems().size());
+        assertEquals(5, page2.getTotalItems());
+        assertEquals(3, page2.getTotalPages());
+        assertEquals(2, page2.getCurrentPage());
+    }
+
+    @Rollback
+    @Test
+    public void testPaginationPage3LastPage(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
+        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(patientUserId, "AFF765432");
+        
+        UUID orderFolderId = insertTestFolder();
+        UUID resultFolderId = insertTestFolder();
+        
+        for (int i = 1; i <= 5; i++) {
+            UUID appointmentId = insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(i));
+            insertTestExam(appointmentId, patientId, medicId, "Exam " + i, "Type " + i, orderFolderId, resultFolderId);
+        }
+
+        // 2. Ejercitar la class under test
+        PaginatedResult<Exam> page3 = examDao.findAllPaginated(null, patientId, null, 3, 2, null);
+
+        // 3. Postcondiciones
+        assertNotNull(page3);
+        assertEquals(1, page3.getItems().size());
+        assertEquals(5, page3.getTotalItems());
+        assertEquals(3, page3.getTotalPages());
+        assertEquals(3, page3.getCurrentPage());
+    }
+
+    @Rollback
+    @Test
+    public void testPaginationWithFiltersPage1(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
+        
+        UUID patientUserId1 = insertTestUser("DNI7654321", "patient1@example.com", "+54-11-5555-1111");
+        UUID patientId1 = insertTestPatient(patientUserId1, "AFF765432");
+        
+        UUID patientUserId2 = insertTestUser("DNI9876543", "patient2@example.com", "+54-11-5555-2222");
+        UUID patientId2 = insertTestPatient(patientUserId2, "AFF987654");
+        
+        UUID orderFolderId = insertTestFolder();
+        UUID resultFolderId = insertTestFolder();
+        
+        for (int i = 1; i <= 7; i++) {
+            UUID appointmentId = insertTestAppointment(medicId, patientId1, LocalDateTime.now().plusDays(i));
+            insertTestExam(appointmentId, patientId1, medicId, "Patient1 Exam " + i, "Type " + i, orderFolderId, resultFolderId);
+        }
+        
+        for (int i = 1; i <= 3; i++) {
+            UUID appointmentId = insertTestAppointment(medicId, patientId2, LocalDateTime.now().plusDays(i + 10));
+            insertTestExam(appointmentId, patientId2, medicId, "Patient2 Exam " + i, "Type " + i, orderFolderId, resultFolderId);
+        }
+
+        // 2. Ejercitar la class under test
+        PaginatedResult<Exam> page1 = examDao.findAllPaginated(null, patientId1, null, 1, 3, null);
+
+        // 3. Postcondiciones
+        assertNotNull(page1);
+        assertEquals(3, page1.getItems().size());
+        assertEquals(7, page1.getTotalItems());
+        assertEquals(3, page1.getTotalPages());
+        assertEquals(1, page1.getCurrentPage());
+        assertTrue(page1.getItems().stream().allMatch(e -> e.getPatient().getId().equals(patientId1)));
+    }
+
+    @Rollback
+    @Test
+    public void testPaginationWithFiltersPage2(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
+        
+        UUID patientUserId1 = insertTestUser("DNI7654321", "patient1@example.com", "+54-11-5555-1111");
+        UUID patientId1 = insertTestPatient(patientUserId1, "AFF765432");
+        
+        UUID patientUserId2 = insertTestUser("DNI9876543", "patient2@example.com", "+54-11-5555-2222");
+        UUID patientId2 = insertTestPatient(patientUserId2, "AFF987654");
+        
+        UUID orderFolderId = insertTestFolder();
+        UUID resultFolderId = insertTestFolder();
+
+        for (int i = 1; i <= 7; i++) {
+            UUID appointmentId = insertTestAppointment(medicId, patientId1, LocalDateTime.now().plusDays(i));
+            insertTestExam(appointmentId, patientId1, medicId, "Patient1 Exam " + i, "Type " + i, orderFolderId, resultFolderId);
+        }
+        
+        for (int i = 1; i <= 3; i++) {
+            UUID appointmentId = insertTestAppointment(medicId, patientId2, LocalDateTime.now().plusDays(i + 10));
+            insertTestExam(appointmentId, patientId2, medicId, "Patient2 Exam " + i, "Type " + i, orderFolderId, resultFolderId);
+        }
+
+        // 2. Ejercitar la class under test
+        PaginatedResult<Exam> page2 = examDao.findAllPaginated(null, patientId1, null, 2, 3, null);
+
+        // 3. Postcondiciones
+        assertNotNull(page2);
+        assertEquals(3, page2.getItems().size());
+        assertEquals(7, page2.getTotalItems());
+        assertEquals(3, page2.getTotalPages());
+        assertEquals(2, page2.getCurrentPage());
+        assertTrue(page2.getItems().stream().allMatch(e -> e.getPatient().getId().equals(patientId1)));
+    }
+
+    @Rollback
+    @Test
+    public void testPaginationWithFiltersPage3LastPage(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
+        
+        UUID patientUserId1 = insertTestUser("DNI7654321", "patient1@example.com", "+54-11-5555-1111");
+        UUID patientId1 = insertTestPatient(patientUserId1, "AFF765432");
+        
+        UUID patientUserId2 = insertTestUser("DNI9876543", "patient2@example.com", "+54-11-5555-2222");
+        UUID patientId2 = insertTestPatient(patientUserId2, "AFF987654");
+        
+        UUID orderFolderId = insertTestFolder();
+        UUID resultFolderId = insertTestFolder();
+        
+        for (int i = 1; i <= 7; i++) {
+            UUID appointmentId = insertTestAppointment(medicId, patientId1, LocalDateTime.now().plusDays(i));
+            insertTestExam(appointmentId, patientId1, medicId, "Patient1 Exam " + i, "Type " + i, orderFolderId, resultFolderId);
+        }
+        
+        for (int i = 1; i <= 3; i++) {
+            UUID appointmentId = insertTestAppointment(medicId, patientId2, LocalDateTime.now().plusDays(i + 10));
+            insertTestExam(appointmentId, patientId2, medicId, "Patient2 Exam " + i, "Type " + i, orderFolderId, resultFolderId);
+        }
+
+        // 2. Ejercitar la class under test
+        PaginatedResult<Exam> page3 = examDao.findAllPaginated(null, patientId1, null, 3, 3, null);
+
+        // 3. Postcondiciones
+        assertNotNull(page3);
+        assertEquals(1, page3.getItems().size());
+        assertEquals(7, page3.getTotalItems());
+        assertEquals(3, page3.getTotalPages());
+        assertEquals(3, page3.getCurrentPage());
+        assertTrue(page3.getItems().stream().allMatch(e -> e.getPatient().getId().equals(patientId1)));
+    }
 }

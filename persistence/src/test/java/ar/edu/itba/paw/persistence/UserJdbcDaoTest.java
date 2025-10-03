@@ -20,9 +20,11 @@ import java.sql.PreparedStatement;
 import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 
 @RunWith(SpringJUnit4ClassRunner.class)
 @ContextConfiguration(classes = {TestConfig.class})
@@ -73,7 +75,6 @@ public class UserJdbcDaoTest {
     private void insertTestUser() {
         final Timestamp now = Timestamp.valueOf(LocalDateTime.now());
 
-        // Si DOB es LocalDate:
         final java.sql.Date dobSql = java.sql.Date.valueOf(DOB);
 
         jdbcTemplate.update(con -> {
@@ -101,7 +102,6 @@ public class UserJdbcDaoTest {
         final Timestamp now = Timestamp.valueOf(LocalDateTime.now());
         final java.sql.Date dobSql = java.sql.Date.valueOf(DOB);
         
-        // First insert the user
         String patientUserId = java.util.UUID.randomUUID().toString();
         jdbcTemplate.update(con -> {
             final PreparedStatement ps = con.prepareStatement(
@@ -123,7 +123,6 @@ public class UserJdbcDaoTest {
             return ps;
         });
         
-        // Then insert the patient
         jdbcTemplate.update(con -> {
             final PreparedStatement ps = con.prepareStatement(
                     "INSERT INTO patients (" +
@@ -145,7 +144,6 @@ public class UserJdbcDaoTest {
         final Timestamp now = Timestamp.valueOf(LocalDateTime.now());
         final java.sql.Date dobSql = java.sql.Date.valueOf(DOB);
         
-        // First insert the user
         String medicUserId = java.util.UUID.randomUUID().toString();
         jdbcTemplate.update(con -> {
             final PreparedStatement ps = con.prepareStatement(
@@ -167,7 +165,6 @@ public class UserJdbcDaoTest {
             return ps;
         });
         
-        // Then insert the medic
         jdbcTemplate.update(con -> {
             final PreparedStatement ps = con.prepareStatement(
                     "INSERT INTO medics (" +
@@ -225,7 +222,7 @@ public class UserJdbcDaoTest {
     @Rollback
     @Test
     public void testFindByEmail() {
-        // 1) Precondiciones - Insert test data directly
+        // 1) Precondiciones
         insertTestUser();
 
         // 2) Ejercitar
@@ -239,7 +236,7 @@ public class UserJdbcDaoTest {
     @Rollback
     @Test
     public void testFindByInvalidEmail(){
-        // 1) Precondiciones - Insert test data directly
+        // 1) Precondiciones
         insertTestUser();
 
         // 2) Ejercitar
@@ -253,7 +250,7 @@ public class UserJdbcDaoTest {
     @Rollback
     @Test
     public void testFindByIdNumber(){
-        // 1. Precondiciones - Insert test data directly
+        // 1. Precondiciones
         insertTestUser();
 
         // 2. Ejercitar la class under test
@@ -267,7 +264,7 @@ public class UserJdbcDaoTest {
     @Rollback
     @Test
     public void testFindByInvalidIdNumber(){
-        // 1. Precondiciones - Insert test data directly
+        // 1. Precondiciones
         insertTestUser();
 
         // 2. Ejercitar la class under test
@@ -280,7 +277,7 @@ public class UserJdbcDaoTest {
     @Rollback
     @Test
     public void testFindByMobile() {
-        // 1. Precondiciones - Insert test data directly
+        // 1. Precondiciones
         insertTestUser();
 
         // 2. Ejercitar la class under test
@@ -294,7 +291,7 @@ public class UserJdbcDaoTest {
     @Rollback
     @Test
     public void testFindByInvalidMobile(){
-        // 1. Precondiciones - Insert test data directly
+        // 1. Precondiciones
         insertTestUser();
 
         // 2. Ejercitar la class under test
@@ -307,7 +304,7 @@ public class UserJdbcDaoTest {
     @Rollback
     @Test
     public void testIsMedic(){
-        // 1. Precondiciones - Insert test medic
+        // 1. Precondiciones
         insertTestMedic();
         String medicUserId = getUserIdByEmail(MEDIC_EMAIL);
 
@@ -321,7 +318,7 @@ public class UserJdbcDaoTest {
     @Rollback
     @Test
     public void testNotIsMedic(){
-        // 1. Precondiciones - Insert test medic
+        // 1. Precondiciones
         insertTestUser();
         String medicUserId = getUserIdByEmail(EMAIL);
 
@@ -335,7 +332,7 @@ public class UserJdbcDaoTest {
     @Rollback
     @Test
     public void testIsPatient(){
-        // 1. Precondiciones - Insert test patient
+        // 1. Precondiciones
         insertTestPatient();
         String patientUserId = getUserIdByEmail(PATIENT_EMAIL);
 
@@ -349,7 +346,7 @@ public class UserJdbcDaoTest {
     @Rollback
     @Test
     public void testNotIsPatient(){
-        // 1. Precondiciones - Insert test patient
+        // 1. Precondiciones
         insertTestUser();
         String patientUserId = getUserIdByEmail(EMAIL);
 
@@ -364,7 +361,7 @@ public class UserJdbcDaoTest {
     @Rollback
     @Test
     public void testDelete(){
-        // 1. Precondiciones - Insert test data directly
+        // 1. Precondiciones
         insertTestUser();
         String userId = getUserIdByEmail(EMAIL);
 
@@ -378,7 +375,7 @@ public class UserJdbcDaoTest {
     @Rollback
     @Test
     public void testUpdatePasswordHash(){
-        // 1. Precondiciones - Insert test data directly
+        // 1. Precondiciones
         insertTestUser();
         String userId = getUserIdByEmail(EMAIL);
 
@@ -387,7 +384,7 @@ public class UserJdbcDaoTest {
         // 2. Ejercitar la class under test
         userDao.updatePasswordHash(java.util.UUID.fromString(userId), newPasswordHash);
 
-        //3. Postcondiciones - Verify using direct SQL
+        //3. Postcondiciones
         String updatedPasswordHash = jdbcTemplate.queryForObject(
             "SELECT password_hash FROM users WHERE id = ?",
             String.class,
@@ -399,7 +396,7 @@ public class UserJdbcDaoTest {
     @Rollback
     @Test
     public void testUserFindByEmail(){
-        // 1. Precondiciones - Insert test data directly
+        // 1. Precondiciones
         insertTestUser();
 
         // 2. Ejercitar la class under test
@@ -412,5 +409,110 @@ public class UserJdbcDaoTest {
         assertEquals(LAST, user.getLastName());
     }
 
+    private UUID insertTestUser(String idNumber, String firstName, String lastName, String email, String mobile) {
+        final Timestamp now = Timestamp.valueOf(LocalDateTime.now());
+        final java.sql.Date dobSql = java.sql.Date.valueOf(DOB);
+        UUID userId = java.util.UUID.randomUUID();
+        
+        jdbcTemplate.update(con -> {
+            final PreparedStatement ps = con.prepareStatement(
+                    "INSERT INTO users (" +
+                            " id, id_number, first_name, last_name, date_of_birth," +
+                            " email, mobile, password_hash, created_at, updated_at, locale" +
+                            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            );
+            ps.setString(1, userId.toString());
+            ps.setString(2, idNumber);
+            ps.setString(3, firstName);
+            ps.setString(4, lastName);
+            ps.setDate(5, dobSql);
+            ps.setString(6, email);
+            ps.setString(7, mobile);
+            ps.setString(8, PWD_HASH);
+            ps.setTimestamp(9, now);
+            ps.setTimestamp(10, now);
+            ps.setString(11, "es_AR");
+            return ps;
+        });
+        
+        return userId;
+    }
+
+    @Rollback
+    @Test
+    public void testFindUsersWithMultipleFilters(){
+        // 1. Precondiciones
+        insertTestUser("DNI1111111", "John", "Doe", "john@example.com", "+54-11-1111-1111");
+        insertTestUser("DNI2222222", "Jane", "Smith", "jane@example.com", "+54-11-2222-2222");
+        insertTestUser("DNI3333333", "Bob", "Johnson", "bob@example.com", "+54-11-3333-3333");
+
+        // 2. Ejercitar la class under test
+        var result = userDao.findAll("john@example.com", "DNI1111111", "+54-11-1111-1111");
+
+        // 3. Postcondiciones
+        assertNotNull(result);
+        assertEquals(1, result.size());
+        assertEquals("john@example.com", result.get(0).getEmail());
+        assertEquals("DNI1111111", result.get(0).getIdNumber());
+        assertEquals("+54-11-1111-1111", result.get(0).getMobile());
+        assertEquals("John", result.get(0).getFirstName());
+    }
+
+    @Rollback
+    @Test
+    public void testFindUsersByEmailAndIdNumber(){
+        // 1. Precondiciones
+        insertTestUser("DNI1111111", "John", "Doe", "john@example.com", "+54-11-1111-1111");
+        insertTestUser("DNI2222222", "Jane", "Smith", "jane@example.com", "+54-11-2222-2222");
+        insertTestUser("DNI1111112", "Bob", "Johnson", "bob@example.com", "+54-11-3333-3333");
+
+        // 2. Ejercitar la class under test
+        var result = userDao.findAll("john@example.com", "DNI1111111", null);
+
+        // 3. Postcondiciones
+        assertNotNull(result);
+        assertEquals(1, result.size());
+        assertEquals("john@example.com", result.get(0).getEmail());
+        assertEquals("DNI1111111", result.get(0).getIdNumber());
+        assertEquals("John", result.get(0).getFirstName());
+    }
+
+    @Rollback
+    @Test
+    public void testFindUsersByIdNumberAndMobile(){
+        // 1. Precondiciones
+        insertTestUser("DNI1111111", "John", "Doe", "john@example.com", "+54-11-1111-1111");
+        insertTestUser("DNI2222222", "Jane", "Smith", "jane@example.com", "+54-11-1111-1121");
+        insertTestUser("DNI1111112", "Bob", "Johnson", "bob@example.com", "+54-11-3333-3333");
+
+        // 2. Ejercitar la class under test
+        var result = userDao.findAll(null, "DNI1111111", "+54-11-1111-1111");
+
+        // 3. Postcondiciones
+        assertNotNull(result);
+        assertEquals(1, result.size());
+        assertEquals("DNI1111111", result.get(0).getIdNumber());
+        assertEquals("+54-11-1111-1111", result.get(0).getMobile());
+        assertEquals("John", result.get(0).getFirstName());
+    }
+
+    @Rollback
+    @Test
+    public void testFindUsersWithNoFilters(){
+        // 1. Precondiciones
+        insertTestUser("DNI1111111", "John", "Doe", "john@example.com", "+54-11-1111-1111");
+        insertTestUser("DNI2222222", "Jane", "Smith", "jane@example.com", "+54-11-2222-2222");
+        insertTestUser("DNI3333333", "Bob", "Johnson", "bob@example.com", "+54-11-3333-3333");
+
+        // 2. Ejercitar la class under test
+        var result = userDao.findAll(null, null, null);
+
+        // 3. Postcondiciones 
+        assertNotNull(result);
+        assertEquals(3, result.size());
+        assertTrue(result.stream().anyMatch(u -> "John".equals(u.getFirstName())));
+        assertTrue(result.stream().anyMatch(u -> "Jane".equals(u.getFirstName())));
+        assertTrue(result.stream().anyMatch(u -> "Bob".equals(u.getFirstName())));
+    }
 
 }

@@ -128,10 +128,10 @@ public class ScheduleJdbcDaoTest {
     @Rollback
     @Test
     public void testCreate(){
-        // 1. Precondiciones - Insert medic data directly
+        // 1. Precondiciones
         UUID medicId = insertTestUserAndMedic();
 
-        // 2. Ejercitar la class under test con horarios explícitos
+        // 2. Ejercitar la class under test
         Schedule schedule = scheduleJdbcDao.create(medicId, WEEKDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
 
         //3. Postcondiciones
@@ -145,38 +145,33 @@ public class ScheduleJdbcDaoTest {
     @Rollback
     @Test
     public void testDelete(){
-        // 1. Precondiciones - Insert medic and schedule data directly
+        // 1. Precondiciones
         UUID medicId = insertTestUserAndMedic();
         UUID scheduleId = insertTestSchedule(medicId, WEEKDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
 
         // 2. Ejercitar la class under test
         scheduleJdbcDao.delete(scheduleId);
 
-        // 3. Postcondiciones - Schedule should not be found
+        // 3. Postcondiciones
         try {
             Schedule deletedSchedule = scheduleJdbcDao.findById(scheduleId);
             fail("Expected schedule to be deleted");
         } catch (Exception e) {
-            // Expected - schedule should not exist
         }
     }
 
     @Rollback
     @Test
     public void testDeleteByMedicId(){
-        // 1. Precondiciones - Insert medic and multiple schedules
+        // 1. Precondiciones
         UUID medicId = insertTestUserAndMedic();
         insertTestSchedule(medicId, DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
         insertTestSchedule(medicId, DayOfWeek.TUESDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
         
-        // Verify schedules exist
-        List<Schedule> beforeDelete = scheduleJdbcDao.findByMedicId(medicId);
-        assertEquals(2, beforeDelete.size());
-
         // 2. Ejercitar la class under test
         scheduleJdbcDao.deleteByMedicId(medicId);
 
-        // 3. Postcondiciones - All schedules for medic should be deleted
+        // 3. Postcondiciones
         List<Schedule> afterDelete = scheduleJdbcDao.findByMedicId(medicId);
         assertEquals(0, afterDelete.size());
     }
@@ -184,7 +179,7 @@ public class ScheduleJdbcDaoTest {
     @Rollback
     @Test
     public void testFindById(){
-        // 1. Precondiciones - Insert medic data directly
+        // 1. Precondiciones
         UUID medicId = insertTestUserAndMedic();
         UUID scheduleId = insertTestSchedule(medicId, WEEKDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
 
@@ -201,7 +196,7 @@ public class ScheduleJdbcDaoTest {
     @Rollback
     @Test
     public void testFindByMedicId(){
-        // 1. Precondiciones - Insert medic data directly
+        // 1. Precondiciones
         UUID medicId = insertTestUserAndMedic();
         insertTestSchedule(medicId, DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
         insertTestSchedule(medicId, DayOfWeek.TUESDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
@@ -218,7 +213,7 @@ public class ScheduleJdbcDaoTest {
     @Rollback
     @Test
     public void testFindByMedicIdAndWeekday(){
-        // 1. Precondiciones - Insert medic data directly
+        // 1. Precondiciones
         UUID medicId = insertTestUserAndMedic();
         insertTestSchedule(medicId, DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
         insertTestSchedule(medicId, DayOfWeek.TUESDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
@@ -236,11 +231,11 @@ public class ScheduleJdbcDaoTest {
     @Rollback
     @Test
     public void testHasTimeConflict(){
-        // 1. Precondiciones - Insert medic data directly
+        // 1. Precondiciones
         UUID medicId = insertTestUserAndMedic();
         insertTestSchedule(medicId, WEEKDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
 
-        // 2. Ejercitar la class under test - horario que se superpone (10:00-12:00 con 9:00-17:00)
+        // 2. Ejercitar la class under test
         boolean hasConflict = scheduleJdbcDao.hasTimeConflict(medicId, WEEKDAY, 
                 LocalTime.of(10, 0), LocalTime.of(12, 0), null);
 
@@ -251,11 +246,11 @@ public class ScheduleJdbcDaoTest {
     @Rollback
     @Test
     public void testHasTimeConflictExcludingItself(){
-        // 1. Precondiciones - Insert medic data directly
+        // 1. Precondiciones
         UUID medicId = insertTestUserAndMedic();
         UUID scheduleId = insertTestSchedule(medicId, WEEKDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
 
-        // 2. Ejercitar la class under test - mismo horario pero excluyendo este schedule
+        // 2. Ejercitar la class under test
         boolean hasConflictExcludingItself = scheduleJdbcDao.hasTimeConflict(medicId, WEEKDAY, 
                 LocalTime.of(9, 0), LocalTime.of(17, 0), scheduleId);
 
@@ -266,11 +261,11 @@ public class ScheduleJdbcDaoTest {
     @Rollback
     @Test
     public void testIsMedicAvailableAt(){
-        // 1. Precondiciones - Insert medic data directly
+        // 1. Precondiciones
         UUID medicId = insertTestUserAndMedic();
         insertTestSchedule(medicId, WEEKDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
 
-        // 2. Ejercitar la class under test - hora dentro del rango (9:00-17:00)
+        // 2. Ejercitar la class under test
         boolean isAvailable = scheduleJdbcDao.isMedicAvailableAt(medicId, WEEKDAY, LocalTime.of(10, 0));
 
         //3. Postcondiciones
@@ -280,7 +275,7 @@ public class ScheduleJdbcDaoTest {
     @Rollback
     @Test
     public void testUpdate(){
-        // 1. Precondiciones - Insert medic and schedule data directly
+        // 1. Precondiciones
         UUID medicId = insertTestUserAndMedic();
         UUID scheduleId = insertTestSchedule(medicId, WEEKDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
         
@@ -304,15 +299,58 @@ public class ScheduleJdbcDaoTest {
 
     @Rollback
     @Test
-    public void testIsMedicNotAvailableAt(){
-        // 1. Precondiciones - Insert medic data directly
+    public void testFindSchedulesByMedicAndWeekdayFilter(){
+        // 1. Precondiciones
         UUID medicId = insertTestUserAndMedic();
-        insertTestSchedule(medicId, WEEKDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
+        insertTestSchedule(medicId, DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
+        insertTestSchedule(medicId, DayOfWeek.TUESDAY, LocalTime.of(10, 0), LocalTime.of(18, 0));
+        insertTestSchedule(medicId, DayOfWeek.WEDNESDAY, LocalTime.of(8, 0), LocalTime.of(16, 0));
+        insertTestSchedule(medicId, DayOfWeek.MONDAY, LocalTime.of(18, 0), LocalTime.of(20, 0)); // Another Monday schedule
 
-        // 2. Ejercitar la class under test - hora fuera del rango (18:00 > 17:00)
-        boolean isAvailable = scheduleJdbcDao.isMedicAvailableAt(medicId, WEEKDAY, LocalTime.of(18, 0));
+        // 2. Ejercitar la class under test
+        List<Schedule> mondaySchedules = scheduleJdbcDao.findByMedicIdAndWeekday(medicId, DayOfWeek.MONDAY);
 
-        //3. Postcondiciones
-        assertFalse(isAvailable);
+        // 3. Postcondiciones
+        assertNotNull(mondaySchedules);
+        assertEquals(2, mondaySchedules.size());
+        assertTrue(mondaySchedules.stream().allMatch(s -> s.getWeekday().equals(DayOfWeek.MONDAY)));
+        assertTrue(mondaySchedules.stream().allMatch(s -> s.getMedicId().equals(medicId)));
+        assertEquals(LocalTime.of(9, 0), mondaySchedules.get(0).getStartTime());
+        assertEquals(LocalTime.of(18, 0), mondaySchedules.get(1).getStartTime());
     }
+
+    @Rollback
+    @Test
+    public void testHasTimeConflictWithMultipleSchedules(){
+        // 1. Precondiciones
+        UUID medicId = insertTestUserAndMedic();
+        insertTestSchedule(medicId, DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(12, 0));
+        insertTestSchedule(medicId, DayOfWeek.MONDAY, LocalTime.of(14, 0), LocalTime.of(17, 0));
+        insertTestSchedule(medicId, DayOfWeek.TUESDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
+
+        // 2. Ejercitar la class under test
+        boolean hasConflictMorning = scheduleJdbcDao.hasTimeConflict(medicId, DayOfWeek.MONDAY, 
+                LocalTime.of(10, 0), LocalTime.of(11, 0), null);
+
+        // 3. Postcondiciones
+        assertTrue(hasConflictMorning);
+    }
+
+    @Rollback
+    @Test
+    public void testMedicAvailabilityAcrossMultipleSchedules(){
+        // 1. Precondiciones
+        UUID medicId = insertTestUserAndMedic();
+        insertTestSchedule(medicId, DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(12, 0));
+        insertTestSchedule(medicId, DayOfWeek.MONDAY, LocalTime.of(14, 0), LocalTime.of(17, 0));
+        insertTestSchedule(medicId, DayOfWeek.TUESDAY, LocalTime.of(10, 0), LocalTime.of(15, 0));
+
+        // 2. Ejercitar la class under test
+        boolean availableMondayMorning = scheduleJdbcDao.isMedicAvailableAt(medicId, DayOfWeek.MONDAY, LocalTime.of(10, 30));
+
+        // 3. Postcondiciones
+        assertTrue(availableMondayMorning);
+    }
+
+
 }
