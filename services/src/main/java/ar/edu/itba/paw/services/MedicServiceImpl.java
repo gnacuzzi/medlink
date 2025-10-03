@@ -213,15 +213,23 @@ public class MedicServiceImpl implements MedicService {
     @Override
     public Medic createOrUpdateMedic(final String idNumber, final String firstName, final String lastName,
             final LocalDate dateOfBirth, final String email, final String mobile,
-            final String licenseNumber, final String specialty, final String password, final String locale) {
+            final String licenseNumber, final String specialty, final String password, final String locale,
+            final String name, final String address, final String city, final String postalCode, final String country) {
         LOGGER.info("Creating or updating medic - idNumber: {}, email: {}, license: {}, specialty: {}", 
                    idNumber, email, licenseNumber, specialty);
+        LOGGER.info("Office data received - name: {}, address: {}, city: {}, postalCode: {}, country: {}",
+                   name, address, city, postalCode, country);
         // Trim input parameters
         final String trimmedIdNumber = idNumber != null ? idNumber.trim() : null;
         final String trimmedEmail = email != null ? email.trim() : null;
         final String trimmedMobile = mobile != null ? mobile.trim() : null;
         final String trimmedLicenseNumber = licenseNumber != null ? licenseNumber.trim() : null;
         final String trimmedSpecialty = specialty != null ? specialty.trim() : null;
+        final String trimmedname = name != null ? name.trim() : null;
+        final String trimmedAddress = address != null ? address.trim() : null;
+        final String trimmedCity = city != null ? city.trim() : null;
+        final String trimmedPostalCode = postalCode != null ? postalCode.trim() : null;
+        final String trimmedCountry = country != null ? country.trim() : null;
 
         /*
          * If medic exists, update medic and user
@@ -247,6 +255,13 @@ public class MedicServiceImpl implements MedicService {
 
             existingMedic.setSpecialty(trimmedSpecialty);
             Medic updatedMedic = medicDao.update(existingMedic);
+            medicDao.updateOfficeData(existingMedic.getId(),
+                    trimmedname,
+                    trimmedAddress,
+                    trimmedCity,
+                    trimmedPostalCode,
+                    trimmedCountry,
+                    LocalTime.of(0, 30));
             LOGGER.info("Successfully updated existing medic with ID: {}", existingMedic.getId());
             return updatedMedic;
         } else {
@@ -257,7 +272,16 @@ public class MedicServiceImpl implements MedicService {
                 User newUser = userService.create(trimmedIdNumber, firstName, lastName, dateOfBirth, trimmedEmail,
                         trimmedMobile, password, locale);
                 Medic newMedic = new Medic(newUser, trimmedLicenseNumber, trimmedSpecialty);
+                LOGGER.info("Setting office data on new medic - name: {}, address: {}, city: {}, postalCode: {}, country: {}",
+                           trimmedname, trimmedAddress, trimmedCity, trimmedPostalCode, trimmedCountry);
                 Medic createdMedic = medicDao.create(newMedic);
+                medicDao.updateOfficeData(createdMedic.getId(),
+                        trimmedname,
+                        trimmedAddress,
+                        trimmedCity,
+                        trimmedPostalCode,
+                        trimmedCountry,
+                        LocalTime.of(0, 30));
                 LOGGER.info("Successfully created new medic with ID: {} for new user: {}", createdMedic.getId(), newUser.getId());
                 return createdMedic;
             } else {
@@ -266,6 +290,13 @@ public class MedicServiceImpl implements MedicService {
                         locale);
                 Medic newMedic = new Medic(existingUser, trimmedLicenseNumber, trimmedSpecialty);
                 Medic createdMedic = medicDao.create(newMedic);
+                medicDao.updateOfficeData(createdMedic.getId(),
+                        trimmedname,
+                        trimmedAddress,
+                        trimmedCity,
+                        trimmedPostalCode,
+                        trimmedCountry,
+                        LocalTime.of(0, 30));
                 LOGGER.info("Successfully created new medic with ID: {} for existing user: {}", createdMedic.getId(), existingUser.getId());
                 return createdMedic;
             }
