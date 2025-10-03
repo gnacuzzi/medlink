@@ -233,7 +233,8 @@ public class MedicServiceImplTest {
         
         // 2. Ejercitar la class under test
         Medic result = medicService.createOrUpdateMedic(ID_NUMBER, "Updated Name", "Updated Last",
-                DOB, "updated@email.com", "+54-11-9999-9999", LICENSE_NUMBER, newSpecialty, "password", "en");
+                DOB, "updated@email.com", "+54-11-9999-9999", LICENSE_NUMBER, newSpecialty, "password", "en",
+                "medicoffice", "Av. Example 123", "City", "12345", "Country");
         
         // 3. Postcondiciones
         assertNotNull(result);
@@ -258,7 +259,8 @@ public class MedicServiceImplTest {
         
         // 2. Ejercitar la class under test
         Medic result = medicService.createOrUpdateMedic(ID_NUMBER, FIRST, LAST,
-                DOB, EMAIL, MOBILE, LICENSE_NUMBER, SPECIALTY, "password", "en");
+                DOB, EMAIL, MOBILE, LICENSE_NUMBER, SPECIALTY, "password", "en",
+                "medicoffice", "Av. Example 123", "City", "12345", "Country");
         
         // 3. Postcondiciones
         assertNotNull(result);
@@ -283,7 +285,8 @@ public class MedicServiceImplTest {
         
         // 2. Ejercitar la class under test
         Medic result = medicService.createOrUpdateMedic(ID_NUMBER, "Updated Name", "Updated Last",
-                DOB, "updated@email.com", "+54-11-9999-9999", LICENSE_NUMBER, SPECIALTY, "password", "en");
+                DOB, "updated@email.com", "+54-11-9999-9999", LICENSE_NUMBER, SPECIALTY, "password", "en",
+                "medicoffice", "Av. Example 123", "City", "12345", "Country");
         
         // 3. Postcondiciones
         assertNotNull(result);
@@ -308,7 +311,8 @@ public class MedicServiceImplTest {
         // 2. Ejercitar la class under test y 3. Postcondiciones
         try {
             medicService.createOrUpdateMedic(ID_NUMBER, FIRST, LAST,
-                    DOB, EMAIL, MOBILE, LICENSE_NUMBER, SPECIALTY, "password", "en");
+                    DOB, EMAIL, MOBILE, LICENSE_NUMBER, SPECIALTY, "password", "en",
+                    "medicoffice", "Av. Example 123", "City", "12345", "Country");
             fail("Should have thrown UserNotFoundException");
         } catch (UserNotFoundException e) {
             assertEquals("User not found for existing medic with idNumber: " + ID_NUMBER, e.getMessage());
