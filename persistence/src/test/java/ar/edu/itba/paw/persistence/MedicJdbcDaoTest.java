@@ -27,6 +27,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.UUID;
 
+import static ar.edu.itba.paw.persistence.TestUtils.*;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -62,51 +63,6 @@ public class MedicJdbcDaoTest {
     @Before
     public void setUp() {
         jdbcTemplate = new JdbcTemplate(ds);
-    }
-
-    private void insertTestUserAndMedic() {
-        final Timestamp now = Timestamp.valueOf(LocalDateTime.now());
-        final java.sql.Date dobSql = java.sql.Date.valueOf(DOB);
-        
-        String userId = UUID.randomUUID().toString();
-        String medicId = UUID.randomUUID().toString();
-        
-        // Insert user
-        jdbcTemplate.update(con -> {
-            final PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO users (" +
-                            " id, id_number, first_name, last_name, date_of_birth," +
-                            " email, mobile, password_hash, created_at, updated_at" +
-                            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-            );
-            ps.setString(1, userId);
-            ps.setString(2, ID_NUMBER);
-            ps.setString(3, FIRST);
-            ps.setString(4, LAST);
-            ps.setDate(5, dobSql);
-            ps.setString(6, EMAIL);
-            ps.setString(7, MOBILE);
-            ps.setString(8, PWD_HASH);
-            ps.setTimestamp(9, now);
-            ps.setTimestamp(10, now);
-            return ps;
-        });
-        
-        // Insert medic
-        jdbcTemplate.update(con -> {
-            final PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO medics (" +
-                            " id, user_id, license_number, specialty, created_at, updated_at" +
-                            ") VALUES (?, ?, ?, ?, ?, ?)"
-            );
-            ps.setString(1, medicId);
-            ps.setString(2, userId);
-            ps.setString(3, LICENSE_NUMBER);
-            ps.setString(4, SPECIALTY);
-            ps.setTimestamp(5, now);
-            ps.setTimestamp(6, now);
-            return ps;
-        });
     }
 
     private String getMedicIdByLicenseNumber(String licenseNumber) {
@@ -179,7 +135,7 @@ public class MedicJdbcDaoTest {
     @Test
     public void testDelete(){
         // 1. Precondiciones
-        insertTestUserAndMedic();
+        insertTestUserAndMedic(jdbcTemplate);
         String medicId = jdbcTemplate.queryForObject(
             "SELECT id FROM medics WHERE license_number = ?",
             String.class,
@@ -197,7 +153,7 @@ public class MedicJdbcDaoTest {
     @Test
     public void testFindById(){
         // 1. Precondiciones
-        insertTestUserAndMedic();
+        insertTestUserAndMedic(jdbcTemplate);
         String medicId = getMedicIdByLicenseNumber(LICENSE_NUMBER);
 
         // 2. Ejercitar la class under test
@@ -214,7 +170,7 @@ public class MedicJdbcDaoTest {
     @Test
     public void testFindByInvalidId(){
         // 1. Precondiciones
-        insertTestUserAndMedic();
+        insertTestUserAndMedic(jdbcTemplate);
         UUID invalidId = UUID.randomUUID();
 
         // 2. Ejercitar la class under test
@@ -228,7 +184,7 @@ public class MedicJdbcDaoTest {
     @Test
     public void testFindByUserId(){
         // 1. Precondiciones
-        insertTestUserAndMedic();
+        insertTestUserAndMedic(jdbcTemplate);
         String userId = getUserIdByEmail(EMAIL);
 
         // 2. Ejercitar la class under test
@@ -245,7 +201,7 @@ public class MedicJdbcDaoTest {
     @Test
     public void testFindByInvalidUserId(){
         // 1. Precondiciones
-        insertTestUserAndMedic();
+        insertTestUserAndMedic(jdbcTemplate);
         UUID invalidUserId = UUID.randomUUID();
 
         // 2. Ejercitar la class under test
@@ -259,7 +215,7 @@ public class MedicJdbcDaoTest {
     @Test
     public void testFindByEmail(){
         // 1. Precondiciones
-        insertTestUserAndMedic();
+        insertTestUserAndMedic(jdbcTemplate);
 
         // 2. Ejercitar la class under test
         Medic medic = medicDao.findByEmail(EMAIL);
@@ -275,7 +231,7 @@ public class MedicJdbcDaoTest {
     @Test
     public void testFindByInvalidEmail(){
         // 1. Precondiciones
-        insertTestUserAndMedic();
+        insertTestUserAndMedic(jdbcTemplate);
 
         // 2. Ejercitar la class under test
         Medic medic = medicDao.findByEmail("invalid@email.com");
@@ -288,7 +244,7 @@ public class MedicJdbcDaoTest {
     @Test
     public void testFindBySpecialty(){
         // 1. Precondiciones
-        insertTestUserAndMedic();
+        insertTestUserAndMedic(jdbcTemplate);
 
         // 2. Ejercitar la class under test
         Medic medic = medicDao.findAll(null, SPECIALTY, null).stream().findFirst().orElse(null);
@@ -302,7 +258,7 @@ public class MedicJdbcDaoTest {
     @Test
     public void testFindByInvalidSpecialty(){
         // 1. Precondiciones
-        insertTestUserAndMedic();
+        insertTestUserAndMedic(jdbcTemplate);
 
         // 2. Ejercitar la class under test
         Medic medic = medicDao.findAll(null, SPECIALTY+"invalid!", null).stream().findFirst().orElse(null);
@@ -315,7 +271,7 @@ public class MedicJdbcDaoTest {
     @Test
     public void testFindByLicenseNumber(){
         // 1. Precondiciones
-        insertTestUserAndMedic();
+        insertTestUserAndMedic(jdbcTemplate);
 
         // 2. Ejercitar la class under test
         Medic medic = medicDao.findAll(null, null, LICENSE_NUMBER).stream().findFirst().orElse(null);
@@ -329,7 +285,7 @@ public class MedicJdbcDaoTest {
     @Test
     public void testFindByInvalidLicenseNumber(){
         // 1. Precondiciones
-        insertTestUserAndMedic();
+        insertTestUserAndMedic(jdbcTemplate);
 
         // 2. Ejercitar la class under test
         Medic medic = medicDao.findAll(null, null, LICENSE_NUMBER+"invalid!").stream().findFirst().orElse(null);
@@ -342,7 +298,7 @@ public class MedicJdbcDaoTest {
     @Test
     public void testUpdateOfficeData(){
         // 1. Precondiciones
-        insertTestUserAndMedic();
+        insertTestUserAndMedic(jdbcTemplate);
         
         String medicId = jdbcTemplate.queryForObject(
             "SELECT id FROM medics WHERE license_number = ?",
@@ -371,7 +327,7 @@ public class MedicJdbcDaoTest {
     @Test
     public void testGetMedicSchedules(){
         // 1. Precondiciones
-        insertTestUserAndMedic();
+        insertTestUserAndMedic(jdbcTemplate);
         String medicId = getMedicIdByLicenseNumber(LICENSE_NUMBER);
         
         final Timestamp now = Timestamp.valueOf(LocalDateTime.now());
@@ -403,7 +359,7 @@ public class MedicJdbcDaoTest {
     @Test
     public void testGetMedicSchedulesNoSchedules(){
         // 1. Precondiciones
-        insertTestUserAndMedic();
+        insertTestUserAndMedic(jdbcTemplate);
         String medicId = getMedicIdByLicenseNumber(LICENSE_NUMBER);
 
         // 2. Ejercitar la class under test
@@ -418,7 +374,7 @@ public class MedicJdbcDaoTest {
     @Test
     public void testUpdate(){
         // 1. Precondiciones
-        insertTestUserAndMedic();
+        insertTestUserAndMedic(jdbcTemplate);
         String medicId = getMedicIdByLicenseNumber(LICENSE_NUMBER);
 
         Medic medic = medicDao.findById(UUID.fromString(medicId));
@@ -433,67 +389,19 @@ public class MedicJdbcDaoTest {
         assertEquals(newSpecialty, updatedMedic.getSpecialty());
     }
 
-    private UUID insertTestUser(String idNumber, String email, String mobile) {
-        final Timestamp now = Timestamp.valueOf(LocalDateTime.now());
-        final java.sql.Date dobSql = java.sql.Date.valueOf(DOB);
-        UUID userId = UUID.randomUUID();
-        
-        jdbcTemplate.update(con -> {
-            final PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO users (" +
-                            " id, id_number, first_name, last_name, date_of_birth," +
-                            " email, mobile, password_hash, created_at, updated_at" +
-                            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-            );
-            ps.setString(1, userId.toString());
-            ps.setString(2, idNumber);
-            ps.setString(3, FIRST);
-            ps.setString(4, LAST);
-            ps.setDate(5, dobSql);
-            ps.setString(6, email);
-            ps.setString(7, mobile);
-            ps.setString(8, PWD_HASH);
-            ps.setTimestamp(9, now);
-            ps.setTimestamp(10, now);
-            return ps;
-        });
-        
-        return userId;
-    }
-    
-    private UUID insertTestMedic(UUID userId, String licenseNumber, String specialty) {
-        final Timestamp now = Timestamp.valueOf(LocalDateTime.now());
-        UUID medicId = UUID.randomUUID();
-        
-        jdbcTemplate.update(con -> {
-            final PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO medics (" +
-                            " id, user_id, license_number, specialty, created_at, updated_at" +
-                            ") VALUES (?, ?, ?, ?, ?, ?)"
-            );
-            ps.setString(1, medicId.toString());
-            ps.setString(2, userId.toString());
-            ps.setString(3, licenseNumber);
-            ps.setString(4, specialty);
-            ps.setTimestamp(5, now);
-            ps.setTimestamp(6, now);
-            return ps;
-        });
-        
-        return medicId;
-    }
+
 
     @Rollback
     @Test
     public void testFindMedicsWithMultipleFilters(){
         // 1. Precondiciones
-        UUID userId1 = insertTestUser("DNI1111111", "medic1@example.com", "+54-11-1111-1111");
-        UUID userId2 = insertTestUser("DNI2222222", "medic2@example.com", "+54-11-2222-2222");
-        UUID userId3 = insertTestUser("DNI3333333", "medic3@example.com", "+54-11-3333-3333");
+        UUID userId1 = insertTestUser(jdbcTemplate, "DNI1111111", "user", "user", "medic1@example.com", "+54-11-1111-1111");
+        UUID userId2 = insertTestUser(jdbcTemplate, "DNI2222222", "user", "user","medic2@example.com", "+54-11-2222-2222");
+        UUID userId3 = insertTestUser(jdbcTemplate, "DNI3333333", "user", "user","medic3@example.com", "+54-11-3333-3333");
         
-        UUID medicId1 = insertTestMedic(userId1, "LIC111111", "Cardiology");
-        UUID medicId2 = insertTestMedic(userId2, "LIC222222", "Neurology");
-        UUID medicId3 = insertTestMedic(userId3, "LIC333333", "Cardiology");
+        UUID medicId1 = insertTestMedic(jdbcTemplate, userId1, "LIC111111", "Cardiology");
+        UUID medicId2 = insertTestMedic(jdbcTemplate, userId2, "LIC222222", "Neurology");
+        UUID medicId3 = insertTestMedic(jdbcTemplate, userId3, "LIC333333", "Cardiology");
 
         // 2. Ejercitar la class under test
         PaginatedResult<Medic> result = medicDao.findAllPaginated(userId1, "Cardiology", "LIC111111", 1, 10);
@@ -512,8 +420,8 @@ public class MedicJdbcDaoTest {
     public void testPaginationPage1(){
         // 1. Precondiciones
         for (int i = 1; i <= 5; i++) {
-            UUID userId = insertTestUser("DNI000000" + i, "medic" + i + "@example.com", "+54-11-0000-000" + i);
-            insertTestMedic(userId, "LIC00000" + i, "Specialty" + i);
+            UUID userId = insertTestUser(jdbcTemplate, "DNI000000" + i,"user", "user", "medic" + i + "@example.com", "+54-11-0000-000" + i);
+            insertTestMedic(jdbcTemplate, userId, "LIC00000" + i, "Specialty" + i);
         }
 
         // 2. Ejercitar la class under test
@@ -532,8 +440,8 @@ public class MedicJdbcDaoTest {
     public void testPaginationPage2(){
         // 1. Precondiciones
         for (int i = 1; i <= 5; i++) {
-            UUID userId = insertTestUser("DNI000000" + i, "medic" + i + "@example.com", "+54-11-0000-000" + i);
-            insertTestMedic(userId, "LIC00000" + i, "Specialty" + i);
+            UUID userId = insertTestUser(jdbcTemplate, "DNI000000" + i,"user", "user", "medic" + i + "@example.com", "+54-11-0000-000" + i);
+            insertTestMedic(jdbcTemplate, userId, "LIC00000" + i, "Specialty" + i);
         }
 
         // 2. Ejercitar la class under test
@@ -552,8 +460,8 @@ public class MedicJdbcDaoTest {
     public void testPaginationPage3LastPage(){
         // 1. Precondiciones
         for (int i = 1; i <= 5; i++) {
-            UUID userId = insertTestUser("DNI000000" + i, "medic" + i + "@example.com", "+54-11-0000-000" + i);
-            insertTestMedic(userId, "LIC00000" + i, "Specialty" + i);
+            UUID userId = insertTestUser(jdbcTemplate, "DNI000000" + i,"user", "user", "medic" + i + "@example.com", "+54-11-0000-000" + i);
+            insertTestMedic(jdbcTemplate, userId, "LIC00000" + i, "Specialty" + i);
         }
 
         // 2. Ejercitar la class under test
@@ -572,9 +480,9 @@ public class MedicJdbcDaoTest {
     public void testPaginationWithFiltersPage1(){
         // 1. Precondiciones
         for (int i = 1; i <= 7; i++) {
-            UUID userId = insertTestUser("DNI000000" + i, "medic" + i + "@example.com", "+54-11-0000-000" + i);
+            UUID userId = insertTestUser(jdbcTemplate, "DNI000000" + i,"user", "user", "medic" + i + "@example.com", "+54-11-0000-000" + i);
             String specialty = (i <= 5) ? "Cardiology" : "Neurology";
-            insertTestMedic(userId, "LIC00000" + i, specialty);
+            insertTestMedic(jdbcTemplate, userId, "LIC00000" + i, specialty);
         }
 
         // 2. Ejercitar la class under test
@@ -594,9 +502,9 @@ public class MedicJdbcDaoTest {
     public void testPaginationWithFiltersPage2(){
         // 1. Precondiciones
         for (int i = 1; i <= 7; i++) {
-            UUID userId = insertTestUser("DNI000000" + i, "medic" + i + "@example.com", "+54-11-0000-000" + i);
+            UUID userId = insertTestUser(jdbcTemplate, "DNI000000" + i,"user", "user", "medic" + i + "@example.com", "+54-11-0000-000" + i);
             String specialty = (i <= 5) ? "Cardiology" : "Neurology";
-            insertTestMedic(userId, "LIC00000" + i, specialty);
+            insertTestMedic(jdbcTemplate, userId, "LIC00000" + i, specialty);
         }
 
         // 2. Ejercitar la class under test
@@ -616,9 +524,9 @@ public class MedicJdbcDaoTest {
     public void testPaginationWithFiltersPage3LastPage(){
         // 1. Precondiciones
         for (int i = 1; i <= 7; i++) {
-            UUID userId = insertTestUser("DNI000000" + i, "medic" + i + "@example.com", "+54-11-0000-000" + i);
+            UUID userId = insertTestUser(jdbcTemplate, "DNI000000" + i,"user", "user", "medic" + i + "@example.com", "+54-11-0000-000" + i);
             String specialty = (i <= 5) ? "Cardiology" : "Neurology";
-            insertTestMedic(userId, "LIC00000" + i, specialty);
+            insertTestMedic(jdbcTemplate, userId, "LIC00000" + i, specialty);
         }
 
         // 2. Ejercitar la class under test

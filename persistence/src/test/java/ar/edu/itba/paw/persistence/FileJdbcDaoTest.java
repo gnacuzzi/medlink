@@ -19,6 +19,8 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.UUID;
 
+import static ar.edu.itba.paw.persistence.TestUtils.insertTestFile;
+import static ar.edu.itba.paw.persistence.TestUtils.insertTestFolder;
 import static org.junit.Assert.*;
 
 @RunWith(SpringJUnit4ClassRunner.class)
@@ -45,47 +47,12 @@ public class FileJdbcDaoTest {
         jdbcTemplate = new JdbcTemplate(ds);
     }
 
-    private UUID insertTestFolder() {
-        UUID folderId = UUID.randomUUID();
-        String folderSql = "INSERT INTO folders (id) VALUES (?)";
-        
-        try {
-            PreparedStatement ps = jdbcTemplate.getDataSource().getConnection().prepareStatement(folderSql);
-            ps.setString(1, folderId.toString());
-            ps.executeUpdate();
-            ps.close();
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
-        }
-        
-        return folderId;
-    }
-
-    private UUID insertTestFile(UUID folderId, String filename, byte[] content) {
-        UUID fileId = UUID.randomUUID();
-        String fileSql = "INSERT INTO folder_files (id, folder_id, filename, file) VALUES (?, ?, ?, ?)";
-        
-        try {
-            PreparedStatement ps = jdbcTemplate.getDataSource().getConnection().prepareStatement(fileSql);
-            ps.setString(1, fileId.toString());
-            ps.setString(2, folderId.toString());
-            ps.setString(3, filename);
-            ps.setBytes(4, content);
-            ps.executeUpdate();
-            ps.close();
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
-        }
-        
-        return fileId;
-    }
-
 
     @Rollback
     @Test
     public void testCreate(){
         // 1. Precondiciones - Insert folder directly
-        UUID folderId = insertTestFolder();
+        UUID folderId = insertTestFolder(jdbcTemplate);
         File file = new File(FILENAME, FILE_CONTENT);
         file.setFolderId(folderId);
 
@@ -121,8 +88,8 @@ public class FileJdbcDaoTest {
     @Test
     public void testDelete(){
         // 1. Precondiciones - Insert test file directly
-        UUID folderId = insertTestFolder();
-        UUID fileId = insertTestFile(folderId, FILENAME, FILE_CONTENT);
+        UUID folderId = insertTestFolder(jdbcTemplate);
+        UUID fileId = insertTestFile(jdbcTemplate, folderId, FILENAME, FILE_CONTENT);
         Integer countBefore = jdbcTemplate.queryForObject(
             "SELECT COUNT(*) FROM folder_files WHERE id = ?", 
             Integer.class, 
@@ -146,8 +113,8 @@ public class FileJdbcDaoTest {
     @Test
     public void testFindById(){
         // 1. Precondiciones - Insert test file directly
-        UUID folderId = insertTestFolder();
-        UUID fileId = insertTestFile(folderId, FILENAME, FILE_CONTENT);
+        UUID folderId = insertTestFolder(jdbcTemplate);
+        UUID fileId = insertTestFile(jdbcTemplate, folderId, FILENAME, FILE_CONTENT);
 
         // 2. Ejercitar la class under test
         File foundFile = fileDao.findById(fileId);

@@ -30,6 +30,7 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
+import static ar.edu.itba.paw.persistence.TestUtils.*;
 import static org.junit.Assert.*;
 
 @RunWith(SpringJUnit4ClassRunner.class)
@@ -40,19 +41,13 @@ public class ExamJdbcDaoTest {
     private static final String ID_NUMBER = "DNI1234567";
     private static final String FIRST = "Dr. John";
     private static final String LAST = "Doe";
-    private static final LocalDate DOB = LocalDate.of(1980, 1, 1);
     private static final String EMAIL = "john.doe@example.com";
     private static final String MOBILE = "+54-11-5555-0000";
-    private static final String PWD_HASH = "$2a$10$hashDeEjemplo";
-    private static final String AFFILIATE_NUMBER = "AFF123456";
-    private static final String COVERAGE_NAME = "HealthPlus";
-    private static final String COVERAGE_PLAN = "Premium";
     private static final String LICENSE_NUMBER = "MED123456";
     private static final String SPECIALTY = "Cardiology";
     private static final String EXAM_DESCRIPTION = "Blood test for cholesterol levels";
     private static final String EXAM_TYPE = "Blood Test";
     private static final String RESULT_RESPONSE = "Normal values";
-    private static final String APPOINTMENT_REASON = "Regular checkup";
 
     private JdbcTemplate jdbcTemplate;
 
@@ -67,161 +62,19 @@ public class ExamJdbcDaoTest {
         jdbcTemplate = new JdbcTemplate(ds);
     }
 
-    private UUID insertTestUser(String idNumber, String email, String mobile) {
-        final Timestamp now = Timestamp.valueOf(LocalDateTime.now());
-        final java.sql.Date dobSql = java.sql.Date.valueOf(DOB);
 
-        String userId = UUID.randomUUID().toString();
-
-        jdbcTemplate.update(con -> {
-            final PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO users (" +
-                            " id, id_number, first_name, last_name, date_of_birth," +
-                            " email, mobile, password_hash, created_at, updated_at" +
-                            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-            );
-            ps.setString(1, userId);
-            ps.setString(2, idNumber);
-            ps.setString(3, FIRST);
-            ps.setString(4, LAST);
-            ps.setDate(5, dobSql);
-            ps.setString(6, email);
-            ps.setString(7, mobile);
-            ps.setString(8, PWD_HASH);
-            ps.setTimestamp(9, now);
-            ps.setTimestamp(10, now);
-            return ps;
-        });
-
-        return UUID.fromString(userId);
-    }
-
-    private UUID insertTestMedic(UUID userId, String licenseNumber) {
-        final Timestamp now = Timestamp.valueOf(LocalDateTime.now());
-        String medicId = UUID.randomUUID().toString();
-
-        jdbcTemplate.update(con -> {
-            final PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO medics (" +
-                            " id, user_id, license_number, specialty, appointment_duration, created_at, updated_at" +
-                            ") VALUES (?, ?, ?, ?, ?, ?, ?)"
-            );
-            ps.setString(1, medicId);
-            ps.setString(2, userId.toString());
-            ps.setString(3, licenseNumber);
-            ps.setString(4, SPECIALTY);
-            ps.setTime(5, java.sql.Time.valueOf(LocalTime.of(0, 30))); // 30 min duration
-            ps.setTimestamp(6, now);
-            ps.setTimestamp(7, now);
-            return ps;
-        });
-
-        return UUID.fromString(medicId);
-    }
-
-    private UUID insertTestPatient(UUID userId, String affiliateNumber) {
-        final Timestamp now = Timestamp.valueOf(LocalDateTime.now());
-        String patientId = UUID.randomUUID().toString();
-        
-        jdbcTemplate.update(con -> {
-            final PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO patients (" +
-                            " id, user_id, affiliate_number, coverage_name, coverage_plan, created_at, updated_at" +
-                            ") VALUES (?, ?, ?, ?, ?, ?, ?)"
-            );
-            ps.setString(1, patientId);
-            ps.setString(2, userId.toString());
-            ps.setString(3, affiliateNumber);
-            ps.setString(4, COVERAGE_NAME);
-            ps.setString(5, COVERAGE_PLAN);
-            ps.setTimestamp(6, now);
-            ps.setTimestamp(7, now);
-            return ps;
-        });
-        
-        return UUID.fromString(patientId);
-    }
-
-    private UUID insertTestAppointment(UUID medicId, UUID patientId, LocalDateTime appointmentAt) {
-        final Timestamp now = Timestamp.valueOf(LocalDateTime.now());
-        String appointmentId = UUID.randomUUID().toString();
-        
-        jdbcTemplate.update(con -> {
-            final PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO appointments (" +
-                            " id, medic_id, patient_id, appointment_at, reason, duration, created_at, updated_at" +
-                            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-            );
-            ps.setString(1, appointmentId);
-            ps.setString(2, medicId.toString());
-            ps.setString(3, patientId.toString());
-            ps.setTimestamp(4, Timestamp.valueOf(appointmentAt));
-            ps.setString(5, APPOINTMENT_REASON);
-            ps.setTime(6, java.sql.Time.valueOf(LocalTime.of(0, 30))); // 30 min duration
-            ps.setTimestamp(7, now);
-            ps.setTimestamp(8, now);
-            return ps;
-        });
-        
-        return UUID.fromString(appointmentId);
-    }
-
-    private UUID insertTestFolder() {
-        final Timestamp now = Timestamp.valueOf(LocalDateTime.now());
-        String folderId = UUID.randomUUID().toString();
-        
-        jdbcTemplate.update(con -> {
-            final PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO folders (" +
-                            " id, created_at, updated_at" +
-                            ") VALUES (?, ?, ?)"
-            );
-            ps.setString(1, folderId);
-            ps.setTimestamp(2, now);
-            ps.setTimestamp(3, now);
-            return ps;
-        });
-        
-        return UUID.fromString(folderId);
-    }
-
-    private UUID insertTestExam(UUID appointmentId, UUID patientId, UUID medicId, String description, String type, UUID orderFolderId, UUID resultFolderId) {
-        final Timestamp now = Timestamp.valueOf(LocalDateTime.now());
-        String examId = UUID.randomUUID().toString();
-        
-        jdbcTemplate.update(con -> {
-            final PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO exams (" +
-                            " id, appointment_id, patient_id, medic_id, description, type, order_folder_id, result_folder_id, created_at, updated_at" +
-                            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-            );
-            ps.setString(1, examId);
-            ps.setString(2, appointmentId != null ? appointmentId.toString() : null);
-            ps.setString(3, patientId.toString());
-            ps.setString(4, medicId.toString());
-            ps.setString(5, description);
-            ps.setString(6, type);
-            ps.setString(7, orderFolderId != null ? orderFolderId.toString() : null);
-            ps.setString(8, resultFolderId != null ? resultFolderId.toString() : null);
-            ps.setTimestamp(9, now);
-            ps.setTimestamp(10, now);
-            return ps;
-        });
-        
-        return UUID.fromString(examId);
-    }
 
     @Rollback
     @Test
     public void testCreate() {
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, "AFF765432");
-        UUID appointmentId = insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(1));
-        UUID orderFolderId = insertTestFolder();
-        UUID resultFolderId = insertTestFolder();
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
+        UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(1));
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
         
         Exam exam = new Exam();
         exam.setDescription(EXAM_DESCRIPTION);
@@ -256,14 +109,14 @@ public class ExamJdbcDaoTest {
     @Test
     public void testUpdate(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, "AFF765432");
-        UUID appointmentId = insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(1));
-        UUID orderFolderId = insertTestFolder();
-        UUID resultFolderId = insertTestFolder();
-        UUID examId = insertTestExam(appointmentId, patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFolderId, resultFolderId);
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
+        UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(1));
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
+        UUID examId = insertTestExam(jdbcTemplate, appointmentId, patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFolderId, resultFolderId);
         
         Exam updatedExam = new Exam();
         updatedExam.setDescription("Updated description");
@@ -285,14 +138,14 @@ public class ExamJdbcDaoTest {
     @Test
     public void testDelete(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, "AFF765432");
-        UUID appointmentId = insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(1));
-        UUID orderFolderId = insertTestFolder();
-        UUID resultFolderId = insertTestFolder();
-        UUID examId = insertTestExam(appointmentId, patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFolderId, resultFolderId);
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
+        UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(1));
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
+        UUID examId = insertTestExam(jdbcTemplate, appointmentId, patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFolderId, resultFolderId);
 
         // 2. Ejercitar la class under test
         examDao.delete(examId);
@@ -307,14 +160,14 @@ public class ExamJdbcDaoTest {
     @Test
     public void testFindById(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, "AFF765432");
-        UUID appointmentId = insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(1));
-        UUID orderFolderId = insertTestFolder();
-        UUID resultFolderId = insertTestFolder();
-        UUID examId = insertTestExam(appointmentId, patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFolderId, resultFolderId);
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
+        UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(1));
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
+        UUID examId = insertTestExam(jdbcTemplate, appointmentId, patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFolderId, resultFolderId);
 
         // 2. Ejercitar la class under test
         Exam foundExam = examDao.findById(examId);
@@ -349,22 +202,22 @@ public class ExamJdbcDaoTest {
     @Test
     public void testFindByPatientId(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, "AFF765432");
-        UUID appointmentId1 = insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(1));
-        UUID appointmentId2 = insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(2));
-        UUID orderFolderId = insertTestFolder();
-        UUID resultFolderId = insertTestFolder();
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
+        UUID appointmentId1 = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(1));
+        UUID appointmentId2 = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(2));
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
+
+        insertTestExam(jdbcTemplate, appointmentId1, patientId, medicId, "Blood test", "Blood Test", orderFolderId, resultFolderId);
+        insertTestExam(jdbcTemplate, appointmentId2, patientId, medicId, "X-Ray", "Radiology", orderFolderId, resultFolderId);
         
-        insertTestExam(appointmentId1, patientId, medicId, "Blood test", "Blood Test", orderFolderId, resultFolderId);
-        insertTestExam(appointmentId2, patientId, medicId, "X-Ray", "Radiology", orderFolderId, resultFolderId);
-        
-        UUID otherPatientUserId = insertTestUser("DNI9876543", "otherpatient@example.com", "+54-11-5555-2222");
-        UUID otherPatientId = insertTestPatient(otherPatientUserId, "AFF987654");
-        UUID otherAppointmentId = insertTestAppointment(medicId, otherPatientId, LocalDateTime.now().plusDays(3));
-        insertTestExam(otherAppointmentId, otherPatientId, medicId, "Other exam", "Other Type", orderFolderId, resultFolderId);
+        UUID otherPatientUserId = insertTestUser(jdbcTemplate, "DNI9876543", FIRST, LAST, "otherpatient@example.com", "+54-11-5555-2222");
+        UUID otherPatientId = insertTestPatient(jdbcTemplate, otherPatientUserId, "AFF987654", "INS654321", "Plan B");
+        UUID otherAppointmentId = insertTestAppointment(jdbcTemplate, medicId, otherPatientId, LocalDateTime.now().plusDays(3));
+        insertTestExam(jdbcTemplate, otherAppointmentId, otherPatientId, medicId, "Other exam", "Other Type", orderFolderId, resultFolderId);
 
         // 2. Ejercitar la class under test
         List<Exam> exams = examDao.findAll(null, patientId, null);
@@ -379,15 +232,15 @@ public class ExamJdbcDaoTest {
     @Test
     public void testFindByInvalidPatientId(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, "AFF765432");
-        UUID appointmentId = insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(1));
-        UUID orderFolderId = insertTestFolder();
-        UUID resultFolderId = insertTestFolder();
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
+        UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(1));
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
         
-        insertTestExam(appointmentId, patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFolderId, resultFolderId);
+        insertTestExam(jdbcTemplate, appointmentId, patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFolderId, resultFolderId);
         
         UUID invalidPatientId = UUID.randomUUID();
 
@@ -403,21 +256,21 @@ public class ExamJdbcDaoTest {
     @Test
     public void testFindByType(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, "AFF765432");
-        UUID appointmentId1 = insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(1));
-        UUID appointmentId2 = insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(2));
-        UUID orderFolderId = insertTestFolder();
-        UUID resultFolderId = insertTestFolder();
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
+        UUID appointmentId1 = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(1));
+        UUID appointmentId2 = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(2));
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
         
         String specificType = "Blood Test";
-        insertTestExam(appointmentId1, patientId, medicId, "Blood test 1", specificType, orderFolderId, resultFolderId);
-        insertTestExam(appointmentId2, patientId, medicId, "Blood test 2", specificType, orderFolderId, resultFolderId);
+        insertTestExam(jdbcTemplate, appointmentId1, patientId, medicId, "Blood test 1", specificType, orderFolderId, resultFolderId);
+        insertTestExam(jdbcTemplate, appointmentId2, patientId, medicId, "Blood test 2", specificType, orderFolderId, resultFolderId);
         
-        UUID appointmentId3 = insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(3));
-        insertTestExam(appointmentId3, patientId, medicId, "X-Ray", "Radiology", orderFolderId, resultFolderId);
+        UUID appointmentId3 = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(3));
+        insertTestExam(jdbcTemplate, appointmentId3, patientId, medicId, "X-Ray", "Radiology", orderFolderId, resultFolderId);
 
         // 2. Ejercitar la class under test
         List<Exam> exams = examDao.findAll(null, null, specificType);
@@ -432,15 +285,15 @@ public class ExamJdbcDaoTest {
     @Test
     public void testFindByInvalidType(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, "AFF765432");
-        UUID appointmentId = insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(1));
-        UUID orderFolderId = insertTestFolder();
-        UUID resultFolderId = insertTestFolder();
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
+        UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(1));
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
         
-        insertTestExam(appointmentId, patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFolderId, resultFolderId);
+        insertTestExam(jdbcTemplate, appointmentId, patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFolderId, resultFolderId);
         
         String invalidType = "NonExistentType";
 
@@ -457,14 +310,14 @@ public class ExamJdbcDaoTest {
     @Test
     public void testGetResultsFolderId(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, "AFF765432");
-        UUID appointmentId = insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(1));
-        UUID orderFolderId = insertTestFolder();
-        UUID resultFolderId = insertTestFolder();
-        UUID examId = insertTestExam(appointmentId, patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFolderId, resultFolderId);
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
+        UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(1));
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
+        UUID examId = insertTestExam(jdbcTemplate, appointmentId, patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFolderId, resultFolderId);
 
         // 2. Ejercitar la class under test
         UUID retrievedResultFolderId = examDao.getResultsFolderId(examId);
@@ -478,25 +331,25 @@ public class ExamJdbcDaoTest {
     @Test
     public void testFindExamsWithMultipleFilters(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, "AFF765432");
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
         
-        UUID orderFolderId = insertTestFolder();
-        UUID resultFolderId = insertTestFolder();
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
         
-        UUID appointmentId1 = insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(1));
-        UUID appointmentId2 = insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(2));
+        UUID appointmentId1 = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(1));
+        UUID appointmentId2 = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(2));
         
         String targetType = "Blood Test";
-        UUID targetExamId = insertTestExam(appointmentId1, patientId, medicId, "Target exam", targetType, orderFolderId, resultFolderId);
-        insertTestExam(appointmentId2, patientId, medicId, "Different type", "X-Ray", orderFolderId, resultFolderId);
+        UUID targetExamId = insertTestExam(jdbcTemplate, appointmentId1, patientId, medicId, "Target exam", targetType, orderFolderId, resultFolderId);
+        insertTestExam(jdbcTemplate, appointmentId2, patientId, medicId, "Different type", "X-Ray", orderFolderId, resultFolderId);
         
-        UUID otherPatientUserId = insertTestUser("DNI9999999", "other@example.com", "+54-11-5555-9999");
-        UUID otherPatientId = insertTestPatient(otherPatientUserId, "AFF999999");
-        UUID otherAppointmentId = insertTestAppointment(medicId, otherPatientId, LocalDateTime.now().plusDays(3));
-        insertTestExam(otherAppointmentId, otherPatientId, medicId, "Other patient exam", targetType, orderFolderId, resultFolderId);
+        UUID otherPatientUserId = insertTestUser(jdbcTemplate, "DNI9999999", FIRST, LAST, "other@example.com", "+54-11-5555-9999");
+        UUID otherPatientId = insertTestPatient(jdbcTemplate, otherPatientUserId, "AFF999999", "INS999999", "Plan C");
+        UUID otherAppointmentId = insertTestAppointment(jdbcTemplate, medicId, otherPatientId, LocalDateTime.now().plusDays(3));
+        insertTestExam(jdbcTemplate, otherAppointmentId, otherPatientId, medicId, "Other patient exam", targetType, orderFolderId, resultFolderId);
 
         // 2. Ejercitar la class under test
         List<Exam> result = examDao.findAll(appointmentId1, patientId, targetType);
@@ -515,17 +368,17 @@ public class ExamJdbcDaoTest {
     @Test
     public void testPaginationPage1(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, "AFF765432");
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
         
-        UUID orderFolderId = insertTestFolder();
-        UUID resultFolderId = insertTestFolder();
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
         
         for (int i = 1; i <= 5; i++) {
-            UUID appointmentId = insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(i));
-            insertTestExam(appointmentId, patientId, medicId, "Exam " + i, "Type " + i, orderFolderId, resultFolderId);
+            UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(i));
+            insertTestExam(jdbcTemplate, appointmentId, patientId, medicId, "Exam " + i, "Type " + i, orderFolderId, resultFolderId);
         }
 
         // 2. Ejercitar la class under test
@@ -543,17 +396,17 @@ public class ExamJdbcDaoTest {
     @Test
     public void testPaginationPage2(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, "AFF765432");
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
         
-        UUID orderFolderId = insertTestFolder();
-        UUID resultFolderId = insertTestFolder();
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
         
         for (int i = 1; i <= 5; i++) {
-            UUID appointmentId = insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(i));
-            insertTestExam(appointmentId, patientId, medicId, "Exam " + i, "Type " + i, orderFolderId, resultFolderId);
+            UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(i));
+            insertTestExam(jdbcTemplate, appointmentId, patientId, medicId, "Exam " + i, "Type " + i, orderFolderId, resultFolderId);
         }
 
         // 2. Ejercitar la class under test
@@ -571,17 +424,17 @@ public class ExamJdbcDaoTest {
     @Test
     public void testPaginationPage3LastPage(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, "AFF765432");
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
         
-        UUID orderFolderId = insertTestFolder();
-        UUID resultFolderId = insertTestFolder();
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
         
         for (int i = 1; i <= 5; i++) {
-            UUID appointmentId = insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(i));
-            insertTestExam(appointmentId, patientId, medicId, "Exam " + i, "Type " + i, orderFolderId, resultFolderId);
+            UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(i));
+            insertTestExam(jdbcTemplate, appointmentId, patientId, medicId, "Exam " + i, "Type " + i, orderFolderId, resultFolderId);
         }
 
         // 2. Ejercitar la class under test
@@ -599,26 +452,26 @@ public class ExamJdbcDaoTest {
     @Test
     public void testPaginationWithFiltersPage1(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
         
-        UUID patientUserId1 = insertTestUser("DNI7654321", "patient1@example.com", "+54-11-5555-1111");
-        UUID patientId1 = insertTestPatient(patientUserId1, "AFF765432");
+        UUID patientUserId1 = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient1@example.com", "+54-11-5555-1111");
+        UUID patientId1 = insertTestPatient(jdbcTemplate, patientUserId1, "AFF765432", "INS123456", "Plan A");
         
-        UUID patientUserId2 = insertTestUser("DNI9876543", "patient2@example.com", "+54-11-5555-2222");
-        UUID patientId2 = insertTestPatient(patientUserId2, "AFF987654");
+        UUID patientUserId2 = insertTestUser(jdbcTemplate, "DNI9876543", FIRST, LAST, "patient2@example.com", "+54-11-5555-2222");
+        UUID patientId2 = insertTestPatient(jdbcTemplate, patientUserId2, "AFF987654", "INS654321", "Plan B");
         
-        UUID orderFolderId = insertTestFolder();
-        UUID resultFolderId = insertTestFolder();
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
         
         for (int i = 1; i <= 7; i++) {
-            UUID appointmentId = insertTestAppointment(medicId, patientId1, LocalDateTime.now().plusDays(i));
-            insertTestExam(appointmentId, patientId1, medicId, "Patient1 Exam " + i, "Type " + i, orderFolderId, resultFolderId);
+            UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId1, LocalDateTime.now().plusDays(i));
+            insertTestExam(jdbcTemplate, appointmentId, patientId1, medicId, "Patient1 Exam " + i, "Type " + i, orderFolderId, resultFolderId);
         }
         
         for (int i = 1; i <= 3; i++) {
-            UUID appointmentId = insertTestAppointment(medicId, patientId2, LocalDateTime.now().plusDays(i + 10));
-            insertTestExam(appointmentId, patientId2, medicId, "Patient2 Exam " + i, "Type " + i, orderFolderId, resultFolderId);
+            UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId2, LocalDateTime.now().plusDays(i + 10));
+            insertTestExam(jdbcTemplate, appointmentId, patientId2, medicId, "Patient2 Exam " + i, "Type " + i, orderFolderId, resultFolderId);
         }
 
         // 2. Ejercitar la class under test
@@ -637,26 +490,26 @@ public class ExamJdbcDaoTest {
     @Test
     public void testPaginationWithFiltersPage2(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
         
-        UUID patientUserId1 = insertTestUser("DNI7654321", "patient1@example.com", "+54-11-5555-1111");
-        UUID patientId1 = insertTestPatient(patientUserId1, "AFF765432");
+        UUID patientUserId1 = insertTestUser(jdbcTemplate, "DNI7654321",  FIRST, LAST,"patient1@example.com", "+54-11-5555-1111");
+        UUID patientId1 = insertTestPatient(jdbcTemplate, patientUserId1, "AFF765432", "INS123456", "Plan A");
         
-        UUID patientUserId2 = insertTestUser("DNI9876543", "patient2@example.com", "+54-11-5555-2222");
-        UUID patientId2 = insertTestPatient(patientUserId2, "AFF987654");
+        UUID patientUserId2 = insertTestUser(jdbcTemplate, "DNI9876543", FIRST, LAST, "patient2@example.com", "+54-11-5555-2222");
+        UUID patientId2 = insertTestPatient(jdbcTemplate, patientUserId2, "AFF987654", "INS654321", "Plan B");
         
-        UUID orderFolderId = insertTestFolder();
-        UUID resultFolderId = insertTestFolder();
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
 
         for (int i = 1; i <= 7; i++) {
-            UUID appointmentId = insertTestAppointment(medicId, patientId1, LocalDateTime.now().plusDays(i));
-            insertTestExam(appointmentId, patientId1, medicId, "Patient1 Exam " + i, "Type " + i, orderFolderId, resultFolderId);
+            UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId1, LocalDateTime.now().plusDays(i));
+            insertTestExam(jdbcTemplate, appointmentId, patientId1, medicId, "Patient1 Exam " + i, "Type " + i, orderFolderId, resultFolderId);
         }
         
         for (int i = 1; i <= 3; i++) {
-            UUID appointmentId = insertTestAppointment(medicId, patientId2, LocalDateTime.now().plusDays(i + 10));
-            insertTestExam(appointmentId, patientId2, medicId, "Patient2 Exam " + i, "Type " + i, orderFolderId, resultFolderId);
+            UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId2, LocalDateTime.now().plusDays(i + 10));
+            insertTestExam(jdbcTemplate, appointmentId, patientId2, medicId, "Patient2 Exam " + i, "Type " + i, orderFolderId, resultFolderId);
         }
 
         // 2. Ejercitar la class under test
@@ -675,26 +528,26 @@ public class ExamJdbcDaoTest {
     @Test
     public void testPaginationWithFiltersPage3LastPage(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER);
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
         
-        UUID patientUserId1 = insertTestUser("DNI7654321", "patient1@example.com", "+54-11-5555-1111");
-        UUID patientId1 = insertTestPatient(patientUserId1, "AFF765432");
+        UUID patientUserId1 = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient1@example.com", "+54-11-5555-1111");
+        UUID patientId1 = insertTestPatient(jdbcTemplate, patientUserId1, "AFF765432", "INS123456", "Plan A");
         
-        UUID patientUserId2 = insertTestUser("DNI9876543", "patient2@example.com", "+54-11-5555-2222");
-        UUID patientId2 = insertTestPatient(patientUserId2, "AFF987654");
+        UUID patientUserId2 = insertTestUser(jdbcTemplate, "DNI9876543",  FIRST, LAST,"patient2@example.com", "+54-11-5555-2222");
+        UUID patientId2 = insertTestPatient(jdbcTemplate, patientUserId2, "AFF987654", "INS654321", "Plan B");
         
-        UUID orderFolderId = insertTestFolder();
-        UUID resultFolderId = insertTestFolder();
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
         
         for (int i = 1; i <= 7; i++) {
-            UUID appointmentId = insertTestAppointment(medicId, patientId1, LocalDateTime.now().plusDays(i));
-            insertTestExam(appointmentId, patientId1, medicId, "Patient1 Exam " + i, "Type " + i, orderFolderId, resultFolderId);
+            UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId1, LocalDateTime.now().plusDays(i));
+            insertTestExam(jdbcTemplate, appointmentId, patientId1, medicId, "Patient1 Exam " + i, "Type " + i, orderFolderId, resultFolderId);
         }
         
         for (int i = 1; i <= 3; i++) {
-            UUID appointmentId = insertTestAppointment(medicId, patientId2, LocalDateTime.now().plusDays(i + 10));
-            insertTestExam(appointmentId, patientId2, medicId, "Patient2 Exam " + i, "Type " + i, orderFolderId, resultFolderId);
+            UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId2, LocalDateTime.now().plusDays(i + 10));
+            insertTestExam(jdbcTemplate, appointmentId, patientId2, medicId, "Patient2 Exam " + i, "Type " + i, orderFolderId, resultFolderId);
         }
 
         // 2. Ejercitar la class under test

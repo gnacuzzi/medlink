@@ -25,6 +25,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import static ar.edu.itba.paw.persistence.TestUtils.insertTestPatient;
+import static ar.edu.itba.paw.persistence.TestUtils.insertTestUser;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -53,8 +55,6 @@ public class PatientJdbcDaoTest {
     @Autowired
     private PatientDao patientDao;
 
-    @Autowired
-    private UserDao userDao;
 
     @Autowired
     private DataSource ds;
@@ -64,61 +64,6 @@ public class PatientJdbcDaoTest {
         jdbcTemplate = new JdbcTemplate(ds);
     }
 
-    private String insertTestUserAndPatient() {
-        final Timestamp now = Timestamp.valueOf(LocalDateTime.now());
-        final java.sql.Date dobSql = java.sql.Date.valueOf(DOB);
-        
-        // First insert the user
-        String userId = java.util.UUID.randomUUID().toString();
-        jdbcTemplate.update(con -> {
-            final PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO users (" +
-                            " id, id_number, first_name, last_name, date_of_birth," +
-                            " email, mobile, password_hash, created_at, updated_at" +
-                            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-            );
-            ps.setString(1, userId);
-            ps.setString(2, ID_NUMBER);
-            ps.setString(3, FIRST);
-            ps.setString(4, LAST);
-            ps.setDate(5, dobSql);
-            ps.setString(6, EMAIL);
-            ps.setString(7, MOBILE);
-            ps.setString(8, PWD_HASH);
-            ps.setTimestamp(9, now);
-            ps.setTimestamp(10, now);
-            return ps;
-        });
-        
-        // Then insert the patient
-        String patientId = java.util.UUID.randomUUID().toString();
-        jdbcTemplate.update(con -> {
-            final PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO patients (" +
-                            " id, user_id, coverage_name, coverage_plan, affiliate_number, created_at, updated_at" +
-                            ") VALUES (?, ?, ?, ?, ?, ?, ?)"
-            );
-            ps.setString(1, patientId);
-            ps.setString(2, userId);
-            ps.setString(3, COVERAGE_NAME);
-            ps.setString(4, COVERAGE_PLAN);
-            ps.setString(5, AFFILIATE_NUMBER);
-            ps.setTimestamp(6, now);
-            ps.setTimestamp(7, now);
-            return ps;
-        });
-        
-        return patientId;
-    }
-
-    private String getPatientIdByAffiliateNumber(String affiliateNumber) {
-        return jdbcTemplate.queryForObject(
-            "SELECT id FROM patients WHERE affiliate_number = ?",
-            String.class,
-            affiliateNumber
-        );
-    }
-
     private String getUserIdByEmail(String email) {
         return jdbcTemplate.queryForObject(
             "SELECT id FROM users WHERE email = ?",
@@ -126,7 +71,6 @@ public class PatientJdbcDaoTest {
             email
         );
     }
-
 
     @Rollback
     @Test
@@ -182,7 +126,7 @@ public class PatientJdbcDaoTest {
     @Test
     public void testDelete(){
         // 1. Precondiciones
-        String patientId = insertTestUserAndPatient();
+        String patientId = TestUtils.insertTestUserAndPatient(jdbcTemplate);
 
         // 2. Ejercitar la class under test
         patientDao.delete(java.util.UUID.fromString(patientId));
@@ -195,7 +139,7 @@ public class PatientJdbcDaoTest {
     @Test
     public void testFindByAffiliateNumber(){
         // 1. Precondiciones
-        insertTestUserAndPatient();
+        TestUtils.insertTestUserAndPatient(jdbcTemplate);
 
         // 2. Ejercitar la class under test
         Patient patient = patientDao.findAll(null, AFFILIATE_NUMBER, null, null, null).stream().findFirst().orElse(null);
@@ -209,7 +153,7 @@ public class PatientJdbcDaoTest {
     @Test
     public void testFindByInvalidAffiliateNumber(){
         // 1. Precondiciones
-        insertTestUserAndPatient();
+        TestUtils.insertTestUserAndPatient(jdbcTemplate);
 
         // 2. Ejercitar la class under test
         Patient patient = patientDao.findAll(null, AFFILIATE_NUMBER+"invalid!", null, null, null).stream().findFirst().orElse(null);
@@ -222,7 +166,7 @@ public class PatientJdbcDaoTest {
     @Test
     public void testFindByIdNumber(){
         // 1. Precondiciones
-        insertTestUserAndPatient();
+        TestUtils.insertTestUserAndPatient(jdbcTemplate);
 
         // 2. Ejercitar la class under test
         Patient patient = patientDao.findAll(null, null, ID_NUMBER, null, null).stream().findFirst().orElse(null);
@@ -236,7 +180,7 @@ public class PatientJdbcDaoTest {
     @Test
     public void testFindByInvalidIdNumber(){
         // 1. Precondiciones
-        insertTestUserAndPatient();
+        TestUtils.insertTestUserAndPatient(jdbcTemplate);
 
         // 2. Ejercitar la class under test
         Patient patient = patientDao.findAll(null, null, ID_NUMBER+"invalid!", null, null).stream().findFirst().orElse(null);
@@ -249,7 +193,7 @@ public class PatientJdbcDaoTest {
     @Test
     public void testFindByCoverageName(){
         // 1. Precondiciones
-        insertTestUserAndPatient();
+        TestUtils.insertTestUserAndPatient(jdbcTemplate);
 
         // 2. Ejercitar la class under test
         Patient patient = patientDao.findAll(null, null, null, COVERAGE_NAME, null).stream().findFirst().orElse(null);
@@ -263,7 +207,7 @@ public class PatientJdbcDaoTest {
     @Test
     public void testFindByInvalidCoverageName(){
         // 1. Precondiciones
-        insertTestUserAndPatient();
+        TestUtils.insertTestUserAndPatient(jdbcTemplate);
 
         // 2. Ejercitar la class under test
         Patient patient = patientDao.findAll(null, null, null, COVERAGE_NAME+"invalid!", null).stream().findFirst().orElse(null);
@@ -276,7 +220,7 @@ public class PatientJdbcDaoTest {
     @Test
     public void testFindByUserId(){
         // 1. Precondiciones
-        insertTestUserAndPatient();
+        TestUtils.insertTestUserAndPatient(jdbcTemplate);
         String userId = getUserIdByEmail(EMAIL);
 
         // 2. Ejercitar la class under test
@@ -292,7 +236,7 @@ public class PatientJdbcDaoTest {
     @Test
     public void testFindByInvalidUserId(){
         // 1. Precondiciones
-        insertTestUserAndPatient();
+        TestUtils.insertTestUserAndPatient(jdbcTemplate);
         java.util.UUID invalidUserId = java.util.UUID.randomUUID();
 
         // 2. Ejercitar la class under test
@@ -306,7 +250,7 @@ public class PatientJdbcDaoTest {
     @Test
     public void testFindById(){
         // 1. Precondiciones
-        String patientId = insertTestUserAndPatient();
+        String patientId = TestUtils.insertTestUserAndPatient(jdbcTemplate);
 
         // 2. Ejercitar la class under test
         Patient patient = patientDao.findById(java.util.UUID.fromString(patientId));
@@ -322,7 +266,7 @@ public class PatientJdbcDaoTest {
     @Test
     public void testFindByInvalidId(){
         // 1. Precondiciones
-        insertTestUserAndPatient();
+        TestUtils.insertTestUserAndPatient(jdbcTemplate);
         java.util.UUID invalidId = java.util.UUID.randomUUID();
 
         // 2. Ejercitar la class under test
@@ -336,7 +280,7 @@ public class PatientJdbcDaoTest {
     @Test
     public void testFindByEmail(){
         // 1. Precondiciones
-        insertTestUserAndPatient();
+        TestUtils.insertTestUserAndPatient(jdbcTemplate);
 
         // 2. Ejercitar la class under test
         Patient patient = patientDao.findByEmail(EMAIL);
@@ -352,7 +296,7 @@ public class PatientJdbcDaoTest {
     @Test
     public void testFindByInvalidEmail(){
         // 1. Precondiciones
-        insertTestUserAndPatient();
+        TestUtils.insertTestUserAndPatient(jdbcTemplate);
 
         // 2. Ejercitar la class under test
         Patient patient = patientDao.findByEmail("invalid@email.com");
@@ -365,7 +309,7 @@ public class PatientJdbcDaoTest {
     @Test
     public void testUpdate(){
         // 1. Precondiciones
-        String patientId = insertTestUserAndPatient();
+        String patientId = TestUtils.insertTestUserAndPatient(jdbcTemplate);
         Patient patient = patientDao.findById(java.util.UUID.fromString(patientId));
 
         // 2. Ejercitar la class under test
@@ -387,69 +331,17 @@ public class PatientJdbcDaoTest {
         assertEquals(newAffiliateNumber, updatedPatient.getAffiliateNumber());
     }
 
-    private UUID insertTestUser(String idNumber, String email, String mobile) {
-        final Timestamp now = Timestamp.valueOf(LocalDateTime.now());
-        final java.sql.Date dobSql = java.sql.Date.valueOf(DOB);
-        UUID userId = java.util.UUID.randomUUID();
-        
-        jdbcTemplate.update(con -> {
-            final PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO users (" +
-                            " id, id_number, first_name, last_name, date_of_birth," +
-                            " email, mobile, password_hash, created_at, updated_at, locale" +
-                            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-            );
-            ps.setString(1, userId.toString());
-            ps.setString(2, idNumber);
-            ps.setString(3, FIRST);
-            ps.setString(4, LAST);
-            ps.setDate(5, dobSql);
-            ps.setString(6, email);
-            ps.setString(7, mobile);
-            ps.setString(8, PWD_HASH);
-            ps.setTimestamp(9, now);
-            ps.setTimestamp(10, now);
-            ps.setString(11, "es_AR");
-            return ps;
-        });
-        
-        return userId;
-    }
-    
-    private UUID insertTestPatient(UUID userId, String affiliateNumber, String coverageName, String coveragePlan) {
-        final Timestamp now = Timestamp.valueOf(LocalDateTime.now());
-        UUID patientId = java.util.UUID.randomUUID();
-        
-        jdbcTemplate.update(con -> {
-            final PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO patients (" +
-                            " id, user_id, coverage_name, coverage_plan, affiliate_number, created_at, updated_at" +
-                            ") VALUES (?, ?, ?, ?, ?, ?, ?)"
-            );
-            ps.setString(1, patientId.toString());
-            ps.setString(2, userId.toString());
-            ps.setString(3, coverageName);
-            ps.setString(4, coveragePlan);
-            ps.setString(5, affiliateNumber);
-            ps.setTimestamp(6, now);
-            ps.setTimestamp(7, now);
-            return ps;
-        });
-        
-        return patientId;
-    }
-
     @Rollback
     @Test
     public void testFindPatientsWithMultipleFilters(){
         // 1. Precondiciones
-        UUID userId1 = insertTestUser("DNI1111111", "patient1@example.com", "+54-11-1111-1111");
-        UUID userId2 = insertTestUser("DNI2222222", "patient2@example.com", "+54-11-2222-2222");
-        UUID userId3 = insertTestUser("DNI3333333", "patient3@example.com", "+54-11-3333-3333");
+        UUID userId1 = insertTestUser(jdbcTemplate,"DNI1111111", "patient", "dao", "patient1@example.com", "+54-11-1111-1111");
+        UUID userId2 = insertTestUser(jdbcTemplate,"DNI2222222","patient", "dao", "patient2@example.com", "+54-11-2222-2222");
+        UUID userId3 = insertTestUser(jdbcTemplate,"DNI3333333", "patient", "dao","patient3@example.com", "+54-11-3333-3333");
         
-        UUID patientId1 = insertTestPatient(userId1, "AFF111111", "OSDE", "Plan 210");
-        UUID patientId2 = insertTestPatient(userId2, "AFF222222", "Swiss Medical", "Plan SMG");
-        UUID patientId3 = insertTestPatient(userId3, "AFF333333", "OSDE", "Plan 410");
+        UUID patientId1 = insertTestPatient(jdbcTemplate,userId1, "AFF111111", "OSDE", "Plan 210");
+        UUID patientId2 = insertTestPatient(jdbcTemplate,userId2, "AFF222222", "Swiss Medical", "Plan SMG");
+        UUID patientId3 = insertTestPatient(jdbcTemplate,userId3, "AFF333333", "OSDE", "Plan 410");
 
         // 2. Ejercitar la class under test
         PaginatedResult<Patient> result = patientDao.findAllPaginated(userId1, "AFF111111", "DNI1111111", "OSDE", null, 1, 10);
@@ -468,8 +360,8 @@ public class PatientJdbcDaoTest {
     public void testPaginationPage1(){
         // 1. Precondiciones
         for (int i = 1; i <= 5; i++) {
-            UUID userId = insertTestUser("DNI000000" + i, "patient" + i + "@example.com", "+54-11-0000-000" + i);
-            insertTestPatient(userId, "AFF00000" + i, "Coverage" + i, "Plan" + i);
+            UUID userId = insertTestUser(jdbcTemplate, "DNI000000" + i, "patient", "dao", "patient" + i + "@example.com", "+54-11-0000-000" + i);
+            insertTestPatient(jdbcTemplate, userId, "AFF00000" + i, "Coverage" + i, "Plan" + i);
         }
 
         // 2. Ejercitar la class under test
@@ -488,8 +380,8 @@ public class PatientJdbcDaoTest {
     public void testPaginationPage2(){
         // 1. Precondiciones
         for (int i = 1; i <= 5; i++) {
-            UUID userId = insertTestUser("DNI000000" + i, "patient" + i + "@example.com", "+54-11-0000-000" + i);
-            insertTestPatient(userId, "AFF00000" + i, "Coverage" + i, "Plan" + i);
+            UUID userId = insertTestUser(jdbcTemplate, "DNI000000" + i, "patient", "dao", "patient" + i + "@example.com", "+54-11-0000-000" + i);
+            insertTestPatient(jdbcTemplate, userId, "AFF00000" + i, "Coverage" + i, "Plan" + i);
         }
 
         // 2. Ejercitar la class under test
@@ -508,8 +400,8 @@ public class PatientJdbcDaoTest {
     public void testPaginationPage3LastPage(){
         // 1. Precondiciones
         for (int i = 1; i <= 5; i++) {
-            UUID userId = insertTestUser("DNI000000" + i, "patient" + i + "@example.com", "+54-11-0000-000" + i);
-            insertTestPatient(userId, "AFF00000" + i, "Coverage" + i, "Plan" + i);
+            UUID userId = insertTestUser(jdbcTemplate, "DNI000000" + i, "patient", "dao", "patient" + i + "@example.com", "+54-11-0000-000" + i);
+            insertTestPatient(jdbcTemplate, userId, "AFF00000" + i, "Coverage" + i, "Plan" + i);
         }
 
         // 2. Ejercitar la class under test
@@ -528,9 +420,9 @@ public class PatientJdbcDaoTest {
     public void testPaginationWithFiltersPage1(){
         // 1. Precondiciones
         for (int i = 1; i <= 7; i++) {
-            UUID userId = insertTestUser("DNI000000" + i, "patient" + i + "@example.com", "+54-11-0000-000" + i);
+            UUID userId = insertTestUser(jdbcTemplate, "DNI000000" + i, "patient", "dao", "patient" + i + "@example.com", "+54-11-0000-000" + i);
             String coverageName = (i <= 5) ? "OSDE" : "Swiss Medical"; // 5 OSDE, 2 Swiss Medical
-            insertTestPatient(userId, "AFF00000" + i, coverageName, "Plan" + i);
+            insertTestPatient(jdbcTemplate, userId, "AFF00000" + i, coverageName, "Plan" + i);
         }
 
         // 2. Ejercitar la class under test
@@ -550,9 +442,9 @@ public class PatientJdbcDaoTest {
     public void testPaginationWithFiltersPage2(){
         // 1. Precondiciones
         for (int i = 1; i <= 7; i++) {
-            UUID userId = insertTestUser("DNI000000" + i, "patient" + i + "@example.com", "+54-11-0000-000" + i);
+            UUID userId = insertTestUser(jdbcTemplate, "DNI000000" + i, "patient", "dao", "patient" + i + "@example.com", "+54-11-0000-000" + i);
             String coverageName = (i <= 5) ? "OSDE" : "Swiss Medical"; // 5 OSDE, 2 Swiss Medical
-            insertTestPatient(userId, "AFF00000" + i, coverageName, "Plan" + i);
+            insertTestPatient(jdbcTemplate,userId, "AFF00000" + i, coverageName, "Plan" + i);
         }
 
         // 2. Ejercitar la class under test
@@ -572,9 +464,9 @@ public class PatientJdbcDaoTest {
     public void testPaginationWithFiltersPage3LastPage(){
         // 1. Precondiciones
         for (int i = 1; i <= 7; i++) {
-            UUID userId = insertTestUser("DNI000000" + i, "patient" + i + "@example.com", "+54-11-0000-000" + i);
+            UUID userId = insertTestUser(jdbcTemplate, "DNI000000" + i, "patient", "dao", "patient" + i + "@example.com", "+54-11-0000-000" + i);
             String coverageName = (i <= 5) ? "OSDE" : "Swiss Medical"; // 5 OSDE, 2 Swiss Medical
-            insertTestPatient(userId, "AFF00000" + i, coverageName, "Plan" + i);
+            insertTestPatient(jdbcTemplate, userId, "AFF00000" + i, coverageName, "Plan" + i);
         }
 
         // 2. Ejercitar la class under test

@@ -24,6 +24,7 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
+import static ar.edu.itba.paw.persistence.TestUtils.*;
 import static org.junit.Assert.*;
 
 @RunWith(SpringJUnit4ClassRunner.class)
@@ -58,42 +59,16 @@ public class AppointmentJdbcDaoTest {
         jdbcTemplate = new JdbcTemplate(ds);
     }
 
-    private UUID insertTestUser(String idNumber, String email, String mobile) {
-        UUID userId = UUID.randomUUID();
-        jdbcTemplate.update("INSERT INTO users (id, id_number, first_name, last_name, date_of_birth, email, mobile, password_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                userId, idNumber, FIRST, LAST, DOB, email, mobile, PWD_HASH);
-        return userId;
-    }
 
-    private UUID insertTestMedic(UUID userId, String licenceNumber, String specialty) {
-        UUID medicId = UUID.randomUUID();
-        jdbcTemplate.update("INSERT INTO medics (id, user_id, license_number, specialty) VALUES (?, ?, ?, ?)",
-                medicId, userId, licenceNumber, specialty);
-        return medicId;
-    }
-
-    private UUID insertTestPatient(UUID userId, String affiliateNumber, String coverageName, String coveragePlan) {
-        UUID patientId = UUID.randomUUID();
-        jdbcTemplate.update("INSERT INTO patients (id, user_id, affiliate_number, coverage_name, coverage_plan) VALUES (?, ?, ?, ?, ?)",
-                patientId, userId, affiliateNumber, coverageName, coveragePlan);
-        return patientId;
-    }
-
-    private UUID insertTestAppointment(UUID medicId, UUID patientId, LocalDateTime appointmentAt, String reason) {
-        UUID appointmentId = UUID.randomUUID();
-        jdbcTemplate.update("INSERT INTO appointments (id, medic_id, patient_id, appointment_at, reason) VALUES (?, ?, ?, ?, ?)",
-                appointmentId, medicId, patientId, Timestamp.valueOf(appointmentAt), reason);
-        return appointmentId;
-    }
 
     @Rollback
     @Test
     public void testCreate(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER, SPECIALTY);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
 
         LocalDateTime appointmentAt = LocalDateTime.now().plusDays(1);
 
@@ -112,13 +87,13 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testDelete(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER, SPECIALTY);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
-        
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
+
         LocalDateTime appointmentAt = LocalDateTime.now().plusDays(1);
-        UUID appointmentId = insertTestAppointment(medicId, patientId, appointmentAt, REASON);
+        UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId, appointmentAt, REASON);
 
         // 2. Ejercitar la class under test
         appointmentJdbcDao.delete(appointmentId);
@@ -135,13 +110,13 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testUpdate(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER, SPECIALTY);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
-        
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
+
         LocalDateTime appointmentAt = LocalDateTime.now().plusDays(1);
-        UUID appointmentId = insertTestAppointment(medicId, patientId, appointmentAt, REASON);
+        UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId, appointmentAt, REASON);
         
         Appointment appointment = appointmentJdbcDao.findById(appointmentId);
         LocalDateTime newAppointmentAt = LocalDateTime.now().plusDays(2);
@@ -163,13 +138,13 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testHasConflictingAppointment(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER, SPECIALTY);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
-        
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
+
         LocalDateTime appointmentAt = LocalDateTime.now().plusDays(1);
-        insertTestAppointment(medicId, patientId, appointmentAt, REASON);
+        insertTestAppointment(jdbcTemplate, medicId, patientId, appointmentAt, REASON);
 
         // 2. Ejercitar la class under test
         boolean hasConflict = appointmentJdbcDao.hasConflictingAppointment(medicId, appointmentAt, null);
@@ -182,13 +157,13 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testHasConflictingAppointmentExcludingItself(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER, SPECIALTY);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
-        
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
+
         LocalDateTime appointmentAt = LocalDateTime.now().plusDays(1);
-        UUID appointmentId = insertTestAppointment(medicId, patientId, appointmentAt, REASON);
+        UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId, appointmentAt, REASON);
 
         // 2. Ejercitar la class under test
         boolean hasConflictExcludingItself = appointmentJdbcDao.hasConflictingAppointment(medicId, appointmentAt, appointmentId);
@@ -201,13 +176,13 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testFindById(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER, SPECIALTY);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
-        
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
+
         LocalDateTime appointmentAt = LocalDateTime.now().plusDays(1);
-        UUID appointmentId = insertTestAppointment(medicId, patientId, appointmentAt, REASON);
+        UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId, appointmentAt, REASON);
 
         // 2. Ejercitar la class under test
         Appointment foundAppointment = appointmentJdbcDao.findById(appointmentId);
@@ -224,17 +199,17 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testFindByMedic(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER, SPECIALTY);
-        UUID patientUserId1 = insertTestUser("DNI7654321", "patient1@example.com","+54-11-5555-1111");
-        UUID patientId1 = insertTestPatient(patientUserId1, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
-        UUID patientUserId2 = insertTestUser("DNI7654322", "patient2@example.com", "+54-11-5555-3111");
-        UUID patientId2 = insertTestPatient(patientUserId2, "AFF654321", "MediCare", "Basic");
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId1 = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient1@example.com","+54-11-5555-1111");
+        UUID patientId1 = insertTestPatient(jdbcTemplate, patientUserId1, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
+        UUID patientUserId2 = insertTestUser(jdbcTemplate, "DNI7654322", FIRST, LAST, "patient2@example.com", "+54-11-5555-3111");
+        UUID patientId2 = insertTestPatient(jdbcTemplate, patientUserId2, "AFF654321", "MediCare", "Basic");
         
         LocalDateTime appointmentAt1 = LocalDateTime.now().plusDays(1);
         LocalDateTime appointmentAt2 = LocalDateTime.now().plusDays(2);
-        insertTestAppointment(medicId, patientId1, appointmentAt1, REASON);
-        insertTestAppointment(medicId, patientId2, appointmentAt2, REASON);
+        insertTestAppointment(jdbcTemplate, medicId, patientId1, appointmentAt1, REASON);
+        insertTestAppointment(jdbcTemplate, medicId, patientId2, appointmentAt2, REASON);
 
         // 2. Ejercitar la class under test
         PaginatedResult<Appointment> result = appointmentJdbcDao.findAll(medicId, null, null, null, true,1, 10);
@@ -249,17 +224,17 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testFindByPatient(){
         // 1. Precondiciones
-        UUID userId1 = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId1 = insertTestMedic(userId1, LICENSE_NUMBER, SPECIALTY);
-        UUID userId2 = insertTestUser("DNI7654321", "medic2@example.com","+54-11-5555-1111");
-        UUID medicId2 = insertTestMedic(userId2, "MED654321", "Dermatology");
-        UUID patientUserId = insertTestUser("DNI7654322", "patient@example.com","+54-11-5555-1311");
-        UUID patientId = insertTestPatient(patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
-        
+        UUID userId1 = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId1 = insertTestMedic(jdbcTemplate, userId1, LICENSE_NUMBER, SPECIALTY);
+        UUID userId2 = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "medic2@example.com","+54-11-5555-1111");
+        UUID medicId2 = insertTestMedic(jdbcTemplate, userId2, "MED654321", "Dermatology");
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654322", FIRST, LAST, "patient@example.com","+54-11-5555-1311");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
+
         LocalDateTime appointmentAt1 = LocalDateTime.now().plusDays(1);
         LocalDateTime appointmentAt2 = LocalDateTime.now().plusDays(2);
-        insertTestAppointment(medicId1, patientId, appointmentAt1, REASON);
-        insertTestAppointment(medicId2, patientId, appointmentAt2, REASON);
+        insertTestAppointment(jdbcTemplate, medicId1, patientId, appointmentAt1, REASON);
+        insertTestAppointment(jdbcTemplate, medicId2, patientId, appointmentAt2, REASON);
 
         // 2. Ejercitar la class under test
         PaginatedResult<Appointment> result = appointmentJdbcDao.findAll(null, patientId, null, null, true,1, 10);
@@ -274,17 +249,17 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testFindByMedicAndPatient(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER, SPECIALTY);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
-        
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
+
         LocalDateTime appointmentAt = LocalDateTime.now().plusDays(1);
-        insertTestAppointment(medicId, patientId, appointmentAt, REASON);
+        insertTestAppointment(jdbcTemplate, medicId, patientId, appointmentAt, REASON);
         
-        UUID otherPatientUserId = insertTestUser("DNI7654322", "other@example.com", "+54-11-5585-1111");
-        UUID otherPatientId = insertTestPatient(otherPatientUserId, "AFF999999", "OtherCare", "Standard");
-        insertTestAppointment(medicId, otherPatientId, LocalDateTime.now().plusDays(2), REASON);
+        UUID otherPatientUserId = insertTestUser(jdbcTemplate, "DNI7654322",  FIRST, LAST,"other@example.com", "+54-11-5585-1111");
+        UUID otherPatientId = insertTestPatient(jdbcTemplate, otherPatientUserId, "AFF999999", "OtherCare", "Standard");
+        insertTestAppointment(jdbcTemplate, medicId, otherPatientId, LocalDateTime.now().plusDays(2), REASON);
 
         // 2. Ejercitar la class under test
         PaginatedResult<Appointment> result = appointmentJdbcDao.findAll(medicId, patientId, null, null, true,1, 10);
@@ -301,18 +276,18 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testFindByStartDate(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER, SPECIALTY);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
-        
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
+
         LocalDateTime targetDate = LocalDateTime.of(2025, 10, 15, 10, 0);
         LocalDateTime beforeDate = LocalDateTime.of(2025, 10, 14, 10, 0);
         LocalDateTime afterDate = LocalDateTime.of(2025, 10, 16, 10, 0);
         
-        insertTestAppointment(medicId, patientId, beforeDate, "Before");
-        insertTestAppointment(medicId, patientId, targetDate, "Target");
-        insertTestAppointment(medicId, patientId, afterDate, "After");
+        insertTestAppointment(jdbcTemplate, medicId, patientId, beforeDate, "Before");
+        insertTestAppointment(jdbcTemplate, medicId, patientId, targetDate, "Target");
+        insertTestAppointment(jdbcTemplate, medicId, patientId, afterDate, "After");
 
         // 2. Ejercitar la class under test
         LocalDateTime startDate = LocalDateTime.of(2025, 10, 15, 0, 0);
@@ -328,18 +303,18 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testFindByEndDate(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER, SPECIALTY);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
-        
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
+
         LocalDateTime targetDate = LocalDateTime.of(2025, 10, 15, 10, 0);
         LocalDateTime beforeDate = LocalDateTime.of(2025, 10, 14, 10, 0);
         LocalDateTime afterDate = LocalDateTime.of(2025, 10, 16, 10, 0);
         
-        insertTestAppointment(medicId, patientId, beforeDate, "Before");
-        insertTestAppointment(medicId, patientId, targetDate, "Target");
-        insertTestAppointment(medicId, patientId, afterDate, "After");
+        insertTestAppointment(jdbcTemplate, medicId, patientId, beforeDate, "Before");
+        insertTestAppointment(jdbcTemplate, medicId, patientId, targetDate, "Target");
+        insertTestAppointment(jdbcTemplate, medicId, patientId, afterDate, "After");
 
         // 2. Ejercitar la class under test
         LocalDateTime endDate = LocalDateTime.of(2025, 10, 15, 23, 59);
@@ -355,15 +330,15 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testFindAll(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER, SPECIALTY);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
-        
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
+
         LocalDateTime appointmentAt1 = LocalDateTime.now().plusDays(1);
         LocalDateTime appointmentAt2 = LocalDateTime.now().plusDays(2);
-        insertTestAppointment(medicId, patientId, appointmentAt1, REASON);
-        insertTestAppointment(medicId, patientId, appointmentAt2, REASON);
+        insertTestAppointment(jdbcTemplate, medicId, patientId, appointmentAt1, REASON);
+        insertTestAppointment(jdbcTemplate, medicId, patientId, appointmentAt2, REASON);
 
         // 2. Ejercitar la class under test
         PaginatedResult<Appointment> result = appointmentJdbcDao.findAll(null, null, null, null, true, 1, 10);
@@ -377,13 +352,13 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testHasNoConflictingAppointment(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(userId, LICENSE_NUMBER, SPECIALTY);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
-        
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
+
         LocalDateTime appointmentAt = LocalDateTime.now().plusDays(1);
-        insertTestAppointment(medicId, patientId, appointmentAt, REASON);
+        insertTestAppointment(jdbcTemplate, medicId, patientId, appointmentAt, REASON);
 
         // 2. Ejercitar la class under test
         LocalDateTime differentTime = appointmentAt.plusHours(2);
@@ -398,21 +373,21 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testFindMedicsByPatientPatientId(){
         // 1. Precondiciones
-        UUID medicUserId1 = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId1 = insertTestMedic(medicUserId1, LICENSE_NUMBER, SPECIALTY);
+        UUID medicUserId1 = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId1 = insertTestMedic(jdbcTemplate, medicUserId1, LICENSE_NUMBER, SPECIALTY);
         
-        UUID medicUserId2 = insertTestUser("DNI7654321", "medic2@example.com", "+54-11-5555-1111");
-        UUID medicId2 = insertTestMedic(medicUserId2, "MED654321", "Dermatology");
+        UUID medicUserId2 = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "medic2@example.com", "+54-11-5555-1111");
+        UUID medicId2 = insertTestMedic(jdbcTemplate, medicUserId2, "MED654321", "Dermatology");
         
-        UUID patientUserId = insertTestUser("DNI9876543", "patient@example.com", "+54-11-5555-3333");
-        UUID patientId = insertTestPatient(patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI9876543", FIRST, LAST, "patient@example.com", "+54-11-5555-3333");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
         
-        insertTestAppointment(medicId1, patientId, LocalDateTime.now().plusDays(1), "Cardiology appointment");
-        insertTestAppointment(medicId2, patientId, LocalDateTime.now().plusDays(2), "Dermatology appointment");
+        insertTestAppointment(jdbcTemplate, medicId1, patientId, LocalDateTime.now().plusDays(1), "Cardiology appointment");
+        insertTestAppointment(jdbcTemplate, medicId2, patientId, LocalDateTime.now().plusDays(2), "Dermatology appointment");
         
-        UUID otherPatientUserId = insertTestUser("DNI1111111", "other@example.com", "+54-11-5555-4444");
-        UUID otherPatientId = insertTestPatient(otherPatientUserId, "AFF999999", "OtherCare", "Basic");
-        insertTestAppointment(medicId1, otherPatientId, LocalDateTime.now().plusDays(3), "Other patient appointment");
+        UUID otherPatientUserId = insertTestUser(jdbcTemplate, "DNI1111111", FIRST, LAST,"other@example.com", "+54-11-5555-4444");
+        UUID otherPatientId = insertTestPatient(jdbcTemplate, otherPatientUserId, "AFF999999", "OtherCare", "Basic");
+        insertTestAppointment(jdbcTemplate, medicId1, otherPatientId, LocalDateTime.now().plusDays(3), "Other patient appointment");
 
         // 2. Ejercitar la class under test
         PaginatedResult<Medic> result = appointmentJdbcDao.findMedicsByPatient(patientId, null, null, 1, 10);
@@ -434,21 +409,21 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testFindMedicsByPatientSpecialty(){
         // 1. Precondiciones
-        UUID medicUserId1 = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId1 = insertTestMedic(medicUserId1, LICENSE_NUMBER, "Cardiology");
+        UUID medicUserId1 = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId1 = insertTestMedic(jdbcTemplate, medicUserId1, LICENSE_NUMBER, "Cardiology");
         
-        UUID medicUserId2 = insertTestUser("DNI7654321", "medic2@example.com", "+54-11-5555-1111");
-        UUID medicId2 = insertTestMedic(medicUserId2, "MED654321", "Dermatology");
+        UUID medicUserId2 = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "medic2@example.com", "+54-11-5555-1111");
+        UUID medicId2 = insertTestMedic(jdbcTemplate, medicUserId2, "MED654321", "Dermatology");
         
-        UUID medicUserId3 = insertTestUser("DNI7654322", "medic3@example.com", "+54-11-5555-2222");
-        UUID medicId3 = insertTestMedic(medicUserId3, "MED654322", "Neurology");
+        UUID medicUserId3 = insertTestUser(jdbcTemplate, "DNI7654322", FIRST, LAST, "medic3@example.com", "+54-11-5555-2222");
+        UUID medicId3 = insertTestMedic(jdbcTemplate, medicUserId3, "MED654322", "Neurology");
         
-        UUID patientUserId = insertTestUser("DNI9876543", "patient@example.com", "+54-11-5555-3333");
-        UUID patientId = insertTestPatient(patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI9876543", FIRST, LAST, "patient@example.com", "+54-11-5555-3333");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
         
-        insertTestAppointment(medicId1, patientId, LocalDateTime.now().plusDays(1), "Cardiology appointment");
-        insertTestAppointment(medicId2, patientId, LocalDateTime.now().plusDays(2), "Dermatology appointment");
-        insertTestAppointment(medicId3, patientId, LocalDateTime.now().plusDays(3), "Neurology appointment");
+        insertTestAppointment(jdbcTemplate, medicId1, patientId, LocalDateTime.now().plusDays(1), "Cardiology appointment");
+        insertTestAppointment(jdbcTemplate, medicId2, patientId, LocalDateTime.now().plusDays(2), "Dermatology appointment");
+        insertTestAppointment(jdbcTemplate, medicId3, patientId, LocalDateTime.now().plusDays(3), "Neurology appointment");
 
         // 2. Ejercitar la class under test
         PaginatedResult<Medic> cardiologyResult = appointmentJdbcDao.findMedicsByPatient(patientId, "Cardiology", null, 1, 10);
@@ -465,21 +440,21 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testFindMedicsByPatientLicenseNumber(){
         // 1. Precondiciones
-        UUID medicUserId1 = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId1 = insertTestMedic(medicUserId1, "MED123456", SPECIALTY);
+        UUID medicUserId1 = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId1 = insertTestMedic(jdbcTemplate, medicUserId1, "MED123456", SPECIALTY);
         
-        UUID medicUserId2 = insertTestUser("DNI7654321", "medic2@example.com", "+54-11-5555-1111");
-        UUID medicId2 = insertTestMedic(medicUserId2, "MED654321", "Dermatology");
+        UUID medicUserId2 = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "medic2@example.com", "+54-11-5555-1111");
+        UUID medicId2 = insertTestMedic(jdbcTemplate, medicUserId2, "MED654321", "Dermatology");
         
-        UUID medicUserId3 = insertTestUser("DNI7654322", "medic3@example.com", "+54-11-5555-2222");
-        UUID medicId3 = insertTestMedic(medicUserId3, "MED999999", "Neurology");
+        UUID medicUserId3 = insertTestUser(jdbcTemplate, "DNI7654322", FIRST, LAST, "medic3@example.com", "+54-11-5555-2222");
+        UUID medicId3 = insertTestMedic(jdbcTemplate, medicUserId3, "MED999999", "Neurology");
         
-        UUID patientUserId = insertTestUser("DNI9876543", "patient@example.com", "+54-11-5555-3333");
-        UUID patientId = insertTestPatient(patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI9876543", FIRST, LAST, "patient@example.com", "+54-11-5555-3333");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
         
-        insertTestAppointment(medicId1, patientId, LocalDateTime.now().plusDays(1), "First appointment");
-        insertTestAppointment(medicId2, patientId, LocalDateTime.now().plusDays(2), "Second appointment");
-        insertTestAppointment(medicId3, patientId, LocalDateTime.now().plusDays(3), "Third appointment");
+        insertTestAppointment(jdbcTemplate, medicId1, patientId, LocalDateTime.now().plusDays(1), "First appointment");
+        insertTestAppointment(jdbcTemplate, medicId2, patientId, LocalDateTime.now().plusDays(2), "Second appointment");
+        insertTestAppointment(jdbcTemplate, medicId3, patientId, LocalDateTime.now().plusDays(3), "Third appointment");
 
         // 2. Ejercitar la class under test
         PaginatedResult<Medic> license1Result = appointmentJdbcDao.findMedicsByPatient(patientId, null, "MED123456", 1, 10);
@@ -496,21 +471,21 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testFindPatientsByMedicMedicId(){
         // 1. Precondiciones
-        UUID medicUserId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(medicUserId, LICENSE_NUMBER, SPECIALTY);
+        UUID medicUserId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, medicUserId, LICENSE_NUMBER, SPECIALTY);
         
-        UUID patientUserId1 = insertTestUser("DNI7654321", "patient1@example.com", "+54-11-5555-1111");
-        UUID patientId1 = insertTestPatient(patientUserId1, "AFF123456", "HealthPlus", "Premium");
+        UUID patientUserId1 = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient1@example.com", "+54-11-5555-1111");
+        UUID patientId1 = insertTestPatient(jdbcTemplate, patientUserId1, "AFF123456", "HealthPlus", "Premium");
         
-        UUID patientUserId2 = insertTestUser("DNI7654322", "patient2@example.com", "+54-11-5555-2222");
-        UUID patientId2 = insertTestPatient(patientUserId2, "AFF654321", "MediCare", "Basic");
+        UUID patientUserId2 = insertTestUser(jdbcTemplate, "DNI7654322", FIRST, LAST, "patient2@example.com", "+54-11-5555-2222");
+        UUID patientId2 = insertTestPatient(jdbcTemplate, patientUserId2, "AFF654321", "MediCare", "Basic");
         
-        insertTestAppointment(medicId, patientId1, LocalDateTime.now().plusDays(1), "Patient 1 appointment");
-        insertTestAppointment(medicId, patientId2, LocalDateTime.now().plusDays(2), "Patient 2 appointment");
+        insertTestAppointment(jdbcTemplate, medicId, patientId1, LocalDateTime.now().plusDays(1), "Patient 1 appointment");
+        insertTestAppointment(jdbcTemplate, medicId, patientId2, LocalDateTime.now().plusDays(2), "Patient 2 appointment");
         
-        UUID otherMedicUserId = insertTestUser("DNI1111111", "othermedic@example.com", "+54-11-5555-4444");
-        UUID otherMedicId = insertTestMedic(otherMedicUserId, "MED999999", "Dermatology");
-        insertTestAppointment(otherMedicId, patientId1, LocalDateTime.now().plusDays(3), "Other medic appointment");
+        UUID otherMedicUserId = insertTestUser(jdbcTemplate, "DNI1111111", FIRST, LAST, "othermedic@example.com", "+54-11-5555-4444");
+        UUID otherMedicId = insertTestMedic(jdbcTemplate, otherMedicUserId, "MED999999", "Dermatology");
+        insertTestAppointment(jdbcTemplate, otherMedicId, patientId1, LocalDateTime.now().plusDays(3), "Other medic appointment");
 
         // 2. Ejercitar la class under test
         PaginatedResult<Patient> result = appointmentJdbcDao.findPatientsByMedic(medicId, null, null, null, null, 1, 10);
@@ -534,21 +509,21 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testFindPatientsByMedicAffiliateNumber(){
         // 1. Precondiciones
-        UUID medicUserId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(medicUserId, LICENSE_NUMBER, SPECIALTY);
+        UUID medicUserId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, medicUserId, LICENSE_NUMBER, SPECIALTY);
         
-        UUID patientUserId1 = insertTestUser("DNI7654321", "patient1@example.com", "+54-11-5555-1111");
-        UUID patientId1 = insertTestPatient(patientUserId1, "AFF123456", "HealthPlus", "Premium");
+        UUID patientUserId1 = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient1@example.com", "+54-11-5555-1111");
+        UUID patientId1 = insertTestPatient(jdbcTemplate, patientUserId1, "AFF123456", "HealthPlus", "Premium");
         
-        UUID patientUserId2 = insertTestUser("DNI7654322", "patient2@example.com", "+54-11-5555-2222");
-        UUID patientId2 = insertTestPatient(patientUserId2, "AFF654321", "MediCare", "Basic");
+        UUID patientUserId2 = insertTestUser(jdbcTemplate, "DNI7654322", FIRST, LAST, "patient2@example.com", "+54-11-5555-2222");
+        UUID patientId2 = insertTestPatient(jdbcTemplate, patientUserId2, "AFF654321", "MediCare", "Basic");
         
-        UUID patientUserId3 = insertTestUser("DNI7654323", "patient3@example.com", "+54-11-5555-3333");
-        UUID patientId3 = insertTestPatient(patientUserId3, "AFF999999", "OtherCare", "Standard");
+        UUID patientUserId3 = insertTestUser(jdbcTemplate, "DNI7654323", FIRST, LAST, "patient3@example.com", "+54-11-5555-3333");
+        UUID patientId3 = insertTestPatient(jdbcTemplate, patientUserId3, "AFF999999", "OtherCare", "Standard");
         
-        insertTestAppointment(medicId, patientId1, LocalDateTime.now().plusDays(1), "Patient 1 appointment");
-        insertTestAppointment(medicId, patientId2, LocalDateTime.now().plusDays(2), "Patient 2 appointment");
-        insertTestAppointment(medicId, patientId3, LocalDateTime.now().plusDays(3), "Patient 3 appointment");
+        insertTestAppointment(jdbcTemplate, medicId, patientId1, LocalDateTime.now().plusDays(1), "Patient 1 appointment");
+        insertTestAppointment(jdbcTemplate, medicId, patientId2, LocalDateTime.now().plusDays(2), "Patient 2 appointment");
+        insertTestAppointment(jdbcTemplate, medicId, patientId3, LocalDateTime.now().plusDays(3), "Patient 3 appointment");
 
         // 2. Ejercitar la class under test
         PaginatedResult<Patient> affiliate1Result = appointmentJdbcDao.findPatientsByMedic(medicId, "AFF123456", null, null, null, 1, 10);
@@ -565,21 +540,21 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testFindPatientsByMedicIdNumber(){
         // 1. Precondiciones
-        UUID medicUserId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(medicUserId, LICENSE_NUMBER, SPECIALTY);
+        UUID medicUserId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, medicUserId, LICENSE_NUMBER, SPECIALTY);
         
-        UUID patientUserId1 = insertTestUser("DNI1111111", "patient1@example.com", "+54-11-5555-1111");
-        UUID patientId1 = insertTestPatient(patientUserId1, "AFF123456", "HealthPlus", "Premium");
+        UUID patientUserId1 = insertTestUser(jdbcTemplate, "DNI1111111", FIRST, LAST, "patient1@example.com", "+54-11-5555-1111");
+        UUID patientId1 = insertTestPatient(jdbcTemplate, patientUserId1, "AFF123456", "HealthPlus", "Premium");
         
-        UUID patientUserId2 = insertTestUser("DNI2222222", "patient2@example.com", "+54-11-5555-2222");
-        UUID patientId2 = insertTestPatient(patientUserId2, "AFF654321", "MediCare", "Basic");
+        UUID patientUserId2 = insertTestUser(jdbcTemplate, "DNI2222222", FIRST, LAST, "patient2@example.com", "+54-11-5555-2222");
+        UUID patientId2 = insertTestPatient(jdbcTemplate, patientUserId2, "AFF654321", "MediCare", "Basic");
         
-        UUID patientUserId3 = insertTestUser("DNI3333333", "patient3@example.com", "+54-11-5555-3333");
-        UUID patientId3 = insertTestPatient(patientUserId3, "AFF999999", "OtherCare", "Standard");
+        UUID patientUserId3 = insertTestUser(jdbcTemplate, "DNI3333333", FIRST, LAST, "patient3@example.com", "+54-11-5555-3333");
+        UUID patientId3 = insertTestPatient(jdbcTemplate, patientUserId3, "AFF999999", "OtherCare", "Standard");
         
-        insertTestAppointment(medicId, patientId1, LocalDateTime.now().plusDays(1), "Patient 1 appointment");
-        insertTestAppointment(medicId, patientId2, LocalDateTime.now().plusDays(2), "Patient 2 appointment");
-        insertTestAppointment(medicId, patientId3, LocalDateTime.now().plusDays(3), "Patient 3 appointment");
+        insertTestAppointment(jdbcTemplate, medicId, patientId1, LocalDateTime.now().plusDays(1), "Patient 1 appointment");
+        insertTestAppointment(jdbcTemplate, medicId, patientId2, LocalDateTime.now().plusDays(2), "Patient 2 appointment");
+        insertTestAppointment(jdbcTemplate, medicId, patientId3, LocalDateTime.now().plusDays(3), "Patient 3 appointment");
 
         // 2. Ejercitar la class under test
         PaginatedResult<Patient> idNumber1Result = appointmentJdbcDao.findPatientsByMedic(medicId, null, "DNI1111111", null, null, 1, 10);
@@ -596,25 +571,25 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testFindPatientsByMedicCoverageName(){
         // 1. Precondiciones
-        UUID medicUserId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(medicUserId, LICENSE_NUMBER, SPECIALTY);
+        UUID medicUserId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, medicUserId, LICENSE_NUMBER, SPECIALTY);
         
-        UUID patientUserId1 = insertTestUser("DNI7654321", "patient1@example.com", "+54-11-5555-1111");
-        UUID patientId1 = insertTestPatient(patientUserId1, "AFF123456", "HealthPlus", "Premium");
+        UUID patientUserId1 = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient1@example.com", "+54-11-5555-1111");
+        UUID patientId1 = insertTestPatient(jdbcTemplate, patientUserId1, "AFF123456", "HealthPlus", "Premium");
         
-        UUID patientUserId2 = insertTestUser("DNI7654322", "patient2@example.com", "+54-11-5555-2222");
-        UUID patientId2 = insertTestPatient(patientUserId2, "AFF654321", "MediCare", "Basic");
+        UUID patientUserId2 = insertTestUser(jdbcTemplate, "DNI7654322", FIRST, LAST, "patient2@example.com", "+54-11-5555-2222");
+        UUID patientId2 = insertTestPatient(jdbcTemplate, patientUserId2, "AFF654321", "MediCare", "Basic");
         
-        UUID patientUserId3 = insertTestUser("DNI7654323", "patient3@example.com", "+54-11-5555-3333");
-        UUID patientId3 = insertTestPatient(patientUserId3, "AFF999999", "OtherCare", "Standard");
+        UUID patientUserId3 = insertTestUser(jdbcTemplate, "DNI7654323", FIRST, LAST, "patient3@example.com", "+54-11-5555-3333");
+        UUID patientId3 = insertTestPatient(jdbcTemplate, patientUserId3, "AFF999999", "OtherCare", "Standard");
         
-        UUID patientUserId4 = insertTestUser("DNI7654324", "patient4@example.com", "+54-11-5555-4444");
-        UUID patientId4 = insertTestPatient(patientUserId4, "AFF111111", "Osde", "Gold");
+        UUID patientUserId4 = insertTestUser(jdbcTemplate, "DNI7654324", FIRST, LAST, "patient4@example.com", "+54-11-5555-4444");
+        UUID patientId4 = insertTestPatient(jdbcTemplate, patientUserId4, "AFF111111", "Osde", "Gold");
         
-        insertTestAppointment(medicId, patientId1, LocalDateTime.now().plusDays(1), "Patient 1 appointment");
-        insertTestAppointment(medicId, patientId2, LocalDateTime.now().plusDays(2), "Patient 2 appointment");
-        insertTestAppointment(medicId, patientId3, LocalDateTime.now().plusDays(3), "Patient 3 appointment");
-        insertTestAppointment(medicId, patientId4, LocalDateTime.now().plusDays(4), "Patient 4 appointment");
+        insertTestAppointment(jdbcTemplate, medicId, patientId1, LocalDateTime.now().plusDays(1), "Patient 1 appointment");
+        insertTestAppointment(jdbcTemplate, medicId, patientId2, LocalDateTime.now().plusDays(2), "Patient 2 appointment");
+        insertTestAppointment(jdbcTemplate, medicId, patientId3, LocalDateTime.now().plusDays(3), "Patient 3 appointment");
+        insertTestAppointment(jdbcTemplate, medicId, patientId4, LocalDateTime.now().plusDays(4), "Patient 4 appointment");
 
         // 2. Ejercitar la class under test
         PaginatedResult<Patient> healthPlusResult = appointmentJdbcDao.findPatientsByMedic(medicId, null, null, "HealthPlus", null, 1, 10);
@@ -630,22 +605,22 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testFindAppointmentsWithMultipleFilters(){
         // 1. Precondiciones
-        UUID medicUserId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(medicUserId, LICENSE_NUMBER, SPECIALTY);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
-        
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
+
         LocalDateTime targetDate = LocalDateTime.of(2025, 10, 15, 10, 0);
         LocalDateTime beforeRange = LocalDateTime.of(2025, 10, 14, 10, 0);
         LocalDateTime afterRange = LocalDateTime.of(2025, 10, 16, 10, 0);
         
-        UUID appointmentInRange = insertTestAppointment(medicId, patientId, targetDate, "In range");
-        insertTestAppointment(medicId, patientId, beforeRange, "Before range");
-        insertTestAppointment(medicId, patientId, afterRange, "After range");
+        UUID appointmentInRange = insertTestAppointment(jdbcTemplate, medicId, patientId, targetDate, "In range");
+        insertTestAppointment(jdbcTemplate, medicId, patientId, beforeRange, "Before range");
+        insertTestAppointment(jdbcTemplate, medicId, patientId, afterRange, "After range");
         
-        UUID otherMedicUserId = insertTestUser("DNI9999999", "other@example.com", "+54-11-5555-9999");
-        UUID otherMedicId = insertTestMedic(otherMedicUserId, "MED999999", "Dermatology");
-        insertTestAppointment(otherMedicId, patientId, targetDate, "Different medic");
+        UUID otherMedicUserId = insertTestUser(jdbcTemplate, "DNI9999999", FIRST, LAST, "other@example.com", "+54-11-5555-9999");
+        UUID otherMedicId = insertTestMedic(jdbcTemplate, otherMedicUserId, "MED999999", "Dermatology");
+        insertTestAppointment(jdbcTemplate, otherMedicId, patientId, targetDate, "Different medic");
         LocalDateTime startDate = LocalDateTime.of(2025, 10, 15, 0, 0);
         LocalDateTime endDate = LocalDateTime.of(2025, 10, 15, 23, 59);
 
@@ -666,13 +641,13 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testPaginationPage1(){
         // 1. Precondiciones
-        UUID medicUserId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(medicUserId, LICENSE_NUMBER, SPECIALTY);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
-        
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
+
         for (int i = 1; i <= 5; i++) {
-            insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(i), "Appointment " + i);
+            insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(i), "Appointment " + i);
         }
 
         // 2. Ejercitar la class under test
@@ -690,13 +665,13 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testPaginationPage2(){
         // 1. Precondiciones
-        UUID medicUserId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(medicUserId, LICENSE_NUMBER, SPECIALTY);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
-        
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
+
         for (int i = 1; i <= 5; i++) {
-            insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(i), "Appointment " + i);
+            insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(i), "Appointment " + i);
         }
 
         // 2. Ejercitar la class under test
@@ -714,13 +689,13 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testPaginationPage3LastPage(){
         // 1. Precondiciones
-        UUID medicUserId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(medicUserId, LICENSE_NUMBER, SPECIALTY);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
-        
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
+
         for (int i = 1; i <= 5; i++) {
-            insertTestAppointment(medicId, patientId, LocalDateTime.now().plusDays(i), "Appointment " + i);
+            insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(i), "Appointment " + i);
         }
 
         // 2. Ejercitar la class under test
@@ -738,21 +713,21 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testPaginationWithFiltersPage1(){
         // 1. Precondiciones
-        UUID medicUserId1 = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId1 = insertTestMedic(medicUserId1, LICENSE_NUMBER, SPECIALTY);
+        UUID medicUserId1 = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId1 = insertTestMedic(jdbcTemplate, medicUserId1, LICENSE_NUMBER, SPECIALTY);
         
-        UUID medicUserId2 = insertTestUser("DNI7654321", "medic2@example.com", "+54-11-5555-1111");
-        UUID medicId2 = insertTestMedic(medicUserId2, "MED654321", "Dermatology");
+        UUID medicUserId2 = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "medic2@example.com", "+54-11-5555-1111");
+        UUID medicId2 = insertTestMedic(jdbcTemplate, medicUserId2, "MED654321", "Dermatology");
         
-        UUID patientUserId = insertTestUser("DNI9876543", "patient@example.com", "+54-11-5555-3333");
-        UUID patientId = insertTestPatient(patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI9876543", FIRST, LAST, "patient@example.com", "+54-11-5555-3333");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
         
         for (int i = 1; i <= 7; i++) {
-            insertTestAppointment(medicId1, patientId, LocalDateTime.now().plusDays(i), "Medic1 Appointment " + i);
+            insertTestAppointment(jdbcTemplate, medicId1, patientId, LocalDateTime.now().plusDays(i), "Medic1 Appointment " + i);
         }
         
         for (int i = 1; i <= 3; i++) {
-            insertTestAppointment(medicId2, patientId, LocalDateTime.now().plusDays(i + 10), "Medic2 Appointment " + i);
+            insertTestAppointment(jdbcTemplate, medicId2, patientId, LocalDateTime.now().plusDays(i + 10), "Medic2 Appointment " + i);
         }
 
         // 2. Ejercitar la class under test
@@ -771,21 +746,21 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testPaginationWithFiltersPage2(){
         // 1. Precondiciones
-        UUID medicUserId1 = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId1 = insertTestMedic(medicUserId1, LICENSE_NUMBER, SPECIALTY);
+        UUID medicUserId1 = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId1 = insertTestMedic(jdbcTemplate, medicUserId1, LICENSE_NUMBER, SPECIALTY);
         
-        UUID medicUserId2 = insertTestUser("DNI7654321", "medic2@example.com", "+54-11-5555-1111");
-        UUID medicId2 = insertTestMedic(medicUserId2, "MED654321", "Dermatology");
+        UUID medicUserId2 = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "medic2@example.com", "+54-11-5555-1111");
+        UUID medicId2 = insertTestMedic(jdbcTemplate, medicUserId2, "MED654321", "Dermatology");
         
-        UUID patientUserId = insertTestUser("DNI9876543", "patient@example.com", "+54-11-5555-3333");
-        UUID patientId = insertTestPatient(patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI9876543", FIRST, LAST, "patient@example.com", "+54-11-5555-3333");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
         
         for (int i = 1; i <= 7; i++) {
-            insertTestAppointment(medicId1, patientId, LocalDateTime.now().plusDays(i), "Medic1 Appointment " + i);
+            insertTestAppointment(jdbcTemplate, medicId1, patientId, LocalDateTime.now().plusDays(i), "Medic1 Appointment " + i);
         }
         
         for (int i = 1; i <= 3; i++) {
-            insertTestAppointment(medicId2, patientId, LocalDateTime.now().plusDays(i + 10), "Medic2 Appointment " + i);
+            insertTestAppointment(jdbcTemplate, medicId2, patientId, LocalDateTime.now().plusDays(i + 10), "Medic2 Appointment " + i);
         }
 
         // 2. Ejercitar la class under test
@@ -804,21 +779,21 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testPaginationWithFiltersPage3LastPage(){
         // 1. Precondiciones
-        UUID medicUserId1 = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId1 = insertTestMedic(medicUserId1, LICENSE_NUMBER, SPECIALTY);
+        UUID medicUserId1 = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId1 = insertTestMedic(jdbcTemplate, medicUserId1, LICENSE_NUMBER, SPECIALTY);
         
-        UUID medicUserId2 = insertTestUser("DNI7654321", "medic2@example.com", "+54-11-5555-1111");
-        UUID medicId2 = insertTestMedic(medicUserId2, "MED654321", "Dermatology");
+        UUID medicUserId2 = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST,  "medic2@example.com", "+54-11-5555-1111");
+        UUID medicId2 = insertTestMedic(jdbcTemplate, medicUserId2, "MED654321", "Dermatology");
         
-        UUID patientUserId = insertTestUser("DNI9876543", "patient@example.com", "+54-11-5555-3333");
-        UUID patientId = insertTestPatient(patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI9876543", FIRST, LAST,  "patient@example.com", "+54-11-5555-3333");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
         
         for (int i = 1; i <= 7; i++) {
-            insertTestAppointment(medicId1, patientId, LocalDateTime.now().plusDays(i), "Medic1 Appointment " + i);
+            insertTestAppointment(jdbcTemplate, medicId1, patientId, LocalDateTime.now().plusDays(i), "Medic1 Appointment " + i);
         }
         
         for (int i = 1; i <= 3; i++) {
-            insertTestAppointment(medicId2, patientId, LocalDateTime.now().plusDays(i + 10), "Medic2 Appointment " + i);
+            insertTestAppointment(jdbcTemplate, medicId2, patientId, LocalDateTime.now().plusDays(i + 10), "Medic2 Appointment " + i);
         }
 
         // 2. Ejercitar la class under test
@@ -837,18 +812,18 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testOrderingAscending(){
         // 1. Precondiciones
-        UUID medicUserId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(medicUserId, LICENSE_NUMBER, SPECIALTY);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
-        
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
+
         LocalDateTime firstDate = LocalDateTime.of(2025, 10, 15, 10, 0);
         LocalDateTime secondDate = LocalDateTime.of(2025, 10, 16, 10, 0);
         LocalDateTime thirdDate = LocalDateTime.of(2025, 10, 17, 10, 0);
         
-        UUID firstAppointment = insertTestAppointment(medicId, patientId, firstDate, "First");
-        UUID secondAppointment = insertTestAppointment(medicId, patientId, secondDate, "Second");
-        UUID thirdAppointment = insertTestAppointment(medicId, patientId, thirdDate, "Third");
+        UUID firstAppointment = insertTestAppointment(jdbcTemplate, medicId, patientId, firstDate, "First");
+        UUID secondAppointment = insertTestAppointment(jdbcTemplate, medicId, patientId, secondDate, "Second");
+        UUID thirdAppointment = insertTestAppointment(jdbcTemplate, medicId, patientId, thirdDate, "Third");
 
         // 2. Ejercitar la class under test
         PaginatedResult<Appointment> ascendingResult = appointmentJdbcDao.findAll(medicId, null, null, null, false, 1, 10);
@@ -871,18 +846,18 @@ public class AppointmentJdbcDaoTest {
     @Test
     public void testOrderingDescending(){
         // 1. Precondiciones
-        UUID medicUserId = insertTestUser(ID_NUMBER, EMAIL, MOBILE);
-        UUID medicId = insertTestMedic(medicUserId, LICENSE_NUMBER, SPECIALTY);
-        UUID patientUserId = insertTestUser("DNI7654321", "patient@example.com", "+54-11-5555-1111");
-        UUID patientId = insertTestPatient(patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
-        
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, "DNI7654321", FIRST, LAST, "patient@example.com", "+54-11-5555-1111");
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, "AFF765432", "INS123456", "Plan A");
+
         LocalDateTime firstDate = LocalDateTime.of(2025, 10, 15, 10, 0);
         LocalDateTime secondDate = LocalDateTime.of(2025, 10, 16, 10, 0);
         LocalDateTime thirdDate = LocalDateTime.of(2025, 10, 17, 10, 0);
         
-        UUID firstAppointment = insertTestAppointment(medicId, patientId, firstDate, "First");
-        UUID secondAppointment = insertTestAppointment(medicId, patientId, secondDate, "Second");
-        UUID thirdAppointment = insertTestAppointment(medicId, patientId, thirdDate, "Third");
+        UUID firstAppointment = insertTestAppointment(jdbcTemplate, medicId, patientId, firstDate, "First");
+        UUID secondAppointment = insertTestAppointment(jdbcTemplate, medicId, patientId, secondDate, "Second");
+        UUID thirdAppointment = insertTestAppointment(jdbcTemplate, medicId, patientId, thirdDate, "Third");
 
         // 2. Ejercitar la class under test
         PaginatedResult<Appointment> descendingResult = appointmentJdbcDao.findAll(medicId, null, null, null, true, 1, 10);
