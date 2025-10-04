@@ -53,12 +53,17 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
         http.userDetailsService(userDetailsService)
                 .sessionManagement()
                 .invalidSessionUrl("/login")
+                .maximumSessions(1)
+                .maxSessionsPreventsLogin(false)
+                .and()
                 .and().authorizeRequests()
                 .antMatchers("/login", "/register", "/register/medic", "/register/patient", "/request-new-password", "/reset-password/**").anonymous()
                 .antMatchers("/patients", "/patients/").hasRole("MEDIC")
                 .regexMatchers("/patients/[0-9a-fA-F\\-]{36}").access("@accessChecks.canAccessPatientDetailsByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
                 .antMatchers("/schedules/**").hasRole("MEDIC")
                 .antMatchers("/medics/**").hasRole("PATIENT")
+                .antMatchers("/profile/edit-office-info", "/profile/edit-appointment-duration", "/profile/edit-medic-profile", "/profile/edit-medic-personal").hasRole("MEDIC")
+                .antMatchers("/profile/edit-patient-profile").hasRole("PATIENT")
                 .regexMatchers("/exams/add-comment/[0-9a-fA-F\\-]{36}").access("@accessChecks.canMedicCommentExamByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
                 .regexMatchers("/exams/upload-result/[0-9a-fA-F\\-]{36}").access("@accessChecks.canUploadResultByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
                 .regexMatchers("/exams/[0-9a-fA-F\\-]{36}").access("@accessChecks.canSeeExamByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
@@ -70,6 +75,7 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
                 .usernameParameter("j_username")
                 .passwordParameter("j_password")
                 .loginPage("/login")
+                .failureUrl("/login?error=true")
                 .and().rememberMe()
                 .rememberMeParameter("j_rememberme")
                 .key(readRememberMeKey())
@@ -82,6 +88,14 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
                 .accessDeniedHandler((request, response, accessDeniedException) -> {
                     response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                     request.getRequestDispatcher("/WEB-INF/jsp/error/403.jsp").forward(request, response);
+                })
+                .authenticationEntryPoint((request, response, authException) -> {
+                    if (request.getUserPrincipal() == null) {
+                        response.sendRedirect("/login");
+                    } else {
+                        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                        request.getRequestDispatcher("/WEB-INF/jsp/error/403.jsp").forward(request, response);
+                    }
                 })
                 .and().csrf().disable()
                 .headers()

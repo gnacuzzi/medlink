@@ -6,14 +6,12 @@ import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.*;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
-import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -28,17 +26,14 @@ public class MedicController {
 
     private final static Logger LOGGER = LoggerFactory.getLogger(MedicController.class);
     private final MedicService medicService;
-    private final PatientService patientService;
     private final ExamService examService;
     private final AppointmentService appointmentService;
 
     @Autowired
     public MedicController(final MedicService medicService,
-                           final PatientService patientService,
                            final ExamService examService,
                           final AppointmentService appointmentService) {
         this.medicService = medicService;
-        this.patientService = patientService;
         this.examService = examService;
         this.appointmentService = appointmentService;
     }
@@ -110,30 +105,17 @@ public class MedicController {
     @GetMapping("/{id}")
     public ModelAndView getMedicById(@PathVariable final UUID id,
             @RequestParam(value = "page", defaultValue = "1") final int page,
-            @RequestParam(value = "size", defaultValue = "5") final int size) {
+            @RequestParam(value = "size", defaultValue = "5") final int size,
+            @ModelAttribute("Patient") Patient currentPatient
+            ) {
         
         LOGGER.info("Loading medic details for ID: {}, page: {}, size: {}", id, page, size);
         
         final ModelAndView mav = new ModelAndView("medic");
-
-        // Determinar si el usuario es paciente
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        boolean isPatient = false;
-        String currentUsername = "anonymous";
         
-        if (auth != null && auth.isAuthenticated() && !auth.getName().equals("anonymousUser")) {
-            currentUsername = auth.getName();
-            // solo setear isPatient si el principal es PawUserDetails
-            if (auth.getPrincipal() instanceof PawUserDetails) {
-                isPatient = ((PawUserDetails) auth.getPrincipal()).isPatient();
-            }
-        }
-        
-        mav.addObject("isPatient", isPatient);
-
         final Medic medic = medicService.findById(id);
         if (medic == null) {
-            LOGGER.warn("Medic not found for ID: {} (requested by user: {})", id, currentUsername);
+            LOGGER.warn("Medic not found for ID: {} (requested by user: {})", id, currentPatient.getEmail());
             throw new PageNotFoundException();
         }
         
@@ -185,7 +167,9 @@ public class MedicController {
             @RequestParam(value = "specialty", required = false) String specialty,
             @RequestParam(value = "licenseNumber", required = false) String licenseNumber,
             @RequestParam(value = "page", defaultValue = "1") final int page,
-            @RequestParam(value = "size", defaultValue = "10") final int size) {
+            @RequestParam(value = "size", defaultValue = "10") final int size,
+            @ModelAttribute("Patient") Patient currentPatient
+            ) {
 
         LOGGER.info("Loading medics by patient with filters - specialty: {}, licenseNumber: {}, page: {}, size: {}", 
                    specialty, licenseNumber, page, size);
@@ -204,27 +188,16 @@ public class MedicController {
             LOGGER.info("Empty licenseNumber parameter normalized to null");
         }
 
-        final Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated()) {
-            LOGGER.warn("Unauthenticated access attempt to medics by patient endpoint");
-            mav.addObject("error", "User not authenticated");
-            mav.addObject("medicsbypatient", java.util.Collections.emptyList());
-            return mav;
-        }
-
-        LOGGER.info("Authenticated user {} accessing medics by patient", auth.getName());
-
         try {
-            final Patient currentPatient = patientService.findByEmail(auth.getName());
             if (currentPatient == null) {
-                LOGGER.error("Patient profile not found for authenticated user: {}", auth.getName());
+                LOGGER.error("Patient profile not found for authenticated user: {}", currentPatient.getEmail());
                 mav.addObject("error", "Patient profile not found for current user");
-                mav.addObject("", java.util.Collections.emptyList());
+                mav.addObject("medicsbypatient", java.util.Collections.emptyList());
                 return mav;
             }
-            
-            LOGGER.info("Found patient profile for user {}, patient ID: {} - fetching associated medics", 
-                       auth.getName(), currentPatient.getId());
+
+            LOGGER.info("Found patient profile for user {}, patient ID: {} - fetching associated medics",
+                       currentPatient.getEmail(), currentPatient.getId());
 
             PaginatedResult<Medic> paginatedMedics = appointmentService.findMedicsByPatient(
                     currentPatient.getId(), specialty, licenseNumber, page, size);
