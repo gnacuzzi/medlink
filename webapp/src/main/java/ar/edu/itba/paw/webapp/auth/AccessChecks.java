@@ -196,4 +196,37 @@ public class AccessChecks {
         }
     }
 
+    public boolean canUploadResultByIdString(Authentication auth, String examIdStr) {
+        if (examIdStr == null) return false;
+        try {
+            LOGGER.debug("canUploadResultByIdString called with examIdStr={}", examIdStr);
+            UUID examId = UUID.fromString(examIdStr);
+            return canUploadResult(auth, examId);
+        } catch (IllegalArgumentException e) {
+            LOGGER.debug("Invalid UUID format for exam id '{}': {}", examIdStr, e.getMessage());
+            return false;
+        } catch (Exception e) {
+            LOGGER.warn("Unexpected error in canUploadResultByIdString for '{}' : {}", examIdStr, e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean canUploadResult(Authentication auth, UUID examId) {
+        try {
+            if (auth == null || !auth.isAuthenticated()) return false;
+
+            boolean isPatient = auth.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_PATIENT"));
+            if (!isPatient) {
+                return false;
+            }
+
+            String username = auth.getName();
+            return examService.isOwnedByPatientUsername(examId, username);
+        } catch (Exception e) {
+            LOGGER.warn("Error while evaluating canUploadResult for examId {}: {}", examId, e.getMessage());
+            return false;
+        }
+    }
+
 }

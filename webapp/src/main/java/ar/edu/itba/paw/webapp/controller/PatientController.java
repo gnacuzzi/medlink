@@ -6,7 +6,6 @@ import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.*;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
-import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,7 +22,6 @@ import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/patients")
@@ -70,7 +68,7 @@ public class PatientController {
         }
         
         LOGGER.info("Authenticated user {} accessing patients list", auth.getName());
-        
+
         final Medic currentMedic = medicService.findByEmail(auth.getName());
         if (currentMedic == null) {
             LOGGER.error("Medic profile not found for authenticated user: {}", auth.getName());

@@ -6,6 +6,7 @@ import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.*;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
+import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -122,11 +123,10 @@ public class MedicController {
         
         if (auth != null && auth.isAuthenticated() && !auth.getName().equals("anonymousUser")) {
             currentUsername = auth.getName();
-            isPatient = auth.getAuthorities().stream()
-                    .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_PATIENT"));
-            LOGGER.info("User {} accessing medic details, role: {}", currentUsername, isPatient ? "patient" : "medic");
-        } else {
-            LOGGER.warn("Unauthenticated or anonymous user attempting to access medic details for ID: {}", id);
+            // solo setear isPatient si el principal es PawUserDetails
+            if (auth.getPrincipal() instanceof PawUserDetails) {
+                isPatient = ((PawUserDetails) auth.getPrincipal()).isPatient();
+            }
         }
         
         mav.addObject("isPatient", isPatient);

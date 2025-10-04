@@ -93,7 +93,7 @@ public class ExamController {
             int safeSize = size < 1 ? 10 : (size > 100 ? 100 : size);
             
             if (page != safePage || size != safeSize) {
-                LOGGER.info("Pagination parameters adjusted - original: page={}, size={}, adjusted: page={}, size={}", 
+                LOGGER.info("Pagination parameters adjusted - original: page={}, size={}, adjusted: page={}, size:{}", 
                            page, size, safePage, safeSize);
             }
 
@@ -318,19 +318,6 @@ public class ExamController {
             return new ModelAndView("redirect:/exams/" + examId.toString());
         }
 
-        if (!Boolean.TRUE.equals(isPatient)) {
-            LOGGER.warn("Non-patient user {} tried to access result upload form for exam {}", 
-                       currentUsername, examId);
-            throw new PageNotFoundException();
-        }
-
-        final Patient currentPatient = patientService.findByEmail(currentUsername);
-        if (currentPatient == null || !currentPatient.getId().equals(exam.getPatient().getId())) {
-            LOGGER.warn("Patient {} tried to access upload form for exam {} that doesn't belong to them", 
-                       currentUsername, examId);
-            throw new PageNotFoundException();
-        }
-
         final ModelAndView mav = new ModelAndView("exam-upload-form");
 
         if (form != null && form.getExamId() == null) {
@@ -366,19 +353,6 @@ public class ExamController {
                 return new ModelAndView("redirect:/exams/" + examId.toString());
             }
 
-            if (!Boolean.TRUE.equals(isPatient)) {
-                LOGGER.warn("Result upload denied - non-patient user {} attempted to upload results for exam {}", 
-                           currentUsername, examId);
-                throw new PageNotFoundException();
-            }
-
-            final Patient currentPatient = patientService.findByEmail(currentUsername);
-            if (currentPatient == null || !currentPatient.getId().equals(exam.getPatient().getId())) {
-                LOGGER.error("Result upload security violation - patient {} attempted to upload results for exam {} (owner: {})", 
-                           currentUsername, examId, exam.getPatient().getUser().getEmail());
-                throw new PageNotFoundException();
-            }
-            
             LOGGER.info("Result upload authorized - patient: {} uploading for exam: {}", currentUsername, examId);
 
             if (errors.hasErrors()) {
@@ -450,12 +424,6 @@ public class ExamController {
                                        @ModelAttribute("isPatient") final Boolean isPatient,
                                        @ModelAttribute("currentUsername") final String currentUsername) {
         
-        // Solo los médicos pueden añadir comentarios
-        if (Boolean.TRUE.equals(isPatient)) {
-            LOGGER.warn("Patient user {} tried to access comment form for exam {}", currentUsername, examId);
-            throw new PageNotFoundException();
-        }
-        
         final ModelAndView mav = new ModelAndView("exam-comment-form");
 
         final Exam exam = examService.findById(examId);
@@ -490,12 +458,6 @@ public class ExamController {
         
         LOGGER.info("Comment submission request - user: {}, examId: {}", currentUsername, examId);
         
-        // Solo los médicos pueden añadir comentarios
-        if (Boolean.TRUE.equals(isPatient)) {
-            LOGGER.warn("Patient user {} attempted to add comment to exam {}", currentUsername, examId);
-            throw new PageNotFoundException();
-        }
-        
         // Forzamos coherencia: el ID es el del path
         form.setExamId(examId);
 
@@ -523,7 +485,7 @@ public class ExamController {
             
             if (isUpdate) {
                 LOGGER.info("Updating existing comment for exam {} (previous length: {} chars, new length: {} chars)", 
-                           examId, previousComment.length(), form.getComment().length());
+                           examId, previousComment != null ? previousComment.length() : 0, form.getComment().length());
             }
 
             // Llamamos al método update con los valores actuales y el nuevo comentario

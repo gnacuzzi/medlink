@@ -52,13 +52,8 @@ public class ProfileController {
     @GetMapping({ "", "/" })
     public ModelAndView getProfile() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-
-        if (auth == null || !(auth.getPrincipal() instanceof PawUserDetails)) {
-            LOGGER.error("Authentication is null or invalid when accessing profile");
-            return new ModelAndView("redirect:/login");
-        }
-
         PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
+
         UUID roleId = pawUserDetails.getRoleId();
         boolean isPatient = pawUserDetails.isPatient();
 
@@ -81,13 +76,8 @@ public class ProfileController {
     @GetMapping("/edit-office-info")
     public ModelAndView editOfficeInfoForm(@ModelAttribute("officeInfoForm") final OfficeInfoForm form) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-
-        if (auth == null || !(auth.getPrincipal() instanceof PawUserDetails)) {
-            LOGGER.error("Authentication is null or invalid when accessing edit office info form");
-            return new ModelAndView("redirect:/login");
-        }
-
         PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
+
         UUID roleId = pawUserDetails.getRoleId();
         boolean isPatient = pawUserDetails.isPatient();
 
@@ -129,13 +119,8 @@ public class ProfileController {
     public ModelAndView editOfficeInfoSubmit(@Valid @ModelAttribute("officeInfoForm") final OfficeInfoForm form,
             final BindingResult errors, final RedirectAttributes redirectAttributes) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-
-        if (auth == null || !(auth.getPrincipal() instanceof PawUserDetails)) {
-            LOGGER.error("Authentication is null or invalid when submitting office info form");
-            return new ModelAndView("redirect:/login");
-        }
-
         PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
+
         UUID roleId = pawUserDetails.getRoleId();
         boolean isPatient = pawUserDetails.isPatient();
 
@@ -165,13 +150,8 @@ public class ProfileController {
     public ModelAndView editAppointmentDurationForm(
             @ModelAttribute("appointmentDurationForm") final AppointmentDurationForm form) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-
-        if (auth == null || !(auth.getPrincipal() instanceof PawUserDetails)) {
-            LOGGER.error("Authentication is null or invalid when accessing edit appointment duration form");
-            return new ModelAndView("redirect:/login");
-        }
-
         PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
+
         UUID roleId = pawUserDetails.getRoleId();
         boolean isPatient = pawUserDetails.isPatient();
 
@@ -203,13 +183,8 @@ public class ProfileController {
             @Valid @ModelAttribute("appointmentDurationForm") final AppointmentDurationForm form,
             final BindingResult errors, final RedirectAttributes redirectAttributes) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-
-        if (auth == null || !(auth.getPrincipal() instanceof PawUserDetails)) {
-            LOGGER.error("Authentication is null or invalid when submitting appointment duration form");
-            return new ModelAndView("redirect:/login");
-        }
-
         PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
+
         UUID roleId = pawUserDetails.getRoleId();
         boolean isPatient = pawUserDetails.isPatient();
 

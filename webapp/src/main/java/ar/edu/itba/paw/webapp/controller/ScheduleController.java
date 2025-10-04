@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import java.time.DayOfWeek;
-import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -57,7 +56,7 @@ public class ScheduleController {
         try {
             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
             PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
-            
+
             if (!pawUserDetails.isMedic()) {
                 LOGGER.warn("Non-medic user {} attempted to access schedules page", pawUserDetails.getUsername());
                 throw new PageNotFoundException();
@@ -97,12 +96,6 @@ public class ScheduleController {
         @GetMapping("/create")
     public ModelAndView requestScheduleForm(final ScheduleForm form) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        
-        if (auth == null || !(auth.getPrincipal() instanceof PawUserDetails)) {
-            LOGGER.warn("Unauthenticated access attempt to schedule creation form");
-            return new ModelAndView("redirect:/login");
-        }
-
         PawUserDetails userDetails = (PawUserDetails) auth.getPrincipal();
         
         if (!userDetails.isMedic()) {
@@ -127,20 +120,14 @@ public class ScheduleController {
             final BindingResult errors,
             final RedirectAttributes redirectAttributes) {
         
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-
         if(errors.hasErrors()){
             LOGGER.warn("Schedule creation form has validation errors: {}", errors.getAllErrors());
             return requestScheduleForm(form);
         }
         
-        if (auth == null) {
-            LOGGER.error("Authentication is null during schedule creation attempt");
-            throw new PageNotFoundException();
-        }
-        
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
-        
+
         if (!pawUserDetails.isMedic()) {
             LOGGER.warn("Non-medic user {} attempted to create schedule", pawUserDetails.getUsername());
             throw new PageNotFoundException();
@@ -149,7 +136,6 @@ public class ScheduleController {
         UUID medicId = pawUserDetails.getRoleId();
         if (medicId == null) {
             LOGGER.error("Medic ID is null for user {} during schedule creation", pawUserDetails.getUsername());
-            throw new MedicNotFoundException("Medic with ID " + medicId + " not found");
         }
 
         LOGGER.info("Creating schedule for medic ID: {} with {} weekdays", medicId, 

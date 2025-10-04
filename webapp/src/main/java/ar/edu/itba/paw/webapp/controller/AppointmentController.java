@@ -88,12 +88,6 @@ public class AppointmentController {
         
         try {
             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-            
-            if (auth == null || !auth.isAuthenticated()) {
-                LOGGER.warn("Unauthenticated access attempt to appointments");
-                return new ModelAndView("redirect:/login");
-            }
-
             PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
             UUID roleId = pawUserDetails.getRoleId();
             boolean isPatient = pawUserDetails.isPatient();
@@ -171,32 +165,13 @@ public class AppointmentController {
                 return new ModelAndView("redirect:/appointments");
             }
             
-            // Get user role for sidebar navigation and access validation
+            // Get user role for sidebar navigation
             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-            
-            if (auth == null || !auth.isAuthenticated()) {
-                LOGGER.warn("Unauthenticated access attempt to appointment: {}", id);
-                return new ModelAndView("redirect:/login");
-            }
-            
             PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
             boolean isPatient = pawUserDetails.isPatient();
-            UUID roleId = pawUserDetails.getRoleId();
             String username = auth.getName();
             
-            // Validate access rights
-            boolean hasAccess = false;
-            if (isPatient && appointment.getPatient().getId().equals(roleId)) {
-                hasAccess = true;
-            } else if (!isPatient && appointment.getMedic().getId().equals(roleId)) {
-                hasAccess = true;
-            }
-            
-            if (!hasAccess) {
-                LOGGER.warn("Access denied to appointment {} for user {} (role: {}, roleId: {})", 
-                           id, username, isPatient ? "patient" : "medic", roleId);
-                return new ModelAndView("redirect:/appointments");
-            }
+            // Spring Security already validated access through @accessChecks.canSeeAppointmentByIdString
             
             LOGGER.info("Successfully retrieved appointment {} for user {} - patient: {} {}, medic: {} {}, date: {}", 
                        id, username,
@@ -235,11 +210,6 @@ public class AppointmentController {
             final ModelAndView mav = new ModelAndView("create-appointment-user");
 
             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-            
-            if (auth == null || !auth.isAuthenticated()) {
-                LOGGER.warn("Unauthenticated access attempt to appointment creation");
-                return new ModelAndView("redirect:/login");
-            }
             
             PawUserDetails pawUserDetails = ((PawUserDetails) auth.getPrincipal());
             
