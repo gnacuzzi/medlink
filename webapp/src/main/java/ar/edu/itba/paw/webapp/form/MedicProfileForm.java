@@ -1,5 +1,9 @@
 package ar.edu.itba.paw.webapp.form;
 
+import ar.edu.itba.paw.webapp.constraints.UniqueEmailUpdate;
+import ar.edu.itba.paw.webapp.constraints.UniqueLicenseNumberUpdate;
+import ar.edu.itba.paw.webapp.constraints.UniqueMobileUpdate;
+
 import javax.validation.constraints.Email;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Pattern;
@@ -18,11 +22,13 @@ public class MedicProfileForm {
     @NotBlank(message = "{validation.email.required}")
     @Email(message = "{validation.email.invalid}")
     @Size(max = 100, message = "{validation.email.size}")
+    @UniqueEmailUpdate(message = "{validation.email.already.exists}")
     private String email;
 
     @NotBlank(message = "{validation.mobile.required}")
     @Pattern(regexp = "^\\+?[1-9]\\d{1,14}$", message = "{validation.mobile.invalid}")
     @Size(max = 20, message = "{validation.mobile.size}")
+    @UniqueMobileUpdate(message = "{validation.mobile.already.exists}")
     private String mobile;
 
     @NotBlank(message = "{validation.specialty.required}")
@@ -31,6 +37,7 @@ public class MedicProfileForm {
 
     @NotBlank(message = "{validation.licenseNumber.required}")
     @Size(max = 50, message = "{validation.licenseNumber.size}")
+    @UniqueLicenseNumberUpdate(message = "{validation.licenseNumber.already.exists}")
     private String licenseNumber;
 
     @NotBlank(message = "{validation.address.required}")
