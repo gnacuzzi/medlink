@@ -186,6 +186,56 @@ public class ExamServiceImpl implements ExamService {
         return uniqueMedicCount;
     }
 
+    @Transactional(readOnly = true)
+    @Override
+    public boolean isOwnedByPatientUsername(UUID examId, String username) {
+        if (examId == null || username == null) {
+            throw new InvalidParameterException("Exam ID and username cannot be null");
+        }
+
+        Exam exam = examDao.findById(examId);
+        if (exam == null || exam.getPatient() == null || exam.getPatient().getEmail() == null) {
+            return false;
+        }
+
+        return exam.getPatient().getEmail().equalsIgnoreCase(username);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public boolean isOwnedByMedicUsername(UUID examId, String username) {
+        if (examId == null || username == null) {
+            throw new InvalidParameterException("Exam ID and username cannot be null");
+        }
+
+        Exam exam = examDao.findById(examId);
+        if (exam == null || exam.getMedic() == null || exam.getMedic().getEmail() == null) {
+            return false;
+        }
+
+        return exam.getMedic().getEmail().equalsIgnoreCase(username);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public boolean isFileOwnedByPatientUsername(UUID fileId, String username) {
+        if (fileId == null || username == null) {
+            throw new InvalidParameterException("File ID and username cannot be null");
+        }
+
+        return examDao.isFileOwnedByPatientUsername(fileId, username);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public boolean isFileOwnedByMedicUsername(UUID fileId, String username) {
+        if (fileId == null || username == null) {
+            throw new InvalidParameterException("File ID and username cannot be null");
+        }
+
+        return examDao.isFileOwnedByMedicUsername(fileId, username);
+    }
+
     @Transactional
     @Override
     public Exam create(final UUID patientId, UUID medicId, String description, String type, List<File> orderFiles){

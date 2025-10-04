@@ -26,6 +26,26 @@ public class ExamJdbcDao implements ExamDao {
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
 
+    private static final String FILE_PATIENT_OWNERSHIP_QUERY =
+            "SELECT EXISTS(" +
+                    " SELECT 1" +
+                    " FROM folder_files f" +
+                    " JOIN exams e ON e.order_folder_id = f.folder_id OR e.result_folder_id = f.folder_id" +
+                    " JOIN patients p ON e.patient_id = p.id" +
+                    " JOIN users u ON p.user_id = u.id" +
+                    " WHERE f.id = ? AND LOWER(u.email) = LOWER(?)" +
+                    ")";
+
+    private static final String FILE_MEDIC_OWNERSHIP_QUERY =
+            "SELECT EXISTS(" +
+                    " SELECT 1" +
+                    " FROM folder_files f" +
+                    " JOIN exams e ON e.order_folder_id = f.folder_id OR e.result_folder_id = f.folder_id" +
+                    " JOIN medics m ON e.medic_id = m.id" +
+                    " JOIN users u ON m.user_id = u.id" +
+                    " WHERE f.id = ? AND LOWER(u.email) = LOWER(?)" +
+                    ")";
+
     // Base SELECT query to fetch exam with all related entities
     private static final String SELECT_QUERY = "SELECT " +
     // Exam fields
@@ -308,6 +328,24 @@ public class ExamJdbcDao implements ExamDao {
     @Override
     public UUID getResultsFolderId(final UUID examId) {
         return jdbcTemplate.queryForObject("SELECT result_folder_id FROM exams WHERE id = ?", UUID.class, examId);
+    }
+
+    @Override
+    public boolean isFileOwnedByPatientUsername(UUID fileId, String username) {
+        if (fileId == null || username == null) {
+            return false;
+        }
+        Boolean owned = jdbcTemplate.queryForObject(FILE_PATIENT_OWNERSHIP_QUERY, Boolean.class, fileId, username);
+        return Boolean.TRUE.equals(owned);
+    }
+
+    @Override
+    public boolean isFileOwnedByMedicUsername(UUID fileId, String username) {
+        if (fileId == null || username == null) {
+            return false;
+        }
+        Boolean owned = jdbcTemplate.queryForObject(FILE_MEDIC_OWNERSHIP_QUERY, Boolean.class, fileId, username);
+        return Boolean.TRUE.equals(owned);
     }
 
     @Override

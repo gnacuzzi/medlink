@@ -27,4 +27,10 @@ public interface AppointmentDao {
 
     PaginatedResult<Patient> findPatientsByMedic(UUID medicId, String affiliateNumber, String idNumber, String coverageName, String medicEmail,
                                                  int page, int pageSize);
+
+    boolean isOwnedByPatientUsername(UUID appointmentId, String username);
+
+    boolean isOwnedByMedicUsername(UUID appointmentId, String username);
+
+    boolean hasAppointmentBetweenMedicAndPatient(UUID patientId, String medicUsername);
 }

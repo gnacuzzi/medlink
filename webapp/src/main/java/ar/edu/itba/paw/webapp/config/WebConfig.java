@@ -103,15 +103,16 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        // 1. BrowserLocaleInterceptor - menor prioridad
+        registry.addInterceptor(browserLocaleInterceptor()).order(1);
+
+        // 2. UserLocaleInterceptor - para usuarios autenticados
+        registry.addInterceptor(userLocaleInterceptor()).order(2);
+
+        // 1. LocaleChangeInterceptor - máxima prioridad (procesa ?lang=)
         LocaleChangeInterceptor localeInterceptor = new LocaleChangeInterceptor();
         localeInterceptor.setParamName("lang");
-        registry.addInterceptor(localeInterceptor);
-
-        // Add browser locale interceptor (for anonymous users)
-        registry.addInterceptor(browserLocaleInterceptor());
-
-        // Add user locale interceptor (for authenticated users)
-        registry.addInterceptor(userLocaleInterceptor());
+        registry.addInterceptor(localeInterceptor).order(3);
     }
 
     @Bean
