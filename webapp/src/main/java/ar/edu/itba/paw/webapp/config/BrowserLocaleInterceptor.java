@@ -2,6 +2,7 @@ package ar.edu.itba.paw.webapp.config;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.LocaleResolver;
@@ -17,6 +18,9 @@ public class BrowserLocaleInterceptor implements HandlerInterceptor {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BrowserLocaleInterceptor.class);
 
+    @Autowired
+    private LocaleResolver localeResolver;
+
     private static final List<Locale> SUPPORTED_LOCALES = Arrays.asList(
             Locale.forLanguageTag("es"),
             Locale.forLanguageTag("en"));
@@ -27,18 +31,14 @@ public class BrowserLocaleInterceptor implements HandlerInterceptor {
             // Solo aplicar para usuarios no autenticados
             if (request.getUserPrincipal() == null) {
                 // Verificar si ya hay un locale en la sesión
-                LocaleResolver localeResolver = (LocaleResolver) request
-                        .getAttribute("org.springframework.web.servlet.LocaleResolver");
-                if (localeResolver != null) {
-                    Locale currentLocale = localeResolver.resolveLocale(request);
+                Locale currentLocale = localeResolver.resolveLocale(request);
 
-                    // Si no hay locale en sesión, usar el del navegador
-                    if (currentLocale == null || currentLocale.equals(Locale.forLanguageTag("en"))) {
-                        Locale browserLocale = getBestMatchingLocale(request);
-                        if (browserLocale != null) {
-                            localeResolver.setLocale(request, response, browserLocale);
-                            LOGGER.debug("Set browser locale to {} for anonymous user", browserLocale);
-                        }
+                // Si no hay locale en sesión, usar el del navegador
+                if (currentLocale.equals(Locale.forLanguageTag("en"))) {
+                    Locale browserLocale = getBestMatchingLocale(request);
+                    if (browserLocale != null) {
+                        localeResolver.setLocale(request, response, browserLocale);
+                        LOGGER.debug("Set browser locale to {} for anonymous user", browserLocale);
                     }
                 }
             }
