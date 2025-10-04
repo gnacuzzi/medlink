@@ -5,6 +5,14 @@
 <%@ attribute name="defaultSize" required="false" type="java.lang.String" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 
+<c:set var="rawPath" value="${empty baseUrl ? pageContext.request.requestURI : baseUrl}" />
+<c:if test="${fn:startsWith(rawPath, pageContext.request.contextPath)}">
+    <c:set var="rawPath"
+           value="${fn:substring(rawPath, fn:length(pageContext.request.contextPath), fn:length(rawPath))}" />
+</c:if>
+<c:set var="path" value="${fn:startsWith(rawPath, '/') ? rawPath : '/'.concat(rawPath)}" />
+
+
 <c:set var="effectiveSize" value="${empty param.size ? (empty defaultSize ? paginatedResult.pageSize : defaultSize) : param.size}"/>
 
 <c:if test="${paginatedResult.totalItems > 0}">
@@ -15,7 +23,7 @@
 </c:if>
 
 <c:if test="${paginatedResult.totalItems > 0}">
-    <c:set var="basePageUrl" value="${empty baseUrl ? '' : baseUrl}"/>
+    <c:set var="basePageUrl" value="${empty path ? '' : path}"/>
     
     <div class="flex flex-col gap-4">
         <c:if test="${paginatedResult.totalPages > 1}">
@@ -195,7 +203,7 @@
         </c:if>
         
         <div class="flex justify-center">
-  <form method="get" action="${empty basePageUrl ? '' : basePageUrl}" class="flex items-center justify-center space-x-2 text-sm">
+  <form method="get" action="<c:url value='${basePageUrl}'/>" class="flex items-center justify-center space-x-2 text-sm">
 
     <c:forEach var="e" items="${paramValues}">
       <c:if test="${e.key ne 'page' && e.key ne 'size'}">
