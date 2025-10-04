@@ -28,19 +28,9 @@ public class BrowserLocaleInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         try {
-            // Solo aplicar para usuarios no autenticados
-            if (request.getUserPrincipal() == null) {
-                // Verificar si ya hay un locale en la sesión
-                Locale currentLocale = localeResolver.resolveLocale(request);
-
-                // Si no hay locale en sesión, usar el del navegador
-                if (currentLocale.equals(Locale.forLanguageTag("en"))) {
-                    Locale browserLocale = getBestMatchingLocale(request);
-                    if (browserLocale != null) {
-                        localeResolver.setLocale(request, response, browserLocale);
-                        LOGGER.debug("Set browser locale to {} for anonymous user", browserLocale);
-                    }
-                }
+            Locale browserLocale = getBestMatchingLocale(request);
+            if (browserLocale != null) {
+                localeResolver.setLocale(request, response, browserLocale);
             }
         } catch (Exception e) {
             LOGGER.warn("Error setting browser locale: {}", e.getMessage());
