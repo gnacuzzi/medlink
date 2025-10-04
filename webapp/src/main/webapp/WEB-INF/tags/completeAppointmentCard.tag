@@ -9,6 +9,8 @@
 
 <spring:message code="appointment.reason" var="appointmentReason" />
 <spring:message code="appointment.view" var="appointmentView" />
+<spring:message code="appointment.cancel" var="appointmentCancel" />
+<spring:message code="appointment.cancel.confirm" var="appointmentCancelConfirm" />
 <spring:message code="appointment.doctor.title" var="doctorTitle" />
 <spring:message code="appointment.location.separator" var="locationSeparator" />
 <spring:message code="appointment.duration.hour" var="appointmentDurationHour" />
@@ -200,7 +202,16 @@
                     </svg>
                     ${appointmentView}
                 </a>
+                
+                <!-- Cancel Appointment Button -->
+                <button type="button" 
+                        onclick="showCancelModal('${appointment.id}')"
+                        class="inline-flex items-center gap-2 px-4 py-2 bg-red-500 text-white text-sm font-medium rounded-lg
+                        hover:bg-red-600 focus:outline-none focus:ring-4 focus:ring-red-500/20 transition-colors">
+                    ${appointmentCancel}
+                </button>
             </div>
         </div>
     </div>
 </div>
+

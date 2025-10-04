@@ -202,6 +202,60 @@ public class AppointmentServiceImpl implements AppointmentService {
         LOGGER.info("Successfully deleted appointment with ID: {}", id);
     }
 
+    @Transactional(readOnly = true)
+    @Override
+    public boolean canUserCancelAppointment(UUID appointmentId, UUID userId, boolean isPatient) {
+        LOGGER.info("Checking if user {} can cancel appointment {}", userId, appointmentId);
+        
+        if (appointmentId == null || userId == null) {
+            LOGGER.error("Appointment ID or User ID cannot be null");
+            return false;
+        }
+
+        Appointment appointment = appointmentDao.findById(appointmentId);
+        if (appointment == null) {
+            LOGGER.warn("Appointment {} not found for permission check", appointmentId);
+            return false;
+        }
+
+        boolean canCancel = false;
+        if (isPatient && appointment.getPatient().getId().equals(userId)) {
+            canCancel = true;
+        } else if (!isPatient && appointment.getMedic().getId().equals(userId)) {
+            canCancel = true;
+        }
+
+        LOGGER.info("User {} can cancel appointment {}: {}", userId, appointmentId, canCancel);
+        return canCancel;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public boolean canUserAccessAppointment(UUID appointmentId, UUID userId, boolean isPatient) {
+        LOGGER.info("Checking if user {} can access appointment {}", userId, appointmentId);
+        
+        if (appointmentId == null || userId == null) {
+            LOGGER.error("Appointment ID or User ID cannot be null");
+            return false;
+        }
+
+        Appointment appointment = appointmentDao.findById(appointmentId);
+        if (appointment == null) {
+            LOGGER.warn("Appointment {} not found for access check", appointmentId);
+            return false;
+        }
+
+        boolean canAccess = false;
+        if (isPatient && appointment.getPatient().getId().equals(userId)) {
+            canAccess = true;
+        } else if (!isPatient && appointment.getMedic().getId().equals(userId)) {
+            canAccess = true;
+        }
+
+        LOGGER.info("User {} can access appointment {}: {}", userId, appointmentId, canAccess);
+        return canAccess;
+    }
+
     private void validateAppointmentParameters(UUID medicId, UUID patientId, LocalDateTime appointmentAt,
             String reason) {
         if (medicId == null) {

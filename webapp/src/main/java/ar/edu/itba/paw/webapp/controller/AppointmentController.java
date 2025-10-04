@@ -38,6 +38,7 @@ import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.Schedule;
+import ar.edu.itba.paw.model.exceptions.AppointmentNotFoundException;
 import ar.edu.itba.paw.model.exceptions.InvalidPathException;
 import ar.edu.itba.paw.model.exceptions.MedicNotFoundException;
 import ar.edu.itba.paw.model.exceptions.PatientNotFoundException;
@@ -184,15 +185,7 @@ public class AppointmentController {
             UUID roleId = pawUserDetails.getRoleId();
             String username = auth.getName();
             
-            // Validate access rights
-            boolean hasAccess = false;
-            if (isPatient && appointment.getPatient().getId().equals(roleId)) {
-                hasAccess = true;
-            } else if (!isPatient && appointment.getMedic().getId().equals(roleId)) {
-                hasAccess = true;
-            }
-            
-            if (!hasAccess) {
+            if (!appointmentService.canUserAccessAppointment(id, roleId, isPatient)) {
                 LOGGER.warn("Access denied to appointment {} for user {} (role: {}, roleId: {})", 
                            id, username, isPatient ? "patient" : "medic", roleId);
                 return new ModelAndView("redirect:/appointments");
@@ -510,6 +503,27 @@ public class AppointmentController {
 
     private Date toUtilDate(LocalDate d) {
         return Date.from(d.atStartOfDay(ZoneId.systemDefault()).toInstant());
+    }
+
+    @PostMapping("/{id:[0-9a-fA-F\\-]{36}}/cancel")
+    public ModelAndView cancelAppointment(@PathVariable final UUID id, 
+                                        final RedirectAttributes redirectAttributes) {
+        LOGGER.info("Appointment cancellation request for ID: {}", id);
+        
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        PawUserDetails pawUserDetails = (PawUserDetails) auth.getPrincipal();
+        UUID currentRoleId = pawUserDetails.getRoleId();
+        boolean isPatient = pawUserDetails.isPatient();
+        
+        if (!appointmentService.canUserCancelAppointment(id, currentRoleId, isPatient)) {
+            throw new AppointmentNotFoundException("You don't have permission to cancel this appointment");
+        }
+        
+        appointmentService.delete(id);
+        LOGGER.info("Appointment cancelled successfully - ID: {}", id);
+        
+        redirectAttributes.addFlashAttribute("successMessageCode", "appointment.cancel.success");
+        return new ModelAndView("redirect:/appointments");
     }
 
 }

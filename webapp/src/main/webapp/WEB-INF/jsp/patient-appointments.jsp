@@ -22,6 +22,8 @@
                         <spring:message code="appointment.view" var="appointmentView" />
                         <spring:message code="appointment.noappointments" var="noAppointments" />
                         <spring:message code="appointment.noappointments.description" var="noAppointmentsDesc" />
+                        <spring:message code="appointment.cancel" var="appointmentCancel" />
+                        <spring:message code="appointment.cancel.confirm" var="appointmentCancelConfirm" />
                         <spring:message code="appointment.create.new" var="createNewAppointment" />
                         <spring:message code="appointment.duration.label" var="appointmentDurationLabel" />
                         <spring:message code="appointment.duration.hour" var="appointmentDurationHour" />
@@ -106,3 +108,7 @@
 
                             </div>
                         </paw:appLayout>
+
+                        <paw:cancelAppointmentModal 
+                            cancelConfirm="${appointmentCancelConfirm}"
+                            cancelButton="${appointmentCancel}" />
