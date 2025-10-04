@@ -21,7 +21,6 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
-import org.springframework.web.servlet.i18n.AcceptHeaderLocaleResolver;
 import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
 import org.springframework.web.servlet.i18n.SessionLocaleResolver;
 import org.springframework.web.servlet.LocaleResolver;
@@ -31,7 +30,6 @@ import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.web.servlet.view.InternalResourceViewResolver;
 import org.springframework.web.servlet.view.JstlView;
 
-import java.util.Arrays;
 import java.util.Locale;
 import org.thymeleaf.spring4.SpringTemplateEngine;
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
@@ -52,6 +50,12 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Value("classpath:db/schema.sql")
     private Resource schemaSql;
+
+    @Value("classpath:db/after_schema.sql")
+    private Resource afterSchemaSql;
+
+    @Value("classpath:db/init_schema.sql")
+    private Resource initSchemaSql;
 
     @Bean
     public ViewResolver viewResolver() {
@@ -139,7 +143,9 @@ public class WebConfig implements WebMvcConfigurer {
 
     private DatabasePopulator dataSourcePopulator() {
         final ResourceDatabasePopulator dbp = new ResourceDatabasePopulator();
+        dbp.addScript(initSchemaSql);
         dbp.addScript(schemaSql);
+        dbp.addScript(afterSchemaSql);
         return dbp;
     }
 
