@@ -23,7 +23,6 @@ import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.User;
-import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import ar.edu.itba.paw.webapp.form.OfficeInfoForm;
 import ar.edu.itba.paw.webapp.form.AppointmentDurationForm;
 import ar.edu.itba.paw.webapp.form.PatientProfileForm;
@@ -54,15 +53,31 @@ public class ProfileController {
         @ModelAttribute("Patient") Patient currentPatient,
         @ModelAttribute("RoleId") UUID roleId
     ) {
+        String userEmail = "unknown";
+        
+        if (isPatient && currentPatient != null) {
+            userEmail = currentPatient.getEmail();
+        } else if (!isPatient && currentMedic != null) {
+            userEmail = currentMedic.getEmail();
+        }
+        
         LOGGER.info("User {} accessing profile page, role: {}, roleId: {}", 
-                   currentMedic.getEmail(), isPatient ? "patient" : "medic", roleId);
+                   userEmail, isPatient ? "patient" : "medic", roleId);
         
         final ModelAndView mav = new ModelAndView(isPatient ? "profile/patientProfile" : "profile/medicProfile");
 
         if (isPatient) {
+            if (currentPatient == null) {
+                LOGGER.error("Patient object is null when accessing patient profile");
+                return new ModelAndView("error/500");
+            }
             LOGGER.debug("Showing profile page for patient with id {}", currentPatient.getId());
             mav.addObject("patient", currentPatient);
         } else {
+            if (currentMedic == null) {
+                LOGGER.error("Medic object is null when accessing medic profile");
+                return new ModelAndView("error/500");
+            }
             LOGGER.debug("Showing profile page for medic with id {}", currentMedic.getId());
             mav.addObject("medic", currentMedic);
         }
@@ -88,11 +103,12 @@ public class ProfileController {
                 mav.addObject("medic", currentMedic);
                 mav.addObject("officeInfoForm", form);
             } else {
-                LOGGER.warn("Medic with ID {} not found when loading office info form, redirecting to profile", currentMedic.getId());
+                LOGGER.warn("Medic object is null when loading office info form, redirecting to profile");
                 return new ModelAndView("redirect:/profile");
             }
         } catch (Exception e) {
-            LOGGER.error("Error loading office info form for medic ID {}: {}", currentMedic.getId(), e.getMessage(), e);
+            String medicId = (currentMedic != null) ? currentMedic.getId().toString() : "null";
+            LOGGER.error("Error loading office info form for medic ID {}: {}", medicId, e.getMessage(), e);
             return new ModelAndView("error/500");
         }
 
@@ -105,12 +121,18 @@ public class ProfileController {
             @ModelAttribute("Medic") Medic currentMedic
             ) {
 
+        if (currentMedic == null) {
+            LOGGER.error("Medic object is null when submitting office info form");
+            redirectAttributes.addFlashAttribute("error", "Medic not found");
+            return new ModelAndView("redirect:/profile");
+        }
+
         LOGGER.info("User {} submitting office info form", 
                    currentMedic.getEmail());
 
         if (errors.hasErrors()) {
             LOGGER.warn("Office info form validation errors for medic {}: {}", currentMedic.getEmail(), errors.getAllErrors());
-            return editOfficeInfoForm(form, null);
+            return editOfficeInfoForm(form, currentMedic);
         }
 
         LOGGER.debug("Submitting edit office info form for medic {}", currentMedic.getEmail());
@@ -130,6 +152,11 @@ public class ProfileController {
             @ModelAttribute("Medic") Medic currentMedic
     ) {
 
+        if (currentMedic == null) {
+            LOGGER.error("Medic object is null when accessing edit appointment duration form");
+            return new ModelAndView("redirect:/profile");
+        }
+
         LOGGER.info("User {} accessing edit appointment duration form", 
                    currentMedic.getEmail());
 
@@ -138,7 +165,7 @@ public class ProfileController {
         LOGGER.debug("Showing edit appointment duration form for medic {}", currentMedic.getEmail());
 
         // Pre-populate form with existing data
-        if (currentMedic != null && currentMedic.getAppointmentDuration() != null) {
+        if (currentMedic.getAppointmentDuration() != null) {
             form.setAppointmentDuration(currentMedic.getAppointmentDuration());
         }
 
@@ -154,12 +181,18 @@ public class ProfileController {
             final BindingResult errors, final RedirectAttributes redirectAttributes,
             @ModelAttribute("Medic") Medic currentMedic) {
 
+        if (currentMedic == null) {
+            LOGGER.error("Medic object is null when submitting appointment duration form");
+            redirectAttributes.addFlashAttribute("error", "Medic not found");
+            return new ModelAndView("redirect:/profile");
+        }
+
         LOGGER.info("User {} submitting appointment duration form", 
                    currentMedic.getEmail());
 
         if (errors.hasErrors()) {
             LOGGER.warn("Appointment duration form validation errors for medic {}: {}", currentMedic.getEmail(), errors.getAllErrors());
-            return editAppointmentDurationForm(form, null);
+            return editAppointmentDurationForm(form, currentMedic);
         }
 
         try {
@@ -182,6 +215,11 @@ public class ProfileController {
     public ModelAndView editPatientProfileForm(@ModelAttribute("patientProfileForm") final PatientProfileForm form,
     @ModelAttribute("Patient") Patient currentPatient) {
 
+        if (currentPatient == null) {
+            LOGGER.error("Patient object is null when accessing edit patient profile form");
+            return new ModelAndView("redirect:/profile");
+        }
+
         final ModelAndView mav = new ModelAndView("profile/editPatientProfile");
 
         LOGGER.debug("Showing edit profile page for patient with id {}", currentPatient.getId());
@@ -192,7 +230,11 @@ public class ProfileController {
         form.setCoverageName(currentPatient.getCoverageName());
         form.setCoveragePlan(currentPatient.getCoveragePlan());
         form.setAffiliateNumber(currentPatient.getAffiliateNumber());
-        form.setLocale(currentPatient.getUser().getLocale());
+        
+        // Safe access to user locale
+        if (currentPatient.getUser() != null && currentPatient.getUser().getLocale() != null) {
+            form.setLocale(currentPatient.getUser().getLocale());
+        }
 
         mav.addObject("patient", currentPatient);
         mav.addObject("patientProfileForm", form);
@@ -208,15 +250,22 @@ public class ProfileController {
             @ModelAttribute("User") User currentUser
             ) {
 
+        if (currentPatient == null) {
+            LOGGER.error("Patient object is null when submitting patient profile form");
+            redirectAttributes.addFlashAttribute("error", "Patient not found");
+            return new ModelAndView("redirect:/profile");
+        }
+
         if (errors.hasErrors()) {
             LOGGER.debug("There were errors in the form submitted for patient with id {}", currentPatient.getId());
-            return editPatientProfileForm(form, null);
+            return editPatientProfileForm(form, currentPatient);
         }
 
             try {
                 LOGGER.debug("Submitting edit profile form for patient with id {}", currentPatient.getId());
 
                 if (currentUser == null) {
+                    LOGGER.error("User object is null for patient ID: {}", currentPatient.getId());
                     redirectAttributes.addFlashAttribute("error", "User not found");
                     return new ModelAndView("redirect:/profile");
                 }
@@ -261,6 +310,12 @@ public class ProfileController {
     @GetMapping("/edit-medic-profile")
     public ModelAndView editMedicProfileForm(@ModelAttribute("medicProfileForm") final MedicProfileForm form,
             @ModelAttribute("Medic") Medic currentMedic) {
+        
+        if (currentMedic == null) {
+            LOGGER.error("Medic object is null when accessing edit medic profile form");
+            return new ModelAndView("redirect:/profile");
+        }
+        
         final ModelAndView mav = new ModelAndView("profile/editMedicProfile");
 
         form.setFirstName(currentMedic.getFirstName());
@@ -273,8 +328,16 @@ public class ProfileController {
         form.setCity(currentMedic.getCity());
         form.setPostalCode(currentMedic.getPostalCode());
         form.setCountry(currentMedic.getCountry());
-        form.setAppointmentDuration(currentMedic.getAppointmentDuration().toString());
-        form.setLocale(currentMedic.getUser().getLocale());
+        
+        // Safe access to appointment duration
+        if (currentMedic.getAppointmentDuration() != null) {
+            form.setAppointmentDuration(currentMedic.getAppointmentDuration().toString());
+        }
+        
+        // Safe access to user locale
+        if (currentMedic.getUser() != null && currentMedic.getUser().getLocale() != null) {
+            form.setLocale(currentMedic.getUser().getLocale());
+        }
 
         mav.addObject("medic", currentMedic);
         mav.addObject("medicProfileForm", form);
@@ -288,6 +351,18 @@ public class ProfileController {
             @ModelAttribute("Medic") Medic currentMedic,
             @ModelAttribute("User") User currentUser
             ) {
+
+        if (currentMedic == null) {
+            LOGGER.error("Medic object is null when submitting medic profile form");
+            redirectAttributes.addFlashAttribute("error", "Medic not found");
+            return new ModelAndView("redirect:/profile");
+        }
+
+        if (currentUser == null) {
+            LOGGER.error("User object is null for medic ID: {}", currentMedic.getId());
+            redirectAttributes.addFlashAttribute("error", "User not found");
+            return new ModelAndView("redirect:/profile");
+        }
 
         if (errors.hasErrors()) {
             LOGGER.debug("There were errors in the form submitted for medic with id {}", currentMedic.getId());
@@ -348,6 +423,11 @@ public class ProfileController {
         @ModelAttribute("Medic") Medic currentMedic
     ) {
         
+        if (currentMedic == null) {
+            LOGGER.error("Medic object is null when accessing edit medic personal form");
+            return new ModelAndView("redirect:/profile");
+        }
+        
         final ModelAndView mav = new ModelAndView("profile/editMedicPersonal");
 
         LOGGER.debug("Showing edit personal data page for medic with id {}", currentMedic.getId());
@@ -357,7 +437,11 @@ public class ProfileController {
         form.setMobile(currentMedic.getMobile());
         form.setSpecialty(currentMedic.getSpecialty());
         form.setLicenseNumber(currentMedic.getLicenseNumber());
-        form.setLocale(currentMedic.getUser().getLocale());
+        
+        // Safe access to user locale
+        if (currentMedic.getUser() != null && currentMedic.getUser().getLocale() != null) {
+            form.setLocale(currentMedic.getUser().getLocale());
+        }
 
         mav.addObject("medic", currentMedic);
         mav.addObject("medicPersonalForm", form);
@@ -374,6 +458,17 @@ public class ProfileController {
             @ModelAttribute("User") User currentUser
             ) {
 
+        if (currentMedic == null) {
+            LOGGER.error("Medic object is null when submitting medic personal form");
+            redirectAttributes.addFlashAttribute("error", "Medic not found");
+            return new ModelAndView("redirect:/profile");
+        }
+
+        if (currentUser == null) {
+            LOGGER.error("User object is null for medic ID: {}", currentMedic.getId());
+            redirectAttributes.addFlashAttribute("error", "User not found");
+            return new ModelAndView("redirect:/profile");
+        }
         
         if (errors.hasErrors()) {
             LOGGER.debug("There were errors in the form submitted for medic with id {}", currentMedic.getId());
@@ -439,6 +534,22 @@ public class ProfileController {
      */
     private boolean validateUniqueField(String currentValue, String newValue, String fieldName,
             String errorCode, Errors errors, User user) {
+        
+        // Null safety checks
+        if (user == null) {
+            LOGGER.error("User object is null during field validation for: {}", fieldName);
+            errors.rejectValue(fieldName, "user.not.found", "User not found");
+            return true;
+        }
+        
+        if (currentValue == null) {
+            currentValue = "";
+        }
+        
+        if (newValue == null) {
+            newValue = "";
+        }
+        
         if (!currentValue.equals(newValue)) {
             boolean isInUse = false;
 
@@ -474,6 +585,22 @@ public class ProfileController {
      *         validation passes
      */
     private boolean validateUniqueLicenseNumber(String currentValue, String newValue, Medic medic, Errors errors) {
+        
+        // Null safety checks
+        if (medic == null) {
+            LOGGER.error("Medic object is null during license number validation");
+            errors.rejectValue("licenseNumber", "medic.not.found", "Medic not found");
+            return true;
+        }
+        
+        if (currentValue == null) {
+            currentValue = "";
+        }
+        
+        if (newValue == null) {
+            newValue = "";
+        }
+        
         if (!currentValue.equals(newValue)) {
             if (medicService.isLicenseNumberInUse(newValue, medic.getId())) {
                 errors.rejectValue("licenseNumber", "licenseNumber.already.exists",
