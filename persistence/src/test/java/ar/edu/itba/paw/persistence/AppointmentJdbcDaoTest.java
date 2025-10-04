@@ -942,5 +942,125 @@ public class AppointmentJdbcDaoTest {
         assertEquals(firstDate, descendingAppointments.get(2).getAppointmentAt());
     }
 
+    @Rollback
+    @Test
+    public void testIsOwnedByPatientUsernameSuccess(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, PATIENT_ID_NUMBER, FIRST, LAST, PATIENT_EMAIL, PATIENT_MOBILE);
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, PATIENT_AFFILIATE, PATIENT_INSURANCE, PATIENT_PLAN_A);
+
+        LocalDateTime appointmentAt = LocalDateTime.now().plusDays(1);
+        UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId, appointmentAt, REASON);
+
+        // 2. Ejercitar la class under test
+        boolean isOwned = appointmentJdbcDao.isOwnedByPatientUsername(appointmentId, PATIENT_EMAIL);
+
+        //3. Postcondiciones
+        assertTrue(isOwned);
+    }
+
+    @Rollback
+    @Test
+    public void testIsOwnedByPatientUsernameInvalid(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, PATIENT_ID_NUMBER, FIRST, LAST, PATIENT_EMAIL, PATIENT_MOBILE);
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, PATIENT_AFFILIATE, PATIENT_INSURANCE, PATIENT_PLAN_A);
+
+        LocalDateTime appointmentAt = LocalDateTime.now().plusDays(1);
+        UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId, appointmentAt, REASON);
+        
+        String wrongUsername = "wrong@example.com";
+
+        // 2. Ejercitar la class under test
+        boolean isOwned = appointmentJdbcDao.isOwnedByPatientUsername(appointmentId, wrongUsername);
+
+        //3. Postcondiciones
+        assertFalse(isOwned);
+    }
+
+    @Rollback
+    @Test
+    public void testIsOwnedByMedicUsernameSuccess(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, PATIENT_ID_NUMBER, FIRST, LAST, PATIENT_EMAIL, PATIENT_MOBILE);
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, PATIENT_AFFILIATE, PATIENT_INSURANCE, PATIENT_PLAN_A);
+
+        LocalDateTime appointmentAt = LocalDateTime.now().plusDays(1);
+        UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId, appointmentAt, REASON);
+
+        // 2. Ejercitar la class under test
+        boolean isOwned = appointmentJdbcDao.isOwnedByMedicUsername(appointmentId, EMAIL);
+
+        //3. Postcondiciones
+        assertTrue(isOwned);
+    }
+
+    @Rollback
+    @Test
+    public void testIsOwnedByMedicUsernameInvalid(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, PATIENT_ID_NUMBER, FIRST, LAST, PATIENT_EMAIL, PATIENT_MOBILE);
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, PATIENT_AFFILIATE, PATIENT_INSURANCE, PATIENT_PLAN_A);
+
+        LocalDateTime appointmentAt = LocalDateTime.now().plusDays(1);
+        UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId, appointmentAt, REASON);
+        
+        String wrongUsername = "wrong@example.com";
+
+        // 2. Ejercitar la class under test
+        boolean isOwned = appointmentJdbcDao.isOwnedByMedicUsername(appointmentId, wrongUsername);
+
+        //3. Postcondiciones
+        assertFalse(isOwned);
+    }
+
+    @Rollback
+    @Test
+    public void testHasAppointmentBetweenMedicAndPatientSuccess(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, PATIENT_ID_NUMBER, FIRST, LAST, PATIENT_EMAIL, PATIENT_MOBILE);
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, PATIENT_AFFILIATE, PATIENT_INSURANCE, PATIENT_PLAN_A);
+
+        LocalDateTime appointmentAt = LocalDateTime.now().plusDays(1);
+        UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId, appointmentAt, REASON);
+
+        // 2. Ejercitar la class under test
+        boolean hasAppointment = appointmentJdbcDao.hasAppointmentBetweenMedicAndPatient(patientId, EMAIL);
+
+        //3. Postcondiciones
+        assertTrue(hasAppointment);
+    }
+
+    @Rollback
+    @Test
+    public void testHasAppointmentBetweenMedicAndPatientInvalid(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, PATIENT_ID_NUMBER, FIRST, LAST, PATIENT_EMAIL, PATIENT_MOBILE);
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, PATIENT_AFFILIATE, PATIENT_INSURANCE, PATIENT_PLAN_A);
+
+        LocalDateTime appointmentAt = LocalDateTime.now().plusDays(1);
+        UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId, appointmentAt, REASON);
+        
+        String wrongMedicUsername = "wrongmedic@example.com";
+
+        // 2. Ejercitar la class under test
+        boolean hasAppointment = appointmentJdbcDao.hasAppointmentBetweenMedicAndPatient(patientId, wrongMedicUsername);
+
+        //3. Postcondiciones
+        assertFalse(hasAppointment);
+    }
+
 
 }

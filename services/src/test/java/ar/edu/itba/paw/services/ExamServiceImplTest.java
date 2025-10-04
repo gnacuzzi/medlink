@@ -31,8 +31,6 @@ import ar.edu.itba.paw.model.exceptions.FileNotFoundException;
 @RunWith(MockitoJUnitRunner.class)
 public class ExamServiceImplTest {
 
-    private static final UUID NON_EXISTENT_EXAM_ID = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
-    private static final UUID INVALID_EXAM_ID = UUID.randomUUID();
     private static final UUID ORDER_FOLDER_ID = UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffffffff");
     private static final UUID RESULT_FOLDER_ID = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
     
@@ -312,6 +310,122 @@ public class ExamServiceImplTest {
         } catch (InvalidParameterException e) {
             assertEquals("Folder id not found with file id: " + fileId.toString(), e.getMessage());
         }
+    }
+
+    @Test
+    public void testIsOwnedByPatientUsernameSuccess(){
+        // 1. Precondiciones
+        UUID examId = UUID.randomUUID();
+        String username = "patient@example.com";
+        
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "es");
+        Patient patient = new Patient(user, "OSDE", "Plan 210", "12345678");
+        user.setEmail(username);
+        
+        User medicUser = new User("DNI8765432", "Dr. María", "González",
+                LocalDate.of(1985, 5, 15), "maria@example.com", "+54-11-5555-0001", PWD_HASH, "es");
+        Medic medic = new Medic(medicUser, LICENSE_NUMBER, SPECIALTY);
+        
+        Exam exam = new Exam();
+        exam.setId(examId);
+        exam.setPatient(patient);
+        exam.setMedic(medic);
+        
+        when(examDaoMock.findById(examId)).thenReturn(exam);
+
+        // 2. Ejercitar la class under test
+        boolean isOwned = examService.isOwnedByPatientUsername(examId, username);
+
+        // 3. Postcondiciones
+        assertTrue(isOwned);
+        verify(examDaoMock).findById(examId);
+    }
+
+    @Test
+    public void testIsOwnedByPatientUsernameInvalid(){
+        // 1. Precondiciones
+        UUID examId = UUID.randomUUID();
+        String username = "patient@example.com";
+        String wrongUsername = "wrong@example.com";
+        
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "es");
+        Patient patient = new Patient(user, "OSDE", "Plan 210", "12345678");
+        user.setEmail(username);
+        
+        User medicUser = new User("DNI8765432", "Dr. María", "González",
+                LocalDate.of(1985, 5, 15), "maria@example.com", "+54-11-5555-0001", PWD_HASH, "es");
+        Medic medic = new Medic(medicUser, LICENSE_NUMBER, SPECIALTY);
+        
+        Exam exam = new Exam();
+        exam.setId(examId);
+        exam.setPatient(patient);
+        exam.setMedic(medic);
+        
+        when(examDaoMock.findById(examId)).thenReturn(exam);
+
+        // 2. Ejercitar la class under test
+        boolean isOwned = examService.isOwnedByPatientUsername(examId, wrongUsername);
+
+        // 3. Postcondiciones
+        assertFalse(isOwned);
+        verify(examDaoMock).findById(examId);
+    }
+
+    @Test
+    public void testIsOwnedByMedicUsernameSuccess(){
+        // 1. Precondiciones
+        UUID examId = UUID.randomUUID();
+        String username = "medic@example.com";
+        
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "es");
+        Patient patient = new Patient(user, "OSDE", "Plan 210", "12345678");
+        
+        User medicUser = new User("DNI8765432", "Dr. María", "González",
+                LocalDate.of(1985, 5, 15), username, "+54-11-5555-0001", PWD_HASH, "es");
+        Medic medic = new Medic(medicUser, LICENSE_NUMBER, SPECIALTY);
+        
+        Exam exam = new Exam();
+        exam.setId(examId);
+        exam.setPatient(patient);
+        exam.setMedic(medic);
+        
+        when(examDaoMock.findById(examId)).thenReturn(exam);
+
+        // 2. Ejercitar la class under test
+        boolean isOwned = examService.isOwnedByMedicUsername(examId, username);
+
+        // 3. Postcondiciones
+        assertTrue(isOwned);
+        verify(examDaoMock).findById(examId);
+    }
+
+    @Test
+    public void testIsOwnedByMedicUsernameInvalid(){
+        // 1. Precondiciones
+        UUID examId = UUID.randomUUID();
+        String username = "medic@example.com";
+        String wrongUsername = "wrong@example.com";
+        
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "es");
+        Patient patient = new Patient(user, "OSDE", "Plan 210", "12345678");
+        
+        User medicUser = new User("DNI8765432", "Dr. María", "González",
+                LocalDate.of(1985, 5, 15), username, "+54-11-5555-0001", PWD_HASH, "es");
+        Medic medic = new Medic(medicUser, LICENSE_NUMBER, SPECIALTY);
+        
+        Exam exam = new Exam();
+        exam.setId(examId);
+        exam.setPatient(patient);
+        exam.setMedic(medic);
+        
+        when(examDaoMock.findById(examId)).thenReturn(exam);
+
+        // 2. Ejercitar la class under test
+        boolean isOwned = examService.isOwnedByMedicUsername(examId, wrongUsername);
+
+        // 3. Postcondiciones
+        assertFalse(isOwned);
+        verify(examDaoMock).findById(examId);
     }
 
 }

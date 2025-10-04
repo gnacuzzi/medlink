@@ -589,4 +589,100 @@ public class ExamJdbcDaoTest {
         assertEquals(3, page3.getCurrentPage());
         assertTrue(page3.getItems().stream().allMatch(e -> e.getPatient().getId().equals(patientId1)));
     }
+
+    @Rollback
+    @Test
+    public void testIsFileOwnedByPatientUsernameSuccess(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, PATIENT_ID_NUMBER, FIRST, LAST, PATIENT_EMAIL, PATIENT_MOBILE);
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, PATIENT_AFFILIATE, PATIENT_INSURANCE, PATIENT_PLAN_A);
+        UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(1));
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
+        UUID examId = insertTestExam(jdbcTemplate, appointmentId, patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFolderId, resultFolderId);
+        
+        byte[] testContent = "test file content".getBytes();
+        UUID fileId = insertTestFile(jdbcTemplate, orderFolderId, "test-file.pdf", testContent);
+
+        // 2. Ejercitar la class under test
+        boolean isOwned = examDao.isFileOwnedByPatientUsername(fileId, PATIENT_EMAIL);
+
+        //3. Postcondiciones
+        assertTrue(isOwned);
+    }
+
+    @Rollback
+    @Test
+    public void testIsFileOwnedByPatientUsernameInvalid(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, PATIENT_ID_NUMBER, FIRST, LAST, PATIENT_EMAIL, PATIENT_MOBILE);
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, PATIENT_AFFILIATE, PATIENT_INSURANCE, PATIENT_PLAN_A);
+        UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(1));
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
+        UUID examId = insertTestExam(jdbcTemplate, appointmentId, patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFolderId, resultFolderId);
+        
+        byte[] testContent = "test file content".getBytes();
+        UUID fileId = insertTestFile(jdbcTemplate, orderFolderId, "test-file.pdf", testContent);
+        
+        String wrongUsername = "wrong@example.com";
+
+        // 2. Ejercitar la class under test
+        boolean isOwned = examDao.isFileOwnedByPatientUsername(fileId, wrongUsername);
+
+        //3. Postcondiciones
+        assertFalse(isOwned);
+    }
+
+    @Rollback
+    @Test
+    public void testIsFileOwnedByMedicUsernameSuccess(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, PATIENT_ID_NUMBER, FIRST, LAST, PATIENT_EMAIL, PATIENT_MOBILE);
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, PATIENT_AFFILIATE, PATIENT_INSURANCE, PATIENT_PLAN_A);
+        UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(1));
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
+        UUID examId = insertTestExam(jdbcTemplate, appointmentId, patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFolderId, resultFolderId);
+        
+        byte[] testContent = "test file content".getBytes();
+        UUID fileId = insertTestFile(jdbcTemplate, resultFolderId, "result-file.pdf", testContent);
+
+        // 2. Ejercitar la class under test
+        boolean isOwned = examDao.isFileOwnedByMedicUsername(fileId, EMAIL);
+
+        //3. Postcondiciones
+        assertTrue(isOwned);
+    }
+
+    @Rollback
+    @Test
+    public void testIsFileOwnedByMedicUsernameInvalid(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, PATIENT_ID_NUMBER, FIRST, LAST, PATIENT_EMAIL, PATIENT_MOBILE);
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, PATIENT_AFFILIATE, PATIENT_INSURANCE, PATIENT_PLAN_A);
+        UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(1));
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
+        UUID examId = insertTestExam(jdbcTemplate, appointmentId, patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFolderId, resultFolderId);
+        
+        byte[] testContent = "test file content".getBytes();
+        UUID fileId = insertTestFile(jdbcTemplate, resultFolderId, "result-file.pdf", testContent);
+        
+        String wrongUsername = "wrong@example.com";
+
+        // 2. Ejercitar la class under test
+        boolean isOwned = examDao.isFileOwnedByMedicUsername(fileId, wrongUsername);
+
+        //3. Postcondiciones
+        assertFalse(isOwned);
+    }
 }
