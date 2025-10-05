@@ -2,7 +2,6 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.ExamService;
-import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.*;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
@@ -18,8 +17,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.time.LocalDateTime;
-import java.util.Collections;
-import java.util.List;
 import java.util.UUID;
 
 @Controller
@@ -29,15 +26,13 @@ public class PatientController {
     private final static Logger LOGGER = LoggerFactory.getLogger(PatientController.class);
 
     private final PatientService patientService;
-    private final MedicService medicService;
     private final ExamService examService;
     private final AppointmentService appointmentService;
 
     @Autowired
-    public PatientController(final PatientService patientService, final MedicService medicService, final ExamService examService,
+    public PatientController(final PatientService patientService, final ExamService examService,
                              final AppointmentService appointmentService) {
         this.patientService = patientService;
-        this.medicService = medicService;
         this.examService = examService;
         this.appointmentService = appointmentService;
     }

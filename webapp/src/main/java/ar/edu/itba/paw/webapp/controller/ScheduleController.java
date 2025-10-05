@@ -8,8 +8,6 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -26,26 +24,20 @@ import org.springframework.context.i18n.LocaleContextHolder;
 
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Schedule;
-import ar.edu.itba.paw.model.exceptions.MedicNotFoundException;
-import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
-import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import ar.edu.itba.paw.webapp.form.ScheduleForm;
 import ar.edu.itba.paw.interfaces.ScheduleService;
-import ar.edu.itba.paw.interfaces.MedicService;
 
 @Controller
 @RequestMapping("/schedules")
 public class ScheduleController {
 
     private final ScheduleService scheduleService;
-    private final MedicService medicService;
     private final MessageSource messageSource;
     private final static Logger LOGGER = LoggerFactory.getLogger(ScheduleController.class);
 
     @Autowired
-    public ScheduleController(final ScheduleService scheduleService, final MedicService medicService, final MessageSource messageSource) {
+    public ScheduleController(final ScheduleService scheduleService, final MessageSource messageSource) {
         this.scheduleService = scheduleService;
-        this.medicService = medicService;
         this.messageSource = messageSource;
     }
 
