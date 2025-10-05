@@ -42,9 +42,9 @@
 
     <link rel="stylesheet" href="<c:url value='/css/component.css'/>">
     <link rel="icon" type="image/png"
-          href="${pageContext.request.contextPath}/resources/img/favicon.png">
+          href="<c:url value='/resources/img/favicon.png'/>">
     <link rel="icon" type="image/x-icon"
-          href="${pageContext.request.contextPath}/resources/img/favicon.ico">
+          href="<c:url value='/resources/img/favicon.ico'/>">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script>

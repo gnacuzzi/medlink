@@ -558,9 +558,9 @@
                     <c:out value="${i18nWelcomeTitle}" />
                   </title>
                   <link rel="stylesheet" href="<c:url value='/css/component.css'/>">
-                  <link rel="icon" type="image/png" href="${pageContext.request.contextPath}/resources/img/favicon.png">
+                  <link rel="icon" type="image/png" href="<c:url value='/resources/img/favicon.png'/>">
                   <link rel="icon" type="image/x-icon"
-                    href="${pageContext.request.contextPath}/resources/img/favicon.ico">
+                    href="<c:url value='/resources/img/favicon.ico'/>">
                   <script src="https://cdn.tailwindcss.com"></script>
                   <script>
                     tailwind.config = {
@@ -590,7 +590,7 @@
                       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                         <div class="flex justify-between items-center py-6">
                           <div class="flex items-center">
-                            <img src="${pageContext.request.contextPath}/resources/img/favicon.png" alt="MedLink logo"
+                            <img src="<c:url value='/resources/img/favicon.png'/>" alt="MedLink logo"
                               class="h-10 w-10 mr-3" />
                             <span class="text-2xl font-bold text-ink">MedLink</span>
                           </div>
@@ -631,7 +631,7 @@
                       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                         <div class="text-center">
                           <div class="flex items-center justify-center mb-4">
-                            <img src="${pageContext.request.contextPath}/resources/img/favicon.png" alt="MedLink logo"
+                            <img src="<c:url value='/resources/img/favicon.png'/>" alt="MedLink logo"
                               class="h-8 w-8 mr-2" />
                             <span class="text-xl font-bold">MedLink</span>
                           </div>

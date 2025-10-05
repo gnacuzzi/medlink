@@ -125,7 +125,8 @@
                 <div class="bg-white shadow-lg rounded-xl border border-border overflow-hidden">
                     <div class="px-8 py-8">
                     <!-- Form -->
-                    <form:form modelAttribute="setNewPasswordForm" action="${pageContext.request.contextPath}/reset-password" method="post" class="space-y-6" id="resetForm">
+                    <form:form modelAttribute="setNewPasswordForm" action="<c:url value='/reset-password'/>"
+                               method="post" class="space-y-6" id="resetForm">
                         <form:hidden path="token" />
                         
                         <div>

@@ -53,7 +53,7 @@
 
         <div class="bg-white rounded-xl border border-border shadow-sm p-6">
             <form:form modelAttribute="appointmentForm" method="post"
-                action="${pageContext.request.contextPath}/appointments/create"
+                action="<c:url value='/appointments/create'/>"
                 class="space-y-6">
                 
                 <c:choose>

@@ -34,8 +34,7 @@
 
     <div class="w-full max-w-2xl mx-auto">
         <paw:sectionCard title="${i18nSectionDuration}">
-            <form:form action="${pageContext.request.contextPath}/profile/edit-appointment-duration" 
-                       method="post" 
+            <form:form method="post"
                        modelAttribute="appointmentDurationForm"
                        cssClass="space-y-6">
                 

@@ -14,7 +14,7 @@
                     <paw:appLayout pageTitle="${medicsTitle}" pageSubtitle="${medicsDesc}" activeNav="medics"
                         isPatient="${isPatientRole}">
 
-                        <form method="get" action="${pageContext.request.contextPath}/medics"
+                        <form method="get" action="<c:url value='/medics'/>"
                             class="mb-6 relative w-full max-w-none">
                             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-muted" fill="none"
