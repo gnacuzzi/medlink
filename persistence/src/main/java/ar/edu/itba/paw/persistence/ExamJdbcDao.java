@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.ExamDao;
+import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.Medic;
@@ -26,25 +27,23 @@ public class ExamJdbcDao implements ExamDao {
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
 
-    private static final String FILE_PATIENT_OWNERSHIP_QUERY =
-            "SELECT EXISTS(" +
-                    " SELECT 1" +
-                    " FROM folder_files f" +
-                    " JOIN exams e ON e.order_folder_id = f.folder_id OR e.result_folder_id = f.folder_id" +
-                    " JOIN patients p ON e.patient_id = p.id" +
-                    " JOIN users u ON p.user_id = u.id" +
-                    " WHERE f.id = ? AND LOWER(u.email) = LOWER(?)" +
-                    ")";
+    private static final String FILE_PATIENT_OWNERSHIP_QUERY = "SELECT EXISTS(" +
+            " SELECT 1" +
+            " FROM folder_files f" +
+            " JOIN exams e ON e.order_folder_id = f.folder_id OR e.result_folder_id = f.folder_id" +
+            " JOIN patients p ON e.patient_id = p.id" +
+            " JOIN users u ON p.user_id = u.id" +
+            " WHERE f.id = ? AND LOWER(u.email) = LOWER(?)" +
+            ")";
 
-    private static final String FILE_MEDIC_OWNERSHIP_QUERY =
-            "SELECT EXISTS(" +
-                    " SELECT 1" +
-                    " FROM folder_files f" +
-                    " JOIN exams e ON e.order_folder_id = f.folder_id OR e.result_folder_id = f.folder_id" +
-                    " JOIN medics m ON e.medic_id = m.id" +
-                    " JOIN users u ON m.user_id = u.id" +
-                    " WHERE f.id = ? AND LOWER(u.email) = LOWER(?)" +
-                    ")";
+    private static final String FILE_MEDIC_OWNERSHIP_QUERY = "SELECT EXISTS(" +
+            " SELECT 1" +
+            " FROM folder_files f" +
+            " JOIN exams e ON e.order_folder_id = f.folder_id OR e.result_folder_id = f.folder_id" +
+            " JOIN medics m ON e.medic_id = m.id" +
+            " JOIN users u ON m.user_id = u.id" +
+            " WHERE f.id = ? AND LOWER(u.email) = LOWER(?)" +
+            ")";
 
     // Base SELECT query to fetch exam with all related entities
     private static final String SELECT_QUERY = "SELECT " +
@@ -71,15 +70,18 @@ public class ExamJdbcDao implements ExamDao {
             "mu.id as medic_user_id, mu.id_number as medic_id_number, mu.first_name as medic_first_name, " +
             "mu.last_name as medic_last_name, mu.date_of_birth as medic_date_of_birth, " +
             "mu.email as medic_email, mu.mobile as medic_mobile, mu.password_hash as medic_password_hash, " +
-            "mu.created_at as medic_user_created_at, mu.updated_at as medic_user_updated_at " +
+            "mu.created_at as medic_user_created_at, mu.updated_at as medic_user_updated_at, " +
 
-            // TODO: traer appointment
+            // Appointment fields
+            "a.id as appointment_id, a.appointment_at, a.reason, a.duration, " +
+            "a.created_at as appointment_created_at, a.updated_at as appointment_updated_at " +
 
             "FROM exams e " +
             "INNER JOIN patients p ON e.patient_id = p.id " +
             "INNER JOIN users pu ON p.user_id = pu.id " +
             "INNER JOIN medics m ON e.medic_id = m.id " +
-            "INNER JOIN users mu ON m.user_id = mu.id";
+            "INNER JOIN users mu ON m.user_id = mu.id " +
+            "INNER JOIN appointments a ON e.appointment_id = a.id";
 
     private final RowMapper<Exam> ROW_MAPPER = (rs, rowNum) -> {
         Exam exam = new Exam();
@@ -158,7 +160,17 @@ public class ExamJdbcDao implements ExamDao {
         medic.setUser(medicUser);
         exam.setMedic(medic);
 
-        // TODO: traer appointment
+        // Map Appointment
+        Appointment appointment = new Appointment();
+        appointment.setId(UUID.fromString(rs.getString("appointment_id")));
+        appointment.setAppointmentAt(rs.getTimestamp("appointment_at").toLocalDateTime());
+        appointment.setReason(rs.getString("reason"));
+        appointment.setDuration(rs.getTime("duration") != null ? rs.getTime("duration").toLocalTime() : null);
+        appointment.setCreatedAt(rs.getTimestamp("appointment_created_at").toLocalDateTime());
+        appointment.setUpdatedAt(rs.getTimestamp("appointment_updated_at").toLocalDateTime());
+        appointment.setMedic(medic);
+        appointment.setPatient(patient);
+        exam.setAppointment(appointment);
 
         return exam;
     };
@@ -219,47 +231,48 @@ public class ExamJdbcDao implements ExamDao {
     }
 
     @Override
-    public PaginatedResult<Exam> findAllPaginated(final UUID appointmentId, final UUID patientId, 
+    public PaginatedResult<Exam> findAllPaginated(final UUID appointmentId, final UUID patientId,
             final String type, int page, int pageSize, final UUID medicId) {
-        
+
         StringBuilder baseQueryBuilder = new StringBuilder(SELECT_QUERY);
         List<Object> params = new ArrayList<>();
         List<Integer> types = new ArrayList<>();
-        
+
         boolean hasWhere = addFiltersToQuery(baseQueryBuilder, params, types, appointmentId, patientId, type, medicId);
-        
+
         String countQuery = "SELECT COUNT(*) FROM exams e " +
-                           "INNER JOIN patients p ON e.patient_id = p.id " +
-                           "INNER JOIN users pu ON p.user_id = pu.id " +
-                           "INNER JOIN medics m ON e.medic_id = m.id " +
-                           "INNER JOIN users mu ON m.user_id = mu.id";
-        
+                "INNER JOIN patients p ON e.patient_id = p.id " +
+                "INNER JOIN users pu ON p.user_id = pu.id " +
+                "INNER JOIN medics m ON e.medic_id = m.id " +
+                "INNER JOIN users mu ON m.user_id = mu.id " +
+                "INNER JOIN appointments a ON e.appointment_id = a.id";
+
         if (hasWhere) {
             String whereClause = baseQueryBuilder.toString().substring(baseQueryBuilder.toString().indexOf(" WHERE"));
             countQuery += whereClause;
         }
-        
-        Integer totalItemsResult = jdbcTemplate.queryForObject(countQuery, params.toArray(), 
+
+        Integer totalItemsResult = jdbcTemplate.queryForObject(countQuery, params.toArray(),
                 types.stream().mapToInt(i -> i).toArray(), Integer.class);
         int totalItems = (totalItemsResult != null) ? totalItemsResult : 0;
-        
+
         int totalPages = (int) Math.ceil((double) totalItems / pageSize);
         int offset = (page - 1) * pageSize;
-        
-        String paginatedQuery = baseQueryBuilder.toString() + 
+
+        String paginatedQuery = baseQueryBuilder.toString() +
                 " ORDER BY e.created_at DESC LIMIT ? OFFSET ?";
-        
+
         params.add(pageSize);
         params.add(offset);
         types.add(Types.INTEGER);
         types.add(Types.INTEGER);
-        
-        List<Exam> exams = jdbcTemplate.query(paginatedQuery, params.toArray(), 
+
+        List<Exam> exams = jdbcTemplate.query(paginatedQuery, params.toArray(),
                 types.stream().mapToInt(i -> i).toArray(), ROW_MAPPER);
-        
+
         return new PaginatedResult<>(exams, totalItems, pageSize, page, totalPages);
     }
-    
+
     private boolean addFiltersToQuery(StringBuilder queryBuilder, List<Object> params, List<Integer> types,
             UUID appointmentId, UUID patientId, String type, UUID medicId) {
         boolean hasWhere = false;

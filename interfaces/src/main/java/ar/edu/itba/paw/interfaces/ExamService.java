@@ -12,7 +12,8 @@ public interface ExamService {
 
     List<Exam> findAll(UUID appointmentId, UUID patientId, String type);
 
-    PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, int page, int pageSize, UUID medicId);
+    PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, int page, int pageSize,
+            UUID medicId);
 
     List<Exam> findPendingExamsByMedic(UUID medicId, int limit);
 
@@ -32,7 +33,8 @@ public interface ExamService {
 
     boolean isFileOwnedByMedicUsername(UUID fileId, String username);
 
-    Exam create(UUID patientId, UUID medicId, String description, String type, List<File> orderFiles);
+    Exam create(UUID patientId, UUID medicId, String description, String type, List<File> orderFiles,
+            UUID appointmentId);
 
     void addResultFiles(UUID examId, List<File> resultFiles);
 
