@@ -24,6 +24,8 @@
 
 <spring:message code="patientForm.actions.save" var="i18nSave" text="Registrarse"/>
 <spring:message code="patientForm.actions.cancel" var="i18nCancel" text="Volver al login"/>
+<spring:message code="login.registerMedic" var="i18nRegisterMedic" text="¿Eres médico? Regístrate aquí"/>
+<spring:message code="login.registerPatient" var="i18nRegisterPatient" text="¿Eres paciente? Regístrate aquí"/>
 
 <jsp:useBean id="now" class="java.util.Date"/>
 <fmt:formatDate value="${now}" pattern="yyyy-MM-dd" var="today"/>
@@ -67,7 +69,6 @@
 </head>
 <body class="bg-surface min-h-screen py-8">
     <div class="max-w-4xl mx-auto px-4">
-        <!-- Header -->
         <div class="text-center mb-8">
             <paw:title text="${title}" className="text-2xl font-bold text-ink"/>
             <p class="mt-2 text-sm text-muted">
@@ -75,7 +76,6 @@
             </p>
         </div>
 
-        <!-- Form -->
         <form:form modelAttribute="patientForm" method="post" cssClass="space-y-6">
 
             <paw:sectionCard title="${i18nSectionPatient}">
@@ -158,6 +158,14 @@
                 <button type="submit" class="px-6 py-2 rounded-xl bg-primary text-white text-sm hover:bg-primaryLight">
                         ${i18nSave}
                 </button>
+            </div>
+            
+            <div class="text-center mt-4">
+                <p class="text-sm text-muted">
+                    <a href="<c:url value='/register/medic'/>" class="text-primary hover:text-primaryLight font-medium">
+                        ${i18nRegisterMedic}
+                    </a>
+                </p>
             </div>
         </form:form>
     </div>

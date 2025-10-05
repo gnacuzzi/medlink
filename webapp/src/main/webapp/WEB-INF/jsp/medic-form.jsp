@@ -24,6 +24,8 @@
 <spring:message code="medicForm.city"            var="i18nCity"          text="Ciudad"/>
 <spring:message code="medicForm.postalCode"            var="i18nPostalCode"          text="Código Postal"/>
 <spring:message code="medicForm.country"            var="i18nCountry"          text="País"/>
+<spring:message code="login.registerMedic" var="i18nRegisterMedic" text="¿Eres médico? Regístrate aquí"/>
+<spring:message code="login.registerPatient" var="i18nRegisterPatient" text="¿Eres paciente? Regístrate aquí"/>
 
 
 <spring:message code="patientForm.actions.save" var="i18nSave" text="Registrarse"/>
@@ -173,6 +175,14 @@
                 <button type="submit" class="px-6 py-2 rounded-xl bg-primary text-white text-sm hover:bg-primaryLight">
                         ${i18nSave}
                 </button>
+            </div>
+            
+            <div class="text-center mt-4">
+                <p class="text-sm text-muted">
+                    <a href="<c:url value='/register/patient'/>" class="text-primary hover:text-primaryLight font-medium">
+                            ${i18nRegisterPatient}
+                    </a>
+                </p>
             </div>
         </form:form>
     </div>
