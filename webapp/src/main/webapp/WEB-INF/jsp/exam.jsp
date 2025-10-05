@@ -187,9 +187,11 @@
                                                         <c:url value="/files/${f.id}" var="dlUrl">
                                                             <c:param name="download" value="true" />
                                                         </c:url>
+                                                        <c:url value="/exams/${examObj.id}/${f.id}" var="deleteUrl" />
                                                         <paw:studyFileItem
                                                             fileName="${empty f.filename ? 'file' : f.filename}"
-                                                            downloadHref="${dlUrl}" viewHref="${viewUrl}" />
+                                                            downloadHref="${dlUrl}" viewHref="${viewUrl}"
+                                                            deleteHref="${deleteUrl}" showDelete="${isPatientRole}" />
                                                     </c:forEach>
                                                 </paw:studyFilesSection>
                                             </c:if>
