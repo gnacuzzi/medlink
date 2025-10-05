@@ -44,7 +44,7 @@
                   </div>
                 </c:if>
 
-                <form:form modelAttribute="medicPersonalForm" method="post" action="/profile/edit-medic-personal"
+                <form:form modelAttribute="medicPersonalForm" method="post"
                   class="space-y-6">
 
                   <!-- Personal Information Section -->

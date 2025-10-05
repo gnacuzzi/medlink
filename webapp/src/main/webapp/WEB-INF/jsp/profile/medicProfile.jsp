@@ -10,6 +10,7 @@
                     <spring:message code="profile.actions.edit" var="i18nEditProfile" text="Editar" />
 
                     <c:url value="/profile/edit-office-info" var="editOfficeUrl" />
+                    <c:url value="/profile/edit-medic-personal" var="editMedicPersonalUrl" />
 
                     <paw:appLayout pageTitle="${i18nProfileTitle}" pageSubtitle="${i18nProfileSubtitle}"
                         activeNav="profile" backHref="${backUrl}"
@@ -55,7 +56,7 @@
                             <paw:medicInfo name="${medic.firstName} ${medic.lastName}" phone="${medic.mobile}"
                                 email="${medic.email}" specialty="${medic.specialty}"
                                 licensenumber="${medic.licenseNumber}" locale="${medic.user.locale}"
-                                editHref="/profile/edit-medic-personal" editText="${i18nEditProfile}" />
+                                editHref="${editMedicPersonalUrl}" editText="${i18nEditProfile}" />
 
                             <paw:officeInfo address="${medic.address}" city="${medic.city}"
                                 postalCode="${medic.postalCode}" country="${medic.country}" editHref="${editOfficeUrl}"

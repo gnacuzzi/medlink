@@ -202,6 +202,65 @@ public class AppointmentServiceImpl implements AppointmentService {
         LOGGER.info("Successfully deleted appointment with ID: {}", id);
     }
 
+    @Transactional(readOnly = true)
+    @Override
+    public boolean canUserCancelAppointment(UUID appointmentId, UUID userId, boolean isPatient) {
+        LOGGER.info("Checking if user {} can cancel appointment {}", userId, appointmentId);
+        
+        if (appointmentId == null || userId == null) {
+            LOGGER.error("Appointment ID or User ID cannot be null");
+            return false;
+        }
+
+        Appointment appointment = appointmentDao.findById(appointmentId);
+        if (appointment == null) {
+            LOGGER.warn("Appointment {} not found for permission check", appointmentId);
+            return false;
+        }
+
+        if (appointment.getAppointmentAt().isBefore(LocalDateTime.now())) {
+            LOGGER.info("Appointment {} has already passed, cannot be cancelled", appointmentId);
+            return false;
+        }
+
+        boolean canCancel = false;
+        if (isPatient && appointment.getPatient().getId().equals(userId)) {
+            canCancel = true;
+        } else if (!isPatient && appointment.getMedic().getId().equals(userId)) {
+            canCancel = true;
+        }
+
+        LOGGER.info("User {} can cancel appointment {}: {}", userId, appointmentId, canCancel);
+        return canCancel;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public boolean canUserAccessAppointment(UUID appointmentId, UUID userId, boolean isPatient) {
+        LOGGER.info("Checking if user {} can access appointment {}", userId, appointmentId);
+        
+        if (appointmentId == null || userId == null) {
+            LOGGER.error("Appointment ID or User ID cannot be null");
+            return false;
+        }
+
+        Appointment appointment = appointmentDao.findById(appointmentId);
+        if (appointment == null) {
+            LOGGER.warn("Appointment {} not found for access check", appointmentId);
+            return false;
+        }
+
+        boolean canAccess = false;
+        if (isPatient && appointment.getPatient().getId().equals(userId)) {
+            canAccess = true;
+        } else if (!isPatient && appointment.getMedic().getId().equals(userId)) {
+            canAccess = true;
+        }
+
+        LOGGER.info("User {} can access appointment {}: {}", userId, appointmentId, canAccess);
+        return canAccess;
+    }
+
     private void validateAppointmentParameters(UUID medicId, UUID patientId, LocalDateTime appointmentAt,
             String reason) {
         if (medicId == null) {
@@ -240,6 +299,26 @@ public class AppointmentServiceImpl implements AppointmentService {
         PaginatedResult<Appointment> result = appointmentDao.findAll(medicId, null, startOfDay, endOfDay, false, 1, 1000);
         LOGGER.info("Found {} appointments for medic {} on date {}", result.getItems().size(), medicId, date);
         return result.getItems();
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public boolean isAppointmentInPast(UUID appointmentId) {
+        LOGGER.info("Checking if appointment {} is in the past", appointmentId);
+        if (appointmentId == null) {
+            LOGGER.error("Appointment ID cannot be null");
+            return false;
+        }
+        
+        Appointment appointment = appointmentDao.findById(appointmentId);
+        if (appointment == null) {
+            LOGGER.warn("Appointment {} not found for past check", appointmentId);
+            return false;
+        }
+        
+        boolean isPast = appointment.getAppointmentAt().isBefore(LocalDateTime.now());
+        LOGGER.info("Appointment {} is in the past: {}", appointmentId, isPast);
+        return isPast;
     }
 
     @Transactional(readOnly = true)
