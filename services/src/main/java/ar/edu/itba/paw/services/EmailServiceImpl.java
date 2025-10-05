@@ -285,7 +285,16 @@ public class EmailServiceImpl implements EmailService {
         appointmentVm.put("medic", medicVm);
         
         appointmentVm.put("appointmentId", appointment.getId());
-        appointmentVm.put("appointmentAt", appointment.getAppointmentAt());
+        
+        LocalDateTime appointmentAt = appointment.getAppointmentAt();
+        if (appointmentAt != null) {
+            LocalDateTime adjustedTime = appointmentAt.minusHours(3);
+            Date appointmentDate = java.sql.Timestamp.valueOf(adjustedTime);
+            appointmentVm.put("appointmentAt", appointmentDate);
+        } else {
+            appointmentVm.put("appointmentAt", null);
+        }
+        
         appointmentVm.put("reason", appointment.getReason());
         appointmentVm.put("duration", appointment.getDuration());
         
@@ -331,7 +340,16 @@ public class EmailServiceImpl implements EmailService {
         appointmentVm.put("medic", medicVm);
         
         appointmentVm.put("appointmentId", appointment.getId());
-        appointmentVm.put("appointmentAt", appointment.getAppointmentAt());
+        
+        LocalDateTime appointmentAt = appointment.getAppointmentAt();
+        if (appointmentAt != null) {
+            LocalDateTime adjustedTime = appointmentAt.minusHours(3);
+            Date appointmentDate = java.sql.Timestamp.valueOf(adjustedTime);
+            appointmentVm.put("appointmentAt", appointmentDate);
+        } else {
+            appointmentVm.put("appointmentAt", null);
+        }
+        
         appointmentVm.put("reason", appointment.getReason());
         appointmentVm.put("duration", appointment.getDuration());
         
@@ -355,25 +373,8 @@ public class EmailServiceImpl implements EmailService {
     @Async
     @Override
     public void sendWelcomePatientEmail(String to, String userLocale) {
-        Locale locale;
-        if (userLocale != null && !userLocale.trim().isEmpty()) {
-            String trimmedLocale = userLocale.trim();
-            
-            // Handle common Spanish locale formats
-            if (trimmedLocale.equalsIgnoreCase("español") || trimmedLocale.equalsIgnoreCase("spanish")) {
-                locale = new Locale("es", "ES");
-            } else if (trimmedLocale.equals("es") || trimmedLocale.equals("es-ES") || trimmedLocale.equals("es_ES")) {
-                locale = new Locale("es", "ES");
-            } else {
-                try {
-                    locale = Locale.forLanguageTag(trimmedLocale);
-                } catch (Exception e) {
-                    locale = Locale.ENGLISH;
-                }
-            }
-        } else {
-            locale = Locale.ENGLISH;
-        }
+        Locale locale = userLocale != null ? Locale.forLanguageTag(userLocale) : Locale.forLanguageTag("en");
+        LOGGER.info("Sending welcome patient email to: {} with locale: {}", to, locale);
         
         String subject = messageSource.getMessage("email.welcome.patient.title", null, locale);
         
@@ -388,25 +389,8 @@ public class EmailServiceImpl implements EmailService {
     @Async
     @Override
     public void sendWelcomeMedicEmail(String to, String userLocale) {
-        Locale locale;
-        if (userLocale != null && !userLocale.trim().isEmpty()) {
-            String trimmedLocale = userLocale.trim();
-            
-            // Handle common Spanish locale formats
-            if (trimmedLocale.equalsIgnoreCase("español") || trimmedLocale.equalsIgnoreCase("spanish")) {
-                locale = new Locale("es", "ES");
-            } else if (trimmedLocale.equals("es") || trimmedLocale.equals("es-ES") || trimmedLocale.equals("es_ES")) {
-                locale = new Locale("es", "ES");
-            } else {
-                try {
-                    locale = Locale.forLanguageTag(trimmedLocale);
-                } catch (Exception e) {
-                    locale = Locale.ENGLISH;
-                }
-            }
-        } else {
-            locale = Locale.ENGLISH;
-        }
+        Locale locale = userLocale != null ? Locale.forLanguageTag(userLocale) : Locale.forLanguageTag("en");
+        LOGGER.info("Sending welcome medic email to: {} with locale: {}", to, locale);
         
         String subject = messageSource.getMessage("email.welcome.medic.title", null, locale);
         
