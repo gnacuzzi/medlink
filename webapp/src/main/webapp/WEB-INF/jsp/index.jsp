@@ -3,6 +3,7 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
 <spring:message code="index.home" var="homeTitle" />
@@ -30,9 +31,11 @@
 
         <c:choose>
             <c:when test="${isAuthenticated}">
-                <paw:appLayout pageTitle="${homeTitle}" activeNav="home" isPatient="${isPatient}">
+                <!-- Determinar si es paciente basado en el rol -->
+                <sec:authorize access="hasRole('PATIENT')" var="isPatientRole"/>
+                <paw:appLayout pageTitle="${homeTitle}" activeNav="home" isPatient="${isPatientRole}">
 
-        <c:if test="${isMedic}">
+        <sec:authorize access="hasRole('MEDIC')">
                     <!-- ====== Doctor Dashboard ====== -->
 
                     <!-- Statistics Cards -->
@@ -191,16 +194,16 @@
                                   </div>
                                 </c:forEach>
                               </div>
-
-                               <c:if test="${not empty pendingExamsResult}">
-                                 <c:url value="/" var="studiesBaseUrl">
-                                   <c:param name="section" value="studies"/>
-                                   <c:param name="studiesSize" value="${pendingExamsResult.pageSize}"/>
-                                 </c:url>
-                                 <paw:pagination paginatedResult="${pendingExamsResult}" baseUrl="${studiesBaseUrl}" />
-                               </c:if>
                             </c:otherwise>
                           </c:choose>
+                          <c:if test="${pendingExamsCount > 3}">
+                            <div class="mt-4 flex justify-end">
+                              <c:url value="/exams" var="viewAllStudiesUrl" />
+                              <a href="${viewAllStudiesUrl}" class="inline-flex items-center px-2 py-1 text-sm font-medium text-primary bg-white border border-primary/20 rounded-lg hover:bg-primary/5 hover:border-primary/40 transition-all duration-200">
+                                <spring:message code="home.viewMore" text="Ver más" />
+                              </a>
+                            </div>
+                          </c:if>
                         </div>
                       </div>
                         </div>
@@ -274,28 +277,26 @@
                                           </div>
                                         </div>
                                       </div>
-                  </c:forEach>
-                </div>
-
-                  <c:if test="${not empty pendingAppointmentsResult}">
-                    <c:url value="/" var="appointmentsBaseUrl">
-                      <c:param name="section" value="appointments"/>
-                      <c:param name="appointmentsSize" value="${pendingAppointmentsResult.pageSize}"/>
-                    </c:url>
-                    <paw:pagination paginatedResult="${pendingAppointmentsResult}" baseUrl="${appointmentsBaseUrl}" />
-                  </c:if>
-              </c:otherwise>
-            </c:choose>
+                                    </c:forEach>
+                                  </div>
+                                </c:otherwise>
+                              </c:choose>
+                              <c:if test="${pendingAppointmentsCount > 3}">
+                                <div class="mt-4 flex justify-end">
+                                  <c:url value="/appointments" var="viewAllAppointmentsUrl" />
+                                  <a href="${viewAllAppointmentsUrl}" class="inline-flex items-center px-2 py-1 text-sm font-medium text-primary bg-white border border-primary/20 rounded-lg hover:bg-primary/5 hover:border-primary/40 transition-all duration-200">
+                                    <spring:message code="home.viewMore" text="Ver más" />
+                                  </a>
+                                </div>
+                              </c:if>
                             </div>
                           </div>
                         </div>
-
                       </div>
-            </div>
+                    </div>
+                  </sec:authorize>
 
-                  </c:if>
-
-                  <c:if test="${isPatient}">
+                  <sec:authorize access="hasRole('PATIENT')">
                     <!-- ====== Patient Dashboard ====== -->
                     <div class="px-6 pt-2 pb-8">
                       <!-- Statistics Cards -->
@@ -441,17 +442,16 @@
                                         </div>
                                       </c:forEach>
                                     </div>
-
-                                    <!-- Pagination for Patient Studies -->
-                                      <c:if test="${not empty pendingPatientExamsResult}">
-                                        <c:url value="/" var="patientStudiesBaseUrl">
-                                          <c:param name="section" value="patient-studies"/>
-                                          <c:param name="studiesSize" value="${pendingPatientExamsResult.pageSize}"/>
-                                        </c:url>
-                                        <paw:pagination paginatedResult="${pendingPatientExamsResult}" baseUrl="${patientStudiesBaseUrl}" />
-                                      </c:if>
                                   </c:otherwise>
                                 </c:choose>
+                                <c:if test="${pendingPatientExamsCount > 3}">
+                                  <div class="mt-4 flex justify-end">
+                                    <c:url value="/exams" var="viewAllPatientStudiesUrl" />
+                                    <a href="${viewAllPatientStudiesUrl}" class="inline-flex items-center px-2 py-1 text-sm font-medium text-primary bg-white border border-primary/20 rounded-lg hover:bg-primary/5 hover:border-primary/40 transition-all duration-200">
+                                      <spring:message code="home.viewMore" text="Ver más" />
+                                    </a>
+                                  </div>
+                                </c:if>
                               </div>
                             </div>
                           </div>
@@ -527,23 +527,23 @@
                                         </div>
                                       </c:forEach>
                                     </div>
-
-                                      <c:if test="${not empty pendingPatientAppointmentsResult}">
-                                        <c:url value="/" var="patientAppointmentsBaseUrl">
-                                          <c:param name="section" value="patient-appointments"/>
-                                          <c:param name="appointmentsSize" value="${pendingPatientAppointmentsResult.pageSize}"/>
-                                        </c:url>
-                                        <paw:pagination paginatedResult="${pendingPatientAppointmentsResult}" baseUrl="${patientAppointmentsBaseUrl}" />
-                                      </c:if>
                                   </c:otherwise>
                                 </c:choose>
+                                <c:if test="${pendingPatientAppointmentsCount > 3}">
+                                  <div class="mt-4 flex justify-end">
+                                    <c:url value="/appointments" var="viewAllPatientAppointmentsUrl" />
+                                    <a href="${viewAllPatientAppointmentsUrl}" class="inline-flex items-center px-2 py-1 text-sm font-medium text-primary bg-white border border-primary/20 rounded-lg hover:bg-primary/5 hover:border-primary/40 transition-all duration-200">
+                                      <spring:message code="home.viewMore" text="Ver más" />
+                                    </a>
+                                  </div>
+                                </c:if>
                               </div>
                             </div>
                           </div>
                         </div>
                       </div>
                     </div>
-                  </c:if>
+                  </sec:authorize>
 
                 </paw:appLayout>
               </c:when>

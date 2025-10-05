@@ -432,6 +432,42 @@ public class AppointmentServiceImpl implements AppointmentService {
         return result;
     }
 
+    @Transactional(readOnly = true)
+    @Override
+    public boolean isOwnedByPatientUsername(UUID appointmentId, String username) {
+        if (appointmentId == null || username == null || username.isBlank()) {
+            LOGGER.warn("Invalid parameters when checking patient ownership for appointment {}", appointmentId);
+            return false;
+        }
+        boolean owned = appointmentDao.isOwnedByPatientUsername(appointmentId, username);
+        LOGGER.debug("Ownership check (patient) for appointment {} and user {}: {}", appointmentId, username, owned);
+        return owned;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public boolean isOwnedByMedicUsername(UUID appointmentId, String username) {
+        if (appointmentId == null || username == null || username.isBlank()) {
+            LOGGER.warn("Invalid parameters when checking medic ownership for appointment {}", appointmentId);
+            return false;
+        }
+        boolean owned = appointmentDao.isOwnedByMedicUsername(appointmentId, username);
+        LOGGER.debug("Ownership check (medic) for appointment {} and user {}: {}", appointmentId, username, owned);
+        return owned;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public boolean hasAppointmentWithMedic(UUID patientId, String medicUsername) {
+        if (patientId == null || medicUsername == null || medicUsername.isBlank()) {
+            LOGGER.warn("Invalid parameters when checking medic access to patient {}", patientId);
+            return false;
+        }
+        boolean hasHistory = appointmentDao.hasAppointmentBetweenMedicAndPatient(patientId, medicUsername);
+        LOGGER.debug("Medic {} has appointment history with patient {}: {}", medicUsername, patientId, hasHistory);
+        return hasHistory;
+    }
+
     // ==== Helpers for time-slot computation ====
     private static class Interval {
         final LocalDateTime start;

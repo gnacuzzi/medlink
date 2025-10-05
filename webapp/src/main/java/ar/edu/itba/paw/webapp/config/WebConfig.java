@@ -21,7 +21,6 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
-import org.springframework.web.servlet.i18n.AcceptHeaderLocaleResolver;
 import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
 import org.springframework.web.servlet.i18n.SessionLocaleResolver;
 import org.springframework.web.servlet.LocaleResolver;
@@ -31,7 +30,6 @@ import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.web.servlet.view.InternalResourceViewResolver;
 import org.springframework.web.servlet.view.JstlView;
 
-import java.util.Arrays;
 import java.util.Locale;
 import org.thymeleaf.spring4.SpringTemplateEngine;
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
@@ -99,15 +97,16 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        // 1. BrowserLocaleInterceptor - menor prioridad
+        registry.addInterceptor(browserLocaleInterceptor()).order(1);
+
+        // 2. UserLocaleInterceptor - para usuarios autenticados
+        registry.addInterceptor(userLocaleInterceptor()).order(2);
+
+        // 1. LocaleChangeInterceptor - máxima prioridad (procesa ?lang=)
         LocaleChangeInterceptor localeInterceptor = new LocaleChangeInterceptor();
         localeInterceptor.setParamName("lang");
-        registry.addInterceptor(localeInterceptor);
-
-        // Add browser locale interceptor (for anonymous users)
-        registry.addInterceptor(browserLocaleInterceptor());
-
-        // Add user locale interceptor (for authenticated users)
-        registry.addInterceptor(userLocaleInterceptor());
+        registry.addInterceptor(localeInterceptor).order(3);
     }
 
     @Bean

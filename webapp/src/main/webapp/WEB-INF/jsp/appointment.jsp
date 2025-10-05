@@ -4,6 +4,7 @@
             <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
                 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
                     <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+                    <%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
 
                         <spring:message code="appointment.details" var="appointmentDetails" />
                         <spring:message code="appointment.medic" var="appointmentMedic" />
@@ -53,11 +54,12 @@
                             </c:choose>
                         </c:if>
 
+                        <sec:authorize access="hasRole('PATIENT')" var="isPatientRole"/>
                         <paw:appLayout pageTitle="${appointmentDetails}"
                             pageSubtitle="${appointmentDateFormatted} - ${appointmentTimeFormatted}"
                             activeNav="appointments" backHref="${backUrl}"
                             avatarText="${fn:substring(appointment.medic.user.firstName,0,1)}${fn:substring(appointment.medic.user.lastName,0,1)}"
-                            isPatient="${isPatient}">
+                            isPatient="${isPatientRole}">
 
                             <div class="w-full max-w-4xl mx-auto space-y-6">
 
@@ -119,7 +121,7 @@
                                 <!-- Medic and Patient Info -->
                                 <div class="grid grid-cols-1 gap-6">
                                     <c:choose>
-                                        <c:when test="${isPatient}">
+                                        <c:when test="${isPatientRole}">
                                             <!-- Si es paciente, mostrar solo info del médico -->
                                             <div class="bg-white rounded-xl border border-border shadow-sm p-6">
                                                 <div class="flex items-center justify-between mb-4">

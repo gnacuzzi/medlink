@@ -3,6 +3,7 @@
         <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
             <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
                 <%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
+                <%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
 
                     <spring:message code="schedule.form.title" var="formTitle" />
                     <spring:message code="schedule.form.subtitle" var="formSubtitle" />
@@ -37,8 +38,9 @@
                     <c:url value="/schedules" var="backUrl" />
                     <c:url value="/schedules" var="schedulesBaseUrl" />
 
+                    <sec:authorize access="hasRole('PATIENT')" var="isPatientRole"/>
                     <paw:appLayout pageTitle="${formTitle}" pageSubtitle="${formSubtitle}" activeNav="schedules"
-                        backHref="${backUrl}" isPatient="false">
+                        backHref="${backUrl}" isPatient="${isPatientRole}">
 
                         <div class="w-full max-w-7xl mx-auto space-y-6">
 

@@ -3,6 +3,7 @@
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
 
 <%@ attribute name="appointment" required="true" type="ar.edu.itba.paw.model.Appointment" %>
 <%@ attribute name="isPatient" required="true" type="java.lang.Boolean" %>
@@ -206,9 +207,9 @@
                     </svg>
                     ${appointmentView}
                 </a>
-                
+
                 <!-- Cancel Appointment Button - Only show if appointment is in the future -->
-                <button type="button" 
+                <button type="button"
                         id="cancelBtn_${appointment.id}"
                         onclick="showCancelModal('${appointment.id}')"
                         class="inline-flex items-center gap-2 px-4 py-2 bg-red-500 text-white text-sm font-medium rounded-lg
@@ -227,7 +228,7 @@
     const appointmentTime = new Date('${appointmentTimestamp}');
     const now = new Date();
     const cancelBtn = document.getElementById('cancelBtn_${appointment.id}');
-    
+
     if (appointmentTime > now && cancelBtn) {
         cancelBtn.style.display = 'inline-flex';
     }
