@@ -17,7 +17,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({ UserNotFoundException.class, MedicNotFoundException.class,
             PatientNotFoundException.class, ExamNotFoundException.class,
-            FileNotFoundException.class, PageNotFoundException.class })
+            FileNotFoundException.class, PageNotFoundException.class,
+            AppointmentNotFoundException.class })
     public ModelAndView handleEntityNotFound(GenericRuntimeException ex, HttpServletRequest req) {
         ModelAndView mav = new ModelAndView("error/404");
         mav.addObject("path", req.getRequestURI());

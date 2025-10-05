@@ -2,6 +2,7 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
 
 <%@ attribute name="appointment" required="true" type="ar.edu.itba.paw.model.Appointment" %>
@@ -10,6 +11,8 @@
 
 <spring:message code="appointment.reason" var="appointmentReason" />
 <spring:message code="appointment.view" var="appointmentView" />
+<spring:message code="appointment.cancel" var="appointmentCancel" />
+<spring:message code="appointment.cancel.confirm" var="appointmentCancelConfirm" />
 <spring:message code="appointment.doctor.title" var="doctorTitle" />
 <spring:message code="appointment.location.separator" var="locationSeparator" />
 <spring:message code="appointment.duration.hour" var="appointmentDurationHour" />
@@ -26,6 +29,9 @@
     value="${appointment.appointmentAt.hour}:${appointment.appointmentAt.minute < 10 ? '0' : ''}${appointment.appointmentAt.minute} hs" />
 <c:set var="reasonShort"
     value="${fn:length(appointment.reason) > 100 ? fn:substring(appointment.reason, 0, 100).concat('...') : appointment.reason}" />
+
+<!-- Check if appointment is in the future using JavaScript -->
+<c:set var="appointmentTimestamp" value="${appointment.appointmentAt}" />
 
 <!-- Format duration -->
 <c:set var="durationFormatted" value="" />
@@ -201,7 +207,31 @@
                     </svg>
                     ${appointmentView}
                 </a>
+
+                <!-- Cancel Appointment Button - Only show if appointment is in the future -->
+                <button type="button"
+                        id="cancelBtn_${appointment.id}"
+                        onclick="showCancelModal('${appointment.id}')"
+                        class="inline-flex items-center gap-2 px-4 py-2 bg-red-500 text-white text-sm font-medium rounded-lg
+                        hover:bg-red-600 focus:outline-none focus:ring-4 focus:ring-red-500/20 transition-colors"
+                        style="display: none;">
+                    ${appointmentCancel}
+                </button>
             </div>
         </div>
     </div>
 </div>
+
+<script>
+// Check if appointment is in the future and show/hide cancel button
+(function() {
+    const appointmentTime = new Date('${appointmentTimestamp}');
+    const now = new Date();
+    const cancelBtn = document.getElementById('cancelBtn_${appointment.id}');
+
+    if (appointmentTime > now && cancelBtn) {
+        cancelBtn.style.display = 'inline-flex';
+    }
+})();
+</script>
+

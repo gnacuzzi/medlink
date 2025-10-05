@@ -29,6 +29,12 @@ public interface AppointmentService {
 
     void delete(UUID id);
 
+    boolean canUserCancelAppointment(UUID appointmentId, UUID userId, boolean isPatient);
+    
+    boolean canUserAccessAppointment(UUID appointmentId, UUID userId, boolean isPatient);
+    
+    boolean isAppointmentInPast(UUID appointmentId);
+
     List<Appointment> getMedicAppointmentsByDate(UUID medicId, LocalDate date);
 
     List<TimeSlotDto> getTimeSlotsAvailableByDate(UUID medicId, UUID patientId, LocalDate date);

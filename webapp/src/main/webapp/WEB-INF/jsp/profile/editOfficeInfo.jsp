@@ -43,7 +43,7 @@
       </div>
     </c:if>
 
-    <form:form modelAttribute="officeInfoForm" method="post" action="/profile/edit-office-info" class="space-y-6">
+    <form:form modelAttribute="officeInfoForm" method="post" class="space-y-6">
 
       <!-- Office Information Section -->
       <div class="bg-white rounded-xl border border-border shadow-sm">
