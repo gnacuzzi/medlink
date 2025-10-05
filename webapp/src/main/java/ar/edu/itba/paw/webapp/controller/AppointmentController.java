@@ -319,7 +319,12 @@ public class AppointmentController {
     @PostMapping("/create/{otherRoleId}")
     public ModelAndView createAppointment(@PathVariable final UUID otherRoleId,
             @Valid @ModelAttribute("appointmentForm") final AppointmentForm form, final BindingResult errors,
-            final RedirectAttributes redirectAttributes) {
+            final RedirectAttributes redirectAttributes,
+            @ModelAttribute("isPatient") final Boolean isPatient,
+            @ModelAttribute("User") final Optional<User> user,
+            @ModelAttribute("RoleId") final UUID roleId,
+            @ModelAttribute("Patient") final Patient currentPatient,
+            @ModelAttribute("Medic") final Medic currentMedic) {
         
         LOGGER.info("Appointment creation request - otherRoleId: {}, appointmentAt: {}, reason: '{}'", 
                    otherRoleId, form.getAppointmentAt(), form.getReason());
@@ -327,7 +332,7 @@ public class AppointmentController {
         if (errors.hasErrors()) {
             LOGGER.warn("Appointment creation failed due to validation errors - otherRoleId: {}, errors: {}", 
                        otherRoleId, errors.getFieldErrors().size());
-            return requestAppointmentForm(otherRoleId, form, errors, null, Optional.empty(), null, null, null);
+            return requestAppointmentForm(otherRoleId, form, errors, isPatient, user, roleId, currentPatient, currentMedic);
         }
         
         LOGGER.info("Creating appointment - medicId: {}, patientId: {}, datetime: {}", 
