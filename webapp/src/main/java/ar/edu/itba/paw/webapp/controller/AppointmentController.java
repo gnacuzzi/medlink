@@ -164,8 +164,7 @@ public class AppointmentController {
         
         final ModelAndView mav = new ModelAndView("appointment");
         mav.addObject("appointment", appointment);
-        mav.addObject("isPatient", isPatient);
-        
+
         return mav;
     }
 
@@ -195,8 +194,6 @@ public class AppointmentController {
         LOGGER.info("Appointment creation user selection - user: {}, role: {} (ID: {}), showAll: {}", 
                    isPatient ? "patient" : "medic", roleId, showAll);
         
-        mav.addObject("isPatient", isPatient);
-        mav.addObject("currentRoleId", roleId);
         mav.addObject("showAll", showAll);
 
         if (isPatient) {
@@ -381,38 +378,31 @@ public class AppointmentController {
                                         @ModelAttribute("RoleId") final UUID roleId) {
         LOGGER.info("Appointment cancellation request for ID: {}", id);
 
-        try {
-            if (roleId == null) {
-                LOGGER.error("User role ID is null when cancelling appointment");
-                redirectAttributes.addFlashAttribute("error", "User role not found. Please log in again.");
-                return new ModelAndView("redirect:/appointments");
-            }
-
-            Appointment appointment = appointmentService.findById(id);
-            if (appointment == null) {
-                LOGGER.warn("Appointment not found for cancellation - ID: {}", id);
-                redirectAttributes.addFlashAttribute("error", "Appointment not found.");
-                return new ModelAndView("redirect:/appointments");
-            }
-
-            // Check if user can cancel this appointment
-            if (!appointmentService.canUserCancelAppointment(id, roleId, Boolean.TRUE.equals(isPatient))) {
-                LOGGER.warn("User {} does not have permission to cancel appointment {}", roleId, id);
-                redirectAttributes.addFlashAttribute("error", "You don't have permission to cancel this appointment.");
-                return new ModelAndView("redirect:/appointments");
-            }
-
-            appointmentService.delete(id);
-            LOGGER.info("Appointment cancelled successfully - ID: {}", id);
-
-            redirectAttributes.addFlashAttribute("successMessageCode", "appointment.cancel.success");
-            return new ModelAndView("redirect:/appointments");
-
-        } catch (Exception e) {
-            LOGGER.error("Error cancelling appointment with ID {}: {}", id, e.getMessage(), e);
-            redirectAttributes.addFlashAttribute("error", "Error cancelling appointment: " + e.getMessage());
+        if (roleId == null) {
+            LOGGER.error("User role ID is null when cancelling appointment");
+            redirectAttributes.addFlashAttribute("error", "User role not found. Please log in again.");
             return new ModelAndView("redirect:/appointments");
         }
+
+        Appointment appointment = appointmentService.findById(id);
+        if (appointment == null) {
+            LOGGER.warn("Appointment not found for cancellation - ID: {}", id);
+            redirectAttributes.addFlashAttribute("error", "Appointment not found.");
+            return new ModelAndView("redirect:/appointments");
+        }
+
+        // Check if user can cancel this appointment
+        if (!appointmentService.canUserCancelAppointment(id, roleId, Boolean.TRUE.equals(isPatient))) {
+            LOGGER.warn("User {} does not have permission to cancel appointment {}", roleId, id);
+            redirectAttributes.addFlashAttribute("error", "You don't have permission to cancel this appointment.");
+            return new ModelAndView("redirect:/appointments");
+        }
+
+        appointmentService.delete(id);
+        LOGGER.info("Appointment cancelled successfully - ID: {}", id);
+
+        redirectAttributes.addFlashAttribute("successMessageCode", "appointment.cancel.success");
+        return new ModelAndView("redirect:/appointments");
     }
 
 }

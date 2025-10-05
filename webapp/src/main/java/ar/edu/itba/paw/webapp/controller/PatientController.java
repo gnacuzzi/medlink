@@ -97,7 +97,6 @@ public class PatientController {
         
         final ModelAndView mav = new ModelAndView("patient");
         
-        mav.addObject("isPatient", isPatient);
         mav.addObject("showPastAppointments", showPastAppointments);
 
         final Patient patient = patientService.findById(id);
