@@ -2,6 +2,7 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.interfaces.EmailService;
 import ar.edu.itba.paw.interfaces.FileService;
+import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.File;
 import org.slf4j.Logger;
@@ -255,5 +256,97 @@ public class EmailServiceImpl implements EmailService {
         String html = templateEngine.process("mail/passwordResetEmailTemplate", ctx);
         sendHtmlEmail(toEmail, subject, html);
         LOGGER.info("Successfully sent password reset email to: {}", toEmail);
+    }
+
+    @Async
+    @Override
+    public void sendAppointmentCreatedEmail(String to, Appointment appointment, String userLocale) {
+        LOGGER.info("=== EMAIL SERVICE CALLED ===");
+        LOGGER.info("sendAppointmentCreatedEmail - to: {}, appointmentId: {}, locale: {}", to, appointment.getId(), userLocale);
+        
+        Locale locale = userLocale != null ? Locale.forLanguageTag(userLocale) : Locale.forLanguageTag("en");
+        LOGGER.info("Using locale: {} (original userLocale: {})", locale, userLocale);
+        LOGGER.info("Sending appointment created email to: {} for appointment ID: {}", to, appointment.getId());
+        String subject = messageSource.getMessage("email.appointment.created.subject", null, locale);
+        LOGGER.info("Email subject: {}", subject);
+
+        Map<String, Object> appointmentVm = new HashMap<>();
+        Map<String, Object> patientVm = new HashMap<>();
+        patientVm.put("firstName", appointment.getPatient().getFirstName());
+        patientVm.put("lastName", appointment.getPatient().getLastName());
+        appointmentVm.put("patient", patientVm);
+        
+        Map<String, Object> medicVm = new HashMap<>();
+        medicVm.put("firstName", appointment.getMedic().getFirstName());
+        medicVm.put("lastName", appointment.getMedic().getLastName());
+        medicVm.put("specialty", appointment.getMedic().getSpecialty());
+        appointmentVm.put("medic", medicVm);
+        
+        appointmentVm.put("appointmentId", appointment.getId());
+        appointmentVm.put("appointmentAt", appointment.getAppointmentAt());
+        appointmentVm.put("reason", appointment.getReason());
+        appointmentVm.put("duration", appointment.getDuration());
+        
+        appointmentVm.put("actionUrl", baseURL + "/appointments/" + appointment.getId());
+
+        Context ctx = new Context(locale);
+        ctx.setVariable("appUrl", baseURL);
+        ctx.setVariable("appointment", appointmentVm);
+
+        LOGGER.info("Processing appointment created email template for appointment ID: {}", appointment.getId());
+        String html = templateEngine.process("mail/appointmentCreatedPatientEmailTemplate", ctx);
+        LOGGER.info("Template processed, HTML length: {}", html != null ? html.length() : "null");
+        
+        LOGGER.info("About to call sendHtmlEmail...");
+        sendHtmlEmail(to, subject, html);
+        LOGGER.info("Successfully sent appointment created email to: {} for appointment ID: {}", to, appointment.getId());
+        LOGGER.info("=== EMAIL SERVICE COMPLETED ===");
+    }
+
+    @Async
+    @Override
+    public void sendAppointmentCreatedEmailToMedic(String to, Appointment appointment, String userLocale) {
+        LOGGER.info("=== EMAIL SERVICE CALLED FOR MEDIC ===");
+        LOGGER.info("sendAppointmentCreatedEmailToMedic - to: {}, appointmentId: {}, locale: {}", to, appointment.getId(), userLocale);
+        
+        Locale locale = userLocale != null ? Locale.forLanguageTag(userLocale) : Locale.forLanguageTag("en");
+        LOGGER.info("Using locale for medic: {} (original userLocale: {})", locale, userLocale);
+        LOGGER.info("Sending appointment created email to medic: {} for appointment ID: {}", to, appointment.getId());
+        String subject = messageSource.getMessage("email.appointment.created.subject", null, locale);
+        LOGGER.info("Email subject: {}", subject);
+
+        // Build template variables
+        Map<String, Object> appointmentVm = new HashMap<>();
+        Map<String, Object> patientVm = new HashMap<>();
+        patientVm.put("firstName", appointment.getPatient().getFirstName());
+        patientVm.put("lastName", appointment.getPatient().getLastName());
+        appointmentVm.put("patient", patientVm);
+        
+        Map<String, Object> medicVm = new HashMap<>();
+        medicVm.put("firstName", appointment.getMedic().getFirstName());
+        medicVm.put("lastName", appointment.getMedic().getLastName());
+        medicVm.put("specialty", appointment.getMedic().getSpecialty());
+        appointmentVm.put("medic", medicVm);
+        
+        appointmentVm.put("appointmentId", appointment.getId());
+        appointmentVm.put("appointmentAt", appointment.getAppointmentAt());
+        appointmentVm.put("reason", appointment.getReason());
+        appointmentVm.put("duration", appointment.getDuration());
+        
+        // Add action URL to view appointment details
+        appointmentVm.put("actionUrl", baseURL + "/appointments/" + appointment.getId());
+
+        Context ctx = new Context(locale);
+        ctx.setVariable("appUrl", baseURL);
+        ctx.setVariable("appointment", appointmentVm);
+
+        LOGGER.info("Processing appointment created email template for medic - appointment ID: {}", appointment.getId());
+        String html = templateEngine.process("mail/appointmentCreatedMedicEmailTemplate", ctx);
+        LOGGER.info("Template processed, HTML length: {}", html != null ? html.length() : "null");
+        
+        LOGGER.info("About to call sendHtmlEmail...");
+        sendHtmlEmail(to, subject, html);
+        LOGGER.info("Successfully sent appointment created email to medic: {} for appointment ID: {}", to, appointment.getId());
+        LOGGER.info("=== EMAIL SERVICE COMPLETED FOR MEDIC ===");
     }
 }
