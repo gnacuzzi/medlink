@@ -218,6 +218,11 @@ public class AppointmentServiceImpl implements AppointmentService {
             return false;
         }
 
+        if (appointment.getAppointmentAt().isBefore(LocalDateTime.now())) {
+            LOGGER.info("Appointment {} has already passed, cannot be cancelled", appointmentId);
+            return false;
+        }
+
         boolean canCancel = false;
         if (isPatient && appointment.getPatient().getId().equals(userId)) {
             canCancel = true;
@@ -294,6 +299,26 @@ public class AppointmentServiceImpl implements AppointmentService {
         PaginatedResult<Appointment> result = appointmentDao.findAll(medicId, null, startOfDay, endOfDay, false, 1, 1000);
         LOGGER.info("Found {} appointments for medic {} on date {}", result.getItems().size(), medicId, date);
         return result.getItems();
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public boolean isAppointmentInPast(UUID appointmentId) {
+        LOGGER.info("Checking if appointment {} is in the past", appointmentId);
+        if (appointmentId == null) {
+            LOGGER.error("Appointment ID cannot be null");
+            return false;
+        }
+        
+        Appointment appointment = appointmentDao.findById(appointmentId);
+        if (appointment == null) {
+            LOGGER.warn("Appointment {} not found for past check", appointmentId);
+            return false;
+        }
+        
+        boolean isPast = appointment.getAppointmentAt().isBefore(LocalDateTime.now());
+        LOGGER.info("Appointment {} is in the past: {}", appointmentId, isPast);
+        return isPast;
     }
 
     @Transactional(readOnly = true)

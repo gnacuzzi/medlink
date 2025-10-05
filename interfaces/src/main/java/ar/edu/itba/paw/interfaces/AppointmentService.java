@@ -32,6 +32,8 @@ public interface AppointmentService {
     boolean canUserCancelAppointment(UUID appointmentId, UUID userId, boolean isPatient);
     
     boolean canUserAccessAppointment(UUID appointmentId, UUID userId, boolean isPatient);
+    
+    boolean isAppointmentInPast(UUID appointmentId);
 
     List<Appointment> getMedicAppointmentsByDate(UUID medicId, LocalDate date);
 
