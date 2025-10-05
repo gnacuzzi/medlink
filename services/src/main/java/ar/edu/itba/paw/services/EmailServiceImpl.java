@@ -33,7 +33,6 @@ public class EmailServiceImpl implements EmailService {
     private JavaMailSender mailSender;
 
     @Autowired
-    @Qualifier("emailMessageSource")
     private MessageSource messageSource;
 
     @Autowired
