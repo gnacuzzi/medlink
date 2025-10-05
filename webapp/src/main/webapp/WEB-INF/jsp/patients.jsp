@@ -2,6 +2,7 @@
     <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
         <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
             <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+                <%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
                 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
                     <spring:message code="index.patients" var="patientsTitle" />
@@ -12,10 +13,9 @@
                     <spring:message code="index.doctors.add" var="i18nAddDoctor" />
                     <spring:message code="index.search" var="searchPlaceholder" />
 
-
-
+                    <sec:authorize access="hasRole('PATIENT')" var="isPatientRole"/>
                     <paw:appLayout pageTitle="${patientsTitle}" pageSubtitle="${patientsDesc}" activeNav="patients"
-                        isPatient="false">
+                        isPatient="${isPatientRole}">
 
                         <div class="space-y-4">
                             <c:forEach items="${patients}" var="p">

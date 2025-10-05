@@ -5,6 +5,7 @@
 <%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
 
                             <spring:message code="appointment.create" var="createAppointment" />
                             <spring:message code="appointment.create.subtitle" var="createSubtitle" />
@@ -52,9 +53,10 @@
 
                             <c:url value="/appointments/create" var="backUrl" />
 
+                            <sec:authorize access="hasRole('PATIENT')" var="isPatientRole"/>
                             <paw:appLayout pageTitle="${createAppointment}"
                                 pageSubtitle="${createSubtitle}" activeNav="appointments"
-                                backHref="${backUrl}" isPatient="${isPatient}">
+                                backHref="${backUrl}" isPatient="${isPatientRole}">
 
                                 <div class="w-full max-w-6xl mx-auto">
 

@@ -32,11 +32,15 @@
         .btn{appearance:none;border:0;border-radius:14px;padding:12px 18px;font-weight:700;cursor:pointer}
         .btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--primaryH)}
     </style>
+    <link rel="icon" type="image/png"
+        href="${pageContext.request.contextPath}/resources/img/favicon.png">
+    <link rel="icon" type="image/x-icon"
+        href="${pageContext.request.contextPath}/resources/img/favicon.ico">
 </head>
 <body>
 <main class="wrap">
     <section class="card" role="alert" aria-live="polite">
-        <div class="code">404</div>
+        <div class="code">403</div>
         <h1>${title}</h1>
         <p>${subtitle}</p>
         <div class="actions">

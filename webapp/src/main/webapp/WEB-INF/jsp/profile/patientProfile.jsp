@@ -3,6 +3,7 @@
         <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
             <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
                 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+                <%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
 
                     <spring:message code="profile.title" var="i18nProfileTitle" />
                     <spring:message code="profile.subtitle" var="i18nProfileSubtitle" />
@@ -10,8 +11,9 @@
 
                     <c:url value="/profile/edit-patient-profile" var="editProfileUrl" />
 
+                    <sec:authorize access="hasRole('PATIENT')" var="isPatientRole"/>
                     <paw:appLayout pageTitle="${i18nProfileTitle}" pageSubtitle="${i18nProfileSubtitle}"
-                        activeNav="profile" isPatient="true"
+                        activeNav="profile" isPatient="${isPatientRole}"
                         avatarText="${fn:substring(patient.firstName,0,1)}${fn:substring(patient.lastName,0,1)}">
 
                         <div class="w-full max-w-5xl mx-auto space-y-6">

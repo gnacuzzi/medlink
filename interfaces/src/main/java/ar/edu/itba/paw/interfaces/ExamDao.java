@@ -17,6 +17,10 @@ public interface ExamDao {
 
     UUID getResultsFolderId(UUID examId);
 
+    boolean isFileOwnedByPatientUsername(UUID fileId, String username);
+
+    boolean isFileOwnedByMedicUsername(UUID fileId, String username);
+
     Exam update(UUID id, Exam exam);
 
     void delete(UUID id);

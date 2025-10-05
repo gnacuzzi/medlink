@@ -23,6 +23,33 @@ public class AppointmentJdbcDao implements AppointmentDao {
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
 
+    private static final String PATIENT_OWNERSHIP_QUERY =
+            "SELECT EXISTS(" +
+                    " SELECT 1" +
+                    " FROM appointments a" +
+                    " JOIN patients p ON a.patient_id = p.id" +
+                    " JOIN users u ON p.user_id = u.id" +
+                    " WHERE a.id = ? AND LOWER(u.email) = LOWER(?)" +
+                    ")";
+
+    private static final String MEDIC_OWNERSHIP_QUERY =
+            "SELECT EXISTS(" +
+                    " SELECT 1" +
+                    " FROM appointments a" +
+                    " JOIN medics m ON a.medic_id = m.id" +
+                    " JOIN users u ON m.user_id = u.id" +
+                    " WHERE a.id = ? AND LOWER(u.email) = LOWER(?)" +
+                    ")";
+
+    private static final String MEDIC_PATIENT_HISTORY_QUERY =
+            "SELECT EXISTS(" +
+                    " SELECT 1" +
+                    " FROM appointments a" +
+                    " JOIN medics m ON a.medic_id = m.id" +
+                    " JOIN users u ON m.user_id = u.id" +
+                    " WHERE a.patient_id = ? AND LOWER(u.email) = LOWER(?)" +
+                    ")";
+
     // Base SELECT query to fetch appointment along with medic and patient details
     // (medics and patients also with user details)
     private static final String SELECT_QUERY = "SELECT " +
@@ -483,6 +510,33 @@ public class AppointmentJdbcDao implements AppointmentDao {
     @Override
     public void delete(UUID id) {
         jdbcTemplate.update("DELETE FROM appointments WHERE id = ?", id);
+    }
+
+    @Override
+    public boolean isOwnedByPatientUsername(UUID appointmentId, String username) {
+        if (appointmentId == null || username == null) {
+            return false;
+        }
+        Boolean owned = jdbcTemplate.queryForObject(PATIENT_OWNERSHIP_QUERY, Boolean.class, appointmentId, username);
+        return Boolean.TRUE.equals(owned);
+    }
+
+    @Override
+    public boolean isOwnedByMedicUsername(UUID appointmentId, String username) {
+        if (appointmentId == null || username == null) {
+            return false;
+        }
+        Boolean owned = jdbcTemplate.queryForObject(MEDIC_OWNERSHIP_QUERY, Boolean.class, appointmentId, username);
+        return Boolean.TRUE.equals(owned);
+    }
+
+    @Override
+    public boolean hasAppointmentBetweenMedicAndPatient(UUID patientId, String medicUsername) {
+        if (patientId == null || medicUsername == null) {
+            return false;
+        }
+        Boolean exists = jdbcTemplate.queryForObject(MEDIC_PATIENT_HISTORY_QUERY, Boolean.class, patientId, medicUsername);
+        return Boolean.TRUE.equals(exists);
     }
 
     @Override

@@ -18,6 +18,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 
 import java.io.IOException;
 import java.util.concurrent.TimeUnit;
+import javax.servlet.http.HttpServletResponse;
 
 @EnableWebSecurity
 @Configuration
@@ -52,17 +53,30 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
         http.userDetailsService(userDetailsService)
                 .sessionManagement()
                 .invalidSessionUrl("/login")
+                .maximumSessions(1)
+                .maxSessionsPreventsLogin(false)
+                .and()
                 .and().authorizeRequests()
-                .antMatchers("/login", "/register", "/register/medic", "/register/patient", "/request-new-password", "/reset-password/**").anonymous()
-                .antMatchers("/patients/**", "/schedules/**").hasRole("MEDIC")
+                .antMatchers("/register", "/register/medic", "/register/patient", "/request-new-password", "/reset-password/**").anonymous()
+                .antMatchers("/login").permitAll()
+                .antMatchers("/patients", "/patients/").hasRole("MEDIC")
+                .regexMatchers("/patients/[0-9a-fA-F\\-]{36}").access("@accessChecks.canAccessPatientDetailsByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
+                .antMatchers("/schedules/**").hasRole("MEDIC")
                 .antMatchers("/medics/**").hasRole("PATIENT")
-                .antMatchers("/exams/**", "/appointments/**", "/files/**").hasAnyRole("PATIENT", "MEDIC")
+                .antMatchers("/profile/edit-office-info", "/profile/edit-appointment-duration", "/profile/edit-medic-profile", "/profile/edit-medic-personal").hasRole("MEDIC")
+                .antMatchers("/profile/edit-patient-profile").hasRole("PATIENT")
+                .regexMatchers("/exams/add-comment/[0-9a-fA-F\\-]{36}").access("@accessChecks.canMedicCommentExamByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
+                .regexMatchers("/exams/upload-result/[0-9a-fA-F\\-]{36}").access("@accessChecks.canUploadResultByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
+                .regexMatchers("/exams/[0-9a-fA-F\\-]{36}").access("@accessChecks.canSeeExamByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
+                .regexMatchers("/appointments/[0-9a-fA-F\\-]{36}").access("@accessChecks.canSeeAppointmentByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
+                .regexMatchers("/files/[0-9a-fA-F\\-]{36}").access("@accessChecks.canAccessFileByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
                 .anyRequest().authenticated()
                 .and().formLogin()
                 .defaultSuccessUrl("/", false)
                 .usernameParameter("j_username")
                 .passwordParameter("j_password")
                 .loginPage("/login")
+                .failureUrl("/login?error=true")
                 .and().rememberMe()
                 .rememberMeParameter("j_rememberme")
                 .key(readRememberMeKey())
@@ -72,7 +86,13 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
                 .logoutUrl("/logout")
                 .logoutSuccessUrl("/")
                 .and().exceptionHandling()
-                .accessDeniedPage("/403")// todo: no estaria funcionando esto
+                .accessDeniedHandler((request, response, accessDeniedException) -> {
+                    response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                    request.getRequestDispatcher("/WEB-INF/jsp/error/403.jsp").forward(request, response);
+                })
+                .authenticationEntryPoint((request, response, authException) -> {
+                    response.sendRedirect("/login");
+                })
                 .and().csrf().disable()
                 .headers()
                 .frameOptions().sameOrigin()
