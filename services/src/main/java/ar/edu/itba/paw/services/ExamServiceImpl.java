@@ -281,6 +281,7 @@ public class ExamServiceImpl implements ExamService {
         if (createdExam != null && createdExam.getPatient() != null) {
             patientEmail = createdExam.getPatient().getEmail();
             patientLocale = createdExam.getPatient().getUser().getLocale();
+            LOGGER.info("EXAM SERVICE: Patient locale from DB: '{}'", patientLocale);
         }
         if (patientEmail != null) {
             LOGGER.info("Sending exam request email to patient: {}", patientEmail);
@@ -361,6 +362,7 @@ public class ExamServiceImpl implements ExamService {
         if (exam != null && exam.getMedic() != null) {
             doctorEmail = exam.getMedic().getEmail();
             String doctorLocale = exam.getMedic().getUser().getLocale();
+            LOGGER.info("EXAM SERVICE: Medic locale from DB: '{}'", doctorLocale);
             if (doctorEmail != null) {
                 LOGGER.info("Sending exam uploaded email to doctor: {} for exam: {}", doctorEmail, examId);
                 emailService.sendExamUploadedEmail(doctorEmail, exam, doctorLocale);

@@ -11,7 +11,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.thymeleaf.context.Context;
 import org.thymeleaf.spring4.SpringTemplateEngine;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.MessageSource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -52,8 +51,9 @@ public class EmailServiceImpl implements EmailService {
     @Async
     @Override
     public void sendExamUploadedEmail(String to, Exam exam, String userLocale) {
-            Locale locale = userLocale != null ? Locale.forLanguageTag(userLocale) : Locale.forLanguageTag("en");
-            LOGGER.info("Sending exam uploaded email to: {} for exam ID: {}, type: {}", to, exam.getId(), exam.getType());
+        LOGGER.info("DEBUG: userLocale received: '{}'", userLocale);
+        Locale locale = Locale.forLanguageTag(userLocale);
+        LOGGER.info("Sending exam uploaded email to: {} for exam ID: {}, type: {}", to, exam.getId(), exam.getType());
             Object[] subjectArgs = new Object[] { exam.getType() };
             String subject = messageSource.getMessage("email.exam.uploaded.subject", subjectArgs, locale);
 
@@ -75,7 +75,6 @@ public class EmailServiceImpl implements EmailService {
             examVm.put("actionUrl", baseURL + "/exams/" + exam.getId());
             LocalDateTime updatedAt = exam.getUpdatedAt();
             if (updatedAt != null) {
-                // Adjust for Argentina timezone (GMT-3) - subtract 3 hours
                 LocalDateTime adjustedTime = updatedAt.minusHours(3);
                 Date uploadedDate = java.sql.Timestamp.valueOf(adjustedTime);
                 examVm.put("uploadedAt", uploadedDate);
@@ -95,7 +94,7 @@ public class EmailServiceImpl implements EmailService {
     @Async
     @Override
     public void sendExamRequestEmail(String to, Exam exam, String userLocale) {
-        Locale locale = userLocale != null ? Locale.forLanguageTag(userLocale) : Locale.forLanguageTag("en");
+        Locale locale = Locale.forLanguageTag(userLocale);
         LOGGER.info("Sending exam request email to: {} for exam ID: {}, type: {}", to, exam.getId(), exam.getType());
         Object[] subjectArgs = new Object[] { exam.getType() };
         String subject = messageSource.getMessage("email.exam.request.subject", subjectArgs, locale);
@@ -158,7 +157,7 @@ public class EmailServiceImpl implements EmailService {
     @Async
     @Override
     public void sendExamCommentAddedEmail(String to, Exam exam, String userLocale) {
-        Locale locale = userLocale != null ? Locale.forLanguageTag(userLocale) : Locale.forLanguageTag("en");
+        Locale locale = Locale.forLanguageTag(userLocale);
         LOGGER.info("Sending exam comment added email to: {} for exam ID: {}, type: {}", to, exam.getId(), exam.getType());
         Object[] subjectArgs = new Object[] { exam.getType() };
         String subject = messageSource.getMessage("email.exam.comment.subject", subjectArgs, locale);
@@ -245,7 +244,7 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public void sendPasswordReset(String toEmail, String resetUrl, String userLocale) {
-        Locale locale = userLocale != null ? Locale.forLanguageTag(userLocale) : Locale.forLanguageTag("en");
+        Locale locale = Locale.forLanguageTag(userLocale);
         String subject = messageSource.getMessage("email.password.reset.subject", null, locale);
         LOGGER.info("Sending password reset email to: {}", toEmail);
 
@@ -262,10 +261,9 @@ public class EmailServiceImpl implements EmailService {
     @Async
     @Override
     public void sendAppointmentCreatedEmail(String to, Appointment appointment, String userLocale) {
-        LOGGER.info("=== EMAIL SERVICE CALLED ===");
         LOGGER.info("sendAppointmentCreatedEmail - to: {}, appointmentId: {}, locale: {}", to, appointment.getId(), userLocale);
         
-        Locale locale = userLocale != null ? Locale.forLanguageTag(userLocale) : Locale.forLanguageTag("en");
+        Locale locale = Locale.forLanguageTag(userLocale);
         LOGGER.info("Using locale: {} (original userLocale: {})", locale, userLocale);
         LOGGER.info("Sending appointment created email to: {} for appointment ID: {}", to, appointment.getId());
         String subject = messageSource.getMessage("email.appointment.created.subject", null, locale);
@@ -316,10 +314,8 @@ public class EmailServiceImpl implements EmailService {
     @Async
     @Override
     public void sendAppointmentCreatedEmailToMedic(String to, Appointment appointment, String userLocale) {
-        LOGGER.info("=== EMAIL SERVICE CALLED FOR MEDIC ===");
-        LOGGER.info("sendAppointmentCreatedEmailToMedic - to: {}, appointmentId: {}, locale: {}", to, appointment.getId(), userLocale);
         
-        Locale locale = userLocale != null ? Locale.forLanguageTag(userLocale) : Locale.forLanguageTag("en");
+        Locale locale = Locale.forLanguageTag(userLocale);
         LOGGER.info("Using locale for medic: {} (original userLocale: {})", locale, userLocale);
         LOGGER.info("Sending appointment created email to medic: {} for appointment ID: {}", to, appointment.getId());
         String subject = messageSource.getMessage("email.appointment.created.subject", null, locale);
@@ -372,7 +368,7 @@ public class EmailServiceImpl implements EmailService {
     @Async
     @Override
     public void sendWelcomePatientEmail(String to, String userLocale) {
-        Locale locale = userLocale != null ? Locale.forLanguageTag(userLocale) : Locale.forLanguageTag("en");
+        Locale locale = Locale.forLanguageTag(userLocale);
         LOGGER.info("Sending welcome patient email to: {} with locale: {}", to, locale);
         
         String subject = messageSource.getMessage("email.welcome.patient.title", null, locale);
@@ -388,7 +384,7 @@ public class EmailServiceImpl implements EmailService {
     @Async
     @Override
     public void sendWelcomeMedicEmail(String to, String userLocale) {
-        Locale locale = userLocale != null ? Locale.forLanguageTag(userLocale) : Locale.forLanguageTag("en");
+        Locale locale = Locale.forLanguageTag(userLocale);
         LOGGER.info("Sending welcome medic email to: {} with locale: {}", to, locale);
         
         String subject = messageSource.getMessage("email.welcome.medic.title", null, locale);

@@ -13,7 +13,7 @@ public class EmailConfig {
         ResourceBundleMessageSource messageSource = new ResourceBundleMessageSource();
         messageSource.setBasename("i18n/email_messages");
         messageSource.setDefaultEncoding("UTF-8");
-        messageSource.setCacheSeconds(3600); // Cache for 1 hour
+        messageSource.setCacheSeconds(5);
         return messageSource;
     }
 }
