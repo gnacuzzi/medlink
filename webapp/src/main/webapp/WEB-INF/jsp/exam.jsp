@@ -124,7 +124,8 @@
 
                                 <paw:studyCommentSection observations="${examObj.resultResponse}" />
 
-                                <sec:authorize access="hasRole('MEDIC')">
+                                <sec:authorize access="hasRole('MEDIC')" var="isMedicRole"/>
+                                <c:if test="${isMedicRole and RoleId == examObj.medic.id}">
                                 <div class="mt-6 pt-6 border-t border-gray-200">
                                     <div class="flex justify-end">
                                         <c:url value="/exams/add-comment/${examObj.id}" var="addCommentUrl" />
@@ -141,7 +142,7 @@
                                         </a>
                                     </div>
                                 </div>
-                                </sec:authorize>
+                                </c:if>
                             </div>
 
                         </paw:appLayout>
