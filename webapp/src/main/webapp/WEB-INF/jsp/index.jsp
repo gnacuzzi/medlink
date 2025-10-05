@@ -29,8 +29,9 @@
 <spring:message code="view.appointment" var="i18nViewAppointment" />
 
 
+        <sec:authorize access="isAuthenticated()" var="isUserAuthenticated"/>
         <c:choose>
-            <c:when test="${isAuthenticated}">
+            <c:when test="${isUserAuthenticated}">
                 <!-- Determinar si es paciente basado en el rol -->
                 <sec:authorize access="hasRole('PATIENT')" var="isPatientRole"/>
                 <paw:appLayout pageTitle="${homeTitle}" activeNav="home" isPatient="${isPatientRole}">
