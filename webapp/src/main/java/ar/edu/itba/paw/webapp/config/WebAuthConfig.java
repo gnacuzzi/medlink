@@ -57,7 +57,8 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
                 .maxSessionsPreventsLogin(false)
                 .and()
                 .and().authorizeRequests()
-                .antMatchers("/login", "/register", "/register/medic", "/register/patient", "/request-new-password", "/reset-password/**").anonymous()
+                .antMatchers("/register", "/register/medic", "/register/patient", "/request-new-password", "/reset-password/**").anonymous()
+                .antMatchers("/login").permitAll()
                 .antMatchers("/patients", "/patients/").hasRole("MEDIC")
                 .regexMatchers("/patients/[0-9a-fA-F\\-]{36}").access("@accessChecks.canAccessPatientDetailsByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
                 .antMatchers("/schedules/**").hasRole("MEDIC")
@@ -90,12 +91,7 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
                     request.getRequestDispatcher("/WEB-INF/jsp/error/403.jsp").forward(request, response);
                 })
                 .authenticationEntryPoint((request, response, authException) -> {
-                    if (request.getUserPrincipal() == null) {
-                        response.sendRedirect("/login");
-                    } else {
-                        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-                        request.getRequestDispatcher("/WEB-INF/jsp/error/403.jsp").forward(request, response);
-                    }
+                    response.sendRedirect("/login");
                 })
                 .and().csrf().disable()
                 .headers()

@@ -3,6 +3,7 @@
         <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
             <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
                 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+                <%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
 
                     <spring:message code="patient.status.inprogress" var="inProgress" />
                     <spring:message code="patient.status.completed" var="completed" />
@@ -21,19 +22,19 @@
                     <c:url value="/appointments/create/${patient.id}" var="createAppointmentUrl" />
 
                     <!-- Set dropdown parameters conditionally for medics -->
-                    <c:set var="isMedic" value="${sessionScope['SPRING_SECURITY_CONTEXT'].authentication.principal.roleId != patient.id}" />
+                    <sec:authorize access="hasRole('MEDIC')" var="isMedicRole"/>
                     
                     <paw:appLayout pageTitle="${i18nPatientDetails}"
                         pageSubtitle="${coverageName} ${patient.coverageName}" activeNav="patients"
                         backHref="${backUrl}"
                         avatarText="${fn:substring(patient.firstName,0,1)}${fn:substring(patient.lastName,0,1)}"
-                        isPatient="false"
-                        dropdownId="${isMedic ? 'patient-actions' : ''}"
-                        dropdownMainText="${isMedic ? dropdownNew : ''}"
-                        dropdownItem1Text="${isMedic ? dropdownNewStudy : ''}"
-                        dropdownItem1Href="${isMedic ? requestUrl : ''}"
-                        dropdownItem2Text="${isMedic ? dropdownNewAppointment : ''}"
-                        dropdownItem2Href="${isMedic ? createAppointmentUrl : ''}">
+                        isPatient="${not isMedicRole}"
+                        dropdownId="${isMedicRole ? 'patient-actions' : ''}"
+                        dropdownMainText="${isMedicRole ? dropdownNew : ''}"
+                        dropdownItem1Text="${isMedicRole ? dropdownNewStudy : ''}"
+                        dropdownItem1Href="${isMedicRole ? requestUrl : ''}"
+                        dropdownItem2Text="${isMedicRole ? dropdownNewAppointment : ''}"
+                        dropdownItem2Href="${isMedicRole ? createAppointmentUrl : ''}">
 
                         <div class="w-full max-w-5xl mx-auto space-y-6">
 
@@ -119,7 +120,7 @@
                                         reason="${appointment.reason}"
                                         status="${showPastAppointments ? 'Completed' : 'Pending'}"
                                         viewHref="${pageContext.request.contextPath}/appointments/${appointment.id}"
-                                        isPatient="true" />
+                                        isPatient="${not isMedicRole}" />
                                 </c:forEach>
 
                                 <c:if test="${empty appointments}">
