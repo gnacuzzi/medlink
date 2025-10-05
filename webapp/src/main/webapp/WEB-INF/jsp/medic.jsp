@@ -1,8 +1,9 @@
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
-  <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
-    <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
-      <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
-        <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
 
           <spring:message code="medic.details" var="i18nMedicDetails" />
           <spring:message code="medic.idnumber" var="i18nMedicIdNumber" />
@@ -13,9 +14,10 @@
           <c:url value="/medics/by-patient" var="backUrl" />
           <c:url value="/appointments/create/${medic.id}" var="createAppointmentUrl" />
 
+          <sec:authorize access="hasRole('PATIENT')" var="isPatientRole"/>
           <paw:appLayout pageTitle="${i18nMedicDetails}" pageSubtitle="${i18nMedicIdNumber} ${medic.idNumber}"
             activeNav="medics" backHref="${backUrl}"
-            avatarText="${fn:substring(medic.firstName,0,1)}${fn:substring(medic.lastName,0,1)}" isPatient="true">
+            avatarText="${fn:substring(medic.firstName,0,1)}${fn:substring(medic.lastName,0,1)}" isPatient="${isPatientRole}">
 
             <div class="w-full max-w-5xl mx-auto space-y-6">
 
@@ -78,7 +80,7 @@
                     time="${appointmentTimeFormatted}"
                     reason="${appointment.reason}"
                     viewHref="${pageContext.request.contextPath}/appointments/${appointment.id}"
-                    isPatient="false" />
+                    isPatient="${isPatientRole}" />
                 </c:forEach>
 
                 <c:if test="${empty appointments}">
@@ -105,7 +107,7 @@
               </paw:appointmentsSection>
 
               <!-- Botón de crear cita - Solo visible para pacientes -->
-              <c:if test="${sessionScope['SPRING_SECURITY_CONTEXT'].authentication.principal.roleId != medic.id}">
+              <sec:authorize access="hasRole('PATIENT')">
                 <div class="flex justify-end mb-4">
                   <a href="${createAppointmentUrl}" class="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg
                       hover:bg-green-700 focus:outline-none focus:ring-4 focus:ring-green-200 transition-colors">
@@ -117,6 +119,6 @@
                     ${createAppointment}
                   </a>
                 </div>
-              </c:if>
+              </sec:authorize>
             </div>
           </paw:appLayout>

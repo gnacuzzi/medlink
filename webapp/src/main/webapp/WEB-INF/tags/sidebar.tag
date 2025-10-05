@@ -1,5 +1,6 @@
 <%@ tag language="java" pageEncoding="UTF-8" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
 <%@ attribute name="active" required="false" %>
 <%@ taglib prefix="spring"  uri="http://www.springframework.org/tags" %>
 
@@ -70,7 +71,7 @@
         </a>
 
         <!-- Schedules - Solo visible para médicos (no pacientes) -->
-        <c:if test="${empty isPatient or not isPatient}">
+        <sec:authorize access="hasRole('MEDIC')">
         <a href="<c:url value='/schedules'/>"
            class="group flex items-center gap-2 px-3 py-2 rounded-lg transition-colors
             no-underline
@@ -89,10 +90,10 @@
             </svg>
             <c:out value="${i18nschedules}"/>
         </a>
-        </c:if>
+        </sec:authorize>
         
         <!-- Pacientes - Solo visible para médicos (no pacientes) -->
-        <c:if test="${not isPatient}">
+        <sec:authorize access="hasRole('MEDIC')">
         <a href="<c:url value='/patients'/>"
            class="group flex items-center gap-2 px-3 py-2 rounded-lg transition-colors
             no-underline
@@ -113,10 +114,10 @@
             </svg>
             <c:out value="${i18npatients}"/>
         </a>
-        </c:if>
+        </sec:authorize>
 
         <!-- Médicos - Solo visible para pacientes -->
-        <c:if test="${isPatient == true}">
+        <sec:authorize access="hasRole('PATIENT')">
         <a href="<c:url value='/medics/by-patient'/>"
            class="group flex items-center gap-2 px-3 py-2 rounded-lg transition-colors
             no-underline
@@ -137,10 +138,10 @@
             </svg>
             <c:out value="${i18nmedics}"/>
         </a>
-        </c:if>
+        </sec:authorize>
 
         <!-- Exámenes - La lista visible solo para los pacientes -->
-        <c:if test="${isPatient == true}">
+        <sec:authorize access="hasRole('PATIENT')">
         <a href="<c:url value='/exams'/>"
            class="group flex items-center gap-2 px-3 py-2 rounded-lg transition-colors
             no-underline
@@ -159,7 +160,7 @@
             </svg>
             <c:out value="${i18nexams}"/>
         </a>
-        </c:if>
+        </sec:authorize>
     </nav>
 
     <!-- Sección inferior -->
