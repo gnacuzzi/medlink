@@ -4,6 +4,7 @@
             <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
                 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
                     <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+                    <%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
 
                         <spring:message code="appointment.medic.appointments" var="medicAppointments" />
                         <spring:message code="appointment.medic.appointments.description" var="medicAppointmentsDesc" />
@@ -20,6 +21,8 @@
                         <spring:message code="appointment.view" var="appointmentView" />
                         <spring:message code="appointment.noappointments" var="noAppointments" />
                         <spring:message code="appointment.noappointments.description" var="noAppointmentsDesc" />
+                        <spring:message code="appointment.cancel" var="appointmentCancel" />
+                        <spring:message code="appointment.cancel.confirm" var="appointmentCancelConfirm" />
                         <spring:message code="appointment.create.new" var="createNewAppointment" />
                         <spring:message code="appointment.duration.hour" var="appointmentDurationHour" />
                         <spring:message code="appointment.duration.hours" var="appointmentDurationHours" />
@@ -32,9 +35,10 @@
                         <c:set var="pageTitle" value="${isPast ? medicPastAppointments : medicAppointments}" />
                         <c:set var="pageDesc" value="${isPast ? medicPastAppointmentsDesc : medicAppointmentsDesc}" />
 
+                        <sec:authorize access="hasRole('PATIENT')" var="isPatientRole"/>
                         <paw:appLayout pageTitle="${pageTitle}" pageSubtitle="${pageDesc}"
                             activeNav="${activeNav}" ractionHref="${pageContext.request.contextPath}/appointments/create"
-                            ractionText="${createNewAppointment}" isPatient="false">
+                            ractionText="${createNewAppointment}" isPatient="${isPatientRole}">
 
                             <div class="w-full max-w-6xl mx-auto space-y-6">
 
@@ -71,7 +75,7 @@
 
                                         <paw:completeAppointmentCard
                                             appointment="${appointment}"
-                                            isPatient="${false}"
+                                            isPatient="${isPatientRole}"
                                             viewUrl="${appointmentUrl}" />
                                     </c:forEach>
 
@@ -103,3 +107,7 @@
 
                             </div>
                         </paw:appLayout>
+
+                        <paw:cancelAppointmentModal 
+                            cancelConfirm="${appointmentCancelConfirm}"
+                            cancelButton="${appointmentCancel}" />

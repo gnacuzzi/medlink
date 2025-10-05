@@ -3,6 +3,7 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
 <spring:message code="index.home" var="homeTitle" />
@@ -30,9 +31,11 @@
 
         <c:choose>
             <c:when test="${isAuthenticated}">
-                <paw:appLayout pageTitle="${homeTitle}" activeNav="home" isPatient="${isPatient}">
+                <!-- Determinar si es paciente basado en el rol -->
+                <sec:authorize access="hasRole('PATIENT')" var="isPatientRole"/>
+                <paw:appLayout pageTitle="${homeTitle}" activeNav="home" isPatient="${isPatientRole}">
 
-        <c:if test="${isMedic}">
+        <sec:authorize access="hasRole('MEDIC')">
                     <!-- ====== Doctor Dashboard ====== -->
 
                     <!-- Statistics Cards -->
@@ -291,9 +294,9 @@
                         </div>
                       </div>
                     </div>
-                  </c:if>
+                  </sec:authorize>
 
-                  <c:if test="${isPatient}">
+                  <sec:authorize access="hasRole('PATIENT')">
                     <!-- ====== Patient Dashboard ====== -->
                     <div class="px-6 pt-2 pb-8">
                       <!-- Statistics Cards -->
@@ -540,7 +543,7 @@
                         </div>
                       </div>
                     </div>
-                  </c:if>
+                  </sec:authorize>
 
                 </paw:appLayout>
               </c:when>

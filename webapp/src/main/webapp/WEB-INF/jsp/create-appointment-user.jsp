@@ -3,6 +3,7 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
 
 <spring:message code="appointment.select.user" var="pageTitle" />
 <spring:message code="appointment.select.user.patient.description" var="patientDescription" />
@@ -17,16 +18,17 @@
 <c:url value="/appointments" var="backUrl" />
 
 <!-- Dynamic title and description based on user type -->
-<c:set var="pageSubtitle" value="${isPatient ? patientDescription : medicDescription}" />
-<c:set var="listTitle" value="${isPatient ? selectMedicTitle : selectPatientTitle}" />
+<sec:authorize access="hasRole('PATIENT')" var="isPatientRole"/>
+<c:set var="pageSubtitle" value="${isPatientRole ? patientDescription : medicDescription}" />
+<c:set var="listTitle" value="${isPatientRole ? selectMedicTitle : selectPatientTitle}" />
 
-<paw:appLayout pageTitle="${pageTitle}" pageSubtitle="${pageSubtitle}" activeNav="appointments" backHref="${backUrl}" isPatient="${isPatient}">
+<paw:appLayout pageTitle="${pageTitle}" pageSubtitle="${pageSubtitle}" activeNav="appointments" backHref="${backUrl}" isPatient="${isPatientRole}">
 
     <div class="w-full max-w-6xl mx-auto space-y-6">
 
         <!-- Filters -->
         <paw:appointmentUserFilters 
-            isPatient="${isPatient}"
+            isPatient="${isPatientRole}"
             showAll="${showAll}"
             specialty="${specialty}"
             licenseNumber="${licenseNumber}"
@@ -47,7 +49,7 @@
         <!-- Users List -->
         <div class="space-y-4">
             <c:choose>
-                <c:when test="${isPatient}">
+                <c:when test="${isPatientRole}">
                     <!-- Patient selecting medics -->
                     <c:forEach items="${medics}" var="medic">
                         <c:url value="/appointments/create/${medic.id}" var="createAppointmentUrl" />
@@ -111,7 +113,7 @@
         <c:if test="${not empty paginatedResult and paginatedResult.totalPages > 1}">
             <c:url value="/appointments/create" var="baseUrl">
                 <c:param name="showAll" value="${showAll}" />
-                <c:if test="${isPatient}">
+                <c:if test="${isPatientRole}">
                     <c:if test="${not empty specialty and fn:trim(specialty) ne ''}">
                         <c:param name="specialty" value="${specialty}" />
                     </c:if>
@@ -119,7 +121,7 @@
                         <c:param name="licenseNumber" value="${licenseNumber}" />
                     </c:if>
                 </c:if>
-                <c:if test="${not isPatient}">
+                <c:if test="${not isPatientRole}">
                     <c:if test="${not empty affiliateNumber and fn:trim(affiliateNumber) ne ''}">
                         <c:param name="affiliateNumber" value="${affiliateNumber}" />
                     </c:if>

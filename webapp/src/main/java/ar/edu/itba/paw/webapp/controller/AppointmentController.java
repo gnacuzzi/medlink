@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PatientService;
@@ -75,7 +76,7 @@ public class AppointmentController {
             @ModelAttribute("Patient") final Patient currentPatient,
             @ModelAttribute("Medic") final Medic currentMedic) {
         
-        LOGGER.info("Appointments list request - page: {}, size: {}, past: {}, userRole: {}, roleId: {}", 
+        LOGGER.info("Appointments list request - page: {}, size: {}, past: {}, userRole: {}, roleId: {}",
                    page, size, past, Boolean.TRUE.equals(isPatient) ? "patient" : "medic", roleId);
 
         // Derive medicId / patientId from GlobalModel attributes. No request params used here.
@@ -95,7 +96,7 @@ public class AppointmentController {
             final UUID roleId) {
         
         try {
-            LOGGER.info("Appointments request - role: {} (ID: {}), requesting {} appointments", 
+            LOGGER.info("Appointments request - role: {} (ID: {}), requesting {} appointments",
                        isPatient ? "patient" : "medic", roleId, isPast ? "past" : "upcoming");
 
             String viewName = isPatient ? "patient-appointments" : "medic-appointments";
@@ -169,7 +170,7 @@ public class AppointmentController {
                 return new ModelAndView("redirect:/appointments");
             }
 
-            LOGGER.info("Successfully retrieved appointment {} - patient: {} {}, medic: {} {}, date: {}", 
+            LOGGER.info("Successfully retrieved appointment {} - patient: {} {}, medic: {} {}, date: {}",
                        id,
                        appointment.getPatient().getFirstName(), appointment.getPatient().getLastName(),
                        appointment.getMedic().getFirstName(), appointment.getMedic().getLastName(),
@@ -209,7 +210,7 @@ public class AppointmentController {
         
         try {
             final ModelAndView mav = new ModelAndView("create-appointment-user");
-            
+
             LOGGER.info("Appointment creation user selection - user: {}, role: {} (ID: {}), showAll: {}", 
                        isPatient ? "patient" : "medic", roleId, showAll);
             
@@ -219,7 +220,7 @@ public class AppointmentController {
 
             if (isPatient) {
                 // Patient selecting medics
-                LOGGER.info("Patient selecting medics with filters - specialty: {}, license: {}", 
+                LOGGER.info("Patient selecting medics with filters - specialty: {}, license: {}",
                            specialty, licenseNumber);
                 
                 PaginatedResult<Medic> paginatedMedics;
@@ -237,7 +238,7 @@ public class AppointmentController {
                 mav.addObject("licenseNumber", licenseNumber);
                 
                 LOGGER.info("Loaded {} medics for patient {} appointment selection (page {} of {}, total: {})", 
-                    paginatedMedics.getItems().size(), roleId, paginatedMedics.getCurrentPage(), 
+                    paginatedMedics.getItems().size(), roleId, paginatedMedics.getCurrentPage(),
                     paginatedMedics.getTotalPages(), paginatedMedics.getTotalItems());
             } else {
                 // Medic selecting patients
@@ -309,7 +310,7 @@ public class AppointmentController {
                 throw new PatientNotFoundException("Patient with ID " + otherRoleId + " not found");
             }
         }
-        
+
         mav.addObject("medic", medic);
         mav.addObject("patient", patient);
 
@@ -406,6 +407,48 @@ public class AppointmentController {
 
     private Date toUtilDate(LocalDate d) {
         return Date.from(d.atStartOfDay(ZoneId.systemDefault()).toInstant());
+    }
+
+    @PostMapping("/{id:[0-9a-fA-F\\-]{36}}/cancel")
+    public ModelAndView cancelAppointment(@PathVariable final UUID id,
+                                        final RedirectAttributes redirectAttributes,
+                                        //current session user info from GlobalModel
+                                        @ModelAttribute("isPatient") final Boolean isPatient,
+                                        @ModelAttribute("RoleId") final UUID roleId) {
+        LOGGER.info("Appointment cancellation request for ID: {}", id);
+
+        try {
+            if (roleId == null) {
+                LOGGER.error("User role ID is null when cancelling appointment");
+                redirectAttributes.addFlashAttribute("error", "User role not found. Please log in again.");
+                return new ModelAndView("redirect:/appointments");
+            }
+
+            Appointment appointment = appointmentService.findById(id);
+            if (appointment == null) {
+                LOGGER.warn("Appointment not found for cancellation - ID: {}", id);
+                redirectAttributes.addFlashAttribute("error", "Appointment not found.");
+                return new ModelAndView("redirect:/appointments");
+            }
+
+            // Check if user can cancel this appointment
+            if (!appointmentService.canUserCancelAppointment(id, roleId, Boolean.TRUE.equals(isPatient))) {
+                LOGGER.warn("User {} does not have permission to cancel appointment {}", roleId, id);
+                redirectAttributes.addFlashAttribute("error", "You don't have permission to cancel this appointment.");
+                return new ModelAndView("redirect:/appointments");
+            }
+
+            appointmentService.delete(id);
+            LOGGER.info("Appointment cancelled successfully - ID: {}", id);
+
+            redirectAttributes.addFlashAttribute("successMessageCode", "appointment.cancel.success");
+            return new ModelAndView("redirect:/appointments");
+
+        } catch (Exception e) {
+            LOGGER.error("Error cancelling appointment with ID {}: {}", id, e.getMessage(), e);
+            redirectAttributes.addFlashAttribute("error", "Error cancelling appointment: " + e.getMessage());
+            return new ModelAndView("redirect:/appointments");
+        }
     }
 
 }

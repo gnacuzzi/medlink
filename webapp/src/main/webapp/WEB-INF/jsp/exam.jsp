@@ -3,6 +3,7 @@
         <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
             <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
                 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+                <%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
 
                     <spring:message code="studyDetails.patient" var="patient" />
 
@@ -34,8 +35,9 @@
 
                         <c:set var="medicIdVal" value="${empty examObj.medic.id ? '' : examObj.medic.id}" />
 
+                        <sec:authorize access="hasRole('MEDIC')" var="isMedicRole"/>
                         <c:choose>
-                            <c:when test="${isMedic}">
+                            <c:when test="${isMedicRole}">
                                 <c:url value="/patients/${patientIdVal}" var="backUrl" />
                             </c:when>
                             <c:otherwise>
@@ -60,13 +62,15 @@
 
                         <c:url value="/exams/upload-result/${examObj.id}" var="uploadUrl" />
 
-                        <c:set var="showUploadButton" value="${isPatient and empty examObj.resultFiles}" />
+                        <sec:authorize access="hasRole('PATIENT')" var="isPatientRole"/>
+                        <c:set var="showUploadButton" value="${isPatientRole and empty examObj.resultFiles}" />
 
                         <paw:appLayout pageTitle="${i18nExamTitle}" pageSubtitle="${patient} ${patientFullName}"
-                            activeNav="${isPatient == true ? 'exams' : 'patients'}" avatarText="${avatarText}"
+                            activeNav="${isPatientRole ? 'exams' : 'patients'}" avatarText="${avatarText}"
                             backHref="${backUrl}" lactionHref="${showUploadButton ? uploadUrl : ''}"
                             lactionText="${showUploadButton ? i18nUploadButton : ''}"
-                            lactionType="${showUploadButton ? 'primary' : ''}">
+                            lactionType="${showUploadButton ? 'primary' : ''}"
+                            isPatient="${isPatientRole}">
 
                             <div class="w-full max-w-5xl mx-auto space-y-6">
                                 <paw:studyOverview description="${descriptionText}" type="${type}"
@@ -120,7 +124,8 @@
 
                                 <paw:studyCommentSection observations="${examObj.resultResponse}" />
 
-                                <c:if test="${isMedic}">
+                                <sec:authorize access="hasRole('MEDIC')" var="isMedicRole"/>
+                                <c:if test="${isMedicRole and RoleId == examObj.medic.id}">
                                 <div class="mt-6 pt-6 border-t border-gray-200">
                                     <div class="flex justify-end">
                                         <c:url value="/exams/add-comment/${examObj.id}" var="addCommentUrl" />
