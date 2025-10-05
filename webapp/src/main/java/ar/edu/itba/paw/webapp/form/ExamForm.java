@@ -9,8 +9,7 @@ import javax.validation.constraints.NotNull;
 import org.springframework.web.multipart.MultipartFile;
 
 public class ExamForm {
-    // @NotBlank(message = "...")
-    // private UUID appointmentId;
+    private UUID appointmentId;
 
     @NotNull(message = "{examForm.medic.required}")
     private UUID medicId;
@@ -27,13 +26,13 @@ public class ExamForm {
     @NotNull(message = "{examForm.orderFiles.required}")
     private List<MultipartFile> orderFiles;
 
-    // public UUID getAppointmentId() {
-    // return appointmentId;
-    // }
+    public UUID getAppointmentId() {
+        return appointmentId;
+    }
 
-    // public void setAppointmentId(UUID appointmentId) {
-    // this.appointmentId = appointmentId;
-    // }
+    public void setAppointmentId(UUID appointmentId) {
+        this.appointmentId = appointmentId;
+    }
 
     public UUID getMedicId() {
         return medicId;
