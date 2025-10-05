@@ -70,7 +70,7 @@
                             backHref="${backUrl}" lactionHref="${showUploadButton ? uploadUrl : ''}"
                             lactionText="${showUploadButton ? i18nUploadButton : ''}"
                             lactionType="${showUploadButton ? 'primary' : ''}"
-                            isPatient="${isPatientRole}">>
+                            isPatient="${isPatientRole}">
 
                             <div class="w-full max-w-5xl mx-auto space-y-6">
                                 <paw:studyOverview description="${descriptionText}" type="${type}"
