@@ -3,6 +3,7 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.interfaces.PatientDao;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.interfaces.UserService;
+import ar.edu.itba.paw.interfaces.EmailService;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.model.PaginatedResult;
@@ -25,11 +26,13 @@ public class PatientServiceImpl implements PatientService {
         private static final Logger LOGGER = LoggerFactory.getLogger(PatientServiceImpl.class);
         private final PatientDao patientDao;
         private final UserService userService;
+        private final EmailService emailService;
 
         @Autowired
-        public PatientServiceImpl(final PatientDao patientDao, final UserService userService) {
+        public PatientServiceImpl(final PatientDao patientDao, final UserService userService, final EmailService emailService) {
                 this.patientDao = patientDao;
                 this.userService = userService;
+                this.emailService = emailService;
         }
 
         @Transactional(readOnly = true)
@@ -212,6 +215,15 @@ public class PatientServiceImpl implements PatientService {
                         Patient newPatient = new Patient(newUser, coverageName, coveragePlan, trimmedAffiliateNumber);
                         Patient createdPatient = patientDao.create(newPatient);
                         LOGGER.info("Successfully created new patient with ID: {} for new user: {}", createdPatient.getId(), newUser.getId());
+                        
+                        // Send welcome email to new patient
+                        try {
+                                emailService.sendWelcomePatientEmail(trimmedEmail, locale);
+                                LOGGER.info("Welcome email sent successfully to new patient: {}", trimmedEmail);
+                        } catch (Exception e) {
+                                LOGGER.error("Error sending welcome email to patient: {}", e.getMessage(), e);
+                        }
+                        
                         return createdPatient;
                 } else {
                         List<User> existingUsers = userService.findAll(null, trimmedIdNumber, null);

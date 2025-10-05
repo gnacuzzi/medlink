@@ -10,5 +10,7 @@ public interface EmailService {
     void sendPasswordReset(String toEmail, String resetUrl, String userLocale);
     void sendAppointmentCreatedEmail(String to, Appointment appointment, String userLocale);
     void sendAppointmentCreatedEmailToMedic(String to, Appointment appointment, String userLocale);
+    void sendWelcomePatientEmail(String to, String userLocale);
+    void sendWelcomeMedicEmail(String to, String userLocale);
 
 }

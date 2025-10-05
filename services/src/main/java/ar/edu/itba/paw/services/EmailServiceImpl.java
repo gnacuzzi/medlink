@@ -351,4 +351,70 @@ public class EmailServiceImpl implements EmailService {
         LOGGER.info("Successfully sent appointment created email to medic: {} for appointment ID: {}", to, appointment.getId());
         LOGGER.info("=== EMAIL SERVICE COMPLETED FOR MEDIC ===");
     }
+
+    @Async
+    @Override
+    public void sendWelcomePatientEmail(String to, String userLocale) {
+        Locale locale;
+        if (userLocale != null && !userLocale.trim().isEmpty()) {
+            String trimmedLocale = userLocale.trim();
+            
+            // Handle common Spanish locale formats
+            if (trimmedLocale.equalsIgnoreCase("español") || trimmedLocale.equalsIgnoreCase("spanish")) {
+                locale = new Locale("es", "ES");
+            } else if (trimmedLocale.equals("es") || trimmedLocale.equals("es-ES") || trimmedLocale.equals("es_ES")) {
+                locale = new Locale("es", "ES");
+            } else {
+                try {
+                    locale = Locale.forLanguageTag(trimmedLocale);
+                } catch (Exception e) {
+                    locale = Locale.ENGLISH;
+                }
+            }
+        } else {
+            locale = Locale.ENGLISH;
+        }
+        
+        String subject = messageSource.getMessage("email.welcome.patient.title", null, locale);
+        
+        Context ctx = new Context(locale);
+        ctx.setVariable("appUrl", baseURL);
+        
+        String html = templateEngine.process("mail/welcomePatientEmailTemplate", ctx);
+        sendHtmlEmail(to, subject, html);
+        LOGGER.info("Successfully sent welcome email to patient: {}", to);
+    }
+
+    @Async
+    @Override
+    public void sendWelcomeMedicEmail(String to, String userLocale) {
+        Locale locale;
+        if (userLocale != null && !userLocale.trim().isEmpty()) {
+            String trimmedLocale = userLocale.trim();
+            
+            // Handle common Spanish locale formats
+            if (trimmedLocale.equalsIgnoreCase("español") || trimmedLocale.equalsIgnoreCase("spanish")) {
+                locale = new Locale("es", "ES");
+            } else if (trimmedLocale.equals("es") || trimmedLocale.equals("es-ES") || trimmedLocale.equals("es_ES")) {
+                locale = new Locale("es", "ES");
+            } else {
+                try {
+                    locale = Locale.forLanguageTag(trimmedLocale);
+                } catch (Exception e) {
+                    locale = Locale.ENGLISH;
+                }
+            }
+        } else {
+            locale = Locale.ENGLISH;
+        }
+        
+        String subject = messageSource.getMessage("email.welcome.medic.title", null, locale);
+        
+        Context ctx = new Context(locale);
+        ctx.setVariable("appUrl", baseURL);
+        
+        String html = templateEngine.process("mail/welcomeMedicEmailTemplate", ctx);
+        sendHtmlEmail(to, subject, html);
+        LOGGER.info("Successfully sent welcome email to medic: {}", to);
+    }
 }
