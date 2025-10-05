@@ -36,6 +36,7 @@ public class AppointmentServiceImplTest {
     // Test constants
     private static final UUID MEDIC_ID = UUID.randomUUID();
     private static final UUID PATIENT_ID = UUID.randomUUID();
+    private static final UUID USER_ID = UUID.randomUUID();
     private static final String REASON = "Consulta de rutina";
     private static final LocalDateTime FUTURE_APPOINTMENT = LocalDateTime.now().plusDays(1).withHour(10).withMinute(0).withSecond(0).withNano(0);
     private static final LocalDateTime PAST_APPOINTMENT = LocalDateTime.now().minusHours(1);
@@ -343,6 +344,98 @@ public class AppointmentServiceImplTest {
         } catch (InvalidParameterException e) {
             assertEquals("Date cannot be null", e.getMessage());
         }
+    }
+
+    @Test
+    public void testCanUserCancelAppointmentSuccess(){
+        // 1. Precondiciones
+        UUID appointmentId = UUID.randomUUID();
+        Appointment appointment = new Appointment();
+        appointment.setId(appointmentId);
+        appointment.setPatient(new Patient(USER_ID));
+        appointment.setMedic(new Medic(MEDIC_ID));
+        appointment.setAppointmentAt(FUTURE_APPOINTMENT);
+        
+        when(appointmentDaoMock.findById(appointmentId))
+                .thenReturn(appointment);
+        
+        // 2. Ejercitar la class under test
+        boolean result = appointmentService.canUserCancelAppointment(appointmentId, USER_ID, true);
+        
+        // 3. Postcondiciones
+        assertTrue(result);
+    }
+    
+    @Test
+    public void testCanUserCancelAppointmentNullAppointmentId(){
+        // 1. Precondiciones
+        
+        // 2. Ejercitar la class under test
+        boolean result = appointmentService.canUserCancelAppointment(null, USER_ID, true);
+        
+        // 3. Postcondiciones
+        assertFalse(result);
+    }
+    
+    @Test
+    public void testCanUserAccessAppointmentSuccess(){
+        // 1. Precondiciones
+        UUID appointmentId = UUID.randomUUID();
+        Appointment appointment = new Appointment();
+        appointment.setId(appointmentId);
+        appointment.setPatient(new Patient(PATIENT_ID));
+        appointment.setMedic(new Medic(USER_ID));
+        appointment.setAppointmentAt(FUTURE_APPOINTMENT);
+        
+        when(appointmentDaoMock.findById(appointmentId))
+                .thenReturn(appointment);
+        
+        // 2. Ejercitar la class under test
+        boolean result = appointmentService.canUserAccessAppointment(appointmentId, USER_ID, false);
+        
+        // 3. Postcondiciones
+        assertTrue(result);
+    }
+    
+    @Test
+    public void testCanUserAccessAppointmentNullUserId(){
+        // 1. Precondiciones
+        UUID appointmentId = UUID.randomUUID();
+        
+        // 2. Ejercitar la class under test
+        boolean result = appointmentService.canUserAccessAppointment(appointmentId, null, true);
+        
+        // 3. Postcondiciones
+        assertFalse(result);
+    }
+    
+    @Test
+    public void testIsAppointmentInPastSuccess(){
+        // 1. Precondiciones
+        UUID appointmentId = UUID.randomUUID();
+        Appointment appointment = new Appointment();
+        appointment.setId(appointmentId);
+        appointment.setAppointmentAt(PAST_APPOINTMENT);
+        
+        when(appointmentDaoMock.findById(appointmentId))
+                .thenReturn(appointment);
+        
+        // 2. Ejercitar la class under test
+        boolean result = appointmentService.isAppointmentInPast(appointmentId);
+        
+        // 3. Postcondiciones
+        assertTrue(result);
+    }
+    
+    @Test
+    public void testIsAppointmentInPastNullAppointmentId(){
+        // 1. Precondiciones
+        
+        // 2. Ejercitar la class under test
+        boolean result = appointmentService.isAppointmentInPast(null);
+        
+        // 3. Postcondiciones
+        assertFalse(result);
     }
 
 }
