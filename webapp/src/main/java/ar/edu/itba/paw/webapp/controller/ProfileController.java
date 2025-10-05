@@ -91,24 +91,18 @@ public class ProfileController {
 
         final ModelAndView mav = new ModelAndView("profile/editOfficeInfo");
             
-        try {
-            if (currentMedic != null) {
-                form.setAddress(currentMedic.getAddress());
-                form.setCity(currentMedic.getCity());
-                form.setCountry(currentMedic.getCountry());
-                form.setPostalCode(currentMedic.getPostalCode());
+        if (currentMedic != null) {
+            form.setAddress(currentMedic.getAddress());
+            form.setCity(currentMedic.getCity());
+            form.setCountry(currentMedic.getCountry());
+            form.setPostalCode(currentMedic.getPostalCode());
 
-                LOGGER.info("Successfully loaded office info form for medic: {}", currentMedic.getEmail());
-                mav.addObject("medic", currentMedic);
-                mav.addObject("officeInfoForm", form);
-            } else {
-                LOGGER.warn("Medic object is null when loading office info form, redirecting to profile");
-                return new ModelAndView("redirect:/profile");
-            }
-        } catch (Exception e) {
-            String medicId = (currentMedic != null) ? currentMedic.getId().toString() : "null";
-            LOGGER.error("Error loading office info form for medic ID {}: {}", medicId, e.getMessage(), e);
-            return new ModelAndView("error/500");
+            LOGGER.info("Successfully loaded office info form for medic: {}", currentMedic.getEmail());
+            mav.addObject("medic", currentMedic);
+            mav.addObject("officeInfoForm", form);
+        } else {
+            LOGGER.warn("Medic object is null when loading office info form, redirecting to profile");
+            return new ModelAndView("redirect:/profile");
         }
 
         return mav;
@@ -194,18 +188,13 @@ public class ProfileController {
             return editAppointmentDurationForm(form, currentMedic);
         }
 
-        try {
-            LOGGER.info("Updating appointment duration for medic ID: {} to: {}", 
-                        currentMedic.getId(), form.getAppointmentDuration());
+        LOGGER.info("Updating appointment duration for medic ID: {} to: {}", 
+                    currentMedic.getId(), form.getAppointmentDuration());
 
-            medicService.updateAppointmentDuration(currentMedic.getId(), form.getAppointmentDuration());
+        medicService.updateAppointmentDuration(currentMedic.getId(), form.getAppointmentDuration());
 
-            LOGGER.info("Appointment duration updated successfully for medic ID: {}", currentMedic.getId());
-            redirectAttributes.addFlashAttribute("successMessageCode", "appointmentduration.update.success");
-        } catch (Exception e) {
-            LOGGER.error("Error updating appointment duration for medic ID {}: {}", currentMedic.getId(), e.getMessage(), e);
-            redirectAttributes.addFlashAttribute("error", "Error updating appointment duration");
-        }
+        LOGGER.info("Appointment duration updated successfully for medic ID: {}", currentMedic.getId());
+        redirectAttributes.addFlashAttribute("successMessageCode", "appointmentduration.update.success");
 
         return new ModelAndView("redirect:/profile");
     }
@@ -260,28 +249,22 @@ public class ProfileController {
             return editPatientProfileForm(form, currentPatient);
         }
 
-            try {
-                LOGGER.debug("Submitting edit profile form for patient with id {}", currentPatient.getId());
+        LOGGER.debug("Submitting edit profile form for patient with id {}", currentPatient.getId());
 
-                if (currentUser == null) {
-                    LOGGER.error("User object is null for patient ID: {}", currentPatient.getId());
-                    redirectAttributes.addFlashAttribute("error", "User not found");
-                    return new ModelAndView("redirect:/profile");
-                }
+        if (currentUser == null) {
+            LOGGER.error("User object is null for patient ID: {}", currentPatient.getId());
+            redirectAttributes.addFlashAttribute("error", "User not found");
+            return new ModelAndView("redirect:/profile");
+        }
 
-                userService.update(currentUser.getId(), form.getFirstName(), form.getLastName(),
-                        currentUser.getDateOfBirth(), form.getEmail(), form.getMobile(), form.getLocale());
+        userService.update(currentUser.getId(), form.getFirstName(), form.getLastName(),
+                currentUser.getDateOfBirth(), form.getEmail(), form.getMobile(), form.getLocale());
 
-                patientService.update(currentPatient.getId(), form.getCoverageName(),
-                        form.getCoveragePlan(), form.getAffiliateNumber());
+        patientService.update(currentPatient.getId(), form.getCoverageName(),
+                form.getCoveragePlan(), form.getAffiliateNumber());
 
-                redirectAttributes.addFlashAttribute("successMessageCode", "patientprofile.update.success");
-                LOGGER.info("Patient profile updated successfully for patient ID {}", currentPatient.getId());
-
-            } catch (Exception e) {
-                LOGGER.error("Error updating patient profile for ID {}: {}", currentPatient.getId(), e.getMessage());
-                redirectAttributes.addFlashAttribute("error", "Error updating profile: " + e.getMessage());
-            }
+        redirectAttributes.addFlashAttribute("successMessageCode", "patientprofile.update.success");
+        LOGGER.info("Patient profile updated successfully for patient ID {}", currentPatient.getId());
 
         return new ModelAndView("redirect:/profile");
     }
@@ -350,24 +333,17 @@ public class ProfileController {
 
         LOGGER.debug("Submitting edit profile form for medic with id {}", currentMedic.getId());
 
-            try {
-                
-                userService.update(currentUser.getId(), form.getFirstName(), form.getLastName(),
-                        currentUser.getDateOfBirth(), form.getEmail(), form.getMobile(), form.getLocale());
+        userService.update(currentUser.getId(), form.getFirstName(), form.getLastName(),
+                currentUser.getDateOfBirth(), form.getEmail(), form.getMobile(), form.getLocale());
 
-                medicService.update(currentMedic.getId(), form.getLicenseNumber(), form.getSpecialty(),
-                        form.getAddress(), form.getCity(), form.getPostalCode(), form.getCountry());
+        medicService.update(currentMedic.getId(), form.getLicenseNumber(), form.getSpecialty(),
+                form.getAddress(), form.getCity(), form.getPostalCode(), form.getCountry());
 
-                medicService.updateAppointmentDuration(currentMedic.getId(),
-                        java.time.LocalTime.of(0, Integer.parseInt(form.getAppointmentDuration())));
+        medicService.updateAppointmentDuration(currentMedic.getId(),
+                java.time.LocalTime.of(0, Integer.parseInt(form.getAppointmentDuration())));
 
-                redirectAttributes.addFlashAttribute("successMessageCode", "medicprofile.update.success");
-                LOGGER.info("Medic profile updated successfully for medic ID {}", currentMedic.getId());
-
-            } catch (Exception e) {
-                LOGGER.error("Error updating medic profile for ID {}: {}", currentMedic.getId(), e.getMessage());
-                redirectAttributes.addFlashAttribute("error", "Error updating profile: " + e.getMessage());
-            }
+        redirectAttributes.addFlashAttribute("successMessageCode", "medicprofile.update.success");
+        LOGGER.info("Medic profile updated successfully for medic ID {}", currentMedic.getId());
 
         return new ModelAndView("redirect:/profile");
     }
@@ -429,22 +405,16 @@ public class ProfileController {
             return editMedicPersonalForm(form, currentMedic);
         }
 
-            try {
-                LOGGER.debug("Submitting edit personal data form for medic with id {}", currentMedic.getId());
+        LOGGER.debug("Submitting edit personal data form for medic with id {}", currentMedic.getId());
 
-                userService.update(currentUser.getId(), form.getFirstName(), form.getLastName(),
-                        currentUser.getDateOfBirth(), form.getEmail(), form.getMobile(), form.getLocale());
+        userService.update(currentUser.getId(), form.getFirstName(), form.getLastName(),
+                currentUser.getDateOfBirth(), form.getEmail(), form.getMobile(), form.getLocale());
 
-                medicService.update(currentMedic.getId(), form.getLicenseNumber(), form.getSpecialty(),
-                        currentMedic.getAddress(), currentMedic.getCity(), currentMedic.getPostalCode(), currentMedic.getCountry());
+        medicService.update(currentMedic.getId(), form.getLicenseNumber(), form.getSpecialty(),
+                currentMedic.getAddress(), currentMedic.getCity(), currentMedic.getPostalCode(), currentMedic.getCountry());
 
-                redirectAttributes.addFlashAttribute("successMessageCode", "medicpersonal.update.success");
-                LOGGER.info("Medic personal data updated successfully for medic ID {}", currentMedic.getId());
-
-            } catch (Exception e) {
-                LOGGER.error("Error updating medic personal data for ID {}: {}", currentMedic.getId(), e.getMessage());
-                redirectAttributes.addFlashAttribute("error", "Error updating personal data: " + e.getMessage());
-            }
+        redirectAttributes.addFlashAttribute("successMessageCode", "medicpersonal.update.success");
+        LOGGER.info("Medic personal data updated successfully for medic ID {}", currentMedic.getId());
 
         return new ModelAndView("redirect:/profile");
     }

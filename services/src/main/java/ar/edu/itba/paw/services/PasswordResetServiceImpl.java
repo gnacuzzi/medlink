@@ -92,11 +92,11 @@ public class PasswordResetServiceImpl implements PasswordResetService {
 
     @Transactional
     @Override
-    public void confirmReset(String token, String rawNewPassword) {
+    public boolean confirmReset(String token, String rawNewPassword) {
         LOGGER.info("Confirming password reset for token: {}...", token != null && token.length() > 8 ? token.substring(0, 8) : "invalid");
         if (token == null || token.trim().isEmpty() || rawNewPassword == null || rawNewPassword.trim().isEmpty()) {
             LOGGER.error("Empty token or password provided during password reset confirmation");
-            throw new InvalidTokenException("Token and password cannot be empty");
+            return false;
         }
 
         LOGGER.info("Confirming password reset for token: {}...", token.length() > 8 ? token.substring(0, 8) : "invalid");
@@ -104,7 +104,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         UUID userId = validateToken(token);
         if (userId == null) {
             LOGGER.error("Invalid or expired token provided during password reset confirmation: {}...", token.length() > 8 ? token.substring(0, 8) : "invalid");
-            throw new InvalidTokenException("Invalid or expired token");
+            return false;
         }
         
         LOGGER.info("Encoding new password for user: {}", userId);
@@ -117,5 +117,6 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         passwordResetTokenDao.markUsed(token, LocalDateTime.now());
 
         LOGGER.info("Successfully completed password reset for user: {}", userId);
+        return true;
     }
 }

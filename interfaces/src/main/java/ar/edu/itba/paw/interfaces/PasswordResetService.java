@@ -5,6 +5,6 @@ import java.util.UUID;
 public interface PasswordResetService {
     void requestReset(String email);            // genera token y envía mail (respuesta neutra)
     UUID validateToken(String token);           // devuelve userId si es válido
-    void confirmReset(String token, String rawNewPassword);
+    boolean confirmReset(String token, String rawNewPassword);
 }
 

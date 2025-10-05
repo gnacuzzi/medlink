@@ -42,13 +42,10 @@ public class AuthController {
             return requestNewPasswordForm(form);
         }
 
-        try {
-            passwordResetService.requestReset(form.getEmail());
-            LOGGER.info("Password reset service call completed for email: {}", form.getEmail());
-        } catch (Exception e) {
-            LOGGER.error("Error processing password reset request for email: {}", form.getEmail(), e);
-            // We don't show the error to prevent email enumeration
-        }
+        
+        passwordResetService.requestReset(form.getEmail());
+        LOGGER.info("Password reset service call completed for email: {}", form.getEmail());
+    
 
         // Always show success message to prevent email enumeration
         LOGGER.info("Returning success response for password reset request: {}", form.getEmail());
@@ -88,24 +85,19 @@ public class AuthController {
             return new ModelAndView("reset-password");
         }
 
-        try {
-            passwordResetService.confirmReset(form.getToken(), form.getPassword());
-            
+        boolean resetSuccess = passwordResetService.confirmReset(form.getToken(), form.getPassword());
+        
+        ModelAndView mav = new ModelAndView("reset-password");
+        
+        if (resetSuccess) {
             LOGGER.info("Password successfully reset via controller for token: {}...", 
                        form.getToken() != null && form.getToken().length() > 8 ? form.getToken().substring(0, 8) : "null");
-            ModelAndView mav = new ModelAndView("reset-password");
             mav.addObject("success", true);
-            return mav;
-        } catch (IllegalArgumentException e) {
-            LOGGER.warn("Failed to reset password in controller - invalid or expired token: {}", e.getMessage());
-            ModelAndView mav = new ModelAndView("reset-password");
+        } else {
+            LOGGER.warn("Failed to reset password in controller - invalid or expired token");
             mav.addObject("tokenError", true);
-            return mav;
-        } catch (Exception e) {
-            LOGGER.error("Unexpected error resetting password in controller", e);
-            ModelAndView mav = new ModelAndView("reset-password");
-            mav.addObject("error", true);
-            return mav;
         }
+        
+        return mav;
     }
 }

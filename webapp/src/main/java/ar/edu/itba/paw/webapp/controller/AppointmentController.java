@@ -94,64 +94,51 @@ public class AppointmentController {
             final Boolean isPatient,
             final UUID roleId) {
         
-        try {
-            LOGGER.info("Appointments request - role: {} (ID: {}), requesting {} appointments", 
-                       isPatient ? "patient" : "medic", roleId, isPast ? "past" : "upcoming");
+        LOGGER.info("Appointments request - role: {} (ID: {}), requesting {} appointments", 
+                   isPatient ? "patient" : "medic", roleId, isPast ? "past" : "upcoming");
 
-            String viewName = isPatient ? "patient-appointments" : "medic-appointments";
+        String viewName = isPatient ? "patient-appointments" : "medic-appointments";
 
-            final ModelAndView mav = new ModelAndView(viewName);
-            
-            // Set active navigation
-            mav.addObject("activeNav", "appointments");
-            
-            // Add past flag to the model for JSP logic
-            mav.addObject("isPast", isPast);
+        final ModelAndView mav = new ModelAndView(viewName);
+        
+        mav.addObject("activeNav", "appointments");
+        
+        mav.addObject("isPast", isPast);
 
-            // Configure date filters based on appointment type
-            LocalDateTime fromDate = isPast ? null : LocalDateTime.now();
-            LocalDateTime toDate = isPast ? LocalDateTime.now() : null;
-            boolean isDescending = isPast;
-            
-            LOGGER.info("Querying appointments with date filter - from: {}, to: {}, descending: {}", 
-                       fromDate, toDate, isDescending);
+        LocalDateTime fromDate = isPast ? null : LocalDateTime.now();
+        LocalDateTime toDate = isPast ? LocalDateTime.now() : null;
+        boolean isDescending = isPast;
+        
+        LOGGER.info("Querying appointments with date filter - from: {}, to: {}, descending: {}", 
+                   fromDate, toDate, isDescending);
 
-            PaginatedResult<Appointment> paginatedAppointments;
+        PaginatedResult<Appointment> paginatedAppointments;
 
-            if (isPatient) {
-                paginatedAppointments = appointmentService.findAll(medicId, roleId, fromDate, toDate, isDescending, page, size);
-                LOGGER.info("Patient {} requesting appointments with medicId filter: {}", roleId, medicId);
-            } else {
-                paginatedAppointments = appointmentService.findAll(roleId, patientId, fromDate, toDate, isDescending, page, size);
-                LOGGER.info("Medic {} requesting appointments with patientId filter: {}", roleId, patientId);
-            }
-
-            mav.addObject("paginatedResult", paginatedAppointments);
-            mav.addObject("appointments", paginatedAppointments.getItems());
-            mav.addObject("currentPage", paginatedAppointments.getCurrentPage());
-            mav.addObject("totalPages", paginatedAppointments.getTotalPages());
-            mav.addObject("totalItems", paginatedAppointments.getTotalItems());
-            mav.addObject("pageSize", paginatedAppointments.getPageSize());
-            mav.addObject("hasNext", paginatedAppointments.hasNext());
-            mav.addObject("hasPrevious", paginatedAppointments.hasPrevious());
-
-            String appointmentType = isPast ? "past appointments" : "upcoming appointments";
-            LOGGER.info("Successfully retrieved {} {} for {} {} (page {} of {}, total: {})",
-                    paginatedAppointments.getItems().size(), appointmentType, 
-                    isPatient ? "patient" : "medic", roleId,
-                    paginatedAppointments.getCurrentPage(), paginatedAppointments.getTotalPages(),
-                    paginatedAppointments.getTotalItems());
-                    
-            return mav;
-        } catch (Exception e) {
-            LOGGER.error("Error retrieving appointments - medicId: {}, patientId: {}, page: {}, past: {}: {}", 
-                        medicId, patientId, page, isPast, e.getMessage(), e);
-            
-            final ModelAndView mav = new ModelAndView("appointments");
-            mav.addObject("error", "Error retrieving appointments");
-            mav.addObject("appointments", java.util.Collections.emptyList());
-            return mav;
+        if (isPatient) {
+            paginatedAppointments = appointmentService.findAll(medicId, roleId, fromDate, toDate, isDescending, page, size);
+            LOGGER.info("Patient {} requesting appointments with medicId filter: {}", roleId, medicId);
+        } else {
+            paginatedAppointments = appointmentService.findAll(roleId, patientId, fromDate, toDate, isDescending, page, size);
+            LOGGER.info("Medic {} requesting appointments with patientId filter: {}", roleId, patientId);
         }
+
+        mav.addObject("paginatedResult", paginatedAppointments);
+        mav.addObject("appointments", paginatedAppointments.getItems());
+        mav.addObject("currentPage", paginatedAppointments.getCurrentPage());
+        mav.addObject("totalPages", paginatedAppointments.getTotalPages());
+        mav.addObject("totalItems", paginatedAppointments.getTotalItems());
+        mav.addObject("pageSize", paginatedAppointments.getPageSize());
+        mav.addObject("hasNext", paginatedAppointments.hasNext());
+        mav.addObject("hasPrevious", paginatedAppointments.hasPrevious());
+
+        String appointmentType = isPast ? "past appointments" : "upcoming appointments";
+        LOGGER.info("Successfully retrieved {} {} for {} {} (page {} of {}, total: {})",
+                paginatedAppointments.getItems().size(), appointmentType, 
+                isPatient ? "patient" : "medic", roleId,
+                paginatedAppointments.getCurrentPage(), paginatedAppointments.getTotalPages(),
+                paginatedAppointments.getTotalItems());
+                
+        return mav;
     }
 
     @GetMapping("/{id:[0-9a-fA-F\\-]{36}}")
@@ -161,29 +148,24 @@ public class AppointmentController {
             @ModelAttribute("User") final Optional<User> user) {
         LOGGER.info("Appointment detail request for ID: {}", id);
         
-        try {
-            final Appointment appointment = appointmentService.findById(id);
-            
-            if (appointment == null) {
-                LOGGER.warn("Appointment not found for ID: {}", id);
-                return new ModelAndView("redirect:/appointments");
-            }
-
-            LOGGER.info("Successfully retrieved appointment {} - patient: {} {}, medic: {} {}, date: {}", 
-                       id,
-                       appointment.getPatient().getFirstName(), appointment.getPatient().getLastName(),
-                       appointment.getMedic().getFirstName(), appointment.getMedic().getLastName(),
-                       appointment.getAppointmentAt());
-            
-            final ModelAndView mav = new ModelAndView("appointment");
-            mav.addObject("appointment", appointment);
-            mav.addObject("isPatient", isPatient);
-            
-            return mav;
-        } catch (Exception e) {
-            LOGGER.error("Error retrieving appointment with ID {}: {}", id, e.getMessage(), e);
+        final Appointment appointment = appointmentService.findById(id);
+        
+        if (appointment == null) {
+            LOGGER.warn("Appointment not found for ID: {}", id);
             return new ModelAndView("redirect:/appointments");
         }
+
+        LOGGER.info("Successfully retrieved appointment {} - patient: {} {}, medic: {} {}, date: {}", 
+                   id,
+                   appointment.getPatient().getFirstName(), appointment.getPatient().getLastName(),
+                   appointment.getMedic().getFirstName(), appointment.getMedic().getLastName(),
+                   appointment.getAppointmentAt());
+        
+        final ModelAndView mav = new ModelAndView("appointment");
+        mav.addObject("appointment", appointment);
+        mav.addObject("isPatient", isPatient);
+        
+        return mav;
     }
 
     @GetMapping("/create")
@@ -207,74 +189,65 @@ public class AppointmentController {
         LOGGER.info("User selection for appointment creation - page: {}, size: {}, showAll: {}, filters: affiliate={}, id={}, coverage={}, specialty={}, license={}", 
                    page, size, showAll, affiliateNumber, idNumber, coverageName, specialty, licenseNumber);
         
-        try {
-            final ModelAndView mav = new ModelAndView("create-appointment-user");
-            
-            LOGGER.info("Appointment creation user selection - user: {}, role: {} (ID: {}), showAll: {}", 
-                       isPatient ? "patient" : "medic", roleId, showAll);
-            
-            mav.addObject("isPatient", isPatient);
-            mav.addObject("currentRoleId", roleId);
-            mav.addObject("showAll", showAll);
+        final ModelAndView mav = new ModelAndView("create-appointment-user");
+        
+        LOGGER.info("Appointment creation user selection - user: {}, role: {} (ID: {}), showAll: {}", 
+                   isPatient ? "patient" : "medic", roleId, showAll);
+        
+        mav.addObject("isPatient", isPatient);
+        mav.addObject("currentRoleId", roleId);
+        mav.addObject("showAll", showAll);
 
-            if (isPatient) {
-                // Patient selecting medics
-                LOGGER.info("Patient selecting medics with filters - specialty: {}, license: {}", 
-                           specialty, licenseNumber);
-                
-                PaginatedResult<Medic> paginatedMedics;
-                if (showAll) {
-                    paginatedMedics = medicService.findAllPaginated(null, specialty, licenseNumber, page, size);
-                    LOGGER.info("Loading all available medics for patient {}", roleId);
-                } else {
-                    paginatedMedics = appointmentService.findMedicsByPatient(roleId, specialty, licenseNumber, page, size);
-                    LOGGER.info("Loading associated medics for patient {}", roleId);
-                }
-                
-                mav.addObject("paginatedResult", paginatedMedics);
-                mav.addObject("medics", paginatedMedics.getItems());
-                mav.addObject("specialty", specialty);
-                mav.addObject("licenseNumber", licenseNumber);
-                
-                LOGGER.info("Loaded {} medics for patient {} appointment selection (page {} of {}, total: {})", 
-                    paginatedMedics.getItems().size(), roleId, paginatedMedics.getCurrentPage(), 
-                    paginatedMedics.getTotalPages(), paginatedMedics.getTotalItems());
+        if (isPatient) {
+            // Patient selecting medics
+            LOGGER.info("Patient selecting medics with filters - specialty: {}, license: {}", 
+                       specialty, licenseNumber);
+            
+            PaginatedResult<Medic> paginatedMedics;
+            if (showAll) {
+                paginatedMedics = medicService.findAllPaginated(null, specialty, licenseNumber, page, size);
+                LOGGER.info("Loading all available medics for patient {}", roleId);
             } else {
-                // Medic selecting patients
-                LOGGER.info("Medic {} selecting patients with filters - affiliate: {}, id: {}, coverage: {}", 
-                           roleId, affiliateNumber, idNumber, coverageName);
-                
-                PaginatedResult<Patient> paginatedPatients;
-                if (showAll) {
-                    paginatedPatients = patientService.findAllPaginated(
-                        affiliateNumber, idNumber, coverageName, null, page, size);
-                    LOGGER.info("Loading all available patients for medic {}", roleId);
-                } else {
-                    paginatedPatients = appointmentService.findPatientsByMedic(
-                        roleId, affiliateNumber, idNumber, coverageName, null, page, size);
-                    LOGGER.info("Loading associated patients for medic {}", roleId);
-                }
-                
-                mav.addObject("paginatedResult", paginatedPatients);
-                mav.addObject("patients", paginatedPatients.getItems());
-                mav.addObject("affiliateNumber", affiliateNumber);
-                mav.addObject("idNumber", idNumber);
-                mav.addObject("coverageName", coverageName);
-                
-                LOGGER.info("Loaded {} patients for medic {} appointment selection (page {} of {}, total: {})", 
-                    paginatedPatients.getItems().size(), roleId, paginatedPatients.getCurrentPage(),
-                    paginatedPatients.getTotalPages(), paginatedPatients.getTotalItems());
+                paginatedMedics = appointmentService.findMedicsByPatient(roleId, specialty, licenseNumber, page, size);
+                LOGGER.info("Loading associated medics for patient {}", roleId);
             }
             
-            return mav;
-        } catch (Exception e) {
-            LOGGER.error("Error loading users for appointment selection - page: {}, showAll: {}: {}", 
-                        page, showAll, e.getMessage(), e);
+            mav.addObject("paginatedResult", paginatedMedics);
+            mav.addObject("medics", paginatedMedics.getItems());
+            mav.addObject("specialty", specialty);
+            mav.addObject("licenseNumber", licenseNumber);
             
-            final ModelAndView mav = new ModelAndView("create-appointment-user");
-            mav.addObject("error", "Error loading users for selection");
-            return mav;
+            LOGGER.info("Loaded {} medics for patient {} appointment selection (page {} of {}, total: {})", 
+                paginatedMedics.getItems().size(), roleId, paginatedMedics.getCurrentPage(), 
+                paginatedMedics.getTotalPages(), paginatedMedics.getTotalItems());
+        } else {
+            // Medic selecting patients
+            LOGGER.info("Medic {} selecting patients with filters - affiliate: {}, id: {}, coverage: {}", 
+                       roleId, affiliateNumber, idNumber, coverageName);
+            
+            PaginatedResult<Patient> paginatedPatients;
+            if (showAll) {
+                paginatedPatients = patientService.findAllPaginated(
+                    affiliateNumber, idNumber, coverageName, null, page, size);
+                LOGGER.info("Loading all available patients for medic {}", roleId);
+            } else {
+                paginatedPatients = appointmentService.findPatientsByMedic(
+                    roleId, affiliateNumber, idNumber, coverageName, null, page, size);
+                LOGGER.info("Loading associated patients for medic {}", roleId);
+            }
+            
+            mav.addObject("paginatedResult", paginatedPatients);
+            mav.addObject("patients", paginatedPatients.getItems());
+            mav.addObject("affiliateNumber", affiliateNumber);
+            mav.addObject("idNumber", idNumber);
+            mav.addObject("coverageName", coverageName);
+            
+            LOGGER.info("Loaded {} patients for medic {} appointment selection (page {} of {}, total: {})", 
+                paginatedPatients.getItems().size(), roleId, paginatedPatients.getCurrentPage(),
+                paginatedPatients.getTotalPages(), paginatedPatients.getTotalItems());
         }
+        
+        return mav;
     }
 
     @GetMapping("/create/{otherRoleId}")
@@ -351,45 +324,31 @@ public class AppointmentController {
         LOGGER.info("Appointment creation request - otherRoleId: {}, appointmentAt: {}, reason: '{}'", 
                    otherRoleId, form.getAppointmentAt(), form.getReason());
         
-        try {
-            if (errors.hasErrors()) {
-                LOGGER.warn("Appointment creation failed due to validation errors - otherRoleId: {}, errors: {}", 
-                           otherRoleId, errors.getFieldErrors().size());
-                return requestAppointmentForm(otherRoleId, form, errors, null, Optional.empty(), null, null, null);
-            }
-            
-            LOGGER.info("Creating appointment - medicId: {}, patientId: {}, datetime: {}", 
-                       form.getMedicId(), form.getPatientId(), form.getAppointmentAt());
-
-            final Appointment appointment = appointmentService.create(
-                    form.getMedicId(),
-                    form.getPatientId(),
-                    form.getAppointmentAt(),
-                    form.getReason());
-
-            LOGGER.info("Appointment created successfully - ID: {}, medic: {}, patient: {}, datetime: {}", 
-                       appointment.getId(), form.getMedicId(), form.getPatientId(), form.getAppointmentAt());
-            
-            redirectAttributes.addFlashAttribute("successMessageCode", "appointment.create.success");
-            return new ModelAndView("redirect:/appointments/" + appointment.getId().toString());
-        } catch (Exception e) {
-            LOGGER.error("Error creating appointment - medicId: {}, patientId: {}, datetime: {}: {}", 
-                        form.getMedicId(), form.getPatientId(), form.getAppointmentAt(), e.getMessage(), e);
-            
-            final ModelAndView errorMav = requestAppointmentForm(otherRoleId, form, errors, null, Optional.empty(), null, null, null);
-            errorMav.addObject("error", "Error creating appointment: " + e.getMessage());
-            return errorMav;
+        if (errors.hasErrors()) {
+            LOGGER.warn("Appointment creation failed due to validation errors - otherRoleId: {}, errors: {}", 
+                       otherRoleId, errors.getFieldErrors().size());
+            return requestAppointmentForm(otherRoleId, form, errors, null, Optional.empty(), null, null, null);
         }
+        
+        LOGGER.info("Creating appointment - medicId: {}, patientId: {}, datetime: {}", 
+                   form.getMedicId(), form.getPatientId(), form.getAppointmentAt());
+
+        final Appointment appointment = appointmentService.create(
+                form.getMedicId(),
+                form.getPatientId(),
+                form.getAppointmentAt(),
+                form.getReason());
+
+        LOGGER.info("Appointment created successfully - ID: {}, medic: {}, patient: {}, datetime: {}", 
+                   appointment.getId(), form.getMedicId(), form.getPatientId(), form.getAppointmentAt());
+        
+        redirectAttributes.addFlashAttribute("successMessageCode", "appointment.create.success");
+        return new ModelAndView("redirect:/appointments/" + appointment.getId().toString());
     }
 
     // Helper method to get medic's schedules for display
     private List<Schedule> getMedicSchedulesForDisplay(UUID medicId) {
-        try {
-            return scheduleService.getMedicSchedules(medicId);
-        } catch (Exception e) {
-            LOGGER.error("Error getting medic schedules for display: {}", e.getMessage());
-            return new ArrayList<>();
-        }
+        return scheduleService.getMedicSchedules(medicId);
     }
 
     // Helper method to get available dates (next 30 days)
