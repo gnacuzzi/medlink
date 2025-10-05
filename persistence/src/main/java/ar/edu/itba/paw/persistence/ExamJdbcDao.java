@@ -81,7 +81,7 @@ public class ExamJdbcDao implements ExamDao {
             "INNER JOIN users pu ON p.user_id = pu.id " +
             "INNER JOIN medics m ON e.medic_id = m.id " +
             "INNER JOIN users mu ON m.user_id = mu.id " +
-            "INNER JOIN appointments a ON e.appointment_id = a.id";
+            "LEFT JOIN appointments a ON e.appointment_id = a.id";
 
     private final RowMapper<Exam> ROW_MAPPER = (rs, rowNum) -> {
         Exam exam = new Exam();
@@ -160,17 +160,22 @@ public class ExamJdbcDao implements ExamDao {
         medic.setUser(medicUser);
         exam.setMedic(medic);
 
-        // Map Appointment
-        Appointment appointment = new Appointment();
-        appointment.setId(UUID.fromString(rs.getString("appointment_id")));
-        appointment.setAppointmentAt(rs.getTimestamp("appointment_at").toLocalDateTime());
-        appointment.setReason(rs.getString("reason"));
-        appointment.setDuration(rs.getTime("duration") != null ? rs.getTime("duration").toLocalTime() : null);
-        appointment.setCreatedAt(rs.getTimestamp("appointment_created_at").toLocalDateTime());
-        appointment.setUpdatedAt(rs.getTimestamp("appointment_updated_at").toLocalDateTime());
-        appointment.setMedic(medic);
-        appointment.setPatient(patient);
-        exam.setAppointment(appointment);
+        // Map Appointment (only if exists)
+        String appointmentIdStr = rs.getString("appointment_id");
+        if (appointmentIdStr != null) {
+            Appointment appointment = new Appointment();
+            appointment.setId(UUID.fromString(appointmentIdStr));
+            appointment.setAppointmentAt(rs.getTimestamp("appointment_at").toLocalDateTime());
+            appointment.setReason(rs.getString("reason"));
+            appointment.setDuration(rs.getTime("duration") != null ? rs.getTime("duration").toLocalTime() : null);
+            appointment.setCreatedAt(rs.getTimestamp("appointment_created_at").toLocalDateTime());
+            appointment.setUpdatedAt(rs.getTimestamp("appointment_updated_at").toLocalDateTime());
+            appointment.setMedic(medic);
+            appointment.setPatient(patient);
+            exam.setAppointment(appointment);
+        } else {
+            exam.setAppointment(null);
+        }
 
         return exam;
     };
