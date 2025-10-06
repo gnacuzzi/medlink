@@ -12,8 +12,10 @@
                         <spring:message code="exam.status.completed" var="i18nCompleted" text="Completed" />
                         <spring:message code="exam.status.inprogress" var="i18nInProgress" text="In progress" />
                         <spring:message code="exam.files.title" var="i18nFilesTitle" text="Files" />
-                        <spring:message code="exam.files.empty" var="i18nNoFiles"
-                            text="There are no files for this study yet." />
+                        <spring:message code="exam.files.empty" var="i18nNoFilesOrder"
+                            text="There are no order files for this study yet." />
+                        <spring:message code="exam.files.result.empty" var="i18nNoFilesResult"
+                            text="There are no result files for this study yet." />
                         <spring:message code="exam.back" var="i18nBack" text="Back to patient" />
                         <spring:message code="exam.meta.filesCount" var="i18nFilesCount" text="files" />
                         <spring:message code="studyFileSection.order.title" var="i18nOrderTitle" text="files" />
@@ -100,12 +102,12 @@
                                                         <spring:message code="appointment.date" text="Date" />
                                                     </label>
                                                     <p class="text-sm text-ink">
-                                                        ${examObj.appointment.appointmentAt.dayOfMonth}/${examObj.appointment.appointmentAt.monthValue
-                                                        < 10 ? '0' : ''
-                                                            }${examObj.appointment.appointmentAt.monthValue}/${examObj.appointment.appointmentAt.year}
-                                                            ${examObj.appointment.appointmentAt.hour}:${examObj.appointment.appointmentAt.minute
-                                                            < 10 ? '0' : '' }${examObj.appointment.appointmentAt.minute}
-                                                            hs </p>
+                                                        <c:set var="appointmentDateFormatted">
+                                                            <paw:dateFormat date="${examObj.appointment.appointmentAt}"
+                                                                type="datetime" />
+                                                        </c:set>
+                                                        <c:out value="${appointmentDateFormatted}" />
+                                                    </p>
                                                 </div>
 
                                                 <div>
@@ -171,7 +173,7 @@
                                     <c:choose>
                                         <c:when test="${empty examObj.orderFiles}">
                                             <div class="text-center py-6 text-muted">
-                                                <p class="text-sm">${i18nNoFiles}</p>
+                                                <p class="text-sm">${i18nNoFilesOrder}</p>
                                             </div>
                                         </c:when>
                                         <c:otherwise>
@@ -194,7 +196,7 @@
                                     <c:choose>
                                         <c:when test="${empty examObj.resultFiles}">
                                             <div class="text-center py-6 text-muted">
-                                                <p class="text-sm">${i18nNoFiles}</p>
+                                                <p class="text-sm">${i18nNoFilesResult}</p>
                                             </div>
                                         </c:when>
                                         <c:otherwise>
