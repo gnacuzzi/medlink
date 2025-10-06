@@ -105,7 +105,7 @@
                                                             }${examObj.appointment.appointmentAt.monthValue}/${examObj.appointment.appointmentAt.year}
                                                             ${examObj.appointment.appointmentAt.hour}:${examObj.appointment.appointmentAt.minute
                                                             < 10 ? '0' : '' }${examObj.appointment.appointmentAt.minute}
-                                                            </p>
+                                                            hs </p>
                                                 </div>
 
                                                 <div>
