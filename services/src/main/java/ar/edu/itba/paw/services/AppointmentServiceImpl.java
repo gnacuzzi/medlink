@@ -2,6 +2,7 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.interfaces.AppointmentDao;
 import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.EmailService;
 import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.ScheduleService;
 import ar.edu.itba.paw.model.Appointment;
@@ -35,13 +36,14 @@ public class AppointmentServiceImpl implements AppointmentService {
     private final AppointmentDao appointmentDao;
     private final ScheduleService scheduleService;
     private final MedicService medicService;
+    private final EmailService emailService;
 
     @Autowired
-    public AppointmentServiceImpl(final AppointmentDao appointmentDao, final ScheduleService scheduleService, final MedicService medicService) {
+    public AppointmentServiceImpl(final AppointmentDao appointmentDao, final ScheduleService scheduleService, final MedicService medicService, final EmailService emailService) {
         this.medicService = medicService;
         this.appointmentDao = appointmentDao;
         this.scheduleService = scheduleService;
-
+        this.emailService = emailService;
     }
 
     @Transactional(readOnly = true)
@@ -109,6 +111,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Transactional
     @Override
     public Appointment create(UUID medicId, UUID patientId, LocalDateTime appointmentAt, String reason) {
+        LOGGER.info("=== APPOINTMENT SERVICE CREATE METHOD CALLED ===");
         LOGGER.info("Creating appointment - medicId: {}, patientId: {}, appointmentAt: {}", medicId, patientId, appointmentAt);
         validateAppointmentParameters(medicId, patientId, appointmentAt, reason);
 
@@ -134,6 +137,58 @@ public class AppointmentServiceImpl implements AppointmentService {
         Appointment appointment = appointmentDao.create(medicId, patientId, appointmentAt, reason);
         LOGGER.info("Successfully created appointment with ID: {} for medic: {} and patient: {}", 
                    appointment.getId(), medicId, patientId);
+        
+        LOGGER.info("=== STARTING EMAIL PROCESS ===");
+        LOGGER.info("Appointment details - ID: {}, Patient: {}, Medic: {}", 
+                   appointment.getId(), 
+                   appointment.getPatient() != null ? appointment.getPatient().getId() : "null",
+                   appointment.getMedic() != null ? appointment.getMedic().getId() : "null");
+        
+        // Send email notification to both patient and medic
+        String patientEmail = null;
+        String patientLocale = null;
+        if (appointment != null && appointment.getPatient() != null && appointment.getPatient().getUser() != null) {
+            patientEmail = appointment.getPatient().getEmail();
+            patientLocale = appointment.getPatient().getUser().getLocale();
+            LOGGER.info("Patient email found: {}, locale: {}", patientEmail, patientLocale);
+        } else {
+            LOGGER.warn("Patient or patient user is null");
+        }
+        if (patientEmail != null) {
+            LOGGER.info("Sending appointment created email to patient: {}", patientEmail);
+            try {
+                emailService.sendAppointmentCreatedEmail(patientEmail, appointment, patientLocale);
+                LOGGER.info("Email sent successfully to patient: {}", patientEmail);
+            } catch (Exception e) {
+                LOGGER.error("Error sending email to patient: {}", e.getMessage(), e);
+            }
+        } else {
+            LOGGER.warn("Could not send appointment created email - patient email not available for appointment: {}", appointment.getId());
+        }
+
+        String medicEmail = null;
+        String medicLocale = null;
+        if (appointment != null && appointment.getMedic() != null && appointment.getMedic().getUser() != null) {
+            medicEmail = appointment.getMedic().getEmail();
+            medicLocale = appointment.getMedic().getUser().getLocale();
+            LOGGER.info("Medic email found: {}, locale: {}", medicEmail, medicLocale);
+        } else {
+            LOGGER.warn("Medic or medic user is null");
+        }
+        if (medicEmail != null) {
+            LOGGER.info("Sending appointment created email to medic: {}", medicEmail);
+            try {
+                emailService.sendAppointmentCreatedEmailToMedic(medicEmail, appointment, medicLocale);
+                LOGGER.info("Email sent successfully to medic: {}", medicEmail);
+            } catch (Exception e) {
+                LOGGER.error("Error sending email to medic: {}", e.getMessage(), e);
+            }
+        } else {
+            LOGGER.warn("Could not send appointment created email - medic email not available for appointment: {}", appointment.getId());
+        }
+        
+        LOGGER.info("=== EMAIL PROCESS COMPLETED ===");
+        
         return appointment;
     }
 

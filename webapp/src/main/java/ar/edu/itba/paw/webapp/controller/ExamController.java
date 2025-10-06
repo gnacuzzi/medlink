@@ -15,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -559,6 +560,18 @@ public class ExamController {
             mav.addObject("error", "Error adding comment: " + e.getMessage());
             mav.addObject("examId", examId);
             return mav;
+        }
+    }
+
+    @DeleteMapping("/{examId}/{fileId}")
+    public ModelAndView removeResultFile(@PathVariable final UUID examId, @PathVariable final UUID fileId) {
+        try {
+            examService.removeResultFile(examId, fileId);
+            LOGGER.info("Exam file deleted successfully - examId: {}, fileId: {}", examId, fileId);
+            return new ModelAndView("redirect:/exams/" + examId);
+        } catch (Exception e) {
+            LOGGER.error("Error deleting exam file: {}", fileId, e);
+            return new ModelAndView("redirect:/exams/" + examId);
         }
     }
 
