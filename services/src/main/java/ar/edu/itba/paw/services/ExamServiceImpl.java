@@ -4,6 +4,7 @@ import ar.edu.itba.paw.interfaces.EmailService;
 import ar.edu.itba.paw.interfaces.ExamDao;
 import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.FileService;
+import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.Patient;
@@ -29,12 +30,15 @@ public class ExamServiceImpl implements ExamService {
     private final ExamDao examDao;
     private final FileService fileService;
     private final EmailService emailService;
+    private final AppointmentService appointmentService;
 
     @Autowired
-    public ExamServiceImpl(final ExamDao examDao, final FileService fileService, final EmailService emailService) {
+    public ExamServiceImpl(final ExamDao examDao, final FileService fileService, final EmailService emailService,
+            final AppointmentService appointmentService) {
         this.examDao = examDao;
         this.fileService = fileService;
         this.emailService = emailService;
+        this.appointmentService = appointmentService;
     }
 
     @Transactional(readOnly = true)
@@ -43,7 +47,8 @@ public class ExamServiceImpl implements ExamService {
         LOGGER.info("Finding exam by ID: {}", id);
         Exam exam = examDao.findById(id);
         if (exam != null) {
-            LOGGER.info("Found exam with ID: {} of type: {} for patient: {}", id, exam.getType(), exam.getPatient().getId());
+            LOGGER.info("Found exam with ID: {} of type: {} for patient: {}", id, exam.getType(),
+                    exam.getPatient().getId());
         } else {
             LOGGER.warn("Exam not found with ID: {}", id);
         }
@@ -67,10 +72,11 @@ public class ExamServiceImpl implements ExamService {
 
     @Transactional(readOnly = true)
     @Override
-    public PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, 
+    public PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type,
             int page, int pageSize, UUID medicId) {
-        LOGGER.info("Finding paginated exams - appointmentId: {}, patientId: {}, type: {}, medicId: {}, page: {}, pageSize: {}",
-                   appointmentId, patientId, type, medicId, page, pageSize);
+        LOGGER.info(
+                "Finding paginated exams - appointmentId: {}, patientId: {}, type: {}, medicId: {}, page: {}, pageSize: {}",
+                appointmentId, patientId, type, medicId, page, pageSize);
 
         if (appointmentId != null && patientId != null) {
             LOGGER.error("Appointment id and patient id cannot be provided together");
@@ -86,7 +92,8 @@ public class ExamServiceImpl implements ExamService {
             pageSize = 10;
         }
 
-        PaginatedResult<Exam> result = examDao.findAllPaginated(appointmentId, patientId, type, page, pageSize, medicId);
+        PaginatedResult<Exam> result = examDao.findAllPaginated(appointmentId, patientId, type, page, pageSize,
+                medicId);
         LOGGER.info("Found {} exams", result.getItems().size());
         return result;
     }
@@ -99,7 +106,7 @@ public class ExamServiceImpl implements ExamService {
             LOGGER.error("Attempted to find pending exams with null medic ID");
             throw new InvalidParameterException("Medic ID cannot be null");
         }
-        
+
         // Get all exams for this medic and filter pending ones
         var examResult = examDao.findAllPaginated(null, null, null, 1, 1000, medicId);
         List<Exam> pendingExams = examResult.getItems().stream()
@@ -107,7 +114,7 @@ public class ExamServiceImpl implements ExamService {
                 .limit(limit)
                 .toList();
         LOGGER.info("Found {} pending exams for medic: {} out of {} total exams",
-                   pendingExams.size(), medicId, examResult.getItems().size());
+                pendingExams.size(), medicId, examResult.getItems().size());
         return pendingExams;
     }
 
@@ -119,12 +126,13 @@ public class ExamServiceImpl implements ExamService {
             LOGGER.error("Attempted to count pending exams with null medic ID");
             throw new InvalidParameterException("Medic ID cannot be null");
         }
-        
+
         var examResult = examDao.findAllPaginated(null, null, null, 1, 1000, medicId);
         long pendingCount = examResult.getItems().stream()
                 .filter(e -> e.getResultFiles() == null || e.getResultFiles().isEmpty())
                 .count();
-        LOGGER.info("Medic {} has {} pending exams out of {} total", medicId, pendingCount, examResult.getItems().size());
+        LOGGER.info("Medic {} has {} pending exams out of {} total", medicId, pendingCount,
+                examResult.getItems().size());
         return pendingCount;
     }
 
@@ -136,7 +144,7 @@ public class ExamServiceImpl implements ExamService {
             LOGGER.error("Attempted to find pending exams with null patient ID");
             throw new InvalidParameterException("Patient ID cannot be null");
         }
-        
+
         // Get all exams for this patient and filter pending ones
         var examResult = examDao.findAllPaginated(null, patientId, null, 1, 1000, null);
         List<Exam> pendingExams = examResult.getItems().stream()
@@ -144,7 +152,7 @@ public class ExamServiceImpl implements ExamService {
                 .limit(limit)
                 .toList();
         LOGGER.info("Found {} pending exams for patient: {} out of {} total exams",
-                   pendingExams.size(), patientId, examResult.getItems().size());
+                pendingExams.size(), patientId, examResult.getItems().size());
         return pendingExams;
     }
 
@@ -156,13 +164,14 @@ public class ExamServiceImpl implements ExamService {
             LOGGER.error("Attempted to count pending exams with null patient ID");
             throw new InvalidParameterException("Patient ID cannot be null");
         }
-        
+
         // Get all exams for this patient and count pending ones
         var examResult = examDao.findAllPaginated(null, patientId, null, 1, 1000, null);
         long pendingCount = examResult.getItems().stream()
                 .filter(e -> e.getResultFiles() == null || e.getResultFiles().isEmpty())
                 .count();
-        LOGGER.info("Patient {} has {} pending exams out of {} total", patientId, pendingCount, examResult.getItems().size());
+        LOGGER.info("Patient {} has {} pending exams out of {} total", patientId, pendingCount,
+                examResult.getItems().size());
         return pendingCount;
     }
 
@@ -174,7 +183,7 @@ public class ExamServiceImpl implements ExamService {
             LOGGER.error("Attempted to count unique medics with null patient ID");
             throw new InvalidParameterException("Patient ID cannot be null");
         }
-        
+
         // Get all exams for this patient and count unique medics
         var examResult = examDao.findAllPaginated(null, patientId, null, 1, 1000, null);
         long uniqueMedicCount = examResult.getItems().stream()
@@ -182,7 +191,7 @@ public class ExamServiceImpl implements ExamService {
                 .distinct()
                 .count();
         LOGGER.info("Patient {} has exams from {} unique medics (total {} exams)",
-                   patientId, uniqueMedicCount, examResult.getItems().size());
+                patientId, uniqueMedicCount, examResult.getItems().size());
         return uniqueMedicCount;
     }
 
@@ -238,14 +247,31 @@ public class ExamServiceImpl implements ExamService {
 
     @Transactional
     @Override
-    public Exam create(final UUID patientId, UUID medicId, String description, String type, List<File> orderFiles){
-        LOGGER.info("Creating exam for patient: {}, medic: {}, type: {} with {} order files",
-                   patientId, medicId, type, orderFiles != null ? orderFiles.size() : 0);
-        // TODO: validar que si pasa appointment, no se pase patientId ni medicId
+    public Exam create(final UUID patientId, UUID medicId, String description, String type, List<File> orderFiles,
+            UUID appointmentId) {
+        LOGGER.info("Creating exam for patient: {}, medic: {}, type: {} with {} order files, appointmentId: {}",
+                patientId, medicId, type, orderFiles != null ? orderFiles.size() : 0, appointmentId);
 
         Exam exam = new Exam();
-        exam.setPatient(new Patient(patientId));
-        exam.setMedic(new Medic(medicId));
+
+        if (appointmentId != null) {
+            // Get the appointment to extract patient and medic info
+            ar.edu.itba.paw.model.Appointment appointment = appointmentService.findById(appointmentId);
+            if (appointment == null) {
+                LOGGER.error("Appointment not found with ID: {}", appointmentId);
+                throw new InvalidParameterException("Appointment not found with ID: " + appointmentId.toString());
+            }
+            exam.setAppointment(appointment);
+            exam.setPatient(appointment.getPatient());
+            exam.setMedic(appointment.getMedic());
+            LOGGER.info("Exam created from appointment: {} for patient: {} and medic: {}",
+                    appointmentId, appointment.getPatient().getId(), appointment.getMedic().getId());
+        } else {
+            exam.setPatient(new Patient(patientId));
+            exam.setMedic(new Medic(medicId));
+            LOGGER.info("Exam created for patient: {} and medic: {}", patientId, medicId);
+        }
+
         exam.setDescription(description);
         exam.setType(type);
 
@@ -274,22 +300,22 @@ public class ExamServiceImpl implements ExamService {
 
         Exam createdExam = examDao.create(exam, orderFolderId, resultFolderId);
         LOGGER.info("Successfully created exam with ID: {} for patient: {} and medic: {}",
-                   createdExam.getId(), patientId, medicId);
+                createdExam.getId(), patientId, medicId);
 
         String patientEmail = null;
         String patientLocale = null;
         if (createdExam != null && createdExam.getPatient() != null) {
             patientEmail = createdExam.getPatient().getEmail();
             patientLocale = createdExam.getPatient().getUser().getLocale();
+            LOGGER.info("EXAM SERVICE: Patient locale from DB: '{}'", patientLocale);
         }
         if (patientEmail != null) {
             LOGGER.info("Sending exam request email to patient: {}", patientEmail);
             emailService.sendExamRequestEmail(patientEmail, createdExam, patientLocale);
         } else {
-            LOGGER.warn("Could not send exam request email - patient email not available for exam: {}", createdExam.getId());
+            LOGGER.warn("Could not send exam request email - patient email not available for exam: {}",
+                    createdExam.getId());
         }
-
-
 
         return createdExam;
     }
@@ -298,7 +324,7 @@ public class ExamServiceImpl implements ExamService {
     @Override
     public Exam update(UUID id, String description, String type, String resultResponse) {
         LOGGER.info("Updating exam with ID: {}, description: {}, type: {}, resultResponse provided: {}",
-                   id, description != null, type != null, resultResponse != null);
+                id, description != null, type != null, resultResponse != null);
         Exam exam = examDao.findById(id);
         if (exam == null) {
             LOGGER.error("Exam not found with id: {}", id);
@@ -330,7 +356,7 @@ public class ExamServiceImpl implements ExamService {
                 LOGGER.warn("Could not send exam comment email - patient email not available for exam: {}", id);
             }
         }
-        
+
         return updatedExam;
     }
 
@@ -355,12 +381,12 @@ public class ExamServiceImpl implements ExamService {
         fileService.create(folderId, resultFiles);
         LOGGER.info("Successfully added result files to exam: {}", examId);
 
-
         Exam exam = examDao.findById(examId);
         String doctorEmail = null;
         if (exam != null && exam.getMedic() != null) {
             doctorEmail = exam.getMedic().getEmail();
             String doctorLocale = exam.getMedic().getUser().getLocale();
+            LOGGER.info("EXAM SERVICE: Medic locale from DB: '{}'", doctorLocale);
             if (doctorEmail != null) {
                 LOGGER.info("Sending exam uploaded email to doctor: {} for exam: {}", doctorEmail, examId);
                 emailService.sendExamUploadedEmail(doctorEmail, exam, doctorLocale);
@@ -370,8 +396,6 @@ public class ExamServiceImpl implements ExamService {
         } else {
             LOGGER.warn("Could not send exam uploaded email - exam or medic not found for exam: {}", examId);
         }
-
-
 
     }
 

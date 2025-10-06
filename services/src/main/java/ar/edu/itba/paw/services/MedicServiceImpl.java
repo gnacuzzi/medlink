@@ -3,6 +3,7 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.interfaces.MedicDao;
 import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.UserService;
+import ar.edu.itba.paw.interfaces.EmailService;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Schedule;
@@ -26,11 +27,13 @@ public class MedicServiceImpl implements MedicService {
     private static final Logger LOGGER = LoggerFactory.getLogger(MedicServiceImpl.class);
     private final MedicDao medicDao;
     private final UserService userService;
+    private final EmailService emailService;
 
     @Autowired
-    public MedicServiceImpl(final MedicDao medicDao, final UserService userService) {
+    public MedicServiceImpl(final MedicDao medicDao, final UserService userService, final EmailService emailService) {
         this.medicDao = medicDao;
         this.userService = userService;
+        this.emailService = emailService;
     }
 
     @Transactional(readOnly = true)
@@ -283,6 +286,15 @@ public class MedicServiceImpl implements MedicService {
                         trimmedCountry,
                         LocalTime.of(0, 30));
                 LOGGER.info("Successfully created new medic with ID: {} for new user: {}", createdMedic.getId(), newUser.getId());
+                
+                // Send welcome email to new medic
+                try {
+                        emailService.sendWelcomeMedicEmail(trimmedEmail, locale);
+                        LOGGER.info("Welcome email sent successfully to new medic: {}", trimmedEmail);
+                } catch (Exception e) {
+                        LOGGER.error("Error sending welcome email to medic: {}", e.getMessage(), e);
+                }
+                
                 return createdMedic;
             } else {
                 LOGGER.info("Found existing user for idNumber: {}, creating new medic", trimmedIdNumber);

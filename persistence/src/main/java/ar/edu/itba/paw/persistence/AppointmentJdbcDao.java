@@ -78,6 +78,7 @@ public class AppointmentJdbcDao implements AppointmentDao {
             "mu.email as medic_email, " +
             "mu.mobile as medic_mobile, " +
             "mu.password_hash as medic_password_hash, " +
+            "mu.locale as medic_locale, " +
             "mu.created_at as medic_user_created_at, " +
             "mu.updated_at as medic_user_updated_at, " +
             "p.id as patient_id, " +
@@ -94,6 +95,7 @@ public class AppointmentJdbcDao implements AppointmentDao {
             "pu.email as patient_email, " +
             "pu.mobile as patient_mobile, " +
             "pu.password_hash as patient_password_hash, " +
+            "pu.locale as patient_locale, " +
             "pu.created_at as patient_user_created_at, " +
             "pu.updated_at as patient_user_updated_at " +
             "FROM appointments a " +
@@ -130,6 +132,7 @@ public class AppointmentJdbcDao implements AppointmentDao {
         medicUser.setEmail(rs.getString("medic_email"));
         medicUser.setMobile(rs.getString("medic_mobile"));
         medicUser.setPasswordHash(rs.getString("medic_password_hash"));
+        medicUser.setLocale(rs.getString("medic_locale"));
         medicUser.setCreatedAt(rs.getTimestamp("medic_user_created_at").toLocalDateTime());
         medicUser.setUpdatedAt(rs.getTimestamp("medic_user_updated_at").toLocalDateTime());
 
@@ -159,6 +162,7 @@ public class AppointmentJdbcDao implements AppointmentDao {
         patientUser.setEmail(rs.getString("patient_email"));
         patientUser.setMobile(rs.getString("patient_mobile"));
         patientUser.setPasswordHash(rs.getString("patient_password_hash"));
+        patientUser.setLocale(rs.getString("patient_locale"));
         patientUser.setCreatedAt(rs.getTimestamp("patient_user_created_at").toLocalDateTime());
         patientUser.setUpdatedAt(rs.getTimestamp("patient_user_updated_at").toLocalDateTime());
 
@@ -190,6 +194,7 @@ public class AppointmentJdbcDao implements AppointmentDao {
         medicUser.setEmail(rs.getString("medic_email"));
         medicUser.setMobile(rs.getString("medic_mobile"));
         medicUser.setPasswordHash(rs.getString("medic_password_hash"));
+        medicUser.setLocale(rs.getString("medic_locale"));
         medicUser.setCreatedAt(rs.getTimestamp("medic_user_created_at").toLocalDateTime());
         medicUser.setUpdatedAt(rs.getTimestamp("medic_user_updated_at").toLocalDateTime());
 
@@ -223,6 +228,7 @@ public class AppointmentJdbcDao implements AppointmentDao {
         patientUser.setEmail(rs.getString("patient_email"));
         patientUser.setMobile(rs.getString("patient_mobile"));
         patientUser.setPasswordHash(rs.getString("patient_password_hash"));
+        patientUser.setLocale(rs.getString("patient_locale"));
         patientUser.setCreatedAt(rs.getTimestamp("patient_user_created_at").toLocalDateTime());
         patientUser.setUpdatedAt(rs.getTimestamp("patient_user_updated_at").toLocalDateTime());
 
@@ -324,6 +330,7 @@ public class AppointmentJdbcDao implements AppointmentDao {
                 "mu.email as medic_email, " +
                 "mu.mobile as medic_mobile, " +
                 "mu.password_hash as medic_password_hash, " +
+                "mu.locale as medic_locale, " +
                 "mu.created_at as medic_user_created_at, " +
                 "mu.updated_at as medic_user_updated_at " +
                 "FROM appointments a " +
@@ -401,6 +408,7 @@ public class AppointmentJdbcDao implements AppointmentDao {
                 "pu.email as patient_email, " +
                 "pu.mobile as patient_mobile, " +
                 "pu.password_hash as patient_password_hash, " +
+                "pu.locale as patient_locale, " +
                 "pu.created_at as patient_user_created_at, " +
                 "pu.updated_at as patient_user_updated_at " +
                 "FROM appointments a " +
