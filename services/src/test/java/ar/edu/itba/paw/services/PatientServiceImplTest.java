@@ -98,7 +98,7 @@ public class PatientServiceImplTest {
         Patient existingPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
         
         when(userServiceMock.findById(userId)).thenReturn(user);
-        when(patientDaoMock.findAll(userId, null, null, null, null)).thenReturn(List.of(existingPatient));
+        when(patientDaoMock.findAll(userId, null, null, null)).thenReturn(List.of(existingPatient));
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
         try {
@@ -120,7 +120,7 @@ public class PatientServiceImplTest {
         Patient expectedPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
         
         when(userServiceMock.findById(userId)).thenReturn(user);
-        when(patientDaoMock.findAll(userId, null, null, null, null)).thenReturn(List.of());
+        when(patientDaoMock.findAll(userId, null, null, null)).thenReturn(List.of());
         when(patientDaoMock.create(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(expectedPatient);
         
         // 2. Ejercitar la class under test
@@ -220,7 +220,7 @@ public class PatientServiceImplTest {
         Patient updatedPatient = new Patient(user, "New Coverage", "New Plan", "99999999");
         updatedPatient.setId(existingPatient.getId());
         
-        when(patientDaoMock.findAll(null, null, ID_NUMBER, null, null)).thenReturn(List.of(existingPatient));
+        when(patientDaoMock.findAll(null, null, ID_NUMBER, null)).thenReturn(List.of(existingPatient));
         when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of(user));
         when(patientDaoMock.update(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(updatedPatient);
         
@@ -245,7 +245,7 @@ public class PatientServiceImplTest {
         Patient newPatient = new Patient(newUser, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
         newPatient.setId(UUID.randomUUID());
         
-        when(patientDaoMock.findAll(null, null, ID_NUMBER, null, null)).thenReturn(List.of());
+        when(patientDaoMock.findAll(null, null, ID_NUMBER, null)).thenReturn(List.of());
         when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of());
         when(userServiceMock.create(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, "password", "en")).thenReturn(newUser);
         when(patientDaoMock.create(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(newPatient);
@@ -272,7 +272,7 @@ public class PatientServiceImplTest {
         Patient newPatient = new Patient(existingUser, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
         newPatient.setId(UUID.randomUUID());
         
-        when(patientDaoMock.findAll(null, null, ID_NUMBER, null, null)).thenReturn(List.of());
+        when(patientDaoMock.findAll(null, null, ID_NUMBER, null)).thenReturn(List.of());
         when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of(existingUser));
         when(patientDaoMock.create(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(newPatient);
         
@@ -298,7 +298,7 @@ public class PatientServiceImplTest {
         Patient existingPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
         existingPatient.setId(UUID.randomUUID());
         
-        when(patientDaoMock.findAll(null, null, ID_NUMBER, null, null)).thenReturn(List.of(existingPatient));
+        when(patientDaoMock.findAll(null, null, ID_NUMBER, null)).thenReturn(List.of(existingPatient));
         when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of()); // User no encontrado
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
@@ -325,7 +325,7 @@ public class PatientServiceImplTest {
         Patient newPatient = new Patient(newUser, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
         newPatient.setId(UUID.randomUUID());
         
-        when(patientDaoMock.findAll(null, null, ID_NUMBER, null, null)).thenReturn(List.of());
+        when(patientDaoMock.findAll(null, null, ID_NUMBER, null)).thenReturn(List.of());
         when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of());
         when(userServiceMock.create(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, "password", "en")).thenReturn(newUser);
         when(patientDaoMock.create(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(newPatient);
