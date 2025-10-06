@@ -126,8 +126,26 @@
                                                                 text="Duration" />
                                                         </label>
                                                         <p class="text-sm text-ink">
-                                                            ${examObj.appointment.duration.hour}:${examObj.appointment.duration.minute
-                                                            < 10 ? '0' : '' }${examObj.appointment.duration.minute} </p>
+                                                            <c:choose>
+                                                                <c:when test="${examObj.appointment.duration.hour > 0}">
+                                                                    ${examObj.appointment.duration.hour}
+                                                                    <spring:message code="appointment.duration.hours"
+                                                                        text="hours" />
+                                                                    <c:if
+                                                                        test="${examObj.appointment.duration.minute > 0}">
+                                                                        ${examObj.appointment.duration.minute}
+                                                                        <spring:message
+                                                                            code="appointment.duration.minutes"
+                                                                            text="minutes" />
+                                                                    </c:if>
+                                                                </c:when>
+                                                                <c:otherwise>
+                                                                    ${examObj.appointment.duration.minute}
+                                                                    <spring:message code="appointment.duration.minutes"
+                                                                        text="minutes" />
+                                                                </c:otherwise>
+                                                            </c:choose>
+                                                        </p>
                                                     </div>
                                                 </c:if>
 
