@@ -62,7 +62,7 @@
                             <c:set var="descriptionText"
                                 value="${empty examObj.description ? '' : examObj.description}" />
 
-                            <c:url value="/exams/upload-result/${examObj.id}" var="uploadUrl" />
+                            <c:set var="uploadPath" value="/exams/upload-result/${examObj.id}" />
 
                             <sec:authorize access="hasRole('PATIENT')" var="isPatientRole" />
                             <c:set var="showUploadButton" value="${isPatientRole and empty examObj.resultFiles}" />

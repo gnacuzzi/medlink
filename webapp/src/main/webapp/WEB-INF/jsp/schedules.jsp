@@ -28,13 +28,12 @@
 <spring:message code="weekday.sunday" var="sunday" />
 
     <c:url value="/" var="backUrl" />
-    <c:url value="/schedules/create" var="createUrl" />
     <c:url value="/schedules" var="schedulesBaseUrl" />
 
                             <sec:authorize access="hasRole('PATIENT')" var="isPatientRole"/>
                             <paw:appLayout pageTitle="${scheduleTitle}" pageSubtitle="${scheduleSubtitle}"
                                 activeNav="schedules" ractionHref="${createUrl}"
-                                ractionText="${createNewSchedule}" isPatient="${isPatientRole}">
+                                ractionText="/schedules/create" isPatient="${isPatientRole}">
 
                                 <div class="w-full max-w-7xl mx-auto space-y-6">
 

@@ -28,7 +28,7 @@
 
     <div class="space-y-4">
         <c:forEach items="${exams}" var="e">
-            <c:url value="/exams/${e.id}" var="detailsUrl"/>
+            <c:set value="/exams/${e.id}" var="detailsUrl"/>
             <c:set var="ymd" value="${fn:substringBefore(e.createdAt, 'T')}" />
             <c:set var="yyyy" value="${fn:substring(ymd, 0, 4)}" />
             <c:set var="mm"   value="${fn:substring(ymd, 5, 7)}" />
