@@ -367,6 +367,22 @@ public class ExamJdbcDao implements ExamDao {
     }
 
     @Override
+    public long countPendingExamsByMedic(UUID medicId) {
+        if (medicId == null) {
+            return 0;
+        }
+        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM exams WHERE medic_id = ? AND status = 'PENDING'", Long.class, medicId);
+    }
+
+    @Override
+    public long countPendingExamsByPatient(UUID patientId) {
+        if (patientId == null) {
+            return 0;
+        }
+        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM exams WHERE patient_id = ? AND status = 'PENDING'", Long.class, patientId);
+    }
+
+    @Override
     public void delete(final UUID id) {
         jdbcTemplate.update("DELETE FROM exams WHERE id = ?", id);
     }

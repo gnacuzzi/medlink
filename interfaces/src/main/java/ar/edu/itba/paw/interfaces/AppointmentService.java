@@ -43,5 +43,13 @@ public interface AppointmentService {
 
     boolean isOwnedByMedicUsername(UUID appointmentId, String username);
 
+    long countPendingAppointmentsByMedic(UUID medicId);
+
+    long countPendingAppointmentsByPatient(UUID patientId);
+
+    long countUniqueMedicsByPatient(UUID patientId);
+
+    long countUniquePatientsByMedic(UUID medicId);
+
     boolean hasAppointmentWithMedic(UUID patientId, String medicUsername);
 }

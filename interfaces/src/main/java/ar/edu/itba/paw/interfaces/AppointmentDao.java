@@ -32,5 +32,13 @@ public interface AppointmentDao {
 
     boolean isOwnedByMedicUsername(UUID appointmentId, String username);
 
+    long countPendingAppointmentsByMedic(UUID medicId);
+
+    long countPendingAppointmentsByPatient(UUID patientId);
+
+    long countUniqueMedicsByPatient(UUID patientId);
+
+    long countUniquePatientsByMedic(UUID medicId);
+
     boolean hasAppointmentBetweenMedicAndPatient(UUID patientId, String medicUsername);
 }
