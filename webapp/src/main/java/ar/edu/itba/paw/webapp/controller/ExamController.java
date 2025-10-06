@@ -392,11 +392,8 @@ public class ExamController {
         if (fileCount == 0) {
             LOGGER.warn("Result upload failed - no files provided by user: {}, examId: {}",
                     username, examId);
-            final ModelAndView mav = new ModelAndView("exam-upload-form");
-            mav.addObject("error", "No files were uploaded");
-            mav.addObject("exam", exam);
-            mav.addObject("examResultForm", form);
-            return mav;
+            errors.rejectValue("resultFiles", "examResultForm.resultFiles.required");
+            return uploadExamResultForm(examId, form, isPatient, currentUser, currentPatient);
         }
 
         LOGGER.info("Uploading {} result files (total size: {} bytes) for exam: {} by patient: {}",
