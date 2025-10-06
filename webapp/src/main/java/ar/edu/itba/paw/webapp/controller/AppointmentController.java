@@ -374,7 +374,7 @@ public class AppointmentController {
         List<LocalDate> dates = new ArrayList<>();
         LocalDate today = LocalDate.now();
 
-        for (int i = 0; i < 30; i++) {
+        for (int i = 0; i < 15; i++) {
             dates.add(today.plusDays(i));
         }
 
