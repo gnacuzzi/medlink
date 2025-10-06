@@ -18,8 +18,8 @@
 
 <div class="h-full flex flex-col p-6">
     <div class="sidebar-header mb-6">
-        <a href="${pageContext.request.contextPath}/" class="flex items-center">
-            <img src="${pageContext.request.contextPath}/resources/img/favicon.png"
+        <a href="<c:url value='/'/>" class="flex items-center">
+            <img src="<c:url value='/resources/img/favicon.png'/>"
                  alt="Medlink logo"
                  class="h-9 w-9 mr-3"/>
             <span class="text-xl font-semibold text-ink">

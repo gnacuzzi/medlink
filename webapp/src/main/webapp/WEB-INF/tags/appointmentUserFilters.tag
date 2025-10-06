@@ -23,7 +23,8 @@
 <spring:message code="appointment.filter.apply" var="applyLabel" />
 
 <div class="bg-white rounded-xl border border-border shadow-sm p-6 mb-6">
-    <form method="get" action="${pageContext.request.contextPath}/appointments/create" class="space-y-4" onsubmit="return cleanEmptyParams(this);">
+    <form method="get" action="<c:url value='/appointments/create'/>"
+          class="space-y-4" onsubmit="return cleanEmptyParams(this);">
         
         <!-- Show All Toggle -->
         <div class="flex items-center gap-4">
@@ -147,7 +148,7 @@
                 ${applyLabel}
             </button>
             
-            <a href="${pageContext.request.contextPath}/appointments/create" 
+            <a href="<c:url value='/appointments/create'/>"
                class="inline-flex items-center px-4 py-2 border border-border text-ink text-sm font-medium rounded-lg
                       hover:bg-soft focus:outline-none focus:ring-4 focus:ring-primary/20 transition-colors">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">

@@ -8,8 +8,10 @@ import ar.edu.itba.paw.webapp.constraints.UniqueAffiliateNumber;
 import ar.edu.itba.paw.webapp.constraints.UniqueEmail;
 import ar.edu.itba.paw.webapp.constraints.UniqueIdNumber;
 import ar.edu.itba.paw.webapp.constraints.UniqueMobile;
+import ar.edu.itba.paw.webapp.constraints.PasswordsMatch;
 import org.springframework.format.annotation.DateTimeFormat;
 
+@PasswordsMatch(message = "{validation.passwordsMatch}")
 public class PatientForm {
 
     @UniqueIdNumber
@@ -50,8 +52,10 @@ public class PatientForm {
     private String affiliateNumber;
 
     @NotBlank(message = "{patientForm.password.required}")
-    //todo: add password constraints y cambiar a mensajes de medico
     private String password;
+
+    @NotBlank(message = "{patientForm.password.required}")
+    private String confirmPassword;
 
     public String getIdNumber() {
         return idNumber;
@@ -131,6 +135,14 @@ public class PatientForm {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public String getConfirmPassword() {
+        return confirmPassword;
+    }
+
+    public void setConfirmPassword(String confirmPassword) {
+        this.confirmPassword = confirmPassword;
     }
 
 }

@@ -142,9 +142,12 @@
                                         <div class="lg:col-span-2 space-y-6">
 
                                             <!-- Appointment Form -->
-                                            <form:form modelAttribute="appointmentForm" method="post"
-                                                action="${pageContext.request.contextPath}/appointments/create/${otherRoleId}"
-                                                class="space-y-6">
+                                            <c:url var="createUrl" value="/appointments/create/${otherRoleId}"/>
+                                            <form:form modelAttribute="appointmentForm"
+                                                       method="post"
+                                                       action="${createUrl}"
+                                                       class="space-y-6">
+
                                                 
                                                 <form:hidden path="medicId"/>
                                                 <form:hidden path="patientId"/>

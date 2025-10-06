@@ -18,7 +18,7 @@
             </h3>
         </div>
         <c:if test="${not empty editHref and not empty editText}">
-            <a href="<c:out value='${editHref}'/>" 
+            <a href="<c:url value='${editHref}'/>"
                class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-primary text-white hover:bg-primaryLight transition-colors">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 

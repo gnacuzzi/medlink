@@ -63,7 +63,7 @@
                                 editText="${i18nEditProfile}" />
 
                             <paw:appointmentInfo appointmentDuration="${medic.appointmentDuration}"
-                                editHref="${pageContext.request.contextPath}/profile/edit-appointment-duration"
+                                editHref="/profile/edit-appointment-duration"
                                 editText="${i18nEditProfile}" />
 
                         </div>

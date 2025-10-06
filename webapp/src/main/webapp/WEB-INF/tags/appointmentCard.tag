@@ -18,6 +18,10 @@
 <%@ attribute name="viewHref" required="false" %>
 <%@ attribute name="isPatient" required="false" %>
 
+<c:if test="${not empty viewHref}">
+    <c:url var="vHref" value="${viewHref}" />
+</c:if>
+
 <c:set var="dateFormatted" value="${date}" />
 
 <!-- todo: mandar status -->
@@ -86,8 +90,8 @@
         </div>
 
         <div class="shrink-0">
-            <c:if test="${not empty viewHref}">
-                <paw:viewDetailsButton href="${viewHref}" text="${i18nview}"/>
+            <c:if test="${not empty vHref}">
+                <paw:viewDetailsButton href="${vHref}" text="${i18nview}"/>
             </c:if>
         </div>
     </div>
