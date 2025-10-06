@@ -2,6 +2,7 @@ package ar.edu.itba.paw.webapp.controller;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.DayOfWeek;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Date;
@@ -265,6 +266,7 @@ public class AppointmentController {
     @GetMapping("/create/{otherRoleId}")
     public ModelAndView requestAppointmentForm(@PathVariable final UUID otherRoleId,
             final AppointmentForm form, final BindingResult errors,
+            @RequestParam(value = "week", defaultValue = "0") final int weekOffset,
             @ModelAttribute("isPatient") final Boolean isPatient,
             @ModelAttribute("User") final Optional<User> user,
             @ModelAttribute("RoleId") final UUID roleId,
@@ -308,22 +310,26 @@ public class AppointmentController {
         mav.addObject("isPatient", patientFlag);
         mav.addObject("errors", errors);
 
-        List<LocalDate> availableDates = getAvailableDates();
-        mav.addObject("availableDates",
-                availableDates.stream()
+        List<LocalDate> currentWeekDates = getWeekDates(weekOffset);
+        
+        mav.addObject("currentWeekDates", 
+                currentWeekDates.stream()
                         .map(this::toUtilDate)
                         .toList());
+        mav.addObject("currentWeekOffset", weekOffset);
         mav.addObject("medicSchedules", getMedicSchedulesForDisplay(medic.getId()));
 
-        // Generate available slots using the service for each date
-        Map<String, List<TimeSlotDto>> allSlots = new LinkedHashMap<>();
-        for (LocalDate date : availableDates) {
-            String dateKey = date.toString(); // yyyy-MM-dd format
+        Map<String, List<TimeSlotDto>> weekSlots = new LinkedHashMap<>();
+        for (LocalDate date : currentWeekDates) {
+            String dateKey = date.toString();
             List<TimeSlotDto> slots = appointmentService.getTimeSlotsAvailableByDate(medic.getId(), patient.getId(),
                     date);
-            allSlots.put(dateKey, slots);
+            weekSlots.put(dateKey, slots);
         }
-        mav.addObject("availableSlots", allSlots);
+        mav.addObject("availableSlots", weekSlots);
+        
+        LOGGER.info("Loaded slots for week {} (offset: {}) - {} days with total slots calculated", 
+                   currentWeekDates.get(0), weekOffset, currentWeekDates.size());
 
         return mav;
     }
@@ -344,7 +350,7 @@ public class AppointmentController {
         if (errors.hasErrors()) {
             LOGGER.warn("Appointment creation failed due to validation errors - otherRoleId: {}, errors: {}",
                     otherRoleId, errors.getFieldErrors().size());
-            return requestAppointmentForm(otherRoleId, form, errors, isPatient, user, roleId, currentPatient,
+            return requestAppointmentForm(otherRoleId, form, errors, 0, isPatient, user, roleId, currentPatient,
                     currentMedic);
         }
 
@@ -369,15 +375,19 @@ public class AppointmentController {
         return scheduleService.getMedicSchedules(medicId);
     }
 
-    // Helper method to get available dates (next 30 days)
-    private List<LocalDate> getAvailableDates() {
+    // Helper method to get dates for a specific week
+    private List<LocalDate> getWeekDates(int weekOffset) {
         List<LocalDate> dates = new ArrayList<>();
         LocalDate today = LocalDate.now();
-
-        for (int i = 0; i < 30; i++) {
-            dates.add(today.plusDays(i));
+        
+        // Calculate start of the target week (Monday)
+        LocalDate startOfWeek = today.plusWeeks(weekOffset)
+                .with(DayOfWeek.MONDAY);
+        
+        for (int i = 0; i < 7; i++) {
+            dates.add(startOfWeek.plusDays(i));
         }
-
+        
         return dates;
     }
 

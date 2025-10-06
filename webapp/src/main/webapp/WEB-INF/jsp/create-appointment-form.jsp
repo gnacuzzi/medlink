@@ -234,9 +234,10 @@
                                                                     <!-- Los slots se llenarán dinámicamente -->
                                                                 </div>
                                                                 <div id="noSlotsAvailable" class="hidden text-center py-8 bg-yellow-50 rounded-xl border border-yellow-200 mt-4">
-                                                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-yellow-600 mx-auto mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.5 0L4.232 18.5c-.77.833.192 2.5 1.732 2.5z" />
+                                                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-yellow-600 mx-auto mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
+                                                                        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>
                                                                     </svg>
+
                                                                     <p class="text-yellow-800 text-sm">${noSlotsAvailable}</p>
                                                                     <p class="text-yellow-600 text-xs mt-1">${chooseDifferentDate}</p>
                                                                 </div>
@@ -385,55 +386,66 @@
                                 <script type="text/javascript">
                                     var appointmentFormInitialized = false;
                                     var selectedTimeSlot = null;
-                                    var currentCalendarDate = new Date();
-                                    var availableDatesArray = [];
+                                    var currentWeekDatesArray = [];
                                     
-                                    // Initialize available dates array from JSP data
-                                    <c:forEach items="${availableDates}" var="date">
+                                    // Initialize current week dates array from JSP data
+                                    <c:forEach items="${currentWeekDates}" var="date">
                                         <fmt:formatDate value="${date}" pattern="yyyy-MM-dd" var="dateValue"/>
-                                        availableDatesArray.push('${dateValue}');
+                                        currentWeekDatesArray.push('${dateValue}');
                                     </c:forEach>
                                     
                                     // Calendar functionality - Weekly view
+                                    var currentWeekOffset = <c:out value="${currentWeekOffset != null ? currentWeekOffset : 0}"/>;
+                                    
                                     function initializeCalendar() {
                                         renderWeeklyCalendar();
                                         
                                         // Add event listeners for weekly navigation
                                         document.getElementById('prevWeek').addEventListener('click', function() {
-                                            currentCalendarDate.setDate(currentCalendarDate.getDate() - 7);
-                                            renderWeeklyCalendar();
+                                            navigateToWeek(currentWeekOffset - 1);
                                         });
                                         
                                         document.getElementById('nextWeek').addEventListener('click', function() {
-                                            currentCalendarDate.setDate(currentCalendarDate.getDate() + 7);
-                                            renderWeeklyCalendar();
+                                            navigateToWeek(currentWeekOffset + 1);
                                         });
                                     }
                                     
+                                    function navigateToWeek(weekOffset) {
+                                        // Navigate to the same URL with different week parameter
+                                        var currentUrl = new URL(window.location);
+                                        currentUrl.searchParams.set('week', weekOffset);
+                                        window.location.href = currentUrl.toString();
+                                    }
+                                    
                                     function renderWeeklyCalendar() {
-                                        // Get the start of the week (Monday)
-                                        var currentDate = new Date(currentCalendarDate);
-                                        var dayOfWeek = (currentDate.getDay() + 6) % 7; // Monday = 0
-                                        var startOfWeek = new Date(currentDate);
-                                        startOfWeek.setDate(currentDate.getDate() - dayOfWeek);
+                                        // Use the current week dates from server instead of calculating
+                                        var currentWeekDates = [];
+                                        <c:forEach items="${currentWeekDates}" var="date" varStatus="status">
+                                        <fmt:formatDate value="${date}" pattern="yyyy-MM-dd" var="dateValue"/>
+                                        currentWeekDates.push('${dateValue}');
+                                        </c:forEach>
                                         
-                                        // Calculate week range for display
-                                        var endOfWeek = new Date(startOfWeek);
-                                        endOfWeek.setDate(startOfWeek.getDate() + 6);
+                                        if (currentWeekDates.length === 0) {
+                                            return; // No dates to display
+                                        }
+                                        
+                                        // Calculate week range for display from first and last date
+                                        var startDate = new Date(currentWeekDates[0] + 'T00:00:00');
+                                        var endDate = new Date(currentWeekDates[currentWeekDates.length - 1] + 'T00:00:00');
                                         
                                         // Update week display
                                         var monthNames = ['<c:out value="${month1}"/>', '<c:out value="${month2}"/>', '<c:out value="${month3}"/>', '<c:out value="${month4}"/>', '<c:out value="${month5}"/>', '<c:out value="${month6}"/>',
                                                          '<c:out value="${month7}"/>', '<c:out value="${month8}"/>', '<c:out value="${month9}"/>', '<c:out value="${month10}"/>', '<c:out value="${month11}"/>', '<c:out value="${month12}"/>'];
-                                        var startMonth = monthNames[startOfWeek.getMonth()];
-                                        var endMonth = monthNames[endOfWeek.getMonth()];
+                                        var startMonth = monthNames[startDate.getMonth()];
+                                        var endMonth = monthNames[endDate.getMonth()];
                                         var displayText = '';
                                         
-                                        if (startOfWeek.getMonth() === endOfWeek.getMonth()) {
+                                        if (startDate.getMonth() === endDate.getMonth()) {
                                             // Same month
-                                            displayText = startOfWeek.getDate() + ' - ' + endOfWeek.getDate() + ' de ' + startMonth + ' ' + startOfWeek.getFullYear();
+                                            displayText = startDate.getDate() + ' - ' + endDate.getDate() + ' de ' + startMonth + ' ' + startDate.getFullYear();
                                         } else {
                                             // Different months
-                                            displayText = startOfWeek.getDate() + ' de ' + startMonth + ' - ' + endOfWeek.getDate() + ' de ' + endMonth + ' ' + startOfWeek.getFullYear();
+                                            displayText = startDate.getDate() + ' de ' + startMonth + ' - ' + endDate.getDate() + ' de ' + endMonth + ' ' + startDate.getFullYear();
                                         }
                                         
                                         document.getElementById('calendarWeek').textContent = displayText;
@@ -442,20 +454,22 @@
                                         var calendarDays = document.getElementById('calendarDays');
                                         calendarDays.innerHTML = '';
                                         
-                                        // Add days of the week (7 days)
-                                        for (var i = 0; i < 7; i++) {
-                                            var currentDay = new Date(startOfWeek);
-                                            currentDay.setDate(startOfWeek.getDate() + i);
+                                        // Add days of the week using server dates
+                                        for (var i = 0; i < currentWeekDates.length; i++) {
+                                            var currentDay = new Date(currentWeekDates[i] + 'T00:00:00');
                                             
                                             var dayElement = document.createElement('button');
                                             dayElement.type = 'button';
                                             dayElement.className = 'h-16 w-full text-sm rounded-xl transition-all duration-200 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary/50 flex flex-col items-center justify-center font-medium';
                                             
-                                            // Check if this date is available
-                                            var dateString = currentDay.getFullYear() + '-' + 
-                                                           String(currentDay.getMonth() + 1).padStart(2, '0') + '-' + 
-                                                           String(currentDay.getDate()).padStart(2, '0');
-                                            var isAvailable = availableDatesArray.includes(dateString);
+                                            // Set click handler to select this date
+                                            dayElement.setAttribute('data-date', currentWeekDates[i]);
+                                            dayElement.onclick = function() {
+                                                selectDate(this.getAttribute('data-date'));
+                                            };
+                                            
+                                            // Check if this date is available (since we only show current week, all dates are available for selection)
+                                            var isAvailable = true; // All dates in current week are selectable
                                             var isToday = new Date().toDateString() === currentDay.toDateString();
                                             
                                             // Day number
@@ -467,7 +481,7 @@
                                             var monthAbbrev = document.createElement('span');
                                             monthAbbrev.className = 'text-xs opacity-75';
                                             var monthShort = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun',
-                                                            'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dec'][currentDay.getMonth()];
+                                                            'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'][currentDay.getMonth()];
                                             monthAbbrev.textContent = monthShort;
                                             
                                             dayElement.appendChild(dayNumber);
@@ -475,11 +489,6 @@
                                             
                                             if (isAvailable) {
                                                 dayElement.className += ' text-ink hover:bg-primary hover:text-white cursor-pointer border-2 border-border bg-white shadow-sm';
-                                                dayElement.onclick = (function(dateStr) {
-                                                    return function() {
-                                                        selectDate(dateStr);
-                                                    };
-                                                })(dateString);
                                             } else {
                                                 dayElement.className += ' text-muted cursor-not-allowed opacity-40 bg-gray-50 border border-gray-200';
                                                 dayElement.disabled = true;
@@ -493,7 +502,7 @@
                                             
                                             // Check if this date is selected
                                             var selectedDate = document.getElementById('appointmentDate').value;
-                                            if (selectedDate === dateString) {
+                                            if (selectedDate === currentWeekDates[i]) {
                                                 dayElement.className = dayElement.className.replace('hover:bg-primary hover:text-white', '').replace('border-border', 'border-primary');
                                                 dayElement.className += ' bg-primary text-ink border-primary shadow-lg transform scale-105';
                                                 // Ensure the day number and month text are also dark
@@ -508,10 +517,6 @@
                                     function selectDate(dateString) {
                                         // Update hidden input
                                         document.getElementById('appointmentDate').value = dateString;
-                                        
-                                        // Update current calendar date to show the week containing the selected date
-                                        var selectedDate = new Date(dateString + 'T00:00:00');
-                                        currentCalendarDate = new Date(selectedDate);
                                         
                                         // Trigger time slots update
                                         updateTimeSlots();
