@@ -56,10 +56,12 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                           d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
-                      <span>${appointment.appointmentAt.dayOfMonth}/${appointment.appointmentAt.monthValue < 10 ? '0'
-                          : '' }${appointment.appointmentAt.monthValue}/${appointment.appointmentAt.year}
-                          ${appointment.appointmentAt.hour}:${appointment.appointmentAt.minute < 10 ? '0' : ''
-                          }${appointment.appointmentAt.minute}</span>
+                      <span>
+                        <c:set var="appointmentDateFormatted">
+                          <paw:dateFormat date="${appointment.appointmentAt}" type="datetime-long" />
+                        </c:set>
+                        <c:out value="${appointmentDateFormatted}" />
+                      </span>
                     </div>
                     <div class="flex items-center gap-1">
                       <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24"
