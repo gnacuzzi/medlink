@@ -6,8 +6,11 @@ import ar.edu.itba.paw.model.Schedule;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.model.exceptions.ScheduleConflictException;
 import ar.edu.itba.paw.model.exceptions.ScheduleNotFoundException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
@@ -17,6 +20,9 @@ import java.util.UUID;
 @Service
 public class ScheduleServiceImpl implements ScheduleService {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(ScheduleServiceImpl.class);
+
+
     private final ScheduleDao scheduleDao;
 
     @Autowired
@@ -24,53 +30,78 @@ public class ScheduleServiceImpl implements ScheduleService {
         this.scheduleDao = scheduleDao;
     }
 
+    @Transactional
     @Override
     public Schedule findById(UUID id) {
+        LOGGER.info("Finding schedule by ID: {}", id);
         if (id == null) {
+            LOGGER.error("Attempted to find schedule with null ID");
             throw new InvalidParameterException("Schedule ID cannot be null");
         }
         Schedule schedule = scheduleDao.findById(id);
         if (schedule == null) {
+            LOGGER.warn("Schedule not found with ID: {}", id);
             throw new ScheduleNotFoundException("Schedule with ID " + id + " not found");
         }
+        LOGGER.info("Found schedule with ID: {}, medic: {}, day: {}, time: {}-{}", 
+                   id, schedule.getMedicId(), schedule.getWeekday(), schedule.getStartTime(), schedule.getEndTime());
         return schedule;
     }
 
+    @Transactional
     @Override
     public List<Schedule> getMedicSchedules(UUID medicId) {
+        LOGGER.info("Getting all schedules for medic: {}", medicId);
         if (medicId == null) {
+            LOGGER.error("Attempted to get schedules with null medic ID");
             throw new InvalidParameterException("Medic ID cannot be null");
         }
-        return scheduleDao.findByMedicId(medicId);
+        List<Schedule> schedules = scheduleDao.findByMedicId(medicId);
+        LOGGER.info("Found {} schedules for medic: {}", schedules.size(), medicId);
+        return schedules;
     }
 
+    @Transactional
     @Override
     public List<Schedule> getMedicSchedulesForDay(UUID medicId, DayOfWeek weekday) {
+        LOGGER.info("Getting schedules for medic: {} on weekday: {}", medicId, weekday);
         if (medicId == null) {
+            LOGGER.error("Attempted to get schedules with null medic ID");
             throw new InvalidParameterException("Medic ID cannot be null");
         }
         if (weekday == null) {
+            LOGGER.error("Attempted to get schedules with null weekday");
             throw new InvalidParameterException("Weekday cannot be null");
         }
-        return scheduleDao.findByMedicIdAndWeekday(medicId, weekday);
+        List<Schedule> schedules = scheduleDao.findByMedicIdAndWeekday(medicId, weekday);
+        LOGGER.info("Found {} schedules for medic: {} on {}", schedules.size(), medicId, weekday);
+        return schedules;
     }
 
+    @Transactional
     @Override
     public Schedule createSchedule(UUID medicId, DayOfWeek weekday, LocalTime startTime, LocalTime endTime) {
+        LOGGER.info("Creating schedule for medic: {} on {} from {} to {}", medicId, weekday, startTime, endTime);
         validateScheduleParameters(medicId, weekday, startTime, endTime);
         
         validateTimeLogic(startTime, endTime);
         
         if (scheduleDao.hasTimeConflict(medicId, weekday, startTime, endTime, null)) {
+            LOGGER.warn("Schedule conflict detected for medic: {} on {} from {} to {}", medicId, weekday, startTime, endTime);
             throw new ScheduleConflictException("Schedule conflicts with existing schedule for " + weekday);
         }
         
-        return scheduleDao.create(medicId, weekday, startTime, endTime);
+        Schedule createdSchedule = scheduleDao.create(medicId, weekday, startTime, endTime);
+        LOGGER.info("Successfully created schedule with ID: {} for medic: {}", createdSchedule.getId(), medicId);
+        return createdSchedule;
     }
 
+    @Transactional
     @Override
     public Schedule updateSchedule(UUID scheduleId, DayOfWeek weekday, LocalTime startTime, LocalTime endTime) {
+        LOGGER.info("Updating schedule with ID: {} to {} from {} to {}", scheduleId, weekday, startTime, endTime);
         if (scheduleId == null) {
+            LOGGER.error("Attempted to update schedule with null ID");
             throw new InvalidParameterException("Schedule ID cannot be null");
         }
         
@@ -81,6 +112,7 @@ public class ScheduleServiceImpl implements ScheduleService {
         validateTimeLogic(startTime, endTime);
         
         if (scheduleDao.hasTimeConflict(existingSchedule.getMedicId(), weekday, startTime, endTime, scheduleId)) {
+            LOGGER.warn("Schedule update conflict detected for schedule: {} on {} from {} to {}", scheduleId, weekday, startTime, endTime);
             throw new ScheduleConflictException("Schedule conflicts with existing schedule for " + weekday);
         }
         
@@ -88,62 +120,88 @@ public class ScheduleServiceImpl implements ScheduleService {
         existingSchedule.setStartTime(startTime);
         existingSchedule.setEndTime(endTime);
         
-        return scheduleDao.update(existingSchedule);
+        Schedule updatedSchedule = scheduleDao.update(existingSchedule);
+        LOGGER.info("Successfully updated schedule with ID: {}", scheduleId);
+        return updatedSchedule;
     }
 
+    @Transactional
     @Override
     public void deleteSchedule(UUID scheduleId) {
+        LOGGER.info("Deleting schedule with ID: {}", scheduleId);
         if (scheduleId == null) {
+            LOGGER.error("Attempted to delete schedule with null ID");
             throw new InvalidParameterException("Schedule ID cannot be null");
         }
         
         findById(scheduleId);
         
         scheduleDao.delete(scheduleId);
+        LOGGER.info("Successfully deleted schedule with ID: {}", scheduleId);
     }
 
+    @Transactional
     @Override
     public void updateAllMedicSchedules(UUID medicId, List<Schedule> newSchedules) {
+        LOGGER.info("Updating all schedules for medic: {} with {} new schedules", medicId, newSchedules != null ? newSchedules.size() : 0);
         if (medicId == null) {
+            LOGGER.error("Attempted to update schedules with null medic ID");
             throw new InvalidParameterException("Medic ID cannot be null");
         }
         
         if (newSchedules == null) {
+            LOGGER.error("Attempted to update schedules with null schedules list");
             throw new InvalidParameterException("Schedules list cannot be null");
         }
         
         validateSchedules(medicId, newSchedules);
         
+        LOGGER.info("Deleting existing schedules for medic: {}", medicId);
         scheduleDao.deleteByMedicId(medicId);
         
+        LOGGER.info("Creating {} new schedules for medic: {}", newSchedules.size(), medicId);
         for (Schedule schedule : newSchedules) {
             scheduleDao.create(medicId, schedule.getWeekday(), schedule.getStartTime(), schedule.getEndTime());
+            LOGGER.info("Created schedule for medic: {} on {} from {} to {}", 
+                       medicId, schedule.getWeekday(), schedule.getStartTime(), schedule.getEndTime());
         }
+        LOGGER.info("Successfully updated all schedules for medic: {}", medicId);
     }
 
+    @Transactional(readOnly = true)
     @Override
     public boolean isMedicAvailable(UUID medicId, DayOfWeek weekday, LocalTime time) {
+        LOGGER.info("Checking if medic: {} is available on {} at {}", medicId, weekday, time);
         if (medicId == null || weekday == null || time == null) {
+            LOGGER.warn("Invalid parameters for availability check - medicId: {}, weekday: {}, time: {}", medicId, weekday, time);
             return false;
         }
-        return scheduleDao.isMedicAvailableAt(medicId, weekday, time);
+        boolean isAvailable = scheduleDao.isMedicAvailableAt(medicId, weekday, time);
+        LOGGER.info("Medic: {} availability on {} at {}: {}", medicId, weekday, time, isAvailable);
+        return isAvailable;
     }
 
+    @Transactional(readOnly = true)
     @Override
     public void validateSchedules(UUID medicId, List<Schedule> schedules) {
+        LOGGER.info("Validating {} schedules for medic: {}", schedules != null ? schedules.size() : 0, medicId);
         if (medicId == null) {
+            LOGGER.error("Attempted to validate schedules with null medic ID");
             throw new InvalidParameterException("Medic ID cannot be null");
         }
         
         if (schedules == null) {
+            LOGGER.error("Attempted to validate null schedules list");
             throw new InvalidParameterException("Schedules list cannot be null");
         }
         
+        LOGGER.info("Validating individual schedule parameters and time logic");
         for (Schedule schedule : schedules) {
             validateScheduleParameters(medicId, schedule.getWeekday(), schedule.getStartTime(), schedule.getEndTime());
             validateTimeLogic(schedule.getStartTime(), schedule.getEndTime());
         }
         
+        LOGGER.info("Checking for conflicts between {} schedules", schedules.size());
         for (int i = 0; i < schedules.size(); i++) {
             for (int j = i + 1; j < schedules.size(); j++) {
                 Schedule schedule1 = schedules.get(i);
@@ -152,33 +210,42 @@ public class ScheduleServiceImpl implements ScheduleService {
                 if (schedule1.getWeekday() == schedule2.getWeekday()) {
                     if (timesOverlap(schedule1.getStartTime(), schedule1.getEndTime(),
                                    schedule2.getStartTime(), schedule2.getEndTime())) {
+                        LOGGER.error("Schedule conflict detected on {} between {}-{} and {}-{}", 
+                                   schedule1.getWeekday(), schedule1.getStartTime(), schedule1.getEndTime(),
+                                   schedule2.getStartTime(), schedule2.getEndTime());
                         throw new ScheduleConflictException("Conflicting schedules for " + schedule1.getWeekday());
                     }
                 }
             }
         }
+        LOGGER.info("Successfully validated all {} schedules for medic: {}", schedules.size(), medicId);
     }
 
     private void validateScheduleParameters(UUID medicId, DayOfWeek weekday, LocalTime startTime, LocalTime endTime) {
         if (medicId == null) {
+            LOGGER.error("Schedule validation failed: null medic ID");
             throw new InvalidParameterException("Medic ID cannot be null");
         }
         
         if (weekday == null) {
+            LOGGER.error("Schedule validation failed: null weekday for medic: {}", medicId);
             throw new InvalidParameterException("Weekday cannot be null");
         }
         
         if (startTime == null) {
+            LOGGER.error("Schedule validation failed: null start time for medic: {} on {}", medicId, weekday);
             throw new InvalidParameterException("Start time cannot be null");
         }
         
         if (endTime == null) {
+            LOGGER.error("Schedule validation failed: null end time for medic: {} on {}", medicId, weekday);
             throw new InvalidParameterException("End time cannot be null");
         }
     }
 
     private void validateTimeLogic(LocalTime startTime, LocalTime endTime) {
         if (startTime.isAfter(endTime) || startTime.equals(endTime)) {
+            LOGGER.error("Invalid time logic: start time {} must be before end time {}", startTime, endTime);
             throw new InvalidParameterException("Start time must be before end time");
         }
     }

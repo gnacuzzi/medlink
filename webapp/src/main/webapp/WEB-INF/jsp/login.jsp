@@ -9,6 +9,7 @@
 <spring:message code="login.password" var="i18nPassword" text="Contraseña"/>
 <spring:message code="login.rememberMe" var="i18nRememberMe" text="Recordarme"/>
 <spring:message code="login.submit" var="i18nSubmit" text="Iniciar Sesión"/>
+<spring:message code="login.forgotPassword" var="i18nForgotPassword" text="¿Olvidaste tu contraseña?"/>
 <spring:message code="login.registerMedic" var="i18nRegisterMedic" text="¿Eres médico? Regístrate aquí"/>
 <spring:message code="login.registerPatient" var="i18nRegisterPatient" text="¿Eres paciente? Regístrate aquí"/>
 <spring:message code="login.email.placeholder" var="i18nEmailPlaceholder" text="Ingrese su email"/>
@@ -16,6 +17,7 @@
 
 
 <c:url value="/login" var="loginUrl"/>
+<c:url value="/request-new-password" var="forgotPasswordUrl"/>
 <c:url value="/register/medic" var="medicRegisterUrl"/>
 <c:url value="/register/patient" var="patientRegisterUrl"/>
 
@@ -29,9 +31,9 @@
 
     <link rel="stylesheet" href="<c:url value='/css/component.css'/>">
     <link rel="icon" type="image/png"
-          href="${pageContext.request.contextPath}/resources/img/favicon.png">
+          href="<c:url value='/resources/img/favicon.png'/>">
     <link rel="icon" type="image/x-icon"
-          href="${pageContext.request.contextPath}/resources/img/favicon.ico">
+          href="<c:url value='/resources/img/favicon.ico'/>">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -79,12 +81,19 @@
                                placeholder="${i18nPasswordPlaceholder}"/>
                     </paw:formField>
 
-                    <div class="flex items-center">
-                        <input name="j_rememberme" id="j_rememberme" type="checkbox"
-                               class="h-4 w-4 text-primary focus:ring-primary border-border rounded">
-                        <label for="j_rememberme" class="ml-2 block text-sm text-ink">
-                            ${i18nRememberMe}
-                        </label>
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <input name="j_rememberme" id="j_rememberme" type="checkbox"
+                                   class="h-4 w-4 text-primary focus:ring-primary border-border rounded">
+                            <label for="j_rememberme" class="ml-2 block text-sm text-ink">
+                                ${i18nRememberMe}
+                            </label>
+                        </div>
+                        <div class="text-sm">
+                            <a href="${forgotPasswordUrl}" class="text-primary hover:text-primaryLight">
+                                ${i18nForgotPassword}
+                            </a>
+                        </div>
                     </div>
 
                     <div class="pt-4">

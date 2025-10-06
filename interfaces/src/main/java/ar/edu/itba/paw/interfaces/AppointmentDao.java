@@ -1,7 +1,9 @@
 package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.Appointment;
+import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
+import ar.edu.itba.paw.model.Patient;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -9,7 +11,7 @@ import java.util.UUID;
 public interface AppointmentDao {
     Appointment findById(UUID id);
 
-    PaginatedResult<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate, LocalDateTime endDate,
+    PaginatedResult<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate, LocalDateTime endDate, boolean isDescending,
             int page, int pageSize);
 
     Appointment create(UUID medicId, UUID patientId, LocalDateTime appointmentAt, String reason);
@@ -19,4 +21,24 @@ public interface AppointmentDao {
     void delete(UUID id);
 
     boolean hasConflictingAppointment(UUID medicId, LocalDateTime appointmentAt, UUID excludeAppointmentId);
+
+    PaginatedResult<Medic> findMedicsByPatient(UUID patientId, String specialty, String licenseNumber,
+                                               int page, int pageSize);
+
+    PaginatedResult<Patient> findPatientsByMedic(UUID medicId, String affiliateNumber, String idNumber, String coverageName, String medicEmail,
+                                                 int page, int pageSize);
+
+    boolean isOwnedByPatientUsername(UUID appointmentId, String username);
+
+    boolean isOwnedByMedicUsername(UUID appointmentId, String username);
+
+    long countPendingAppointmentsByMedic(UUID medicId);
+
+    long countPendingAppointmentsByPatient(UUID patientId);
+
+    long countUniqueMedicsByPatient(UUID patientId);
+
+    long countUniquePatientsByMedic(UUID medicId);
+
+    boolean hasAppointmentBetweenMedicAndPatient(UUID patientId, String medicUsername);
 }

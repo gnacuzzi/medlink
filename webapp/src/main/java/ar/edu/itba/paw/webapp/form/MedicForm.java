@@ -8,8 +8,10 @@ import ar.edu.itba.paw.webapp.constraints.UniqueEmail;
 import ar.edu.itba.paw.webapp.constraints.UniqueIdNumber;
 import ar.edu.itba.paw.webapp.constraints.UniqueLicenseNumber;
 import ar.edu.itba.paw.webapp.constraints.UniqueMobile;
+import ar.edu.itba.paw.webapp.constraints.PasswordsMatch;
 import org.springframework.format.annotation.DateTimeFormat;
 
+@PasswordsMatch(message = "{validation.passwordsMatch}")
 public class MedicForm {
     @UniqueIdNumber
     @Size(max = 8, message = "{patientForm.idNumber.tooLong}")
@@ -46,8 +48,26 @@ public class MedicForm {
     private String licenseNumber;
 
     @NotBlank(message = "{patientForm.password.required}")
-    //todo: add password constraints
     private String password;
+
+    @NotBlank(message = "{patientForm.password.required}")
+    private String confirmPassword;
+
+    @Size(max = 128, message = "{officeForm.address.tooLong}")
+    @NotBlank(message = "{officeForm.address.required}")
+    private String address;
+
+    @NotBlank(message = "{officeForm.city.required}")
+    @Size(max = 64, message = "{officeForm.city.tooLong}")
+    private String city;
+
+    @NotBlank(message = "{officeForm.postalCode.required}")
+    @Size(max = 10, message = "{officeForm.postalCode.tooLong}")
+    private String postalCode;
+
+    @NotBlank(message = "{officeForm.country.required}")
+    @Size(max = 64, message = "{officeForm.country.tooLong}")
+    private String country;
 
     public String getIdNumber() {
         return idNumber;
@@ -119,6 +139,46 @@ public class MedicForm {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public String getConfirmPassword() {
+        return confirmPassword;
+    }
+
+    public void setConfirmPassword(String confirmPassword) {
+        this.confirmPassword = confirmPassword;
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public void setAddress(String address) {
+        this.address = address;
+    }
+
+    public String getCity() {
+        return city;
+    }
+
+    public void setCity(String city) {
+        this.city = city;
+    }
+
+    public String getPostalCode() {
+        return postalCode;
+    }
+
+    public void setPostalCode(String postalCode) {
+        this.postalCode = postalCode;
+    }
+
+    public String getCountry() {
+        return country;
+    }
+
+    public void setCountry(String country) {
+        this.country = country;
     }
 
 }

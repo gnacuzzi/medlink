@@ -2,6 +2,7 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
 
 <spring:message code="timePicker.placeholder" var="placeholder" />
 <spring:message code="timePicker.selectedTime" var="selectedTime" />
@@ -104,7 +105,7 @@
     </div>
     
     <!-- Hidden input for the actual time value -->
-    <input type="hidden" name="${path}" id="${id}" />
+    <form:input path="${path}" type="hidden" id="${id}" />
 </div>
 
 <script>
@@ -122,9 +123,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const display = document.getElementById('${id}_display');
     const hiddenInput = document.getElementById('${id}');
     
-    // Initialize with existing value if any
+    // Initialize with existing value from Spring Form binding
     const existingValue = hiddenInput.value;
-    if (existingValue) {
+    if (existingValue && existingValue.trim() !== '') {
         const [hour, minute] = existingValue.split(':');
         window.timePickerState['${id}'].hour = parseInt(hour);
         window.timePickerState['${id}'].minute = parseInt(minute);

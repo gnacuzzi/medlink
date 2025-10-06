@@ -5,25 +5,36 @@ import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.PropertySource;
 import org.springframework.context.support.ReloadableResourceBundleMessageSource;
 import org.springframework.core.io.Resource;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.SimpleDriverDataSource;
 import org.springframework.jdbc.datasource.init.DataSourceInitializer;
 import org.springframework.jdbc.datasource.init.DatabasePopulator;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.lang.NonNull;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.multipart.MultipartResolver;
 import org.springframework.web.multipart.commons.CommonsMultipartResolver;
 import org.springframework.web.servlet.ViewResolver;
+import org.springframework.web.servlet.view.InternalResourceViewResolver;
+import org.springframework.web.servlet.view.JstlView;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
+import org.springframework.web.servlet.i18n.SessionLocaleResolver;
+import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.scheduling.annotation.EnableAsync;
-import org.springframework.web.servlet.view.InternalResourceViewResolver;
-import org.springframework.web.servlet.view.JstlView;
+import org.springframework.web.filter.HiddenHttpMethodFilter;
+
+import java.util.Locale;
 import org.thymeleaf.spring4.SpringTemplateEngine;
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 import org.thymeleaf.templateresolver.ITemplateResolver;
@@ -35,13 +46,21 @@ import java.util.concurrent.TimeUnit;
 
 @EnableAsync
 @EnableWebMvc
+@EnableTransactionManagement
 @ComponentScan({ "ar.edu.itba.paw.webapp.controller", "ar.edu.itba.paw.services",
         "ar.edu.itba.paw.persistence", "ar.edu.itba.paw.webapp.auth" })
 @Configuration
+@PropertySource("classpath:application.properties")
 public class WebConfig implements WebMvcConfigurer {
 
     @Value("classpath:db/schema.sql")
     private Resource schemaSql;
+
+    @Value("classpath:db/after_schema.sql")
+    private Resource afterSchemaSql;
+
+    @Value("classpath:db/init_schema.sql")
+    private Resource initSchemaSql;
 
     @Bean
     public ViewResolver viewResolver() {
@@ -71,35 +90,79 @@ public class WebConfig implements WebMvcConfigurer {
     }
 
     @Bean
-    public DataSource dataSource() {
+    public LocaleResolver localeResolver() {
+        SessionLocaleResolver resolver = new SessionLocaleResolver();
+        resolver.setDefaultLocale(Locale.forLanguageTag("en"));
+        return resolver;
+    }
+
+    @Bean
+    public UserLocaleInterceptor userLocaleInterceptor() {
+        return new UserLocaleInterceptor();
+    }
+
+    @Bean
+    public HiddenHttpMethodFilter hiddenHttpMethodFilter() {
+        return new HiddenHttpMethodFilter();
+    }
+
+    @Bean
+    public BrowserLocaleInterceptor browserLocaleInterceptor() {
+        return new BrowserLocaleInterceptor();
+    }
+
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        // 1. BrowserLocaleInterceptor - menor prioridad
+        registry.addInterceptor(browserLocaleInterceptor()).order(1);
+
+        // 2. UserLocaleInterceptor - para usuarios autenticados
+        registry.addInterceptor(userLocaleInterceptor()).order(2);
+
+        // 1. LocaleChangeInterceptor - máxima prioridad (procesa ?lang=)
+        LocaleChangeInterceptor localeInterceptor = new LocaleChangeInterceptor();
+        localeInterceptor.setParamName("lang");
+        registry.addInterceptor(localeInterceptor).order(3);
+    }
+
+    @Bean
+    public DataSource dataSource(
+            @Value("${db.host}") String dbHost,
+            @Value("${db.name}") String dbName,
+            @Value("${db.user}") String dbUser,
+            @Value("${db.password}") String dbPassword) {
         final SimpleDriverDataSource ds = new SimpleDriverDataSource();
         ds.setDriverClass(org.postgresql.Driver.class);
 
-        // Para Docker: usar variables de entorno, para local: valores por defecto
-        // TODO: mover esto a application.properties
-        String dbHost = System.getenv("DB_HOST") != null ? System.getenv("DB_HOST") : "localhost";
-        String dbName = System.getenv("DB_NAME") != null ? System.getenv("DB_NAME") : "paw";
-        String dbUser = System.getenv("DB_USER") != null ? System.getenv("DB_USER") : "root";
-        String dbPass = System.getenv("DB_PASS") != null ? System.getenv("DB_PASS") : "root";
-
         ds.setUrl("jdbc:postgresql://" + dbHost + ":5432/" + dbName);
         ds.setUsername(dbUser);
-        ds.setPassword(dbPass);
+        ds.setPassword(dbPassword);
         return ds;
     }
 
     @Bean
-    public DataSourceInitializer dataSourceInitializer() {
+    public DataSourceInitializer dataSourceInitializer(
+            @Value("${db.host}") String dbHost,
+            @Value("${db.name}") String dbName,
+            @Value("${db.user}") String dbUser,
+            @Value("${db.password}") String dbPassword) {
         final DataSourceInitializer dsi = new DataSourceInitializer();
-        dsi.setDataSource(dataSource());
+        dsi.setDataSource(dataSource(dbHost, dbName, dbUser, dbPassword));
         dsi.setDatabasePopulator(dataSourcePopulator());
         return dsi;
     }
 
     private DatabasePopulator dataSourcePopulator() {
         final ResourceDatabasePopulator dbp = new ResourceDatabasePopulator();
+        dbp.addScript(initSchemaSql);
         dbp.addScript(schemaSql);
+        dbp.addScript(afterSchemaSql);
         return dbp;
+    }
+
+    @Bean
+    public PlatformTransactionManager transactionManager(final DataSource ds) {
+        return new DataSourceTransactionManager(ds);
     }
 
     @Override
@@ -109,44 +172,25 @@ public class WebConfig implements WebMvcConfigurer {
     }
 
     @Bean
-    public JavaMailSender getJavaMailSender() {
+    public JavaMailSender getJavaMailSender(
+            @Value("${spring.mail.host}") String emailHost,
+            @Value("${spring.mail.port}") int emailPort,
+            @Value("${spring.mail.username}") String emailUsername,
+            @Value("${spring.mail.password}") String emailPassword) {
         JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
 
-        String emailHost = System.getenv("EMAIL_HOST");
-        String emailPort = System.getenv("EMAIL_PORT");
-        String emailUsername = System.getenv("GMAIL_USERNAME");
-        String emailPassword = System.getenv("GMAIL_PASSWORD");
-
-        if (emailHost == null) {
-            emailHost = "smtp.gmail.com";
-        }
-        if (emailPort == null) {
-            emailPort = "587";
-        }
-        if (emailUsername == null) {
-            emailUsername = "contactomedlink@gmail.com";
-        }
-        if (emailPassword == null) {
-            // TODO: mover esto a application.properties
-            emailPassword = "ruybmlmaqcjfqohb";
-        }
-
         mailSender.setHost(emailHost);
-        mailSender.setPort(Integer.parseInt(emailPort));
+        mailSender.setPort(emailPort);
         mailSender.setUsername(emailUsername);
         mailSender.setPassword(emailPassword);
 
         Properties props = mailSender.getJavaMailProperties();
+        props.put("mail.smtp.auth", "true");
+        props.put("mail.smtp.starttls.enable", "true");
+        props.put("mail.transport.protocol", "smtp");
 
         if (emailHost.contains("gmail.com")) {
             props.put("mail.smtp.ssl.protocols", "TLSv1.2");
-            props.put("mail.transport.protocol", "smtp");
-            props.put("mail.smtp.auth", "true");
-            props.put("mail.smtp.starttls.enable", "true");
-        } else {
-            props.put("mail.transport.protocol", "smtp");
-            props.put("mail.smtp.auth", "true");
-            props.put("mail.smtp.starttls.enable", "true");
         }
 
         props.put("mail.debug", "true");

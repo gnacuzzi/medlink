@@ -3,9 +3,23 @@
 <%@ attribute name="paginatedResult" required="true" type="ar.edu.itba.paw.model.PaginatedResult" %>
 <%@ attribute name="baseUrl" required="false" type="java.lang.String" %>
 <%@ attribute name="defaultSize" required="false" type="java.lang.String" %>
+<%@ attribute name="pageParam" required="false" type="java.lang.String" %>
+<%@ attribute name="sizeParam" required="false" type="java.lang.String" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 
-<c:set var="effectiveSize" value="${empty param.size ? (empty defaultSize ? paginatedResult.pageSize : defaultSize) : param.size}"/>
+<c:set var="pageParamName" value="${empty pageParam ? 'page' : pageParam}" />
+<c:set var="sizeParamName" value="${empty sizeParam ? 'size' : sizeParam}" />
+
+<c:set var="rawPath" value="${empty baseUrl ? pageContext.request.requestURI : baseUrl}" />
+<c:if test="${fn:startsWith(rawPath, pageContext.request.contextPath)}">
+    <c:set var="rawPath"
+           value="${fn:substring(rawPath, fn:length(pageContext.request.contextPath), fn:length(rawPath))}" />
+</c:if>
+<c:set var="path" value="${fn:startsWith(rawPath, '/') ? rawPath : '/'.concat(rawPath)}" />
+
+
+
+<c:set var="effectiveSize" value="${empty param[sizeParamName] ? (empty defaultSize ? paginatedResult.pageSize : defaultSize) : param[sizeParamName]}"/>
 
 <c:if test="${paginatedResult.totalItems > 0}">
     <div class="text-center text-sm text-muted mt-4 mb-2">
@@ -15,7 +29,7 @@
 </c:if>
 
 <c:if test="${paginatedResult.totalItems > 0}">
-    <c:set var="basePageUrl" value="${empty baseUrl ? '' : baseUrl}"/>
+    <c:set var="basePageUrl" value="${empty path ? '' : path}"/>
     
     <div class="flex flex-col gap-4">
         <c:if test="${paginatedResult.totalPages > 1}">
@@ -28,8 +42,15 @@
             <c:choose>
                 <c:when test="${paginatedResult.hasPrevious()}">
                     <c:url value="${basePageUrl}" var="firstPageUrl">
-                        <c:param name="page" value="1"/>
-                        <c:param name="size" value="${effectiveSize}"/>
+                        <c:forEach var="pv" items="${paramValues}">
+                            <c:if test="${pv.key ne pageParamName && pv.key ne sizeParamName}">
+                                <c:forEach var="v" items="${pv.value}">
+                                    <c:param name="${pv.key}" value="${v}" />
+                                </c:forEach>
+                            </c:if>
+                        </c:forEach>
+                        <c:param name="${pageParamName}" value="1"/>
+                        <c:param name="${sizeParamName}" value="${effectiveSize}"/>
                     </c:url>
                     <a href="${firstPageUrl}" 
                        class="px-2 py-2 text-sm border border-border rounded-lg hover:bg-soft transition-colors"
@@ -51,8 +72,15 @@
             <c:choose>
                 <c:when test="${paginatedResult.hasPrevious()}">
                     <c:url value="${basePageUrl}" var="prevPageUrl">
-                        <c:param name="page" value="${paginatedResult.previousPage}"/>
-                        <c:param name="size" value="${effectiveSize}"/>
+                        <c:forEach var="pv" items="${paramValues}">
+                            <c:if test="${pv.key ne pageParamName && pv.key ne sizeParamName}">
+                                <c:forEach var="v" items="${pv.value}">
+                                    <c:param name="${pv.key}" value="${v}" />
+                                </c:forEach>
+                            </c:if>
+                        </c:forEach>
+                        <c:param name="${pageParamName}" value="${paginatedResult.previousPage}"/>
+                        <c:param name="${sizeParamName}" value="${effectiveSize}"/>
                     </c:url>
                     <a href="${prevPageUrl}" 
                        class="px-3 py-2 text-sm border border-border rounded-lg hover:bg-soft transition-colors">
@@ -82,8 +110,15 @@
                 
                 <c:if test="${startPage > 1}">
                     <c:url value="${basePageUrl}" var="firstPageNumUrl">
-                        <c:param name="page" value="1"/>
-                        <c:param name="size" value="${effectiveSize}"/>
+                        <c:forEach var="pv" items="${paramValues}">
+                            <c:if test="${pv.key ne pageParamName && pv.key ne sizeParamName}">
+                                <c:forEach var="v" items="${pv.value}">
+                                    <c:param name="${pv.key}" value="${v}" />
+                                </c:forEach>
+                            </c:if>
+                        </c:forEach>
+                        <c:param name="${pageParamName}" value="1"/>
+                        <c:param name="${sizeParamName}" value="${effectiveSize}"/>
                         <c:if test="${not empty param.q}">
                             <c:param name="q" value="${param.q}"/>
                         </c:if>
@@ -104,8 +139,15 @@
                         </c:when>
                         <c:otherwise>
                             <c:url value="${basePageUrl}" var="pageNumUrl">
-                                <c:param name="page" value="${i}"/>
-                                <c:param name="size" value="${effectiveSize}"/>
+                                <c:forEach var="pv" items="${paramValues}">
+                                    <c:if test="${pv.key ne pageParamName && pv.key ne sizeParamName}">
+                                        <c:forEach var="v" items="${pv.value}">
+                                            <c:param name="${pv.key}" value="${v}" />
+                                        </c:forEach>
+                                    </c:if>
+                                </c:forEach>
+                                <c:param name="${pageParamName}" value="${i}"/>
+                                <c:param name="${sizeParamName}" value="${effectiveSize}"/>
                                 <c:if test="${not empty param.q}">
                                     <c:param name="q" value="${param.q}"/>
                                 </c:if>
@@ -123,8 +165,15 @@
                         <span class="px-2 text-muted">...</span>
                     </c:if>
                     <c:url value="${basePageUrl}" var="lastPageNumUrl">
-                        <c:param name="page" value="${paginatedResult.totalPages}"/>
-                        <c:param name="size" value="${effectiveSize}"/>
+                        <c:forEach var="pv" items="${paramValues}">
+                            <c:if test="${pv.key ne pageParamName && pv.key ne sizeParamName}">
+                                <c:forEach var="v" items="${pv.value}">
+                                    <c:param name="${pv.key}" value="${v}" />
+                                </c:forEach>
+                            </c:if>
+                        </c:forEach>
+                        <c:param name="${pageParamName}" value="${paginatedResult.totalPages}"/>
+                        <c:param name="${sizeParamName}" value="${effectiveSize}"/>
                         <c:if test="${not empty param.q}">
                             <c:param name="q" value="${param.q}"/>
                         </c:if>
@@ -137,8 +186,15 @@
             <c:choose>
                 <c:when test="${paginatedResult.hasNext()}">
                     <c:url value="${basePageUrl}" var="nextPageUrl">
-                        <c:param name="page" value="${paginatedResult.nextPage}"/>
-                        <c:param name="size" value="${effectiveSize}"/>
+                        <c:forEach var="pv" items="${paramValues}">
+                            <c:if test="${pv.key ne pageParamName && pv.key ne sizeParamName}">
+                                <c:forEach var="v" items="${pv.value}">
+                                    <c:param name="${pv.key}" value="${v}" />
+                                </c:forEach>
+                            </c:if>
+                        </c:forEach>
+                        <c:param name="${pageParamName}" value="${paginatedResult.nextPage}"/>
+                        <c:param name="${sizeParamName}" value="${effectiveSize}"/>
                         <c:if test="${not empty param.q}">
                             <c:param name="q" value="${param.q}"/>
                         </c:if>
@@ -168,8 +224,15 @@
             <c:choose>
                 <c:when test="${paginatedResult.hasNext()}">
                     <c:url value="${basePageUrl}" var="lastPageUrl">
-                        <c:param name="page" value="${paginatedResult.totalPages}"/>
-                        <c:param name="size" value="${effectiveSize}"/>
+                        <c:forEach var="pv" items="${paramValues}">
+                            <c:if test="${pv.key ne pageParamName && pv.key ne sizeParamName}">
+                                <c:forEach var="v" items="${pv.value}">
+                                    <c:param name="${pv.key}" value="${v}" />
+                                </c:forEach>
+                            </c:if>
+                        </c:forEach>
+                        <c:param name="${pageParamName}" value="${paginatedResult.totalPages}"/>
+                        <c:param name="${sizeParamName}" value="${effectiveSize}"/>
                         <c:if test="${not empty param.q}">
                             <c:param name="q" value="${param.q}"/>
                         </c:if>
@@ -195,20 +258,20 @@
         </c:if>
         
         <div class="flex justify-center">
-  <form method="get" action="${empty basePageUrl ? '' : basePageUrl}" class="flex items-center justify-center space-x-2 text-sm">
+  <form method="get" action="<c:url value='${baseUrl}'/>" class="flex items-center justify-center space-x-2 text-sm">
 
     <c:forEach var="e" items="${paramValues}">
-      <c:if test="${e.key ne 'page' && e.key ne 'size'}">
+      <c:if test="${e.key ne pageParamName && e.key ne sizeParamName}">
         <c:forEach var="v" items="${e.value}">
           <input type="hidden" name="${e.key}" value="${fn:escapeXml(v)}" />
         </c:forEach>
       </c:if>
     </c:forEach>
 
-    <input type="hidden" name="page" value="1"/>
+    <input type="hidden" name="${pageParamName}" value="1"/>
 
-    <label for="pageSize" class="text-muted"><spring:message code="pagination.show"/>:</label>
-    <select id="pageSize" name="size"
+    <label class="text-muted"><spring:message code="pagination.show"/>:</label>
+    <select name="${sizeParamName}"
             onchange="this.form.submit()"
             class="bg-soft border border-border rounded-lg px-2 py-1 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
       <option value="5"  ${effectiveSize == 5  ? 'selected' : ''}>5</option>
@@ -222,14 +285,25 @@
     </div>
     
     <script>
-        window.addEventListener('pageshow', () => {
-            const sel = document.getElementById('pageSize');
-            if (!sel) return;
+    (function(){
+        var script = document.currentScript;
+        var container = script && script.previousElementSibling ? script.previousElementSibling : script.parentElement;
+        if (!container) return;
+        var sel = container.querySelector('select[name="${sizeParamName}"]');
+        if (!sel) return;
 
-            const s = new URLSearchParams(location.search).get('size') ?? '${empty defaultSize ? paginatedResult.pageSize : defaultSize}';
+        function sync() {
+            var paramValue = new URLSearchParams(location.search).get('${sizeParamName}');
+            var defaultVal = '${empty defaultSize ? paginatedResult.pageSize : defaultSize}';
+            var s = paramValue !== null ? paramValue : defaultVal;
             if (sel.value !== s) sel.value = s;
-        });
+        }
+
+        sync();
+        window.addEventListener('pageshow', sync);
+    })();
     </script>
+
 
 
 </c:if>

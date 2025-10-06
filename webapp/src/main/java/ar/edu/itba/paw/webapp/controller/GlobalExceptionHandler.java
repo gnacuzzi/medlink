@@ -10,12 +10,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.ModelAndView;
 
+import java.io.IOException;
+
 @ControllerAdvice
 public class GlobalExceptionHandler {
 
     @ExceptionHandler({ UserNotFoundException.class, MedicNotFoundException.class,
             PatientNotFoundException.class, ExamNotFoundException.class,
-            FileNotFoundException.class, PageNotFoundException.class })
+            FileNotFoundException.class, PageNotFoundException.class,
+            AppointmentNotFoundException.class })
     public ModelAndView handleEntityNotFound(GenericRuntimeException ex, HttpServletRequest req) {
         ModelAndView mav = new ModelAndView("error/404");
         mav.addObject("path", req.getRequestURI());
@@ -23,7 +26,9 @@ public class GlobalExceptionHandler {
         return mav;
     }
 
-    @ExceptionHandler({ DuplicateEntityException.class, InvalidParameterException.class })
+    @ExceptionHandler({ DuplicateEntityException.class, InvalidParameterException.class, 
+            InvalidTokenException.class, DataInconsistencyException.class,
+            IOException.class})
     public ModelAndView handleBadRequest(GenericRuntimeException ex, HttpServletRequest req) {
         ModelAndView mav = new ModelAndView("error/500");
         mav.addObject("path", req.getRequestURI());

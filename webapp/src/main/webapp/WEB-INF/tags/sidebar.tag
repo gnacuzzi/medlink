@@ -1,5 +1,6 @@
 <%@ tag language="java" pageEncoding="UTF-8" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
 <%@ attribute name="active" required="false" %>
 <%@ taglib prefix="spring"  uri="http://www.springframework.org/tags" %>
 
@@ -17,8 +18,8 @@
 
 <div class="h-full flex flex-col p-6">
     <div class="sidebar-header mb-6">
-        <a href="${pageContext.request.contextPath}/" class="flex items-center">
-            <img src="${pageContext.request.contextPath}/resources/img/favicon.png"
+        <a href="<c:url value='/'/>" class="flex items-center">
+            <img src="<c:url value='/resources/img/favicon.png'/>"
                  alt="Medlink logo"
                  class="h-9 w-9 mr-3"/>
             <span class="text-xl font-semibold text-ink">
@@ -70,7 +71,7 @@
         </a>
 
         <!-- Schedules - Solo visible para médicos (no pacientes) -->
-        <c:if test="${empty isPatient or not isPatient}">
+        <sec:authorize access="hasRole('MEDIC')">
         <a href="<c:url value='/schedules'/>"
            class="group flex items-center gap-2 px-3 py-2 rounded-lg transition-colors
             no-underline
@@ -89,10 +90,10 @@
             </svg>
             <c:out value="${i18nschedules}"/>
         </a>
-        </c:if>
+        </sec:authorize>
         
         <!-- Pacientes - Solo visible para médicos (no pacientes) -->
-        <c:if test="${not isPatient}">
+        <sec:authorize access="hasRole('MEDIC')">
         <a href="<c:url value='/patients'/>"
            class="group flex items-center gap-2 px-3 py-2 rounded-lg transition-colors
             no-underline
@@ -113,10 +114,10 @@
             </svg>
             <c:out value="${i18npatients}"/>
         </a>
-        </c:if>
+        </sec:authorize>
 
         <!-- Médicos - Solo visible para pacientes -->
-        <c:if test="${isPatient == true}">
+        <sec:authorize access="hasRole('PATIENT')">
         <a href="<c:url value='/medics'/>"
            class="group flex items-center gap-2 px-3 py-2 rounded-lg transition-colors
             no-underline
@@ -137,10 +138,10 @@
             </svg>
             <c:out value="${i18nmedics}"/>
         </a>
-        </c:if>
+        </sec:authorize>
 
         <!-- Exámenes - La lista visible solo para los pacientes -->
-        <c:if test="${isPatient == true}">
+        <sec:authorize access="hasRole('PATIENT')">
         <a href="<c:url value='/exams'/>"
            class="group flex items-center gap-2 px-3 py-2 rounded-lg transition-colors
             no-underline
@@ -159,13 +160,12 @@
             </svg>
             <c:out value="${i18nexams}"/>
         </a>
-        </c:if>
+        </sec:authorize>
     </nav>
 
     <!-- Sección inferior -->
     <div class="mt-auto pt-4 border-t border-border space-y-2">
-        <!-- Botón de Perfil - Solo visible para médicos -->
-        <c:if test="${not isPatient}">
+        <!-- Botón de Perfil - Visible para médicos y pacientes -->
         <a href="<c:url value='/profile'/>"
            class="group flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors
             no-underline font-medium
@@ -189,7 +189,6 @@
             </div>
             <span class="text-sm"><c:out value="${i18nprofile}"/></span>
         </a>
-        </c:if>
 
         <!-- Botón de Logout - Visible para médicos y pacientes -->
         <form action="<c:url value='/logout'/>" method="post" class="w-full">

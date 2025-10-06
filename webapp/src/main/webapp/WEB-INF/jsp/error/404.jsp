@@ -32,6 +32,10 @@
     .btn{appearance:none;border:0;border-radius:14px;padding:12px 18px;font-weight:700;cursor:pointer}
     .btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--primaryH)}
   </style>
+  <link rel="icon" type="image/png"
+        href="<c:url value='/resources/img/favicon.png'/>">
+  <link rel="icon" type="image/x-icon"
+        href="<c:url value='/resources/img/favicon.ico'/>">
 </head>
 <body>
 <main class="wrap">

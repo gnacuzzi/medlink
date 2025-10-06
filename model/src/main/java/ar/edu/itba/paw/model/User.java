@@ -15,6 +15,7 @@ public class User {
     private String passwordHash;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private String locale;
 
     // Default constructor
     public User() {
@@ -22,7 +23,7 @@ public class User {
 
     // Constructor with required fields
     public User(String idNumber, String firstName, String lastName, LocalDate dateOfBirth, String email,
-            String mobile, String passwordHash) {
+            String mobile, String passwordHash, String locale) {
         this.idNumber = idNumber;
         this.firstName = firstName;
         this.lastName = lastName;
@@ -30,6 +31,7 @@ public class User {
         this.email = email;
         this.mobile = mobile;
         this.passwordHash = passwordHash;
+        this.locale = locale;
     }
 
     // Getters and Setters
@@ -63,7 +65,7 @@ public class User {
 
     public void setLastName(String lastName) {
         this.lastName = lastName;
-    }    
+    }
 
     public String getEmail() {
         return email;
@@ -111,6 +113,14 @@ public class User {
 
     public void setDateOfBirth(LocalDate dateOfBirth) {
         this.dateOfBirth = dateOfBirth;
+    }
+
+    public String getLocale() {
+        return locale;
+    }
+
+    public void setLocale(String locale) {
+        this.locale = locale;
     }
 
 }

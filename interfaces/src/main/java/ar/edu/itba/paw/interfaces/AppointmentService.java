@@ -1,7 +1,10 @@
 package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.Appointment;
+import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
+import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.TimeSlotDto;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -11,8 +14,14 @@ import java.util.UUID;
 public interface AppointmentService {
     Appointment findById(UUID id);
 
-    PaginatedResult<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate, LocalDateTime endDate,
+    PaginatedResult<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate, LocalDateTime endDate, boolean isDescending,
             int page, int pageSize);
+
+    PaginatedResult<Medic> findMedicsByPatient(UUID patientId, String specialty, String licenseNumber,
+                                                      int page, int pageSize);
+
+    PaginatedResult<Patient> findPatientsByMedic(UUID medicId, String affiliateNumber, String idNumber, String coverageName, String medicEmail,
+                                                        int page, int pageSize);
 
     Appointment create(UUID medicId, UUID patientId, LocalDateTime appointmentAt, String reason);
 
@@ -20,5 +29,27 @@ public interface AppointmentService {
 
     void delete(UUID id);
 
+    boolean canUserCancelAppointment(UUID appointmentId, UUID userId, boolean isPatient);
+    
+    boolean canUserAccessAppointment(UUID appointmentId, UUID userId, boolean isPatient);
+    
+    boolean isAppointmentInPast(UUID appointmentId);
+
     List<Appointment> getMedicAppointmentsByDate(UUID medicId, LocalDate date);
+
+    List<TimeSlotDto> getTimeSlotsAvailableByDate(UUID medicId, UUID patientId, LocalDate date);
+
+    boolean isOwnedByPatientUsername(UUID appointmentId, String username);
+
+    boolean isOwnedByMedicUsername(UUID appointmentId, String username);
+
+    long countPendingAppointmentsByMedic(UUID medicId);
+
+    long countPendingAppointmentsByPatient(UUID patientId);
+
+    long countUniqueMedicsByPatient(UUID patientId);
+
+    long countUniquePatientsByMedic(UUID medicId);
+
+    boolean hasAppointmentWithMedic(UUID patientId, String medicUsername);
 }

@@ -4,6 +4,7 @@
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="fmt" uri="http://www.springframework.org/tags/form" %>
+<%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
 
 <spring:message code="schedule.title" var="scheduleTitle" />
 <spring:message code="schedule.subtitle" var="scheduleSubtitle" />
@@ -27,11 +28,13 @@
 <spring:message code="weekday.sunday" var="sunday" />
 
     <c:url value="/" var="backUrl" />
-    <c:url value="/schedules/create" var="createUrl" />
+    <c:set value="/schedules/create" var="createUrl" />
+    <c:url value="/schedules" var="schedulesBaseUrl" />
 
+                            <sec:authorize access="hasRole('PATIENT')" var="isPatientRole"/>
                             <paw:appLayout pageTitle="${scheduleTitle}" pageSubtitle="${scheduleSubtitle}"
                                 activeNav="schedules" ractionHref="${createUrl}"
-                                ractionText="${createNewSchedule}" isPatient="false">
+                                ractionText="${createNewSchedule}" isPatient="${isPatientRole}">
 
                                 <div class="w-full max-w-7xl mx-auto space-y-6">
 
@@ -56,7 +59,6 @@
                                         </script>
                                     </c:if>
 
-                                    <!-- Error Message -->
                                     <c:if test="${not empty error}">
                                         <div
                                             class="rounded-xl border border-red-300 bg-red-50 text-red-800 px-4 py-3 mb-4 flex items-start gap-2 shadow-sm">
@@ -79,5 +81,6 @@
 
                                 <paw:deleteScheduleModal 
                                     deleteConfirm="${deleteConfirm}" 
-                                    deleteButton="${deleteButton}" />
+                                    deleteButton="${deleteButton}"
+                                    schedulesBaseUrl="${schedulesBaseUrl}" />
                             </paw:appLayout>

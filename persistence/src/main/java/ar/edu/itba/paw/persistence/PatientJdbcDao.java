@@ -37,8 +37,10 @@ public class PatientJdbcDao implements PatientDao {
 
         patient.setUser(new User(rs.getString("id_number"), rs.getString("first_name"), rs.getString("last_name"),
                 rs.getDate("date_of_birth").toLocalDate(), rs.getString("email"), rs.getString("mobile"),
-                rs.getString("password_hash")));
+                rs.getString("password_hash"), rs.getString("locale")));
         patient.getUser().setId(rs.getObject("user_id", java.util.UUID.class));
+        patient.getUser().setCreatedAt(rs.getTimestamp("user_created_at").toLocalDateTime());
+        patient.getUser().setUpdatedAt(rs.getTimestamp("user_updated_at").toLocalDateTime());
 
         return patient;
     };
@@ -46,7 +48,8 @@ public class PatientJdbcDao implements PatientDao {
     private static final String SELECT_QUERY = "SELECT p.id as patient_id, p.user_id as user_id, p.coverage_name, p.coverage_plan, p.affiliate_number, "
             +
             "p.created_at as patient_created_at, p.updated_at as patient_updated_at, " +
-            "u.id_number, u.first_name, u.last_name, u.date_of_birth, u.email, u.mobile, u.password_hash " +
+            "u.id_number, u.first_name, u.last_name, u.date_of_birth, u.email, u.mobile, u.password_hash, u.locale, " +
+            "u.created_at as user_created_at, u.updated_at as user_updated_at " +
             "FROM patients p " +
             "INNER JOIN users u ON p.user_id = u.id";
 
@@ -89,8 +92,7 @@ public class PatientJdbcDao implements PatientDao {
     }
 
     @Override
-    public List<Patient> findAll(UUID userId, String affiliateNumber, String idNumber, String coverageName,
-            String medicEmail) {
+    public List<Patient> findAll(UUID userId, String affiliateNumber, String idNumber, String coverageName) {
         StringBuilder queryBuilder = new StringBuilder(SELECT_QUERY);
         boolean hasConditions = false;
         List<Object> params = new ArrayList<>();
@@ -119,7 +121,6 @@ public class PatientJdbcDao implements PatientDao {
             params.add(coverageName);
             types.add(Types.VARCHAR);
         }
-        // TODO: Filtro por medicEmail
 
         final String query = queryBuilder.toString();
         return jdbcTemplate.query(query, params.toArray(), types.stream().mapToInt(i -> i).toArray(), ROW_MAPPER);
@@ -127,14 +128,14 @@ public class PatientJdbcDao implements PatientDao {
 
     @Override
     public PaginatedResult<Patient> findAllPaginated(UUID userId, String affiliateNumber, String idNumber,
-            String coverageName, String medicEmail, int page, int pageSize) {
+            String coverageName, int page, int pageSize) {
 
         StringBuilder baseQueryBuilder = new StringBuilder(SELECT_QUERY);
         List<Object> params = new ArrayList<>();
         List<Integer> types = new ArrayList<>();
 
         boolean hasConditions = addFiltersToQuery(baseQueryBuilder, params, types, userId, affiliateNumber,
-                idNumber, coverageName, medicEmail);
+                idNumber, coverageName);
 
         String countQuery = "SELECT COUNT(*) FROM patients p INNER JOIN users u ON p.user_id = u.id";
         if (hasConditions) {
@@ -164,7 +165,7 @@ public class PatientJdbcDao implements PatientDao {
     }
 
     private boolean addFiltersToQuery(StringBuilder queryBuilder, List<Object> params, List<Integer> types,
-            UUID userId, String affiliateNumber, String idNumber, String coverageName, String medicEmail) {
+            UUID userId, String affiliateNumber, String idNumber, String coverageName) {
         boolean hasConditions = false;
 
         if (userId != null) {
@@ -186,12 +187,12 @@ public class PatientJdbcDao implements PatientDao {
             hasConditions = true;
         }
         if (coverageName != null) {
-            queryBuilder.append(hasConditions ? " AND" : " WHERE").append(" p.coverage_name = ?");
-            params.add(coverageName);
+            String coverageNameNormalized = '%' + coverageName.toLowerCase() + '%';
+            queryBuilder.append(hasConditions ? " AND" : " WHERE").append(" LOWER(p.coverage_name) LIKE ?");
+            params.add(coverageNameNormalized);
             types.add(Types.VARCHAR);
             hasConditions = true;
         }
-        // TODO: Filtro por medicEmail
 
         return hasConditions;
     }

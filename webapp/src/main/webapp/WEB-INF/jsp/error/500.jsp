@@ -33,6 +33,10 @@
     .btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--primaryH)}
     pre{white-space:pre-wrap}
   </style>
+  <link rel="icon" type="image/png"
+        href="<c:url value='/resources/img/favicon.png'/>">
+  <link rel="icon" type="image/x-icon"
+        href="<c:url value='/resources/img/favicon.ico'/>">
 </head>
 <body>
 <main class="wrap">
