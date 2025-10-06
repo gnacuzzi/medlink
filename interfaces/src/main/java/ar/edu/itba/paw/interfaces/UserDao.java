@@ -21,6 +21,11 @@ public interface UserDao {
     User delete(UUID id);
 
     void updatePasswordHash(UUID userId, String newHash);
+
     User findByEmail(String email);
+
+    boolean isEmailTaken(String email, UUID excludeUserId);
+
+    boolean isMobileTaken(String mobile, UUID excludeUserId);
 
 }

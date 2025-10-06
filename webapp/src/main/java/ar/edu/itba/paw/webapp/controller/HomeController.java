@@ -71,19 +71,15 @@ public class HomeController {
             LOGGER.info("Loading medic dashboard for {} (ID: {})", currentMedic.getFirstName(), currentMedicId);
 
             // Count unique patients for this medic using the service method
-            var allExamsResult = examService.findAllPaginated(null, null, null, 1, 1000, currentMedicId);
-            int doctorPatientsCount = (int) allExamsResult.getItems().stream()
-                    .map(e -> e.getPatient().getId())
-                    .distinct()
-                    .count();
+            long doctorPatientsCount = appointmentService.countUniquePatientsByMedic(currentMedicId);
             
             LOGGER.info("Medic {} has {} unique patients", currentMedicId, doctorPatientsCount);
             mav.addObject("doctorPatientsCount", doctorPatientsCount);
 
             // Get first 5 pending exams
             List<Exam> pendingExams = examService.findPendingExamsByMedic(currentMedicId, 3);
-            long totalPendingExams = examService.findPendingExamsByMedic(currentMedicId, 1000).size();
-            
+            long totalPendingExams = examService.countPendingExamsByMedic(currentMedicId);
+
             LOGGER.info("Found {} pending exams for medic {} (showing 3)", totalPendingExams, currentMedicId);
             
             mav.addObject("pendingExams", pendingExams);
@@ -93,12 +89,11 @@ public class HomeController {
             LocalDateTime now = LocalDateTime.now();
             PaginatedResult<Appointment> pendingAppointmentsResult = appointmentService.findAll(currentMedicId,
                     null, now, null, false, 1, 3);
-            List<Appointment> pendingAppointments = pendingAppointmentsResult.getItems();
             
             LOGGER.info("Found {} pending appointments for medic {} (showing 3)", 
                        pendingAppointmentsResult.getTotalItems(), currentMedicId);
             
-            mav.addObject("pendingAppointments", pendingAppointments);
+            mav.addObject("pendingAppointments", pendingAppointmentsResult.getItems());
             mav.addObject("pendingAppointmentsCount", pendingAppointmentsResult.getTotalItems());
 
         } else if (Boolean.TRUE.equals(isPatient) && currentPatient != null) {
@@ -108,14 +103,14 @@ public class HomeController {
                     currentPatient.getUser().getId());
 
             // Count unique medics for this patient using the service method
-            long patientMedicsCount = examService.countUniqueMedicsByPatient(currentPatientId);
+            long patientMedicsCount = appointmentService.countUniqueMedicsByPatient(currentPatientId);
             mav.addObject("patientMedicsCount", patientMedicsCount);
 
             LOGGER.info("Patient medics count: {}", patientMedicsCount);
 
             // Get first 5 pending exams for this patient
             List<Exam> pendingPatientExams = examService.findPendingExamsByPatient(currentPatientId, 3);
-            long totalPendingPatientExams = examService.findPendingExamsByPatient(currentPatientId, 1000).size();
+            long totalPendingPatientExams = examService.countPendingExamsByPatient(currentPatientId);
 
             LOGGER.info("Found {} pending exams for patient {} (showing 3)", totalPendingPatientExams, currentPatientId);
 

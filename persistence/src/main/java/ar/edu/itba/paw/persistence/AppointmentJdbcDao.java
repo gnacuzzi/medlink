@@ -539,6 +539,50 @@ public class AppointmentJdbcDao implements AppointmentDao {
     }
 
     @Override
+    public long countPendingAppointmentsByMedic(UUID medicId) {
+        if (medicId == null) {
+            return 0;
+        }
+        Long count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM appointments WHERE medic_id = ? AND appointment_at > NOW()",
+                Long.class, medicId);
+        return count != null ? count : 0;
+    }
+
+    @Override
+    public long countPendingAppointmentsByPatient(UUID patientId) {
+        if (patientId == null) {
+            return 0;
+        }
+        Long count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM appointments WHERE patient_id = ? AND appointment_at > NOW()",
+                Long.class, patientId);
+        return count != null ? count : 0;
+    }
+
+    @Override
+    public long countUniqueMedicsByPatient(UUID patientId) {
+        if (patientId == null) {
+            return 0;
+        }
+        Long count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(DISTINCT medic_id) FROM appointments WHERE patient_id = ?",
+                Long.class, patientId);
+        return count != null ? count : 0;
+    }
+
+    @Override
+    public long countUniquePatientsByMedic(UUID medicId) {
+        if (medicId == null) {
+            return 0;
+        }
+        Long count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(DISTINCT patient_id) FROM appointments WHERE medic_id = ?",
+                Long.class, medicId);
+        return count != null ? count : 0;
+    }
+
+    @Override
     public boolean hasAppointmentBetweenMedicAndPatient(UUID patientId, String medicUsername) {
         if (patientId == null || medicUsername == null) {
             return false;
