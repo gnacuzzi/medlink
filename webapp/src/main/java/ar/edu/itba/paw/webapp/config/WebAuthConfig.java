@@ -91,7 +91,8 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
                     request.getRequestDispatcher("/WEB-INF/jsp/error/403.jsp").forward(request, response);
                 })
                 .authenticationEntryPoint((request, response, authException) -> {
-                    response.sendRedirect("/login");
+                    String contextPath = request.getContextPath();
+                    response.sendRedirect(contextPath + "/login");
                 })
                 .and().csrf().disable()
                 .headers()
