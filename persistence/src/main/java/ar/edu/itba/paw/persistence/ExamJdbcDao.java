@@ -252,7 +252,7 @@ public class ExamJdbcDao implements ExamDao {
                 "INNER JOIN users pu ON p.user_id = pu.id " +
                 "INNER JOIN medics m ON e.medic_id = m.id " +
                 "INNER JOIN users mu ON m.user_id = mu.id " +
-                "INNER JOIN appointments a ON e.appointment_id = a.id";
+                "LEFT JOIN appointments a ON e.appointment_id = a.id";
 
         if (hasWhere) {
             String whereClause = baseQueryBuilder.toString().substring(baseQueryBuilder.toString().indexOf(" WHERE"));
