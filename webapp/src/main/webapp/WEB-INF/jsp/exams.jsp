@@ -25,6 +25,7 @@
 
                                 <div class="space-y-4">
                                     <c:forEach items="${exams}" var="e">
+                                        <c:url value="/exams/${e.id}" var="detailsUrl" />
                                         <c:set var="dateStr">
                                             <paw:dateFormat date="${e.createdAt}" type="date-long" />
                                         </c:set>
