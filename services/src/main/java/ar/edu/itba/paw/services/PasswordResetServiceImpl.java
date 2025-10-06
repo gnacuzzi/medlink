@@ -28,7 +28,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     private final EmailService emailService;
     private final PasswordEncoder passwordEncoder;
 
-    @Value("${app.baseUrl:http://localhost:8080}")
+    @Value("${app.base.url}")
     private String baseUrl;
 
     @Autowired

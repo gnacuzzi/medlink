@@ -60,8 +60,8 @@
 <div class="header">
     <h1>
         <a
-                th:href="${appUrl != null ? appUrl : 'http://localhost:8080'}"
-                th:attr="target=${appUrl != null ? '_blank' : null}"
+                th:href="${appUrl}"
+                target="_blank"
                 rel="noopener noreferrer"
                 th:text="${appName != null ? appName : 'MedLink'}"
                 style="color:#ffffff !important; text-decoration:none !important; display:inline-block; line-height:1.2;"
