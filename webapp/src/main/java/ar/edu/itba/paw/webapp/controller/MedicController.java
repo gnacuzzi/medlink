@@ -107,14 +107,16 @@ public class MedicController {
 
     @GetMapping("/{id}")
     public ModelAndView getMedicById(@PathVariable final UUID id,
+            @RequestParam(value = "examPage", defaultValue = "1") final int examPage,
+            @RequestParam(value = "examSize", defaultValue = "5") final int examSize,
             @RequestParam(value = "page", defaultValue = "1") final int page,
             @RequestParam(value = "size", defaultValue = "5") final int size,
             @RequestParam(value = "showPastAppointments", defaultValue = "false") final boolean showPastAppointments,
             @ModelAttribute("Patient") Patient currentPatient,
             @ModelAttribute("RoleId") UUID currentRoleId) {
 
-        LOGGER.info("Loading medic details for ID: {}, page: {}, size: {}, showPastAppointments: {}",
-                id, page, size, showPastAppointments);
+        LOGGER.info("Loading medic details for ID: {}, examPage: {}, examSize: {}, page: {}, size: {}, showPastAppointments: {}",
+                id, examPage, examSize, page, size, showPastAppointments);
 
         final ModelAndView mav = new ModelAndView("medic");
 
@@ -130,7 +132,7 @@ public class MedicController {
                 medic.getFirstName(), medic.getLastName(), id, medic.getLicenseNumber());
         mav.addObject("medic", medic);
 
-        final PaginatedResult<Exam> paginatedExams = examService.findAllPaginated(null, null, null, page, size, id);
+        final PaginatedResult<Exam> paginatedExams = examService.findAllPaginated(null, null, null, examPage, examSize, id);
 
         LOGGER.info("Retrieved {} exams for medic ID: {} (page {} of {}, total: {})",
                 paginatedExams.getItems().size(), id,
@@ -140,15 +142,13 @@ public class MedicController {
         mav.addObject("paginatedExams", paginatedExams);
         mav.addObject("exams", paginatedExams.getItems());
 
-        mav.addObject("currentPage", paginatedExams.getCurrentPage());
-        mav.addObject("totalPages", paginatedExams.getTotalPages());
-        mav.addObject("totalItems", paginatedExams.getTotalItems());
-        mav.addObject("pageSize", paginatedExams.getPageSize());
-        mav.addObject("hasNext", paginatedExams.hasNext());
-        mav.addObject("hasPrevious", paginatedExams.hasPrevious());
+        mav.addObject("currentPageExams", paginatedExams.getCurrentPage());
+        mav.addObject("totalPagesExams", paginatedExams.getTotalPages());
+        mav.addObject("totalItemsExams", paginatedExams.getTotalItems());
+        mav.addObject("pageSizeExams", paginatedExams.getPageSize());
+        mav.addObject("hasNextExams", paginatedExams.hasNext());
+        mav.addObject("hasPreviousExams", paginatedExams.hasPrevious());
 
-        // Add appointments for this medic with toggle between upcoming/past
-        // Configure date filters based on appointment type
         LocalDateTime fromDate = showPastAppointments ? null : LocalDateTime.now();
         LocalDateTime toDate = showPastAppointments ? LocalDateTime.now() : null;
         boolean isDescending = showPastAppointments;
@@ -157,13 +157,20 @@ public class MedicController {
                 showPastAppointments ? "past" : "upcoming", id, fromDate, toDate);
 
         final PaginatedResult<Appointment> paginatedAppointments = appointmentService.findAll(
-                id, currentRoleId, fromDate, toDate, isDescending, 1, 5);
+                id, currentRoleId, fromDate, toDate, isDescending, page, size);
 
         LOGGER.info("Retrieved {} appointments for medic ID: {}",
                 paginatedAppointments.getItems().size(), id);
 
         mav.addObject("paginatedAppointments", paginatedAppointments);
         mav.addObject("appointments", paginatedAppointments.getItems());
+
+        mav.addObject("currentPageAppointments", paginatedAppointments.getCurrentPage());
+        mav.addObject("totalPagesAppointments", paginatedAppointments.getTotalPages());
+        mav.addObject("totalItemsAppointments", paginatedAppointments.getTotalItems());
+        mav.addObject("pageSizeAppointments", paginatedAppointments.getPageSize());
+        mav.addObject("hasNextAppointments", paginatedAppointments.hasNext());
+        mav.addObject("hasPreviousAppointments", paginatedAppointments.hasPrevious());
 
         return mav;
     }

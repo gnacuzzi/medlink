@@ -91,7 +91,7 @@
                                     <c:if test="${not empty paginatedExams}">
                                         <c:url value="/patients/${patient.id}" var="patientExamsBaseUrl" />
                                         <paw:pagination paginatedResult="${paginatedExams}"
-                                            baseUrl="${patientExamsBaseUrl}" defaultSize="5" />
+                                            baseUrl="${patientExamsBaseUrl}" defaultSize="5" pageParam="examPage" sizeParam="examSize" />
                                     </c:if>
                                 </paw:studiesSection>
 

@@ -57,7 +57,7 @@ public class ExamController {
     public ModelAndView getExams(
             @RequestParam(value = "patientId", required = false) final UUID patientId,
             @RequestParam(value = "medicId", required = false) final UUID medicId,
-            @RequestParam(value = "page", defaultValue = "0") final int page,
+            @RequestParam(value = "page", defaultValue = "1") final int page,
             @RequestParam(value = "size", defaultValue = "10") final int size,
             @ModelAttribute("isPatient") final Boolean isPatient,
             @ModelAttribute("Patient") final Patient currentPatient) {
@@ -115,6 +115,18 @@ public class ExamController {
         final ModelAndView mav = new ModelAndView("exams");
         mav.addObject("exams", pageResult.getItems());
         mav.addObject("paginatedResult", pageResult);
+
+        mav.addObject("currentPage", pageResult.getCurrentPage());
+        mav.addObject("totalPages", pageResult.getTotalPages());
+        mav.addObject("totalItems", pageResult.getTotalItems());
+        mav.addObject("pageSize", pageResult.getPageSize());
+        mav.addObject("hasNext", pageResult.hasNext());
+        mav.addObject("hasPrevious", pageResult.hasPrevious());
+
+        mav.addObject("activeNav", "exams");
+        if (medicId != null) {
+            mav.addObject("medicId", medicId);
+        }
 
         if (!Boolean.TRUE.equals(isPatient)) {
             mav.addObject("patientId", effectivePatientId);
