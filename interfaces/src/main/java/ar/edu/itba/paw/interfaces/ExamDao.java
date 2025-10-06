@@ -21,6 +21,10 @@ public interface ExamDao {
 
     boolean isFileOwnedByMedicUsername(UUID fileId, String username);
 
+    long countPendingExamsByMedic(UUID medicId);
+
+    long countPendingExamsByPatient(UUID patientId);
+
     Exam update(UUID id, Exam exam);
 
     void delete(UUID id);
