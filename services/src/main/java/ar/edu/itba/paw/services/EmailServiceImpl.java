@@ -2,6 +2,7 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.interfaces.EmailService;
 import ar.edu.itba.paw.interfaces.FileService;
+import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.File;
 import org.slf4j.Logger;
@@ -50,8 +51,9 @@ public class EmailServiceImpl implements EmailService {
     @Async
     @Override
     public void sendExamUploadedEmail(String to, Exam exam, String userLocale) {
-            Locale locale = userLocale != null ? Locale.forLanguageTag(userLocale) : Locale.forLanguageTag("en");
-            LOGGER.info("Sending exam uploaded email to: {} for exam ID: {}, type: {}", to, exam.getId(), exam.getType());
+        LOGGER.info("DEBUG: userLocale received: '{}'", userLocale);
+        Locale locale = Locale.forLanguageTag(userLocale);
+        LOGGER.info("Sending exam uploaded email to: {} for exam ID: {}, type: {}", to, exam.getId(), exam.getType());
             Object[] subjectArgs = new Object[] { exam.getType() };
             String subject = messageSource.getMessage("email.exam.uploaded.subject", subjectArgs, locale);
 
@@ -73,7 +75,6 @@ public class EmailServiceImpl implements EmailService {
             examVm.put("actionUrl", baseURL + "/exams/" + exam.getId());
             LocalDateTime updatedAt = exam.getUpdatedAt();
             if (updatedAt != null) {
-                // Adjust for Argentina timezone (GMT-3) - subtract 3 hours
                 LocalDateTime adjustedTime = updatedAt.minusHours(3);
                 Date uploadedDate = java.sql.Timestamp.valueOf(adjustedTime);
                 examVm.put("uploadedAt", uploadedDate);
@@ -93,7 +94,7 @@ public class EmailServiceImpl implements EmailService {
     @Async
     @Override
     public void sendExamRequestEmail(String to, Exam exam, String userLocale) {
-        Locale locale = userLocale != null ? Locale.forLanguageTag(userLocale) : Locale.forLanguageTag("en");
+        Locale locale = Locale.forLanguageTag(userLocale);
         LOGGER.info("Sending exam request email to: {} for exam ID: {}, type: {}", to, exam.getId(), exam.getType());
         Object[] subjectArgs = new Object[] { exam.getType() };
         String subject = messageSource.getMessage("email.exam.request.subject", subjectArgs, locale);
@@ -156,7 +157,7 @@ public class EmailServiceImpl implements EmailService {
     @Async
     @Override
     public void sendExamCommentAddedEmail(String to, Exam exam, String userLocale) {
-        Locale locale = userLocale != null ? Locale.forLanguageTag(userLocale) : Locale.forLanguageTag("en");
+        Locale locale = Locale.forLanguageTag(userLocale);
         LOGGER.info("Sending exam comment added email to: {} for exam ID: {}, type: {}", to, exam.getId(), exam.getType());
         Object[] subjectArgs = new Object[] { exam.getType() };
         String subject = messageSource.getMessage("email.exam.comment.subject", subjectArgs, locale);
@@ -243,7 +244,7 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public void sendPasswordReset(String toEmail, String resetUrl, String userLocale) {
-        Locale locale = userLocale != null ? Locale.forLanguageTag(userLocale) : Locale.forLanguageTag("en");
+        Locale locale = Locale.forLanguageTag(userLocale);
         String subject = messageSource.getMessage("email.password.reset.subject", null, locale);
         LOGGER.info("Sending password reset email to: {}", toEmail);
 
@@ -255,5 +256,144 @@ public class EmailServiceImpl implements EmailService {
         String html = templateEngine.process("mail/passwordResetEmailTemplate", ctx);
         sendHtmlEmail(toEmail, subject, html);
         LOGGER.info("Successfully sent password reset email to: {}", toEmail);
+    }
+
+    @Async
+    @Override
+    public void sendAppointmentCreatedEmail(String to, Appointment appointment, String userLocale) {
+        LOGGER.info("sendAppointmentCreatedEmail - to: {}, appointmentId: {}, locale: {}", to, appointment.getId(), userLocale);
+        
+        Locale locale = Locale.forLanguageTag(userLocale);
+        LOGGER.info("Using locale: {} (original userLocale: {})", locale, userLocale);
+        LOGGER.info("Sending appointment created email to: {} for appointment ID: {}", to, appointment.getId());
+        String subject = messageSource.getMessage("email.appointment.created.subject", null, locale);
+        LOGGER.info("Email subject: {}", subject);
+
+        Map<String, Object> appointmentVm = new HashMap<>();
+        Map<String, Object> patientVm = new HashMap<>();
+        patientVm.put("firstName", appointment.getPatient().getFirstName());
+        patientVm.put("lastName", appointment.getPatient().getLastName());
+        appointmentVm.put("patient", patientVm);
+        
+        Map<String, Object> medicVm = new HashMap<>();
+        medicVm.put("firstName", appointment.getMedic().getFirstName());
+        medicVm.put("lastName", appointment.getMedic().getLastName());
+        medicVm.put("specialty", appointment.getMedic().getSpecialty());
+        appointmentVm.put("medic", medicVm);
+        
+        appointmentVm.put("appointmentId", appointment.getId());
+        
+        LocalDateTime appointmentAt = appointment.getAppointmentAt();
+        if (appointmentAt != null) {
+            LocalDateTime adjustedTime = appointmentAt.minusHours(3);
+            Date appointmentDate = java.sql.Timestamp.valueOf(adjustedTime);
+            appointmentVm.put("appointmentAt", appointmentDate);
+        } else {
+            appointmentVm.put("appointmentAt", null);
+        }
+        
+        appointmentVm.put("reason", appointment.getReason());
+        appointmentVm.put("duration", appointment.getDuration());
+        
+        appointmentVm.put("actionUrl", baseURL + "/appointments/" + appointment.getId());
+
+        Context ctx = new Context(locale);
+        ctx.setVariable("appUrl", baseURL);
+        ctx.setVariable("appointment", appointmentVm);
+
+        LOGGER.info("Processing appointment created email template for appointment ID: {}", appointment.getId());
+        String html = templateEngine.process("mail/appointmentCreatedPatientEmailTemplate", ctx);
+        LOGGER.info("Template processed, HTML length: {}", html != null ? html.length() : "null");
+        
+        LOGGER.info("About to call sendHtmlEmail...");
+        sendHtmlEmail(to, subject, html);
+        LOGGER.info("Successfully sent appointment created email to: {} for appointment ID: {}", to, appointment.getId());
+        LOGGER.info("=== EMAIL SERVICE COMPLETED ===");
+    }
+
+    @Async
+    @Override
+    public void sendAppointmentCreatedEmailToMedic(String to, Appointment appointment, String userLocale) {
+        
+        Locale locale = Locale.forLanguageTag(userLocale);
+        LOGGER.info("Using locale for medic: {} (original userLocale: {})", locale, userLocale);
+        LOGGER.info("Sending appointment created email to medic: {} for appointment ID: {}", to, appointment.getId());
+        String subject = messageSource.getMessage("email.appointment.created.subject", null, locale);
+        LOGGER.info("Email subject: {}", subject);
+
+        // Build template variables
+        Map<String, Object> appointmentVm = new HashMap<>();
+        Map<String, Object> patientVm = new HashMap<>();
+        patientVm.put("firstName", appointment.getPatient().getFirstName());
+        patientVm.put("lastName", appointment.getPatient().getLastName());
+        appointmentVm.put("patient", patientVm);
+        
+        Map<String, Object> medicVm = new HashMap<>();
+        medicVm.put("firstName", appointment.getMedic().getFirstName());
+        medicVm.put("lastName", appointment.getMedic().getLastName());
+        medicVm.put("specialty", appointment.getMedic().getSpecialty());
+        appointmentVm.put("medic", medicVm);
+        
+        appointmentVm.put("appointmentId", appointment.getId());
+        
+        LocalDateTime appointmentAt = appointment.getAppointmentAt();
+        if (appointmentAt != null) {
+            LocalDateTime adjustedTime = appointmentAt.minusHours(3);
+            Date appointmentDate = java.sql.Timestamp.valueOf(adjustedTime);
+            appointmentVm.put("appointmentAt", appointmentDate);
+        } else {
+            appointmentVm.put("appointmentAt", null);
+        }
+        
+        appointmentVm.put("reason", appointment.getReason());
+        appointmentVm.put("duration", appointment.getDuration());
+        
+        // Add action URL to view appointment details
+        appointmentVm.put("actionUrl", baseURL + "/appointments/" + appointment.getId());
+
+        Context ctx = new Context(locale);
+        ctx.setVariable("appUrl", baseURL);
+        ctx.setVariable("appointment", appointmentVm);
+
+        LOGGER.info("Processing appointment created email template for medic - appointment ID: {}", appointment.getId());
+        String html = templateEngine.process("mail/appointmentCreatedMedicEmailTemplate", ctx);
+        LOGGER.info("Template processed, HTML length: {}", html != null ? html.length() : "null");
+        
+        LOGGER.info("About to call sendHtmlEmail...");
+        sendHtmlEmail(to, subject, html);
+        LOGGER.info("Successfully sent appointment created email to medic: {} for appointment ID: {}", to, appointment.getId());
+        LOGGER.info("=== EMAIL SERVICE COMPLETED FOR MEDIC ===");
+    }
+
+    @Async
+    @Override
+    public void sendWelcomePatientEmail(String to, String userLocale) {
+        Locale locale = Locale.forLanguageTag(userLocale);
+        LOGGER.info("Sending welcome patient email to: {} with locale: {}", to, locale);
+        
+        String subject = messageSource.getMessage("email.welcome.patient.title", null, locale);
+        
+        Context ctx = new Context(locale);
+        ctx.setVariable("appUrl", baseURL);
+        
+        String html = templateEngine.process("mail/welcomePatientEmailTemplate", ctx);
+        sendHtmlEmail(to, subject, html);
+        LOGGER.info("Successfully sent welcome email to patient: {}", to);
+    }
+
+    @Async
+    @Override
+    public void sendWelcomeMedicEmail(String to, String userLocale) {
+        Locale locale = Locale.forLanguageTag(userLocale);
+        LOGGER.info("Sending welcome medic email to: {} with locale: {}", to, locale);
+        
+        String subject = messageSource.getMessage("email.welcome.medic.title", null, locale);
+        
+        Context ctx = new Context(locale);
+        ctx.setVariable("appUrl", baseURL);
+        
+        String html = templateEngine.process("mail/welcomeMedicEmailTemplate", ctx);
+        sendHtmlEmail(to, subject, html);
+        LOGGER.info("Successfully sent welcome email to medic: {}", to);
     }
 }

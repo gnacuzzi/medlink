@@ -60,7 +60,7 @@ public class ExamJdbcDao implements ExamDao {
             "pu.id as patient_user_id, pu.id_number as patient_id_number, pu.first_name as patient_first_name, " +
             "pu.last_name as patient_last_name, pu.date_of_birth as patient_date_of_birth, " +
             "pu.email as patient_email, pu.mobile as patient_mobile, pu.password_hash as patient_password_hash, " +
-            "pu.created_at as patient_user_created_at, pu.updated_at as patient_user_updated_at, " +
+            "pu.locale as patient_locale, pu.created_at as patient_user_created_at, pu.updated_at as patient_user_updated_at, " +
 
             // Medic fields
             "m.id as medic_id, m.user_id as medic_user_id, m.license_number, m.specialty, " +
@@ -70,7 +70,7 @@ public class ExamJdbcDao implements ExamDao {
             "mu.id as medic_user_id, mu.id_number as medic_id_number, mu.first_name as medic_first_name, " +
             "mu.last_name as medic_last_name, mu.date_of_birth as medic_date_of_birth, " +
             "mu.email as medic_email, mu.mobile as medic_mobile, mu.password_hash as medic_password_hash, " +
-            "mu.created_at as medic_user_created_at, mu.updated_at as medic_user_updated_at, " +
+            "mu.locale as medic_locale, mu.created_at as medic_user_created_at, mu.updated_at as medic_user_updated_at, " +
 
             // Appointment fields
             "a.id as appointment_id, a.appointment_at, a.reason, a.duration, " +
@@ -130,6 +130,7 @@ public class ExamJdbcDao implements ExamDao {
         patientUser.setEmail(rs.getString("patient_email"));
         patientUser.setMobile(rs.getString("patient_mobile"));
         patientUser.setPasswordHash(rs.getString("patient_password_hash"));
+        patientUser.setLocale(rs.getString("patient_locale"));
         patientUser.setCreatedAt(rs.getTimestamp("patient_user_created_at").toLocalDateTime());
         patientUser.setUpdatedAt(rs.getTimestamp("patient_user_updated_at").toLocalDateTime());
         patient.setUser(patientUser);
@@ -155,6 +156,7 @@ public class ExamJdbcDao implements ExamDao {
         medicUser.setEmail(rs.getString("medic_email"));
         medicUser.setMobile(rs.getString("medic_mobile"));
         medicUser.setPasswordHash(rs.getString("medic_password_hash"));
+        medicUser.setLocale(rs.getString("medic_locale"));
         medicUser.setCreatedAt(rs.getTimestamp("medic_user_created_at").toLocalDateTime());
         medicUser.setUpdatedAt(rs.getTimestamp("medic_user_updated_at").toLocalDateTime());
         medic.setUser(medicUser);
