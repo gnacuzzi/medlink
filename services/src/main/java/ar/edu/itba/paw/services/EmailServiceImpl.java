@@ -40,6 +40,9 @@ public class EmailServiceImpl implements EmailService {
     @Value("${app.base.url}")
     private String baseURL;
 
+    @Value("${app.email.from}")
+    private String fromEmail;
+
     //todo: chequear que es legal
     private final FileService fileService;
 
@@ -196,10 +199,11 @@ public class EmailServiceImpl implements EmailService {
     }
 
     private void sendHtmlEmail(String to, String subject, String htmlBody) {
-        LOGGER.info("Sending HTML email to: {} with subject: {}", to, subject);
+        LOGGER.info("Sending HTML email to: {} with subject: {} from: {}", to, subject, fromEmail);
         try {
             MimeMessage mimeMessage = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, "UTF-8");
+            helper.setFrom(fromEmail);
             helper.setTo(to);
             helper.setSubject(subject);
             helper.setText(htmlBody, true);
@@ -216,6 +220,7 @@ public class EmailServiceImpl implements EmailService {
         try {
             MimeMessage mimeMessage = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, "UTF-8");
+            helper.setFrom(fromEmail);
             helper.setTo(to);
             helper.setSubject(subject);
             helper.setText(htmlBody, true);

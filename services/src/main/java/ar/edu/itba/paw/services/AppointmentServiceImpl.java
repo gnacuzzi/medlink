@@ -523,6 +523,54 @@ public class AppointmentServiceImpl implements AppointmentService {
         return hasHistory;
     }
 
+    @Transactional(readOnly = true)
+    @Override
+    public long countPendingAppointmentsByMedic(UUID medicId) {
+        if (medicId == null) {
+            LOGGER.warn("Medic ID cannot be null when counting pending appointments");
+            throw new InvalidParameterException("Medic ID cannot be null");
+        }
+        long count = appointmentDao.countPendingAppointmentsByMedic(medicId);
+        LOGGER.debug("Medic {} has {} pending appointments", medicId, count);
+        return count;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public long countPendingAppointmentsByPatient(UUID patientId) {
+        if (patientId == null) {
+            LOGGER.warn("Patient ID cannot be null when counting pending appointments");
+            throw new InvalidParameterException("Patient ID cannot be null");
+        }
+        long count = appointmentDao.countPendingAppointmentsByPatient(patientId);
+        LOGGER.debug("Patient {} has {} pending appointments", patientId, count);
+        return count;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public long countUniqueMedicsByPatient(UUID patientId) {
+        if (patientId == null) {
+            LOGGER.warn("Patient ID cannot be null when counting unique medics");
+            throw new InvalidParameterException("Patient ID cannot be null");
+        }
+        long count = appointmentDao.countUniqueMedicsByPatient(patientId);
+        LOGGER.debug("Patient {} has had appointments with {} unique medics", patientId, count);
+        return count;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public long countUniquePatientsByMedic(UUID medicId) {
+        if (medicId == null) {
+            LOGGER.warn("Medic ID cannot be null when counting unique patients");
+            throw new InvalidParameterException("Medic ID cannot be null");
+        }
+        long count = appointmentDao.countUniquePatientsByMedic(medicId);
+        LOGGER.debug("Medic {} has had appointments with {} unique patients", medicId, count);
+        return count;
+    }
+
     // ==== Helpers for time-slot computation ====
     private static class Interval {
         final LocalDateTime start;

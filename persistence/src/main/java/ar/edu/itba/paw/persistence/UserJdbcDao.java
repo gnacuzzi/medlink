@@ -159,4 +159,19 @@ public class UserJdbcDao implements UserDao {
         final String sql = "UPDATE users SET password_hash = ? WHERE id = ?";
         jdbcTemplate.update(sql, newHash, userId);
     }
+
+    @Override
+    public boolean isEmailTaken(final String email, final UUID excludeUserId) {
+        final String sql = "SELECT COUNT(*) FROM users WHERE email = ? AND id != ?";
+        Integer count = jdbcTemplate.queryForObject(sql, Integer.class, email, excludeUserId);
+        return count != null && count > 0;
+    }
+
+    @Override
+    public boolean isMobileTaken(final String mobile, final UUID excludeUserId) {
+        final String sql = "SELECT COUNT(*) FROM users WHERE mobile = ? AND id != ?";
+        Integer count = jdbcTemplate.queryForObject(sql, Integer.class, mobile, excludeUserId);
+        return count != null && count > 0;
+    }
+
 }
