@@ -37,7 +37,8 @@ public class UserServiceImpl implements UserService {
         LOGGER.info("Finding user by ID: {}", id);
         User user = userDao.findById(id);
         if (user != null) {
-            LOGGER.info("Found user with ID: {}, email: {}, name: {} {}", id, user.getEmail(), user.getFirstName(), user.getLastName());
+            LOGGER.info("Found user with ID: {}, email: {}, name: {} {}", id, user.getEmail(), user.getFirstName(),
+                    user.getLastName());
         } else {
             LOGGER.warn("User not found with ID: {}", id);
         }
@@ -63,9 +64,9 @@ public class UserServiceImpl implements UserService {
         final String trimmedIdNumber = idNumber != null ? idNumber.trim() : null;
         final String trimmedEmail = email != null ? email.trim() : null;
         final String trimmedMobile = mobile != null ? mobile.trim() : null;
-        
+
         LOGGER.info("Encoding password for new user with idNumber: {}", trimmedIdNumber);
-        // TODO: implement password hash
+
         User createdUser = userDao.create(new User(trimmedIdNumber, firstName, lastName, dateOfBirth,
                 trimmedEmail, trimmedMobile, passwordEncoder.encode(password), locale));
         LOGGER.info("Successfully created user with ID: {} for idNumber: {}", createdUser.getId(), trimmedIdNumber);
@@ -92,7 +93,7 @@ public class UserServiceImpl implements UserService {
         user.setEmail(trimmedEmail);
         user.setMobile(trimmedMobile);
         user.setLocale(locale);
-        // TODO: implement password hash update
+
         User updatedUser = userDao.update(user);
         LOGGER.info("Successfully updated user with ID: {}", id);
         return updatedUser;
