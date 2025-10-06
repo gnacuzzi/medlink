@@ -120,6 +120,28 @@ public class PasswordResetServiceImplTest {
         assertNull(result);
     }
 
+    @Test
+    public void testConfirmResetSuccess(){
+        // 1. Precondiciones
+        PasswordResetToken validResetToken = new PasswordResetToken();
+        validResetToken.setToken(VALID_TOKEN);
+        validResetToken.setUserId(USER_ID);
+        validResetToken.setExpiresAt(LocalDateTime.now().plusHours(1));
+        validResetToken.setUsedAt(null);
+        
+        when(passwordResetTokenDaoMock.findValidByToken(org.mockito.ArgumentMatchers.eq(VALID_TOKEN), 
+                org.mockito.ArgumentMatchers.any(LocalDateTime.class)))
+                .thenReturn(validResetToken);
+        
+        when(passwordEncoderMock.encode(NEW_PASSWORD))
+                .thenReturn(HASHED_PASSWORD);
+        
+        // 2. Ejercitar la class under test
+        boolean result = passwordResetService.confirmReset(VALID_TOKEN, NEW_PASSWORD);
+        
+        // 3. Postcondiciones
+        assertTrue(result);
+    }
     
     @Test
     public void testConfirmResetInvalidToken(){
@@ -128,65 +150,55 @@ public class PasswordResetServiceImplTest {
                 org.mockito.ArgumentMatchers.any(LocalDateTime.class)))
                 .thenReturn(null);
         
-        // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            passwordResetService.confirmReset(INVALID_TOKEN, NEW_PASSWORD);
-            fail("Should have thrown InvalidTokenException");
-        } catch (InvalidTokenException e) {
-            assertEquals("Invalid or expired token", e.getMessage());
-        }
+        // 2. Ejercitar la class under test
+        boolean result = passwordResetService.confirmReset(INVALID_TOKEN, NEW_PASSWORD);
+        
+        // 3. Postcondiciones
+        assertFalse(result);
     }
     
     @Test
     public void testConfirmResetEmptyToken(){
-        // 1. Precondiciones - token vacío
+        // 1. Precondiciones
         
-        // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            passwordResetService.confirmReset("", NEW_PASSWORD);
-            fail("Should have thrown InvalidTokenException");
-        } catch (InvalidTokenException e) {
-            assertEquals("Token and password cannot be empty", e.getMessage());
-        }
+        // 2. Ejercitar la class under test
+        boolean result = passwordResetService.confirmReset("", NEW_PASSWORD);
+        
+        // 3. Postcondiciones
+        assertFalse(result);
     }
     
     @Test
     public void testConfirmResetNullToken(){
-        // 1. Precondiciones - token null
+        // 1. Precondiciones
         
-        // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            passwordResetService.confirmReset(null, NEW_PASSWORD);
-            fail("Should have thrown InvalidTokenException");
-        } catch (InvalidTokenException e) {
-            assertEquals("Token and password cannot be empty", e.getMessage());
-        }
+        // 2. Ejercitar la class under test
+        boolean result = passwordResetService.confirmReset(null, NEW_PASSWORD);
+        
+        // 3. Postcondiciones
+        assertFalse(result);
     }
     
     @Test
     public void testConfirmResetEmptyPassword(){
-        // 1. Precondiciones - password vacío
+        // 1. Precondiciones
         
-        // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            passwordResetService.confirmReset(VALID_TOKEN, "");
-            fail("Should have thrown InvalidTokenException");
-        } catch (InvalidTokenException e) {
-            assertEquals("Token and password cannot be empty", e.getMessage());
-        }
+        // 2. Ejercitar la class under test
+        boolean result = passwordResetService.confirmReset(VALID_TOKEN, "");
+        
+        // 3. Postcondiciones
+        assertFalse(result);
     }
     
     @Test
     public void testConfirmResetNullPassword(){
-        // 1. Precondiciones - password null
+        // 1. Precondiciones
         
-        // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            passwordResetService.confirmReset(VALID_TOKEN, null);
-            fail("Should have thrown InvalidTokenException");
-        } catch (InvalidTokenException e) {
-            assertEquals("Token and password cannot be empty", e.getMessage());
-        }
+        // 2. Ejercitar la class under test
+        boolean result = passwordResetService.confirmReset(VALID_TOKEN, null);
+        
+        // 3. Postcondiciones
+        assertFalse(result);
     }
     
     @Test
@@ -194,14 +206,12 @@ public class PasswordResetServiceImplTest {
         // 1. Precondiciones
         when(passwordResetTokenDaoMock.findValidByToken(org.mockito.ArgumentMatchers.eq(EXPIRED_TOKEN), 
                 org.mockito.ArgumentMatchers.any(LocalDateTime.class)))
-                .thenReturn(null); // Token expirado
+                .thenReturn(null);
         
-        // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            passwordResetService.confirmReset(EXPIRED_TOKEN, NEW_PASSWORD);
-            fail("Should have thrown InvalidTokenException");
-        } catch (InvalidTokenException e) {
-            assertEquals("Invalid or expired token", e.getMessage());
-        }
+        // 2. Ejercitar la class under test
+        boolean result = passwordResetService.confirmReset(EXPIRED_TOKEN, NEW_PASSWORD);
+        
+        // 3. Postcondiciones
+        assertFalse(result);
     }
 }

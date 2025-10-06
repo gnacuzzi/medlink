@@ -757,4 +757,129 @@ public class ExamJdbcDaoTest {
         assertEquals(BLOOD_TEST_DESC, exams.get(0).getDescription());
         assertEquals(BLOOD_TEST_TYPE, exams.get(0).getType());
     }
+
+    @Rollback
+    @Test
+    public void testCountPendingExamsByMedicSuccess(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        
+        UUID patientUserId1 = insertTestUser(jdbcTemplate, PATIENT_ID_NUMBER, FIRST, LAST, PATIENT_EMAIL, PATIENT_MOBILE);
+        UUID patientId1 = insertTestPatient(jdbcTemplate, patientUserId1, PATIENT_AFFILIATE, PATIENT_INSURANCE, PATIENT_PLAN_A);
+        
+        UUID patientUserId2 = insertTestUser(jdbcTemplate, OTHER_PATIENT_ID, FIRST, LAST, OTHER_PATIENT_EMAIL, OTHER_PATIENT_MOBILE);
+        UUID patientId2 = insertTestPatient(jdbcTemplate, patientUserId2, OTHER_PATIENT_AFFILIATE, OTHER_PATIENT_INSURANCE, PATIENT_PLAN_B);
+        
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
+        
+        UUID appointmentId1 = insertTestAppointment(jdbcTemplate, medicId, patientId1, LocalDateTime.now().plusDays(1));
+        UUID appointmentId2 = insertTestAppointment(jdbcTemplate, medicId, patientId2, LocalDateTime.now().plusDays(2));
+        UUID appointmentId3 = insertTestAppointment(jdbcTemplate, medicId, patientId1, LocalDateTime.now().plusDays(3));
+        
+        UUID examId1 = insertTestExam(jdbcTemplate, appointmentId1, patientId1, medicId, "Pending exam 1", BLOOD_TEST_TYPE, orderFolderId, resultFolderId);
+        UUID examId2 = insertTestExam(jdbcTemplate, appointmentId2, patientId2, medicId, "Pending exam 2", XRAY_TYPE, orderFolderId, resultFolderId);
+        UUID examId3 = insertTestExam(jdbcTemplate, appointmentId3, patientId1, medicId, "Pending exam 3", OTHER_TYPE, orderFolderId, resultFolderId);
+        
+        UUID completedResultFolderId = insertTestFolder(jdbcTemplate);
+        UUID appointmentId4 = insertTestAppointment(jdbcTemplate, medicId, patientId1, LocalDateTime.now().plusDays(4));
+        UUID examId4 = insertTestExam(jdbcTemplate, appointmentId4, patientId1, medicId, "Completed exam", BLOOD_TEST_TYPE, orderFolderId, completedResultFolderId);
+        
+        byte[] resultContent = "Test result file".getBytes();
+        insertTestFile(jdbcTemplate, completedResultFolderId, "result.pdf", resultContent);
+
+        // 2. Ejercitar la class under test
+        long pendingCount = examDao.countPendingExamsByMedic(medicId);
+
+        // 3. Postcondiciones
+        assertEquals(3, pendingCount);
+    }
+
+    @Rollback
+    @Test
+    public void testCountPendingExamsByMedicNone(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, PATIENT_ID_NUMBER, FIRST, LAST, PATIENT_EMAIL, PATIENT_MOBILE);
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, PATIENT_AFFILIATE, PATIENT_INSURANCE, PATIENT_PLAN_A);
+        
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
+        
+        UUID appointmentId1 = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(1));
+        UUID appointmentId2 = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(2));
+        
+        UUID examId1 = insertTestExam(jdbcTemplate, appointmentId1, patientId, medicId, "Completed exam 1", BLOOD_TEST_TYPE, orderFolderId, resultFolderId);
+        UUID examId2 = insertTestExam(jdbcTemplate, appointmentId2, patientId, medicId, "Completed exam 2", XRAY_TYPE, orderFolderId, resultFolderId);
+        
+        byte[] resultContent1 = "Test result file 1".getBytes();
+        byte[] resultContent2 = "Test result file 2".getBytes();
+        insertTestFile(jdbcTemplate, resultFolderId, "result1.pdf", resultContent1);
+        insertTestFile(jdbcTemplate, resultFolderId, "result2.pdf", resultContent2);
+
+        // 2. Ejercitar la class under test
+        long pendingCount = examDao.countPendingExamsByMedic(medicId);
+
+        // 3. Postcondiciones
+        assertEquals(0, pendingCount);
+    }
+
+    @Rollback
+    @Test
+    public void testCountPendingExamsByPatientSuccess(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, PATIENT_ID_NUMBER, FIRST, LAST, PATIENT_EMAIL, PATIENT_MOBILE);
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, PATIENT_AFFILIATE, PATIENT_INSURANCE, PATIENT_PLAN_A);
+        
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
+        
+        UUID appointmentId1 = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(1));
+        UUID appointmentId2 = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(2));
+        
+        UUID examId1 = insertTestExam(jdbcTemplate, appointmentId1, patientId, medicId, "Pending exam 1", BLOOD_TEST_TYPE, orderFolderId, resultFolderId);
+        UUID examId2 = insertTestExam(jdbcTemplate, appointmentId2, patientId, medicId, "Pending exam 2", XRAY_TYPE, orderFolderId, resultFolderId);
+        
+        UUID completedResultFolderId = insertTestFolder(jdbcTemplate);
+        UUID appointmentId3 = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(3));
+        UUID examId3 = insertTestExam(jdbcTemplate, appointmentId3, patientId, medicId, "Completed exam", OTHER_TYPE, orderFolderId, completedResultFolderId);
+        
+        byte[] resultContent = "Test result file".getBytes();
+        insertTestFile(jdbcTemplate, completedResultFolderId, "result.pdf", resultContent);
+
+        // 2. Ejercitar la class under test
+        long pendingCount = examDao.countPendingExamsByPatient(patientId);
+
+        // 3. Postcondiciones
+        assertEquals(2, pendingCount);
+    }
+
+    @Rollback
+    @Test
+    public void testCountPendingExamsByPatientNone(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, PATIENT_ID_NUMBER, FIRST, LAST, PATIENT_EMAIL, PATIENT_MOBILE);
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, PATIENT_AFFILIATE, PATIENT_INSURANCE, PATIENT_PLAN_A);
+        
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
+        
+        UUID appointmentId1 = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(1));
+        UUID examId1 = insertTestExam(jdbcTemplate, appointmentId1, patientId, medicId, "Completed exam", BLOOD_TEST_TYPE, orderFolderId, resultFolderId);
+        
+        byte[] resultContent = "Test result file".getBytes();
+        insertTestFile(jdbcTemplate, resultFolderId, "result.pdf", resultContent);
+
+        // 2. Ejercitar la class under test
+        long pendingCount = examDao.countPendingExamsByPatient(patientId);
+
+        // 3. Postcondiciones
+        assertEquals(0, pendingCount);
+    }
 }
