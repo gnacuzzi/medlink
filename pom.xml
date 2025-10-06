@@ -15,12 +15,15 @@
       <org.postgresql.version>42.2.5</org.postgresql.version>
       <jetty.version>9.4.57.v20241219</jetty.version>
       <javax.validation-api.version>2.0.1.Final</javax.validation-api.version>
-        <org.hibernate.validator>6.2.4.Final</org.hibernate.validator>
+      <org.hibernate.validator.version>6.2.4.Final</org.hibernate.validator.version>
       <commons-ios.version>2.11.0</commons-ios.version>
       <commons-fileupload.version>1.5</commons-fileupload.version>
       <javax.mail.version>1.4.7</javax.mail.version>
       <thymeleaf-version>3.0.11.RELEASE</thymeleaf-version>
       <javax.validation-api.version>2.0.1.Final</javax.validation-api.version>
+      <mockito.version>2.25.1</mockito.version>
+      <org.hsqldb.version>2.5.1</org.hsqldb.version>
+      <junit.version>4.13.2</junit.version>
       <org.slf4j.version>1.7.5</org.slf4j.version>
       <logback.version>1.1.2</logback.version>
       <logback-ext-spring.version>0.1.1</logback-ext-spring.version>
@@ -66,11 +69,6 @@
             <version>${javax.validation-api.version}</version>
         </dependency>
         <dependency>
-            <groupId>org.hibernate</groupId>
-            <artifactId>hibernate-validator</artifactId>
-            <version>${org.hibernate.validator}</version>
-        </dependency>
-        <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-context-support</artifactId>
             <version>${org.springframework.version}</version>
@@ -83,7 +81,7 @@
         <dependency>
             <groupId>org.hibernate</groupId>
             <artifactId>hibernate-validator</artifactId>
-            <version>${org.hibernate.validator}</version>
+            <version>${org.hibernate.validator.version}</version>
         </dependency>
         <dependency>
             <groupId>org.thymeleaf</groupId>
@@ -105,6 +103,31 @@
             <groupId>javax.validation</groupId>
             <artifactId>validation-api</artifactId>
             <version>${javax.validation-api.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-test</artifactId>
+            <version>${org.springframework.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.hsqldb</groupId>
+            <artifactId>hsqldb</artifactId>
+            <version>${org.hsqldb.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <version>${mockito.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <version>${junit.version}</version>
+            <scope>test</scope>
         </dependency>
 
         <dependency>

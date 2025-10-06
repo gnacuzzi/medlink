@@ -56,6 +56,12 @@ public class WebConfig implements WebMvcConfigurer {
     @Value("classpath:db/schema.sql")
     private Resource schemaSql;
 
+    @Value("classpath:db/after_schema.sql")
+    private Resource afterSchemaSql;
+
+    @Value("classpath:db/init_schema.sql")
+    private Resource initSchemaSql;
+
     @Bean
     public ViewResolver viewResolver() {
         final InternalResourceViewResolver viewResolver = new InternalResourceViewResolver();
@@ -148,7 +154,9 @@ public class WebConfig implements WebMvcConfigurer {
 
     private DatabasePopulator dataSourcePopulator() {
         final ResourceDatabasePopulator dbp = new ResourceDatabasePopulator();
+        dbp.addScript(initSchemaSql);
         dbp.addScript(schemaSql);
+        dbp.addScript(afterSchemaSql);
         return dbp;
     }
 
