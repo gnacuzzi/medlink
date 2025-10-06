@@ -1,5 +1,6 @@
 <%@ tag language="java" pageEncoding="UTF-8" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
 <%@ attribute name="appointmentDuration" required="false" %>
@@ -35,8 +36,52 @@
                 <div class="text-muted text-sm"><spring:message code="appointmentinfo.field.duration" text="Duración por cita"/></div>
                 <div class="text-ink font-semibold">
                     <c:choose>
-                        <c:when test="${not empty appointmentDuration}">
-                            <c:out value="${appointmentDuration}"/>
+                        <c:when test="${appointmentDuration != null and not empty appointmentDuration}">
+                            <c:set var="timeStr" value="${appointmentDuration}" />
+                            <c:set var="hourStr" value="${fn:substringBefore(timeStr, ':')}" />
+                            <c:set var="minuteStr" value="${fn:substringAfter(timeStr, ':')}" />
+                            <c:set var="hours" value="${fn:substring(hourStr, 0, 2)}" />
+                            <c:set var="minutes" value="${fn:substring(minuteStr, 0, 2)}" />
+                            
+                            <!-- Convert to numbers to remove leading zeros -->
+                            <c:set var="hoursNum" value="${hours + 0}" />
+                            <c:set var="minutesNum" value="${minutes + 0}" />
+                            
+                            <c:choose>
+                                <c:when test="${hoursNum > 0}">
+                                    ${hoursNum} 
+                                    <c:choose>
+                                        <c:when test="${hoursNum == 1}">
+                                            <spring:message code="appointment.duration.hour" text="hora" />
+                                        </c:when>
+                                        <c:otherwise>
+                                            <spring:message code="appointment.duration.hours" text="horas" />
+                                        </c:otherwise>
+                                    </c:choose>
+                                    <c:if test="${minutesNum > 0}">
+                                        ${minutesNum} 
+                                        <c:choose>
+                                            <c:when test="${minutesNum == 1}">
+                                                <spring:message code="appointment.duration.minute" text="minuto" />
+                                            </c:when>
+                                            <c:otherwise>
+                                                <spring:message code="appointment.duration.minutes" text="minutos" />
+                                            </c:otherwise>
+                                        </c:choose>
+                                    </c:if>
+                                </c:when>
+                                <c:otherwise>
+                                    ${minutesNum} 
+                                    <c:choose>
+                                        <c:when test="${minutesNum == 1}">
+                                            <spring:message code="appointment.duration.minute" text="minuto" />
+                                        </c:when>
+                                        <c:otherwise>
+                                            <spring:message code="appointment.duration.minutes" text="minutos" />
+                                        </c:otherwise>
+                                    </c:choose>
+                                </c:otherwise>
+                            </c:choose>
                         </c:when>
                         <c:otherwise>
                             <span class="text-muted">-</span>
