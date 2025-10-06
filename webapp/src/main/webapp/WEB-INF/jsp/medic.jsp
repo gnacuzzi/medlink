@@ -28,6 +28,9 @@
               <paw:medicInfo name="${medic.firstName} ${medic.lastName}" phone="${medic.mobile}" email="${medic.email}"
                 specialty="${medic.specialty}" licensenumber="${medic.licenseNumber}" />
 
+              <paw:officeInfo address="${medic.address}" city="${medic.city}"
+                postalCode="${medic.postalCode}" country="${medic.country}" />
+
               <paw:studiesSection>
                 <c:forEach items="${exams}" var="s">
                   <c:set var="ymd" value="${fn:substringBefore(s.createdAt, 'T')}" />
