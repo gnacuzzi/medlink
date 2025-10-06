@@ -3,8 +3,6 @@ package ar.edu.itba.paw.webapp.form;
 import ar.edu.itba.paw.webapp.constraints.PasswordsMatch;
 
 import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.Pattern;
-import javax.validation.constraints.Size;
 
 @PasswordsMatch(message = "{validation.passwordsMatch}")
 public class SetNewPasswordForm {

@@ -92,8 +92,7 @@ public class PatientJdbcDao implements PatientDao {
     }
 
     @Override
-    public List<Patient> findAll(UUID userId, String affiliateNumber, String idNumber, String coverageName,
-            String medicEmail) {
+    public List<Patient> findAll(UUID userId, String affiliateNumber, String idNumber, String coverageName) {
         StringBuilder queryBuilder = new StringBuilder(SELECT_QUERY);
         boolean hasConditions = false;
         List<Object> params = new ArrayList<>();
@@ -122,7 +121,6 @@ public class PatientJdbcDao implements PatientDao {
             params.add(coverageName);
             types.add(Types.VARCHAR);
         }
-        // TODO: Filtro por medicEmail
 
         final String query = queryBuilder.toString();
         return jdbcTemplate.query(query, params.toArray(), types.stream().mapToInt(i -> i).toArray(), ROW_MAPPER);
@@ -130,14 +128,14 @@ public class PatientJdbcDao implements PatientDao {
 
     @Override
     public PaginatedResult<Patient> findAllPaginated(UUID userId, String affiliateNumber, String idNumber,
-            String coverageName, String medicEmail, int page, int pageSize) {
+            String coverageName, int page, int pageSize) {
 
         StringBuilder baseQueryBuilder = new StringBuilder(SELECT_QUERY);
         List<Object> params = new ArrayList<>();
         List<Integer> types = new ArrayList<>();
 
         boolean hasConditions = addFiltersToQuery(baseQueryBuilder, params, types, userId, affiliateNumber,
-                idNumber, coverageName, medicEmail);
+                idNumber, coverageName);
 
         String countQuery = "SELECT COUNT(*) FROM patients p INNER JOIN users u ON p.user_id = u.id";
         if (hasConditions) {
@@ -167,7 +165,7 @@ public class PatientJdbcDao implements PatientDao {
     }
 
     private boolean addFiltersToQuery(StringBuilder queryBuilder, List<Object> params, List<Integer> types,
-            UUID userId, String affiliateNumber, String idNumber, String coverageName, String medicEmail) {
+            UUID userId, String affiliateNumber, String idNumber, String coverageName) {
         boolean hasConditions = false;
 
         if (userId != null) {
@@ -195,7 +193,6 @@ public class PatientJdbcDao implements PatientDao {
             types.add(Types.VARCHAR);
             hasConditions = true;
         }
-        // TODO: Filtro por medicEmail
 
         return hasConditions;
     }

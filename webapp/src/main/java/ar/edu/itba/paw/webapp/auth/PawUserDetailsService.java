@@ -49,8 +49,6 @@ public class PawUserDetailsService implements UserDetailsService {
             authorities.add(new SimpleGrantedAuthority("ROLE_MEDIC"));
         }
 
-        // TODO: implementar lógica a futuro para que no cargue ambos roles al mismo
-        // tiempo.
         if ((medic != null && patient != null) || (medic == null && patient == null)) {
             throw new InvalidStateException();
         }

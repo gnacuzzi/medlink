@@ -3,7 +3,6 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.MedicService;
-import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.*;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import org.slf4j.Logger;
@@ -18,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.UUID;
 
 @Controller
@@ -32,8 +30,8 @@ public class MedicController {
 
     @Autowired
     public MedicController(final MedicService medicService,
-                           final ExamService examService,
-                          final AppointmentService appointmentService) {
+            final ExamService examService,
+            final AppointmentService appointmentService) {
         this.medicService = medicService;
         this.examService = examService;
         this.appointmentService = appointmentService;
@@ -46,11 +44,10 @@ public class MedicController {
             @RequestParam(value = "licenseNumber", required = false) String licenseNumber,
             @RequestParam(value = "page", defaultValue = "1") final int page,
             @RequestParam(value = "size", defaultValue = "10") final int size,
-            @ModelAttribute("Patient") Patient currentPatient
-            ) {
+            @ModelAttribute("Patient") Patient currentPatient) {
 
-        LOGGER.info("Loading medics by patient with filters - specialty: {}, licenseNumber: {}, page: {}, size: {}", 
-                   specialty, licenseNumber, page, size);
+        LOGGER.info("Loading medics by patient with filters - specialty: {}, licenseNumber: {}, page: {}, size: {}",
+                specialty, licenseNumber, page, size);
 
         final ModelAndView mav = new ModelAndView("medics-by-patient");
 
@@ -74,18 +71,20 @@ public class MedicController {
         }
 
         LOGGER.info("Found patient profile for user {}, patient ID: {} - fetching associated medics",
-                   currentPatient.getEmail(), currentPatient.getId());
+                currentPatient.getEmail(), currentPatient.getId());
 
         PaginatedResult<Medic> paginatedMedics = appointmentService.findMedicsByPatient(
                 currentPatient.getId(), specialty, licenseNumber, page, size);
 
         if (licenseNumber != null && !licenseNumber.isEmpty() && paginatedMedics.getItems().isEmpty()) {
-            LOGGER.warn("No medic found with license number: {} for patient ID: {}", licenseNumber, currentPatient.getId());
+            LOGGER.warn("No medic found with license number: {} for patient ID: {}", licenseNumber,
+                    currentPatient.getId());
             mav.addObject("error", "Medic not found with license number: " + licenseNumber);
         }
 
-        LOGGER.info("Successfully retrieved {} medics for patient ID: {} with specialty '{}' and license '{}' (page {} of {}, total: {})",
-                paginatedMedics.getItems().size(), currentPatient.getId(), specialty, licenseNumber, 
+        LOGGER.info(
+                "Successfully retrieved {} medics for patient ID: {} with specialty '{}' and license '{}' (page {} of {}, total: {})",
+                paginatedMedics.getItems().size(), currentPatient.getId(), specialty, licenseNumber,
                 paginatedMedics.getCurrentPage(), paginatedMedics.getTotalPages(), paginatedMedics.getTotalItems());
 
         mav.addObject("paginatedResult", paginatedMedics);
@@ -106,39 +105,37 @@ public class MedicController {
         return mav;
     }
 
-
     @GetMapping("/{id}")
     public ModelAndView getMedicById(@PathVariable final UUID id,
             @RequestParam(value = "page", defaultValue = "1") final int page,
             @RequestParam(value = "size", defaultValue = "5") final int size,
             @RequestParam(value = "showPastAppointments", defaultValue = "false") final boolean showPastAppointments,
             @ModelAttribute("Patient") Patient currentPatient,
-            @ModelAttribute("RoleId") UUID currentRoleId
-            ) {
-        
-        LOGGER.info("Loading medic details for ID: {}, page: {}, size: {}, showPastAppointments: {}", 
-                   id, page, size, showPastAppointments);
-        
+            @ModelAttribute("RoleId") UUID currentRoleId) {
+
+        LOGGER.info("Loading medic details for ID: {}, page: {}, size: {}, showPastAppointments: {}",
+                id, page, size, showPastAppointments);
+
         final ModelAndView mav = new ModelAndView("medic");
-        
+
         mav.addObject("showPastAppointments", showPastAppointments);
-        
+
         final Medic medic = medicService.findById(id);
         if (medic == null) {
             LOGGER.warn("Medic not found for ID: {} (requested by user: {})", id, currentPatient.getEmail());
             throw new PageNotFoundException();
         }
-        
-        LOGGER.info("Successfully found medic: {} {} (ID: {}, license: {})", 
-                   medic.getFirstName(), medic.getLastName(), id, medic.getLicenseNumber());
+
+        LOGGER.info("Successfully found medic: {} {} (ID: {}, license: {})",
+                medic.getFirstName(), medic.getLastName(), id, medic.getLicenseNumber());
         mav.addObject("medic", medic);
 
         final PaginatedResult<Exam> paginatedExams = examService.findAllPaginated(null, null, null, page, size, id);
-        
-        LOGGER.info("Retrieved {} exams for medic ID: {} (page {} of {}, total: {})", 
-                   paginatedExams.getItems().size(), id, 
-                   paginatedExams.getCurrentPage(), paginatedExams.getTotalPages(), 
-                   paginatedExams.getTotalItems());
+
+        LOGGER.info("Retrieved {} exams for medic ID: {} (page {} of {}, total: {})",
+                paginatedExams.getItems().size(), id,
+                paginatedExams.getCurrentPage(), paginatedExams.getTotalPages(),
+                paginatedExams.getTotalItems());
 
         mav.addObject("paginatedExams", paginatedExams);
         mav.addObject("exams", paginatedExams.getItems());
@@ -150,26 +147,25 @@ public class MedicController {
         mav.addObject("hasNext", paginatedExams.hasNext());
         mav.addObject("hasPrevious", paginatedExams.hasPrevious());
 
-            // Add appointments for this medic with toggle between upcoming/past
-            // Configure date filters based on appointment type
-            LocalDateTime fromDate = showPastAppointments ? null : LocalDateTime.now();
-            LocalDateTime toDate = showPastAppointments ? LocalDateTime.now() : null;
-            boolean isDescending = showPastAppointments;
-            
-            LOGGER.info("Loading {} appointments for medic ID: {} with date filter from: {} to: {}", 
-                       showPastAppointments ? "past" : "upcoming", id, fromDate, toDate);
-            
-            final PaginatedResult<Appointment> paginatedAppointments = appointmentService.findAll(
+        // Add appointments for this medic with toggle between upcoming/past
+        // Configure date filters based on appointment type
+        LocalDateTime fromDate = showPastAppointments ? null : LocalDateTime.now();
+        LocalDateTime toDate = showPastAppointments ? LocalDateTime.now() : null;
+        boolean isDescending = showPastAppointments;
+
+        LOGGER.info("Loading {} appointments for medic ID: {} with date filter from: {} to: {}",
+                showPastAppointments ? "past" : "upcoming", id, fromDate, toDate);
+
+        final PaginatedResult<Appointment> paginatedAppointments = appointmentService.findAll(
                 id, currentRoleId, fromDate, toDate, isDescending, 1, 5);
 
-            LOGGER.info("Retrieved {} appointments for medic ID: {}", 
-                       paginatedAppointments.getItems().size(), id);
-            
-            mav.addObject("paginatedAppointments", paginatedAppointments);
-            mav.addObject("appointments", paginatedAppointments.getItems());
+        LOGGER.info("Retrieved {} appointments for medic ID: {}",
+                paginatedAppointments.getItems().size(), id);
+
+        mav.addObject("paginatedAppointments", paginatedAppointments);
+        mav.addObject("appointments", paginatedAppointments.getItems());
 
         return mav;
     }
-
 
 }
