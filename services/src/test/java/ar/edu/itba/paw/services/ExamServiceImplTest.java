@@ -1,13 +1,11 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.interfaces.AppointmentDao;
+import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.ExamDao;
 import ar.edu.itba.paw.interfaces.EmailService;
 import ar.edu.itba.paw.interfaces.FileService;
-import ar.edu.itba.paw.model.Exam;
-import ar.edu.itba.paw.model.File;
-import ar.edu.itba.paw.model.Medic;
-import ar.edu.itba.paw.model.Patient;
-import ar.edu.itba.paw.model.User;
+import ar.edu.itba.paw.model.*;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -16,6 +14,7 @@ import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -33,7 +32,8 @@ public class ExamServiceImplTest {
 
     private static final UUID ORDER_FOLDER_ID = UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffffffff");
     private static final UUID RESULT_FOLDER_ID = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
-    
+    private static final UUID MEDIC_ID = UUID.randomUUID();
+    private static final UUID PATIENT_ID = UUID.randomUUID();
     private static final String ID_NUMBER = "DNI1234567";
     private static final String FIRST = "Juan";
     private static final String LAST = "Pérez";
@@ -45,12 +45,20 @@ public class ExamServiceImplTest {
     private static final String SPECIALTY = "Cardiología";
     private static final String EXAM_TYPE = "Electrocardiograma";
     private static final String EXAM_DESCRIPTION = "ECG de rutina";
+    private static final LocalDateTime FUTURE_APPOINTMENT = LocalDateTime.now().plusDays(1).withHour(10).withMinute(0).withSecond(0).withNano(0);
+    private static final String REASON = "Consulta de rutina";
 
     @InjectMocks
     private ExamServiceImpl examService;
     
     @Mock
     private ExamDao examDaoMock;
+
+    @Mock
+    private AppointmentDao appointmentDaoMock;
+    
+    @Mock
+    private AppointmentService appointmentServiceMock;
     
     @Mock
     private FileService fileServiceMock;
@@ -86,12 +94,65 @@ public class ExamServiceImplTest {
                 .thenReturn(createdExam);
 
         // 2. Ejercitar la class under class
-        Exam exam = examService.create(patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFiles);
+        Exam exam = examService.create(patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFiles, null);
 
         // 3. Postcondiciones
         assertNotNull(exam);
         assertEquals(EXAM_TYPE, exam.getType());
         assertEquals(EXAM_DESCRIPTION, exam.getDescription());
+    }
+
+    @Test
+    public void testCreateWithAppointmentSuccess() {
+        // 1. Precondiciones
+        UUID patientId = UUID.randomUUID();
+        UUID medicId = UUID.randomUUID();
+        List<File> orderFiles = List.of();
+
+        when(fileServiceMock.createFolder())
+                .thenReturn(ORDER_FOLDER_ID)
+                .thenReturn(RESULT_FOLDER_ID);
+
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "es");
+        Patient patient = new Patient(user, "OSDE", "Plan 210", "12345678");
+
+        User medicUser = new User("DNI8765432", "Dr. María", "González",
+                LocalDate.of(1985, 5, 15), "maria@example.com", "+54-11-5555-0001", PWD_HASH, "es");
+        Medic medic = new Medic(medicUser, LICENSE_NUMBER, SPECIALTY);
+
+        Appointment expectedAppointment = new Appointment();
+        expectedAppointment.setId(UUID.randomUUID());
+        expectedAppointment.setMedic(new Medic(medicId));
+        expectedAppointment.setPatient(new Patient(patientId));
+        expectedAppointment.setAppointmentAt(FUTURE_APPOINTMENT);
+        expectedAppointment.setReason(REASON);
+
+        when(appointmentServiceMock.findById(expectedAppointment.getId()))
+                .thenReturn(expectedAppointment);
+
+        Exam createdExam = new Exam();
+        createdExam.setPatient(patient);
+        createdExam.setMedic(medic);
+        createdExam.setType(EXAM_TYPE);
+        createdExam.setDescription(EXAM_DESCRIPTION);
+        createdExam.setAppointment(expectedAppointment);
+
+        when(examDaoMock.create(org.mockito.ArgumentMatchers.any(Exam.class),
+                eq(ORDER_FOLDER_ID), eq(RESULT_FOLDER_ID)))
+                .thenReturn(createdExam);
+
+        // 2. Ejercitar
+        Exam exam = examService.create(
+                patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFiles, expectedAppointment.getId()
+        );
+
+        // 3. Postcondiciones
+        assertNotNull(exam);
+        assertEquals(EXAM_TYPE, exam.getType());
+        assertEquals(EXAM_DESCRIPTION, exam.getDescription());
+        assertNotNull(exam.getAppointment());
+        assertEquals(expectedAppointment.getId(), exam.getAppointment().getId());
+
     }
 
     @Test
@@ -164,7 +225,7 @@ public class ExamServiceImplTest {
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
         try {
-            examService.create(patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFiles);
+            examService.create(patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFiles, null);
             fail("Should have thrown InvalidParameterException");
         } catch (InvalidParameterException e) {
             assertEquals("Failed to create order folder", e.getMessage());
@@ -184,7 +245,7 @@ public class ExamServiceImplTest {
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
         try {
-            examService.create(patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFiles);
+            examService.create(patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFiles, null);
             fail("Should have thrown InvalidParameterException");
         } catch (InvalidParameterException e) {
             assertEquals("Failed to create result folder", e.getMessage());

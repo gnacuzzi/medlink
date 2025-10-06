@@ -685,4 +685,76 @@ public class ExamJdbcDaoTest {
         //3. Postcondiciones
         assertFalse(isOwned);
     }
+
+    @Rollback
+    @Test
+    public void testCreateWithAppointment() {
+        // 1. Precondiciones
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, PATIENT_ID_NUMBER, FIRST, LAST, PATIENT_EMAIL, PATIENT_MOBILE);
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, PATIENT_AFFILIATE, PATIENT_INSURANCE, PATIENT_PLAN_A);
+        UUID appointmentId = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(1));
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
+        
+        Exam exam = new Exam();
+        exam.setDescription(EXAM_DESCRIPTION);
+        exam.setType(EXAM_TYPE);
+        
+        Appointment appointment = new Appointment();
+        appointment.setId(appointmentId);
+        exam.setAppointment(appointment);
+        
+        Patient patient = new Patient();
+        patient.setId(patientId);
+        exam.setPatient(patient);
+        
+        Medic medic = new Medic();
+        medic.setId(medicId);
+        exam.setMedic(medic);
+
+        // 2. Ejercitar la class under test
+        Exam createdExam = examDao.create(exam, orderFolderId, resultFolderId);
+
+        //3. Postcondiciones
+        assertEquals(1, JdbcTestUtils.countRowsInTable(jdbcTemplate, "exams"));
+        assertNotNull(createdExam);
+        assertNotNull(createdExam.getId());
+        assertEquals(EXAM_DESCRIPTION, createdExam.getDescription());
+        assertEquals(EXAM_TYPE, createdExam.getType());
+        assertEquals(patientId, createdExam.getPatient().getId());
+        assertEquals(medicId, createdExam.getMedic().getId());
+        assertNotNull(createdExam.getAppointment());
+        assertEquals(appointmentId, createdExam.getAppointment().getId());
+    }
+
+    @Rollback
+    @Test
+    public void testFindByAppointmentId(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, PATIENT_ID_NUMBER, FIRST, LAST, PATIENT_EMAIL, PATIENT_MOBILE);
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, PATIENT_AFFILIATE, PATIENT_INSURANCE, PATIENT_PLAN_A);
+        UUID appointmentId1 = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(1));
+        UUID appointmentId2 = insertTestAppointment(jdbcTemplate, medicId, patientId, LocalDateTime.now().plusDays(2));
+        UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        UUID resultFolderId = insertTestFolder(jdbcTemplate);
+
+        insertTestExam(jdbcTemplate, appointmentId1, patientId, medicId, BLOOD_TEST_DESC, BLOOD_TEST_TYPE, orderFolderId, resultFolderId);
+        insertTestExam(jdbcTemplate, appointmentId2, patientId, medicId, XRAY_DESC, XRAY_TYPE, orderFolderId, resultFolderId);
+        
+        insertTestExam(jdbcTemplate, null, patientId, medicId, OTHER_EXAM_DESC, OTHER_TYPE, orderFolderId, resultFolderId);
+
+        // 2. Ejercitar la class under test
+        List<Exam> exams = examDao.findAll(appointmentId1, null, null);
+
+        //3. Postcondiciones
+        assertNotNull(exams);
+        assertEquals(1, exams.size());
+        assertEquals(appointmentId1, exams.get(0).getAppointment().getId());
+        assertEquals(BLOOD_TEST_DESC, exams.get(0).getDescription());
+        assertEquals(BLOOD_TEST_TYPE, exams.get(0).getType());
+    }
 }
