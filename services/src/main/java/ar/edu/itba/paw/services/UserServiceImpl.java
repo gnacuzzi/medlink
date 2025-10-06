@@ -142,16 +142,7 @@ public class UserServiceImpl implements UserService {
             return false;
         }
 
-        List<User> users = userDao.findAll(email.trim(), null, null);
-
-        if (excludeUserId != null) {
-            LOGGER.info("Excluding user ID: {} from email in use check", excludeUserId);
-            users = users.stream()
-                    .filter(user -> !user.getId().equals(excludeUserId))
-                    .collect(java.util.stream.Collectors.toList());
-        }
-        LOGGER.info("Email {} is in use by {} users", email.trim(), users.size());
-        return !users.isEmpty();
+        return userDao.isEmailTaken(email.trim(), excludeUserId);
     }
 
     @Transactional(readOnly = true)
@@ -162,17 +153,7 @@ public class UserServiceImpl implements UserService {
             return false;
         }
 
-        List<User> users = userDao.findAll(null, null, mobile.trim());
-
-        if (excludeUserId != null) {
-            LOGGER.info("Excluding user ID: {} from mobile in use check", excludeUserId);
-            users = users.stream()
-                    .filter(user -> !user.getId().equals(excludeUserId))
-                    .collect(java.util.stream.Collectors.toList());
-        }
-
-        LOGGER.info("Mobile number {} is in use by {} users", mobile.trim(), users.size());
-        return !users.isEmpty();
+        return userDao.isMobileTaken(mobile.trim(), excludeUserId);
     }
 
 }
