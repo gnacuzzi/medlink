@@ -12,7 +12,7 @@
             <spring:message code="appointment.create.new" var="createAppointment" />
 
             <c:url value="/medics" var="backUrl" />
-            <c:url value="/appointments/create/${medic.id}" var="createAppointmentUrl" />
+            <c:set value="/appointments/create/${medic.id}" var="createAppointmentUrl" />
 
             <sec:authorize access="hasRole('PATIENT')" var="isPatientRole" />
             <paw:appLayout pageTitle="${i18nMedicDetails}" pageSubtitle="${i18nMedicIdNumber} ${medic.idNumber}"

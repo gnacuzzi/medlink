@@ -33,10 +33,6 @@
 
     <div th:if="${exam != null}">
         <div class="info-row">
-            <span class="label" th:text="#{email.patient}">Patient:</span>
-            <span th:text="${exam.patient != null ? exam.patient.firstName + ' ' + exam.patient.lastName : 'N/A'}">N/A</span>
-        </div>
-        <div class="info-row">
             <span class="label" th:text="#{email.doctor}">Requesting Doctor:</span>
             <span th:text="${exam.requestingDoctor != null ? exam.requestingDoctor.firstName + ' ' + exam.requestingDoctor.lastName : 'N/A'}">N/A</span>
         </div>
