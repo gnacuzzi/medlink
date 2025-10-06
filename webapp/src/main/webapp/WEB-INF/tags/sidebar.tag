@@ -118,7 +118,7 @@
 
         <!-- Médicos - Solo visible para pacientes -->
         <sec:authorize access="hasRole('PATIENT')">
-        <a href="<c:url value='/medics/by-patient'/>"
+        <a href="<c:url value='/medics'/>"
            class="group flex items-center gap-2 px-3 py-2 rounded-lg transition-colors
             no-underline
             <c:out value='${active eq "medics"
