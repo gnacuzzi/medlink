@@ -58,7 +58,7 @@
                       </svg>
                       <span>
                         <c:set var="appointmentDateFormatted">
-                          <paw:dateFormat date="${appointment.appointmentAt}" type="datetime" />
+                          <paw:dateFormat date="${appointment.appointmentAt}" type="datetime-long" />
                         </c:set>
                         <c:out value="${appointmentDateFormatted}" />
                       </span>

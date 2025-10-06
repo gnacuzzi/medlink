@@ -104,7 +104,7 @@
                                                     <p class="text-sm text-ink">
                                                         <c:set var="appointmentDateFormatted">
                                                             <paw:dateFormat date="${examObj.appointment.appointmentAt}"
-                                                                type="datetime" />
+                                                                type="datetime-long" />
                                                         </c:set>
                                                         <c:out value="${appointmentDateFormatted}" />
                                                     </p>

@@ -338,7 +338,7 @@
                                                                         <spring:message code="exam.created"
                                                                             text="Created" />:
                                                                         <paw:dateFormat date="${exam.createdAt}"
-                                                                            type="date" />
+                                                                            type="date-long" />
                                                                     </p>
                                                                 </div>
                                                                 <div class="ml-3">
@@ -632,7 +632,7 @@
                                                                         <spring:message code="exam.created"
                                                                             text="Created" />:
                                                                         <paw:dateFormat date="${exam.createdAt}"
-                                                                            type="date" />
+                                                                            type="date-long" />
                                                                     </p>
                                                                 </div>
                                                                 <div class="ml-3">
