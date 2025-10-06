@@ -13,10 +13,10 @@ public interface PatientDao {
 
     Patient findByEmail(String email);
 
-    List<Patient> findAll(UUID userId, String affiliateNumber, String idNumber, String coverageName, String medicEmail);
+    List<Patient> findAll(UUID userId, String affiliateNumber, String idNumber, String coverageName);
 
     PaginatedResult<Patient> findAllPaginated(UUID userId, String affiliateNumber, String idNumber, String coverageName,
-            String medicEmail, int page, int pageSize);
+            int page, int pageSize);
 
     Patient create(Patient patient);
 
