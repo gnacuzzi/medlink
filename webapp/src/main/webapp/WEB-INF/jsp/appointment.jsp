@@ -65,7 +65,7 @@
                             <c:choose>
                                 <c:when test="${isMedicRole}">
                                     <paw:appLayout pageTitle="${appointmentDetails}"
-                                        pageSubtitle="${appointmentDateFormatted} - ${appointmentTimeFormatted}"
+                                        pageSubtitle="${appointmentDateFormatted} - ${appointmentTimeFormatted} hs"
                                         activeNav="appointments" backHref="${backUrl}"
                                         avatarText="${fn:substring(appointment.medic.user.firstName,0,1)}${fn:substring(appointment.medic.user.lastName,0,1)}"
                                         isPatient="${isPatientRole}" ractionHref="${requestExamUrl}"
@@ -107,7 +107,7 @@
                                                                 d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                                         </svg>
                                                         <span>${appointmentDateFormatted} -
-                                                            ${appointmentTimeFormatted}</span>
+                                                            ${appointmentTimeFormatted} hs</span>
                                                     </div>
                                                 </div>
 
@@ -361,7 +361,7 @@
                                 </c:when>
                                 <c:otherwise>
                                     <paw:appLayout pageTitle="${appointmentDetails}"
-                                        pageSubtitle="${appointmentDateFormatted} - ${appointmentTimeFormatted}"
+                                        pageSubtitle="${appointmentDateFormatted} - ${appointmentTimeFormatted} hs"
                                         activeNav="appointments" backHref="${backUrl}"
                                         avatarText="${fn:substring(appointment.medic.user.firstName,0,1)}${fn:substring(appointment.medic.user.lastName,0,1)}"
                                         isPatient="${isPatientRole}">
@@ -402,7 +402,7 @@
                                                                 d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                                         </svg>
                                                         <span>${appointmentDateFormatted} -
-                                                            ${appointmentTimeFormatted}</span>
+                                                            ${appointmentTimeFormatted} hs</span>
                                                     </div>
                                                 </div>
 
