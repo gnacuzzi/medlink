@@ -127,13 +127,7 @@ public class ExamServiceImpl implements ExamService {
             throw new InvalidParameterException("Medic ID cannot be null");
         }
 
-        var examResult = examDao.findAllPaginated(null, null, null, 1, 1000, medicId);
-        long pendingCount = examResult.getItems().stream()
-                .filter(e -> e.getResultFiles() == null || e.getResultFiles().isEmpty())
-                .count();
-        LOGGER.info("Medic {} has {} pending exams out of {} total", medicId, pendingCount,
-                examResult.getItems().size());
-        return pendingCount;
+        return examDao.countPendingExamsByMedic(medicId);
     }
 
     @Transactional(readOnly = true)
@@ -165,14 +159,7 @@ public class ExamServiceImpl implements ExamService {
             throw new InvalidParameterException("Patient ID cannot be null");
         }
 
-        // Get all exams for this patient and count pending ones
-        var examResult = examDao.findAllPaginated(null, patientId, null, 1, 1000, null);
-        long pendingCount = examResult.getItems().stream()
-                .filter(e -> e.getResultFiles() == null || e.getResultFiles().isEmpty())
-                .count();
-        LOGGER.info("Patient {} has {} pending exams out of {} total", patientId, pendingCount,
-                examResult.getItems().size());
-        return pendingCount;
+        return examDao.countPendingExamsByPatient(patientId);
     }
 
     @Transactional(readOnly = true)
