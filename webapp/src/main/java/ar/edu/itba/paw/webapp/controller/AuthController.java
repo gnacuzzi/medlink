@@ -5,7 +5,6 @@ import ar.edu.itba.paw.interfaces.PasswordResetService;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Patient;
-import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.form.MedicForm;
 import ar.edu.itba.paw.webapp.form.PatientForm;
 import ar.edu.itba.paw.webapp.form.RequestNewPasswordForm;
@@ -40,9 +39,9 @@ public class AuthController {
 
     @Autowired
     public AuthController(final PasswordResetService passwordResetService,
-                          final PatientService patientService,
-                          final MedicService medicService,
-                          final AuthenticationManager authenticationManager) {
+            final PatientService patientService,
+            final MedicService medicService,
+            final AuthenticationManager authenticationManager) {
         this.passwordResetService = passwordResetService;
         this.authenticationManager = authenticationManager;
         this.patientService = patientService;
@@ -50,24 +49,24 @@ public class AuthController {
     }
 
     @RequestMapping(value = "/request-new-password", method = RequestMethod.GET)
-    public ModelAndView requestNewPasswordForm(@ModelAttribute("requestNewPasswordForm") final RequestNewPasswordForm form) {
+    public ModelAndView requestNewPasswordForm(
+            @ModelAttribute("requestNewPasswordForm") final RequestNewPasswordForm form) {
         return new ModelAndView("request-new-password");
     }
 
     @RequestMapping(value = "/request-new-password", method = RequestMethod.POST)
-    public ModelAndView requestNewPassword(@Valid @ModelAttribute("requestNewPasswordForm") final RequestNewPasswordForm form,
-                                          final BindingResult bindingResult) {
+    public ModelAndView requestNewPassword(
+            @Valid @ModelAttribute("requestNewPasswordForm") final RequestNewPasswordForm form,
+            final BindingResult bindingResult) {
         LOGGER.info("POST /request-new-password called for email: {}", form.getEmail());
-        
+
         if (bindingResult.hasErrors()) {
             LOGGER.warn("Form validation errors for password reset request: {}", bindingResult.getAllErrors());
             return requestNewPasswordForm(form);
         }
 
-        
         passwordResetService.requestReset(form.getEmail());
         LOGGER.info("Password reset service call completed for email: {}", form.getEmail());
-    
 
         // Always show success message to prevent email enumeration
         LOGGER.info("Returning success response for password reset request: {}", form.getEmail());
@@ -78,13 +77,15 @@ public class AuthController {
 
     @RequestMapping(value = "/reset-password", method = RequestMethod.GET)
     public ModelAndView resetPasswordForm(@RequestParam("token") String token,
-                                         @ModelAttribute("setNewPasswordForm") final SetNewPasswordForm form) {
-        LOGGER.info("GET /reset-password called with token: {}...", token != null && token.length() > 8 ? token.substring(0, 8) : "invalid");
+            @ModelAttribute("setNewPasswordForm") final SetNewPasswordForm form) {
+        LOGGER.info("GET /reset-password called with token: {}...",
+                token != null && token.length() > 8 ? token.substring(0, 8) : "invalid");
 
         // Validate token exists and is not expired
         UUID userId = passwordResetService.validateToken(token);
         if (userId == null) {
-            LOGGER.warn("Invalid or expired token provided: {}...", token != null && token.length() > 8 ? token.substring(0, 8) : "invalid");
+            LOGGER.warn("Invalid or expired token provided: {}...",
+                    token != null && token.length() > 8 ? token.substring(0, 8) : "invalid");
             ModelAndView mav = new ModelAndView("reset-password");
             mav.addObject("tokenError", true);
             return mav;
@@ -97,29 +98,29 @@ public class AuthController {
 
     @RequestMapping(value = "/reset-password", method = RequestMethod.POST)
     public ModelAndView resetPassword(@Valid @ModelAttribute("setNewPasswordForm") final SetNewPasswordForm form,
-                                     final BindingResult bindingResult) {
+            final BindingResult bindingResult) {
 
         LOGGER.info("POST /reset-password called with token from form: [{}] (len={})",
-                    form.getToken(), form.getToken() != null ? form.getToken().length() : -1);
-        
+                form.getToken(), form.getToken() != null ? form.getToken().length() : -1);
+
         if (bindingResult.hasErrors()) {
             LOGGER.warn("Form validation errors for password reset: {}", bindingResult.getAllErrors());
             return new ModelAndView("reset-password");
         }
 
         boolean resetSuccess = passwordResetService.confirmReset(form.getToken(), form.getPassword());
-        
+
         ModelAndView mav = new ModelAndView("reset-password");
-        
+
         if (resetSuccess) {
-            LOGGER.info("Password successfully reset via controller for token: {}...", 
-                       form.getToken() != null && form.getToken().length() > 8 ? form.getToken().substring(0, 8) : "null");
+            LOGGER.info("Password successfully reset via controller for token: {}...",
+                    form.getToken() != null && form.getToken().length() > 8 ? form.getToken().substring(0, 8) : "null");
             mav.addObject("success", true);
         } else {
             LOGGER.warn("Failed to reset password in controller - invalid or expired token");
             mav.addObject("tokenError", true);
         }
-        
+
         return mav;
     }
 
