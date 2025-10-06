@@ -49,7 +49,8 @@ let appointmentToCancel = null;
 function showCancelModal(appointmentId) {
     appointmentToCancel = appointmentId;
     // Set the form action dynamically
-    document.getElementById('cancelForm').action = '${pageContext.request.contextPath}/appointments/' + appointmentId + '/cancel';
+    const cancelBaseUrl = '<c:url value="/appointments/" />';
+    document.getElementById('cancelForm').action = cancelBaseUrl + appointmentId + '/cancel';
     document.getElementById('cancelModal').classList.remove('hidden');
 }
 

@@ -11,7 +11,7 @@
           <spring:message code="patient.status.completed" var="completed" />
           <spring:message code="appointment.create.new" var="createAppointment" />
 
-          <c:url value="/medics/by-patient" var="backUrl" />
+          <c:url value="/medics" var="backUrl" />
           <c:url value="/appointments/create/${medic.id}" var="createAppointmentUrl" />
 
           <sec:authorize access="hasRole('PATIENT')" var="isPatientRole"/>
@@ -35,7 +35,7 @@
                   <c:set var="dateStr" value="${dd} de ${monthName} del ${yyyy}" />
                   <paw:studyCard title="${s.type}" status="${not empty s.resultFiles ? completed : inProgress}"
                     date="${dateStr}" doctor="${s.medic.firstName} ${s.medic.lastName}"
-                    studyDescription="${s.description}" viewHref="${pageContext.request.contextPath}/exams/${s.id}" />
+                    studyDescription="${s.description}" viewHref="/exams/${s.id}" />
                 </c:forEach>
 
                 <c:if test="${empty exams}">
@@ -79,7 +79,7 @@
                     date="${appointmentDateFormatted}"
                     time="${appointmentTimeFormatted}"
                     reason="${appointment.reason}"
-                    viewHref="${pageContext.request.contextPath}/appointments/${appointment.id}"
+                    viewHref="/appointments/${appointment.id}"
                     isPatient="${isPatientRole}" />
                 </c:forEach>
 

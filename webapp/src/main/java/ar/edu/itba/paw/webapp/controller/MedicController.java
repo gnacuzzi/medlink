@@ -65,51 +65,42 @@ public class MedicController {
             LOGGER.info("Empty licenseNumber parameter normalized to null");
         }
 
-        try {
-            if (currentPatient == null) {
-                LOGGER.error("Patient profile not found for authenticated user: {}", currentPatient.getEmail());
-                mav.addObject("error", "Patient profile not found for current user");
-                mav.addObject("medicsbypatient", java.util.Collections.emptyList());
-                return mav;
-            }
-
-            LOGGER.info("Found patient profile for user {}, patient ID: {} - fetching associated medics",
-                       currentPatient.getEmail(), currentPatient.getId());
-
-            PaginatedResult<Medic> paginatedMedics = appointmentService.findMedicsByPatient(
-                    currentPatient.getId(), specialty, licenseNumber, page, size);
-
-            if (licenseNumber != null && !licenseNumber.isEmpty() && paginatedMedics.getItems().isEmpty()) {
-                LOGGER.warn("No medic found with license number: {} for patient ID: {}", licenseNumber, currentPatient.getId());
-                mav.addObject("error", "Medic not found with license number: " + licenseNumber);
-            }
-
-            LOGGER.info("Successfully retrieved {} medics for patient ID: {} with specialty '{}' and license '{}' (page {} of {}, total: {})",
-                    paginatedMedics.getItems().size(), currentPatient.getId(), specialty, licenseNumber, 
-                    paginatedMedics.getCurrentPage(), paginatedMedics.getTotalPages(), paginatedMedics.getTotalItems());
-
-            mav.addObject("paginatedResult", paginatedMedics);
-            mav.addObject("medicsbypatient", paginatedMedics.getItems());
-
-            if (licenseNumber != null)
-                mav.addObject("licenseNumber", licenseNumber);
-            if (specialty != null)
-                mav.addObject("specialty", specialty);
-
-            // Agregar información de paginación al modelo
-            mav.addObject("currentPage", paginatedMedics.getCurrentPage());
-            mav.addObject("totalPages", paginatedMedics.getTotalPages());
-            mav.addObject("totalItems", paginatedMedics.getTotalItems());
-            mav.addObject("pageSize", paginatedMedics.getPageSize());
-            mav.addObject("hasNext", paginatedMedics.hasNext());
-            mav.addObject("hasPrevious", paginatedMedics.hasPrevious());
-
-        } catch (Exception e) {
-            LOGGER.error("Error retrieving medics by patient with specialty '{}' and license '{}': {}", 
-                        specialty, licenseNumber, e.getMessage(), e);
-            mav.addObject("error", "Error retrieving medics: " + e.getMessage());
+        if (currentPatient == null) {
+            LOGGER.error("Patient profile not found for authenticated user");
+            mav.addObject("error", "Patient profile not found for current user");
             mav.addObject("medicsbypatient", java.util.Collections.emptyList());
+            return mav;
         }
+
+        LOGGER.info("Found patient profile for user {}, patient ID: {} - fetching associated medics",
+                   currentPatient.getEmail(), currentPatient.getId());
+
+        PaginatedResult<Medic> paginatedMedics = appointmentService.findMedicsByPatient(
+                currentPatient.getId(), specialty, licenseNumber, page, size);
+
+        if (licenseNumber != null && !licenseNumber.isEmpty() && paginatedMedics.getItems().isEmpty()) {
+            LOGGER.warn("No medic found with license number: {} for patient ID: {}", licenseNumber, currentPatient.getId());
+            mav.addObject("error", "Medic not found with license number: " + licenseNumber);
+        }
+
+        LOGGER.info("Successfully retrieved {} medics for patient ID: {} with specialty '{}' and license '{}' (page {} of {}, total: {})",
+                paginatedMedics.getItems().size(), currentPatient.getId(), specialty, licenseNumber, 
+                paginatedMedics.getCurrentPage(), paginatedMedics.getTotalPages(), paginatedMedics.getTotalItems());
+
+        mav.addObject("paginatedResult", paginatedMedics);
+        mav.addObject("medicsbypatient", paginatedMedics.getItems());
+
+        if (licenseNumber != null)
+            mav.addObject("licenseNumber", licenseNumber);
+        if (specialty != null)
+            mav.addObject("specialty", specialty);
+
+        mav.addObject("currentPage", paginatedMedics.getCurrentPage());
+        mav.addObject("totalPages", paginatedMedics.getTotalPages());
+        mav.addObject("totalItems", paginatedMedics.getTotalItems());
+        mav.addObject("pageSize", paginatedMedics.getPageSize());
+        mav.addObject("hasNext", paginatedMedics.hasNext());
+        mav.addObject("hasPrevious", paginatedMedics.hasPrevious());
 
         return mav;
     }
@@ -136,41 +127,31 @@ public class MedicController {
                    medic.getFirstName(), medic.getLastName(), id, medic.getLicenseNumber());
         mav.addObject("medic", medic);
 
-        try {
-            // Load exams
-            final PaginatedResult<Exam> paginatedExams = examService.findAllPaginated(null, null, null, page, size, id);
-            
-            LOGGER.info("Retrieved {} exams for medic ID: {} (page {} of {}, total: {})", 
-                       paginatedExams.getItems().size(), id, 
-                       paginatedExams.getCurrentPage(), paginatedExams.getTotalPages(), 
-                       paginatedExams.getTotalItems());
+        final PaginatedResult<Exam> paginatedExams = examService.findAllPaginated(null, null, null, page, size, id);
+        
+        LOGGER.info("Retrieved {} exams for medic ID: {} (page {} of {}, total: {})", 
+                   paginatedExams.getItems().size(), id, 
+                   paginatedExams.getCurrentPage(), paginatedExams.getTotalPages(), 
+                   paginatedExams.getTotalItems());
 
-            mav.addObject("paginatedExams", paginatedExams);
-            mav.addObject("exams", paginatedExams.getItems());
+        mav.addObject("paginatedExams", paginatedExams);
+        mav.addObject("exams", paginatedExams.getItems());
 
-            mav.addObject("currentPage", paginatedExams.getCurrentPage());
-            mav.addObject("totalPages", paginatedExams.getTotalPages());
-            mav.addObject("totalItems", paginatedExams.getTotalItems());
-            mav.addObject("pageSize", paginatedExams.getPageSize());
-            mav.addObject("hasNext", paginatedExams.hasNext());
-            mav.addObject("hasPrevious", paginatedExams.hasPrevious());
+        mav.addObject("currentPage", paginatedExams.getCurrentPage());
+        mav.addObject("totalPages", paginatedExams.getTotalPages());
+        mav.addObject("totalItems", paginatedExams.getTotalItems());
+        mav.addObject("pageSize", paginatedExams.getPageSize());
+        mav.addObject("hasNext", paginatedExams.hasNext());
+        mav.addObject("hasPrevious", paginatedExams.hasPrevious());
 
-            // Add appointments for this medic
-            final PaginatedResult<Appointment> paginatedAppointments = appointmentService.findAll(
-                id, null, null, null, false, 1, 5);
-            
-            LOGGER.info("Retrieved {} appointments for medic ID: {}", 
-                       paginatedAppointments.getItems().size(), id);
-            
-            mav.addObject("paginatedAppointments", paginatedAppointments);
-            mav.addObject("appointments", paginatedAppointments.getItems());
-
-        } catch (Exception e) {
-            LOGGER.error("Error retrieving exams and appointments for medic ID {}: {}", id, e.getMessage(), e);
-            mav.addObject("error", "Error retrieving exams: " + e.getMessage());
-            mav.addObject("exams", List.of());
-            mav.addObject("appointments", List.of());
-        }
+        final PaginatedResult<Appointment> paginatedAppointments = appointmentService.findAll(
+            id, null, null, null, false, 1, 5);
+        
+        LOGGER.info("Retrieved {} appointments for medic ID: {}", 
+                   paginatedAppointments.getItems().size(), id);
+        
+        mav.addObject("paginatedAppointments", paginatedAppointments);
+        mav.addObject("appointments", paginatedAppointments.getItems());
 
         return mav;
     }

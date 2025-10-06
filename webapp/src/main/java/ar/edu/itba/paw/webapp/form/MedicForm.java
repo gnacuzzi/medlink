@@ -8,8 +8,10 @@ import ar.edu.itba.paw.webapp.constraints.UniqueEmail;
 import ar.edu.itba.paw.webapp.constraints.UniqueIdNumber;
 import ar.edu.itba.paw.webapp.constraints.UniqueLicenseNumber;
 import ar.edu.itba.paw.webapp.constraints.UniqueMobile;
+import ar.edu.itba.paw.webapp.constraints.PasswordsMatch;
 import org.springframework.format.annotation.DateTimeFormat;
 
+@PasswordsMatch(message = "{validation.passwordsMatch}")
 public class MedicForm {
     @UniqueIdNumber
     @Size(max = 8, message = "{patientForm.idNumber.tooLong}")
@@ -46,8 +48,10 @@ public class MedicForm {
     private String licenseNumber;
 
     @NotBlank(message = "{patientForm.password.required}")
-    //todo: add password constraints
     private String password;
+
+    @NotBlank(message = "{patientForm.password.required}")
+    private String confirmPassword;
 
     @Size(max = 128, message = "{officeForm.address.tooLong}")
     @NotBlank(message = "{officeForm.address.required}")
@@ -135,6 +139,14 @@ public class MedicForm {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public String getConfirmPassword() {
+        return confirmPassword;
+    }
+
+    public void setConfirmPassword(String confirmPassword) {
+        this.confirmPassword = confirmPassword;
     }
 
     public String getAddress() {

@@ -20,6 +20,13 @@
 <%@ attribute name="lactionText"  required="false" %>
 <%@ attribute name="lactionType"  required="false" %> <%-- "logout" for logout button, "add" for add button --%>
 
+<c:if test="${not empty ractionHref}">
+    <c:url var="rHref" value="${ractionHref}" />
+</c:if>
+<c:if test="${not empty lactionHref}">
+    <c:url var="lHref" value="${lactionHref}" />
+</c:if>
+
 <%-- Dropdown button attributes --%>
 <%@ attribute name="dropdownId" required="false" description="ID for dropdown button" %>
 <%@ attribute name="dropdownMainText" required="false" description="Main text for dropdown button" %>
@@ -60,23 +67,23 @@
 
 
         <div class="flex items-center gap-2">
-            <c:if test="${not empty lactionHref}">
+            <c:if test="${not empty lHref}">
                 <c:choose>
                     <c:when test="${lactionType eq 'logout'}">
-                        <paw:logoutButton href="${lactionHref}" text="${lactionText}" />
+                        <paw:logoutButton href="${lHref}" text="${lactionText}" />
                     </c:when>
                     <c:otherwise>
-                        <paw:addButton href="${lactionHref}" text="${empty lactionText ? i18naddbutton : lactionText}" />
+                        <paw:addButton href="${lHref}" text="${empty lactionText ? i18naddbutton : lactionText}" />
                     </c:otherwise>
                 </c:choose>
             </c:if>
-            <c:if test="${not empty ractionHref}">
+            <c:if test="${not empty rHref}">
                 <c:choose>
                     <c:when test="${ractionType eq 'logout'}">
-                        <paw:logoutButton href="${ractionHref}" text="${ractionText}" />
+                        <paw:logoutButton href="${rHref}" text="${ractionText}" />
                     </c:when>
                     <c:otherwise>
-                        <paw:addButton href="${ractionHref}" text="${empty ractionText ? i18naddbutton : ractionText}" />
+                        <paw:addButton href="${rHref}" text="${empty ractionText ? i18naddbutton : ractionText}" />
                     </c:otherwise>
                 </c:choose>
             </c:if>

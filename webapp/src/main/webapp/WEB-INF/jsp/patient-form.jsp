@@ -24,6 +24,9 @@
 
 <spring:message code="patientForm.actions.save" var="i18nSave" text="Registrarse"/>
 <spring:message code="patientForm.actions.cancel" var="i18nCancel" text="Volver al login"/>
+<spring:message code="login.registerMedic" var="i18nRegisterMedic" text="¿Eres médico? Regístrate aquí"/>
+<spring:message code="login.registerPatient" var="i18nRegisterPatient" text="¿Eres paciente? Regístrate aquí"/>
+<spring:message code="passwordreset.reset.confirmPassword" var="confirmLabel" />
 
 <jsp:useBean id="now" class="java.util.Date"/>
 <fmt:formatDate value="${now}" pattern="yyyy-MM-dd" var="today"/>
@@ -40,9 +43,9 @@
 
     <link rel="stylesheet" href="<c:url value='/css/component.css'/>">
     <link rel="icon" type="image/png"
-          href="${pageContext.request.contextPath}/resources/img/favicon.png">
+          href="<c:url value='/resources/img/favicon.png'/>">
     <link rel="icon" type="image/x-icon"
-          href="${pageContext.request.contextPath}/resources/img/favicon.ico">
+          href="<c:url value='/resources/img/favicon.ico'/>">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -67,7 +70,6 @@
 </head>
 <body class="bg-surface min-h-screen py-8">
     <div class="max-w-4xl mx-auto px-4">
-        <!-- Header -->
         <div class="text-center mb-8">
             <paw:title text="${title}" className="text-2xl font-bold text-ink"/>
             <p class="mt-2 text-sm text-muted">
@@ -75,8 +77,19 @@
             </p>
         </div>
 
-        <!-- Form -->
         <form:form modelAttribute="patientForm" method="post" cssClass="space-y-6">
+
+            <!-- Global form errors (like password mismatch) -->
+            <form:errors element="div" cssClass="bg-red-50 border border-red-200 rounded-xl p-4 mb-6">
+                <div class="flex items-start gap-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-500 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <p class="text-red-700 text-sm">
+                        <form:errors />
+                    </p>
+                </div>
+            </form:errors>
 
             <paw:sectionCard title="${i18nSectionPatient}">
                 <paw:formRow cols="2">
@@ -99,16 +112,22 @@
                         <form:errors path="email" element="p" cssClass="text-xs text-red-600 mt-1"/>
                     </paw:formField>
 
+                    <paw:formField label="${i18nPhone}" forId="mobile">
+                        <form:input path="mobile" id="mobile" type="tel"
+                                    cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                        <form:errors path="mobile" element="p" cssClass="text-xs text-red-600 mt-1"/>
+                    </paw:formField>
+
                     <paw:formField label="${i18nPassword}" forId="password">
                         <form:password path="password" id="password"
                                     cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
                         <form:errors path="password" element="p" cssClass="text-xs text-red-600 mt-1"/>
                     </paw:formField>
 
-                    <paw:formField label="${i18nPhone}" forId="mobile">
-                        <form:input path="mobile" id="mobile" type="tel"
-                                    cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
-                        <form:errors path="mobile" element="p" cssClass="text-xs text-red-600 mt-1"/>
+                    <paw:formField label="${confirmLabel}" forId="confirmPassword">
+                        <form:password path="confirmPassword" id="confirmPassword"
+                                       cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"/>
+                        <form:errors path="confirmPassword" element="p" cssClass="text-xs text-red-600 mt-1"/>
                     </paw:formField>
 
                     <paw:formField label="${i18nDob}" forId="dateOfBirth">
@@ -158,6 +177,14 @@
                 <button type="submit" class="px-6 py-2 rounded-xl bg-primary text-white text-sm hover:bg-primaryLight">
                         ${i18nSave}
                 </button>
+            </div>
+            
+            <div class="text-center mt-4">
+                <p class="text-sm text-muted">
+                    <a href="<c:url value='/register/medic'/>" class="text-primary hover:text-primaryLight font-medium">
+                        ${i18nRegisterMedic}
+                    </a>
+                </p>
             </div>
         </form:form>
     </div>
