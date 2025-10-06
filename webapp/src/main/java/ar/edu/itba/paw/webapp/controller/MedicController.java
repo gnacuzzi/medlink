@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -67,7 +68,7 @@ public class MedicController {
 
         try {
             if (currentPatient == null) {
-                LOGGER.error("Patient profile not found for authenticated user: {}", currentPatient.getEmail());
+                LOGGER.error("Patient profile not found for authenticated user");
                 mav.addObject("error", "Patient profile not found for current user");
                 mav.addObject("medicsbypatient", java.util.Collections.emptyList());
                 return mav;
@@ -119,12 +120,17 @@ public class MedicController {
     public ModelAndView getMedicById(@PathVariable final UUID id,
             @RequestParam(value = "page", defaultValue = "1") final int page,
             @RequestParam(value = "size", defaultValue = "5") final int size,
-            @ModelAttribute("Patient") Patient currentPatient
+            @RequestParam(value = "showPastAppointments", defaultValue = "false") final boolean showPastAppointments,
+            @ModelAttribute("Patient") Patient currentPatient,
+            @ModelAttribute("RoleId") UUID currentRoleId
             ) {
         
-        LOGGER.info("Loading medic details for ID: {}, page: {}, size: {}", id, page, size);
+        LOGGER.info("Loading medic details for ID: {}, page: {}, size: {}, showPastAppointments: {}", 
+                   id, page, size, showPastAppointments);
         
         final ModelAndView mav = new ModelAndView("medic");
+        
+        mav.addObject("showPastAppointments", showPastAppointments);
         
         final Medic medic = medicService.findById(id);
         if (medic == null) {
@@ -155,10 +161,18 @@ public class MedicController {
             mav.addObject("hasNext", paginatedExams.hasNext());
             mav.addObject("hasPrevious", paginatedExams.hasPrevious());
 
-            // Add appointments for this medic
-            final PaginatedResult<Appointment> paginatedAppointments = appointmentService.findAll(
-                id, null, null, null, false, 1, 5);
+            // Add appointments for this medic with toggle between upcoming/past
+            // Configure date filters based on appointment type
+            LocalDateTime fromDate = showPastAppointments ? null : LocalDateTime.now();
+            LocalDateTime toDate = showPastAppointments ? LocalDateTime.now() : null;
+            boolean isDescending = showPastAppointments;
             
+            LOGGER.info("Loading {} appointments for medic ID: {} with date filter from: {} to: {}", 
+                       showPastAppointments ? "past" : "upcoming", id, fromDate, toDate);
+            
+            final PaginatedResult<Appointment> paginatedAppointments = appointmentService.findAll(
+                id, currentRoleId, fromDate, toDate, isDescending, 1, 5);
+
             LOGGER.info("Retrieved {} appointments for medic ID: {}", 
                        paginatedAppointments.getItems().size(), id);
             

@@ -67,7 +67,7 @@
               </paw:studiesSection>
 
               <!-- Appointments Section -->
-              <paw:appointmentsSection>
+              <paw:appointmentsSection showToggle="true" isPast="${showPastAppointments}" medicId="${medic.id}">
                 <c:forEach items="${appointments}" var="appointment">
                   <c:set var="appointmentDateTime" value="${appointment.appointmentAt}" />
                   <c:set var="appointmentDate" value="${fn:substringBefore(appointmentDateTime, 'T')}" />
@@ -85,6 +85,7 @@
                     date="${appointmentDateFormatted}"
                     time="${appointmentTimeFormatted}"
                     reason="${appointment.reason}"
+                    status="${showPastAppointments ? 'Completed' : 'Pending'}"
                     viewHref="${pageContext.request.contextPath}/appointments/${appointment.id}"
                     isPatient="${isPatientRole}" />
                 </c:forEach>

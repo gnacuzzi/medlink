@@ -97,7 +97,8 @@ public class PatientController {
             @RequestParam(value = "size", defaultValue = "5") final int size,
             @RequestParam(value = "showPastAppointments", defaultValue = "false") final boolean showPastAppointments,
             @ModelAttribute("isPatient") boolean isPatient,
-            @ModelAttribute("Medic") Medic currentMedic) {
+            @ModelAttribute("Medic") Medic currentMedic,
+            @ModelAttribute("RoleId") UUID currentRoleId) {
         
         LOGGER.info("Loading patient details for ID: {}, page: {}, size: {}, showPastAppointments: {}", 
                    id, page, size, showPastAppointments);
@@ -146,7 +147,7 @@ public class PatientController {
                        showPastAppointments ? "past" : "upcoming", id, fromDate, toDate);
             
             final PaginatedResult<Appointment> paginatedAppointments = appointmentService.findAll(
-                currentMedic.getId(), id, fromDate, toDate, isDescending, 1, 5);
+                currentRoleId, id, fromDate, toDate, isDescending, 1, 5);
 
             LOGGER.info("Retrieved {} appointments for patient ID: {}", 
                        paginatedAppointments.getItems().size(), id);
