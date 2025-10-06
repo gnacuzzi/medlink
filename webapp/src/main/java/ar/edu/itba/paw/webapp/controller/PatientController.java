@@ -85,7 +85,8 @@ public class PatientController {
             @RequestParam(value = "size", defaultValue = "5") final int size,
             @RequestParam(value = "showPastAppointments", defaultValue = "false") final boolean showPastAppointments,
             @ModelAttribute("isPatient") boolean isPatient,
-            @ModelAttribute("Medic") Medic currentMedic) {
+            @ModelAttribute("Medic") Medic currentMedic,
+            @ModelAttribute("RoleId") UUID currentRoleId) {
         
         LOGGER.info("Loading patient details for ID: {}, page: {}, size: {}, showPastAppointments: {}", 
                    id, page, size, showPastAppointments);
@@ -122,17 +123,17 @@ public class PatientController {
         mav.addObject("hasNext", paginatedExams.hasNext());
         mav.addObject("hasPrevious", paginatedExams.hasPrevious());
 
-        // Add appointments for this patient with toggle between upcoming/past
-        // Configure date filters based on appointment type
-        LocalDateTime fromDate = showPastAppointments ? null : LocalDateTime.now();
-        LocalDateTime toDate = showPastAppointments ? LocalDateTime.now() : null;
-        boolean isDescending = showPastAppointments;
-        
-        LOGGER.info("Loading {} appointments for patient ID: {} with date filter from: {} to: {}", 
-                   showPastAppointments ? "past" : "upcoming", id, fromDate, toDate);
-        
-        final PaginatedResult<Appointment> paginatedAppointments = appointmentService.findAll(
-            currentMedic.getId(), id, fromDate, toDate, isDescending, 1, 5);
+            // Add appointments for this patient with toggle between upcoming/past
+            // Configure date filters based on appointment type
+            LocalDateTime fromDate = showPastAppointments ? null : LocalDateTime.now();
+            LocalDateTime toDate = showPastAppointments ? LocalDateTime.now() : null;
+            boolean isDescending = showPastAppointments;
+            
+            LOGGER.info("Loading {} appointments for patient ID: {} with date filter from: {} to: {}", 
+                       showPastAppointments ? "past" : "upcoming", id, fromDate, toDate);
+            
+            final PaginatedResult<Appointment> paginatedAppointments = appointmentService.findAll(
+                currentRoleId, id, fromDate, toDate, isDescending, 1, 5);
 
         LOGGER.info("Retrieved {} appointments for patient ID: {}", 
                    paginatedAppointments.getItems().size(), id);

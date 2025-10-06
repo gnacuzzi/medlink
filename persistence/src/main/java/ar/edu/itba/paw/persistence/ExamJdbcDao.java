@@ -373,7 +373,13 @@ public class ExamJdbcDao implements ExamDao {
         if (medicId == null) {
             return 0;
         }
-        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM exams WHERE medic_id = ? AND status = 'PENDING'", Long.class, medicId);
+        String query = "SELECT COUNT(*) FROM exams e " +
+                      "WHERE e.medic_id = ? AND (" +
+                      "e.result_folder_id IS NULL OR " +
+                      "NOT EXISTS (SELECT 1 FROM folder_files ff WHERE ff.folder_id = e.result_folder_id)" +
+                      ")";
+        Long count = jdbcTemplate.queryForObject(query, Long.class, medicId);
+        return count != null ? count : 0;
     }
 
     @Override
@@ -381,7 +387,13 @@ public class ExamJdbcDao implements ExamDao {
         if (patientId == null) {
             return 0;
         }
-        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM exams WHERE patient_id = ? AND status = 'PENDING'", Long.class, patientId);
+        String query = "SELECT COUNT(*) FROM exams e " +
+                      "WHERE e.patient_id = ? AND (" +
+                      "e.result_folder_id IS NULL OR " +
+                      "NOT EXISTS (SELECT 1 FROM folder_files ff WHERE ff.folder_id = e.result_folder_id)" +
+                      ")";
+        Long count = jdbcTemplate.queryForObject(query, Long.class, patientId);
+        return count != null ? count : 0;
     }
 
     @Override
