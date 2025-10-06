@@ -28,7 +28,7 @@
 <spring:message code="weekday.sunday" var="sunday" />
 
     <c:url value="/" var="backUrl" />
-    <c:url value="/schedules/create" var="createUrl" />
+    <c:set value="/schedules/create" var="createUrl" />
     <c:url value="/schedules" var="schedulesBaseUrl" />
 
                             <sec:authorize access="hasRole('PATIENT')" var="isPatientRole"/>
@@ -59,7 +59,6 @@
                                         </script>
                                     </c:if>
 
-                                    <!-- Error Message -->
                                     <c:if test="${not empty error}">
                                         <div
                                             class="rounded-xl border border-red-300 bg-red-50 text-red-800 px-4 py-3 mb-4 flex items-start gap-2 shadow-sm">

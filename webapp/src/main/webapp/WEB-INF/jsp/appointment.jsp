@@ -29,13 +29,13 @@
 
                             <c:url value="/appointments" var="backUrl" />
 
-                            <c:set var="monthValue" value="${appointment.appointmentAt.monthValue}" />
-                            <c:set var="monthFormatted" value="${monthValue < 10 ? '0' : ''}${monthValue}" />
-                            <spring:message code="month.${monthFormatted}" var="monthName" />
-                            <c:set var="appointmentDateFormatted"
-                                value="${appointment.appointmentAt.dayOfMonth} de ${monthName} del ${appointment.appointmentAt.year}" />
-                            <c:set var="appointmentTimeFormatted"
-                                value="${appointment.appointmentAt.hour}:${appointment.appointmentAt.minute < 10 ? '0' : ''}${appointment.appointmentAt.minute}" />
+
+                            <c:set var="appointmentDateFormatted">
+                                <paw:dateFormat date="${appointment.appointmentAt}" type="date-long" />
+                            </c:set>
+                            <c:set var="appointmentTimeFormatted">
+                                <paw:dateFormat date="${appointment.appointmentAt}" type="time" />
+                            </c:set>
 
                             <!-- Format duration -->
                             <c:set var="durationFormatted" value="" />
@@ -65,7 +65,7 @@
                             <c:choose>
                                 <c:when test="${isMedicRole}">
                                     <paw:appLayout pageTitle="${appointmentDetails}"
-                                        pageSubtitle="${appointmentDateFormatted} - ${appointmentTimeFormatted} hs"
+                                        pageSubtitle="${appointmentDateFormatted} - ${appointmentTimeFormatted}"
                                         activeNav="appointments" backHref="${backUrl}"
                                         avatarText="${fn:substring(appointment.medic.user.firstName,0,1)}${fn:substring(appointment.medic.user.lastName,0,1)}"
                                         isPatient="${isPatientRole}" ractionHref="${requestExamUrl}"
@@ -107,7 +107,7 @@
                                                                 d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                                         </svg>
                                                         <span>${appointmentDateFormatted} -
-                                                            ${appointmentTimeFormatted} hs</span>
+                                                            ${appointmentTimeFormatted}</span>
                                                     </div>
                                                 </div>
 
@@ -337,10 +337,9 @@
                                                                     <p class="text-xs text-muted mt-1">
                                                                         <spring:message code="exam.created"
                                                                             text="Created" />:
-                                                                        ${exam.createdAt.dayOfMonth}/${exam.createdAt.monthValue
-                                                                        < 10 ? '0' : ''
-                                                                            }${exam.createdAt.monthValue}/${exam.createdAt.year}
-                                                                            </p>
+                                                                        <paw:dateFormat date="${exam.createdAt}"
+                                                                            type="date-long" />
+                                                                    </p>
                                                                 </div>
                                                                 <div class="ml-3">
                                                                     <c:url value="/exams/${exam.id}" var="examUrl" />
@@ -361,7 +360,7 @@
                                 </c:when>
                                 <c:otherwise>
                                     <paw:appLayout pageTitle="${appointmentDetails}"
-                                        pageSubtitle="${appointmentDateFormatted} - ${appointmentTimeFormatted} hs"
+                                        pageSubtitle="${appointmentDateFormatted} - ${appointmentTimeFormatted}"
                                         activeNav="appointments" backHref="${backUrl}"
                                         avatarText="${fn:substring(appointment.medic.user.firstName,0,1)}${fn:substring(appointment.medic.user.lastName,0,1)}"
                                         isPatient="${isPatientRole}">
@@ -402,7 +401,7 @@
                                                                 d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                                         </svg>
                                                         <span>${appointmentDateFormatted} -
-                                                            ${appointmentTimeFormatted} hs</span>
+                                                            ${appointmentTimeFormatted}</span>
                                                     </div>
                                                 </div>
 
@@ -632,10 +631,9 @@
                                                                     <p class="text-xs text-muted mt-1">
                                                                         <spring:message code="exam.created"
                                                                             text="Created" />:
-                                                                        ${exam.createdAt.dayOfMonth}/${exam.createdAt.monthValue
-                                                                        < 10 ? '0' : ''
-                                                                            }${exam.createdAt.monthValue}/${exam.createdAt.year}
-                                                                            </p>
+                                                                        <paw:dateFormat date="${exam.createdAt}"
+                                                                            type="date-long" />
+                                                                    </p>
                                                                 </div>
                                                                 <div class="ml-3">
                                                                     <c:url value="/exams/${exam.id}" var="examUrl" />

@@ -8,17 +8,17 @@ import org.springframework.format.annotation.DateTimeFormat;
 public class AppointmentDurationForm {
     @NotNull(message = "{appointmentForm.duration.required}")
     @DateTimeFormat(pattern = "HH:mm")
-    private LocalTime appointmentDuration;
+    private LocalTime duration;
 
     public AppointmentDurationForm() {
         // Default constructor
     }
 
-    public LocalTime getAppointmentDuration() {
-        return appointmentDuration;
+    public LocalTime getDuration() {
+        return duration;
     }
 
-    public void setAppointmentDuration(LocalTime appointmentDuration) {
-        this.appointmentDuration = appointmentDuration;
+    public void setDuration(LocalTime appointmentDuration) {
+        this.duration = appointmentDuration;
     }
 }

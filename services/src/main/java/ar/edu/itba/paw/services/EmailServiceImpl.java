@@ -54,7 +54,6 @@ public class EmailServiceImpl implements EmailService {
     @Async
     @Override
     public void sendExamUploadedEmail(String to, Exam exam, String userLocale) {
-        LOGGER.info("DEBUG: userLocale received: '{}'", userLocale);
         Locale locale = Locale.forLanguageTag(userLocale);
         LOGGER.info("Sending exam uploaded email to: {} for exam ID: {}, type: {}", to, exam.getId(), exam.getType());
             Object[] subjectArgs = new Object[] { exam.getType() };

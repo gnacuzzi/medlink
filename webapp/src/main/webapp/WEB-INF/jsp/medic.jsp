@@ -12,15 +12,14 @@
             <spring:message code="appointment.create.new" var="createAppointment" />
 
             <c:url value="/medics" var="backUrl" />
-            <c:url value="/appointments/create/${medic.id}" var="createAppointmentUrl" />
+            <c:set value="/appointments/create/${medic.id}" var="createAppointmentUrl" />
 
-          <sec:authorize access="hasRole('PATIENT')" var="isPatientRole"/>
-          <paw:appLayout pageTitle="${i18nMedicDetails}" pageSubtitle="${i18nMedicIdNumber} ${medic.idNumber}"
-            activeNav="medics" backHref="${backUrl}"
-            avatarText="${fn:substring(medic.firstName,0,1)}${fn:substring(medic.lastName,0,1)}" isPatient="${isPatientRole}"
-            ractionHref="${isPatientRole ? createAppointmentUrl : ''}"
-            ractionText="${isPatientRole ? createAppointment : ''}"
-            ractionType="add">
+            <sec:authorize access="hasRole('PATIENT')" var="isPatientRole" />
+            <paw:appLayout pageTitle="${i18nMedicDetails}" pageSubtitle="${i18nMedicIdNumber} ${medic.idNumber}"
+              activeNav="medics" backHref="${backUrl}"
+              avatarText="${fn:substring(medic.firstName,0,1)}${fn:substring(medic.lastName,0,1)}"
+              isPatient="${isPatientRole}" ractionHref="${isPatientRole ? createAppointmentUrl : ''}"
+              ractionText="${isPatientRole ? createAppointment : ''}" ractionType="add">
 
               <div class="w-full max-w-5xl mx-auto space-y-6">
 
@@ -29,17 +28,14 @@
                   email="${medic.email}" specialty="${medic.specialty}" licensenumber="${medic.licenseNumber}"
                   locale="${medic.user.locale}" />
 
-              <paw:officeInfo address="${medic.address}" city="${medic.city}"
-                postalCode="${medic.postalCode}" country="${medic.country}" />
+                <paw:officeInfo address="${medic.address}" city="${medic.city}" postalCode="${medic.postalCode}"
+                  country="${medic.country}" />
 
                 <paw:studiesSection>
                   <c:forEach items="${exams}" var="s">
-                    <c:set var="ymd" value="${fn:substringBefore(s.createdAt, 'T')}" />
-                    <c:set var="yyyy" value="${fn:substring(ymd, 0, 4)}" />
-                    <c:set var="mm" value="${fn:substring(ymd, 5, 7)}" />
-                    <c:set var="dd" value="${fn:substring(ymd, 8, 10)}" />
-                    <spring:message code="month.${mm}" var="monthName" />
-                    <c:set var="dateStr" value="${dd} de ${monthName} del ${yyyy}" />
+                    <c:set var="dateStr">
+                      <paw:dateFormat date="${s.createdAt}" type="date-long" />
+                    </c:set>
                     <paw:studyCard title="${s.type}" status="${not empty s.resultFiles ? completed : inProgress}"
                       date="${dateStr}" doctor="${s.medic.firstName} ${s.medic.lastName}"
                       studyDescription="${s.description}" viewHref="/exams/${s.id}" />
@@ -68,29 +64,23 @@
                   </c:if>
                 </paw:studiesSection>
 
-              <!-- Appointments Section -->
-              <paw:appointmentsSection showToggle="true" isPast="${showPastAppointments}" medicId="${medic.id}">
-                <c:forEach items="${appointments}" var="appointment">
-                  <c:set var="appointmentDateTime" value="${appointment.appointmentAt}" />
-                  <c:set var="appointmentDate" value="${fn:substringBefore(appointmentDateTime, 'T')}" />
-                  <c:set var="appointmentTime" value="${fn:substringAfter(appointmentDateTime, 'T')}" />
-                  <c:set var="appointmentTimeFormatted" value="${fn:substring(appointmentTime, 0, 5)}" />
-                  
-                  <c:set var="yyyy" value="${fn:substring(appointmentDate, 0, 4)}" />
-                  <c:set var="mm" value="${fn:substring(appointmentDate, 5, 7)}" />
-                  <c:set var="dd" value="${fn:substring(appointmentDate, 8, 10)}" />
-                  <spring:message code="month.${mm}" var="monthName" />
-                  <c:set var="appointmentDateFormatted" value="${dd} de ${monthName} del ${yyyy}" />
-                  
-                  <paw:appointmentCard 
-                    patientName="${appointment.patient.user.firstName} ${appointment.patient.user.lastName}"
-                    date="${appointmentDateFormatted}"
-                    time="${appointmentTimeFormatted}"
-                    reason="${appointment.reason}"
-                    status="${showPastAppointments ? 'Completed' : 'Pending'}"
-                    viewHref="${pageContext.request.contextPath}/appointments/${appointment.id}"
-                    isPatient="${isPatientRole}" />
-                </c:forEach>
+                <!-- Appointments Section -->
+                <paw:appointmentsSection showToggle="true" isPast="${showPastAppointments}" medicId="${medic.id}">
+                  <c:forEach items="${appointments}" var="appointment">
+                    <c:set var="appointmentDateFormatted">
+                      <paw:dateFormat date="${appointment.appointmentAt}" type="date-long" />
+                    </c:set>
+                    <c:set var="appointmentTimeFormatted">
+                      <paw:dateFormat date="${appointment.appointmentAt}" type="time" />
+                    </c:set>
+
+                    <paw:appointmentCard
+                      patientName="${appointment.patient.user.firstName} ${appointment.patient.user.lastName}"
+                      date="${appointmentDateFormatted}" time="${appointmentTimeFormatted}"
+                      reason="${appointment.reason}" status="${showPastAppointments ? 'Completed' : 'Pending'}"
+                      viewHref="${pageContext.request.contextPath}/appointments/${appointment.id}"
+                      isPatient="${isPatientRole}" />
+                  </c:forEach>
 
                   <c:if test="${empty appointments}">
                     <div class="text-center py-8 text-muted">
@@ -108,11 +98,11 @@
                     </div>
                   </c:if>
 
-                <c:if test="${not empty paginatedAppointments}">
-                  <c:url value="/medics/${medic.id}" var="medicAppointmentsBaseUrl"/>
-                  <paw:pagination paginatedResult="${paginatedAppointments}"
-                    baseUrl="${medicAppointmentsBaseUrl}" defaultSize="5" />
-                </c:if>
-              </paw:appointmentsSection>
-            </div>
-          </paw:appLayout>
+                  <c:if test="${not empty paginatedAppointments}">
+                    <c:url value="/medics/${medic.id}" var="medicAppointmentsBaseUrl" />
+                    <paw:pagination paginatedResult="${paginatedAppointments}" baseUrl="${medicAppointmentsBaseUrl}"
+                      defaultSize="5" />
+                  </c:if>
+                </paw:appointmentsSection>
+              </div>
+            </paw:appLayout>

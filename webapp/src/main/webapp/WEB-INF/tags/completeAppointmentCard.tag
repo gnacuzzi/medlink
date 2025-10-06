@@ -4,6 +4,7 @@
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
+<%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 
 <%@ attribute name="appointment" required="true" type="ar.edu.itba.paw.model.Appointment" %>
 <%@ attribute name="isPatient" required="true" type="java.lang.Boolean" %>
@@ -20,13 +21,13 @@
 <spring:message code="appointment.duration.minute" var="appointmentDurationMinute" />
 <spring:message code="appointment.duration.minutes" var="appointmentDurationMinutes" />
 
-<c:set var="monthValue" value="${appointment.appointmentAt.monthValue}" />
-<c:set var="monthFormatted" value="${monthValue < 10 ? '0'.concat(monthValue) : monthValue}" />
-<spring:message code="month.${monthFormatted}" var="monthName" />
-<c:set var="appointmentDateFormatted" value="${appointment.appointmentAt.dayOfMonth} de ${monthName} del ${appointment.appointmentAt.year}" />
+<c:set var="appointmentDateFormatted">
+    <paw:dateFormat date="${appointment.appointmentAt}" type="date-long" />
+</c:set>
 
-<c:set var="appointmentTimeFormatted"
-    value="${appointment.appointmentAt.hour}:${appointment.appointmentAt.minute < 10 ? '0' : ''}${appointment.appointmentAt.minute} hs" />
+<c:set var="appointmentTimeFormatted">
+    <paw:dateFormat date="${appointment.appointmentAt}" type="time" />
+</c:set>
 <c:set var="reasonShort"
     value="${fn:length(appointment.reason) > 100 ? fn:substring(appointment.reason, 0, 100).concat('...') : appointment.reason}" />
 
