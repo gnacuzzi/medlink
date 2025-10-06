@@ -127,7 +127,7 @@ public class EmailServiceImpl implements EmailService {
         ctx.setVariable("appUrl", baseURL);
         ctx.setVariable("exam", examVm);
 
-        String html = templateEngine.process("template/mail/examRequestEmailTemplate", ctx);
+        String html = templateEngine.process("mail/examRequestEmailTemplate", ctx);
         
         List<File> orderFiles = exam.getOrderFiles();
         List<File> completeOrderFiles = new ArrayList<>();
