@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
 import java.time.LocalDate;
+import java.util.UUID;
 
 import static ar.edu.itba.paw.persistence.TestUtils.*;
 import static org.junit.Assert.assertEquals;
@@ -368,6 +369,128 @@ public class UserJdbcDaoTest {
         assertTrue(result.stream().anyMatch(u -> TEST_FIRST_NAME_1.equals(u.getFirstName())));
         assertTrue(result.stream().anyMatch(u -> TEST_FIRST_NAME_2.equals(u.getFirstName())));
         assertTrue(result.stream().anyMatch(u -> TEST_FIRST_NAME_3.equals(u.getFirstName())));
+    }
+
+    @Rollback
+    @Test
+    public void testIsEmailTakenTrue(){
+        // 1. Precondiciones
+        insertTestUser(jdbcTemplate, TEST_ID_NUMBER_1, TEST_FIRST_NAME_1, TEST_LAST_NAME_1, TEST_EMAIL_1, TEST_MOBILE_1);
+        insertTestUser(jdbcTemplate, TEST_ID_NUMBER_2, TEST_FIRST_NAME_2, TEST_LAST_NAME_2, TEST_EMAIL_2, TEST_MOBILE_2);
+        
+        String userId1 = getUserIdByEmail(TEST_EMAIL_1);
+
+        // 2. Ejercitar la class under test
+        boolean isEmailTaken = userDao.isEmailTaken(TEST_EMAIL_2, java.util.UUID.fromString(userId1));
+
+        // 3. Postcondiciones
+        assertTrue(isEmailTaken);
+    }
+
+    @Rollback
+    @Test
+    public void testIsEmailTakenFalse(){
+        // 1. Precondiciones
+        insertTestUser(jdbcTemplate, TEST_ID_NUMBER_1, TEST_FIRST_NAME_1, TEST_LAST_NAME_1, TEST_EMAIL_1, TEST_MOBILE_1);
+        insertTestUser(jdbcTemplate, TEST_ID_NUMBER_2, TEST_FIRST_NAME_2, TEST_LAST_NAME_2, TEST_EMAIL_2, TEST_MOBILE_2);
+        
+        String userId1 = getUserIdByEmail(TEST_EMAIL_1);
+
+        // 2. Ejercitar la class under test
+        String availableEmail = "available@example.com";
+        boolean isEmailTaken = userDao.isEmailTaken(availableEmail, java.util.UUID.fromString(userId1));
+
+        // 3. Postcondiciones
+        Assert.assertFalse(isEmailTaken);
+    }
+
+    @Rollback
+    @Test
+    public void testIsEmailTakenExcludingOwnUser(){
+        // 1. Precondiciones
+        insertTestUser(jdbcTemplate, TEST_ID_NUMBER_1, TEST_FIRST_NAME_1, TEST_LAST_NAME_1, TEST_EMAIL_1, TEST_MOBILE_1);
+        
+        String userId1 = getUserIdByEmail(TEST_EMAIL_1);
+
+        // 2. Ejercitar la class under test
+        boolean isEmailTaken = userDao.isEmailTaken(TEST_EMAIL_1, java.util.UUID.fromString(userId1));
+
+        // 3. Postcondiciones
+        Assert.assertFalse(isEmailTaken);
+    }
+
+    @Rollback
+    @Test
+    public void testIsEmailTakenNullExcludeUser(){
+        // 1. Precondiciones
+        insertTestUser(jdbcTemplate, TEST_ID_NUMBER_1, TEST_FIRST_NAME_1, TEST_LAST_NAME_1, TEST_EMAIL_1, TEST_MOBILE_1);
+
+        // 2. Ejercitar la class under test
+        boolean isEmailTaken = userDao.isEmailTaken(TEST_EMAIL_1, UUID.randomUUID());
+
+        // 3. Postcondiciones
+        assertTrue(isEmailTaken);
+    }
+
+    @Rollback
+    @Test
+    public void testIsMobileTakenTrue(){
+        // 1. Precondiciones
+        insertTestUser(jdbcTemplate, TEST_ID_NUMBER_1, TEST_FIRST_NAME_1, TEST_LAST_NAME_1, TEST_EMAIL_1, TEST_MOBILE_1);
+        insertTestUser(jdbcTemplate, TEST_ID_NUMBER_2, TEST_FIRST_NAME_2, TEST_LAST_NAME_2, TEST_EMAIL_2, TEST_MOBILE_2);
+        
+        String userId1 = getUserIdByEmail(TEST_EMAIL_1);
+
+        // 2. Ejercitar la class under test
+        boolean isMobileTaken = userDao.isMobileTaken(TEST_MOBILE_2, java.util.UUID.fromString(userId1));
+
+        // 3. Postcondiciones
+        assertTrue(isMobileTaken);
+    }
+
+    @Rollback
+    @Test
+    public void testIsMobileTakenFalse(){
+        // 1. Precondiciones
+        insertTestUser(jdbcTemplate, TEST_ID_NUMBER_1, TEST_FIRST_NAME_1, TEST_LAST_NAME_1, TEST_EMAIL_1, TEST_MOBILE_1);
+        insertTestUser(jdbcTemplate, TEST_ID_NUMBER_2, TEST_FIRST_NAME_2, TEST_LAST_NAME_2, TEST_EMAIL_2, TEST_MOBILE_2);
+        
+        String userId1 = getUserIdByEmail(TEST_EMAIL_1);
+
+        // 2. Ejercitar la class under test
+        String availableMobile = "+54-11-9999-9999";
+        boolean isMobileTaken = userDao.isMobileTaken(availableMobile, java.util.UUID.fromString(userId1));
+
+        // 3. Postcondiciones
+        Assert.assertFalse(isMobileTaken);
+    }
+
+    @Rollback
+    @Test
+    public void testIsMobileTakenExcludingOwnUser(){
+        // 1. Precondiciones
+        insertTestUser(jdbcTemplate, TEST_ID_NUMBER_1, TEST_FIRST_NAME_1, TEST_LAST_NAME_1, TEST_EMAIL_1, TEST_MOBILE_1);
+        
+        String userId1 = getUserIdByEmail(TEST_EMAIL_1);
+
+        // 2. Ejercitar la class under test
+        boolean isMobileTaken = userDao.isMobileTaken(TEST_MOBILE_1, java.util.UUID.fromString(userId1));
+
+        // 3. Postcondiciones
+        Assert.assertFalse(isMobileTaken);
+    }
+
+    @Rollback
+    @Test
+    public void testIsMobileTakenNullExcludeUser(){
+        // 1. Precondiciones
+        insertTestUser(jdbcTemplate, TEST_ID_NUMBER_1, TEST_FIRST_NAME_1, TEST_LAST_NAME_1, TEST_EMAIL_1, TEST_MOBILE_1);
+
+        // 2. Ejercitar la class under test
+        boolean isMobileTaken = userDao.isMobileTaken(TEST_MOBILE_1, UUID.randomUUID());
+
+        // 3. Postcondiciones
+        assertTrue(isMobileTaken);
     }
 
 }

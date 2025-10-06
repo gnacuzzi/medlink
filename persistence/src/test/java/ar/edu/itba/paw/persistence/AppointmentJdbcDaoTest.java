@@ -1062,5 +1062,182 @@ public class AppointmentJdbcDaoTest {
         assertFalse(hasAppointment);
     }
 
+    @Rollback
+    @Test
+    public void testCountPendingAppointmentsByMedicSuccess(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, PATIENT_ID_NUMBER, FIRST, LAST, PATIENT_EMAIL, PATIENT_MOBILE);
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, PATIENT_AFFILIATE, PATIENT_INSURANCE, PATIENT_PLAN_A);
+
+        LocalDateTime futureDate1 = LocalDateTime.now().plusDays(1);
+        LocalDateTime futureDate2 = LocalDateTime.now().plusDays(2);
+        LocalDateTime futureDate3 = LocalDateTime.now().plusDays(3);
+        
+        insertTestAppointment(jdbcTemplate, medicId, patientId, futureDate1, "Future appointment 1");
+        insertTestAppointment(jdbcTemplate, medicId, patientId, futureDate2, "Future appointment 2");
+        insertTestAppointment(jdbcTemplate, medicId, patientId, futureDate3, "Future appointment 3");
+
+        // 2. Ejercitar la class under test
+        long pendingCount = appointmentJdbcDao.countPendingAppointmentsByMedic(medicId);
+
+        // 3. Postcondiciones
+        assertEquals(3, pendingCount);
+    }
+
+    @Rollback
+    @Test
+    public void testCountPendingAppointmentsByMedicNone(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, PATIENT_ID_NUMBER, FIRST, LAST, PATIENT_EMAIL, PATIENT_MOBILE);
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, PATIENT_AFFILIATE, PATIENT_INSURANCE, PATIENT_PLAN_A);
+
+        LocalDateTime pastDate1 = LocalDateTime.now().minusDays(1);
+        LocalDateTime pastDate2 = LocalDateTime.now().minusDays(2);
+        
+        insertTestAppointment(jdbcTemplate, medicId, patientId, pastDate1, "Past appointment 1");
+        insertTestAppointment(jdbcTemplate, medicId, patientId, pastDate2, "Past appointment 2");
+
+        // 2. Ejercitar la class under test
+        long pendingCount = appointmentJdbcDao.countPendingAppointmentsByMedic(medicId);
+
+        // 3. Postcondiciones
+        assertEquals(0, pendingCount);
+    }
+
+    @Rollback
+    @Test
+    public void testCountPendingAppointmentsByPatientSuccess(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, PATIENT_ID_NUMBER, FIRST, LAST, PATIENT_EMAIL, PATIENT_MOBILE);
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, PATIENT_AFFILIATE, PATIENT_INSURANCE, PATIENT_PLAN_A);
+
+        LocalDateTime futureDate1 = LocalDateTime.now().plusDays(1);
+        LocalDateTime futureDate2 = LocalDateTime.now().plusDays(2);
+        
+        insertTestAppointment(jdbcTemplate, medicId, patientId, futureDate1, "Future appointment 1");
+        insertTestAppointment(jdbcTemplate, medicId, patientId, futureDate2, "Future appointment 2");
+
+        // 2. Ejercitar la class under test
+        long pendingCount = appointmentJdbcDao.countPendingAppointmentsByPatient(patientId);
+
+        // 3. Postcondiciones
+        assertEquals(2, pendingCount);
+    }
+
+    @Rollback
+    @Test
+    public void testCountPendingAppointmentsByPatientNone(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, PATIENT_ID_NUMBER, FIRST, LAST, PATIENT_EMAIL, PATIENT_MOBILE);
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, PATIENT_AFFILIATE, PATIENT_INSURANCE, PATIENT_PLAN_A);
+
+        LocalDateTime pastDate = LocalDateTime.now().minusDays(1);
+        insertTestAppointment(jdbcTemplate, medicId, patientId, pastDate, "Past appointment");
+
+        // 2. Ejercitar la class under test
+        long pendingCount = appointmentJdbcDao.countPendingAppointmentsByPatient(patientId);
+
+        // 3. Postcondiciones
+        assertEquals(0, pendingCount);
+    }
+
+    @Rollback
+    @Test
+    public void testCountUniqueMedicsByPatientSuccess(){
+        // 1. Precondiciones
+        UUID medicUserId1 = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId1 = insertTestMedic(jdbcTemplate, medicUserId1, LICENSE_NUMBER, SPECIALTY);
+        
+        UUID medicUserId2 = insertTestUser(jdbcTemplate, MEDIC2_ID, FIRST, LAST, MEDIC2_EMAIL, MEDIC2_MOBILE);
+        UUID medicId2 = insertTestMedic(jdbcTemplate, medicUserId2, MEDIC2_LICENSE, DERMATOLOGY);
+        
+        UUID medicUserId3 = insertTestUser(jdbcTemplate, PATIENT2_ID, FIRST, LAST, PATIENT3_EMAIL, PATIENT_MOBILE_2222);
+        UUID medicId3 = insertTestMedic(jdbcTemplate, medicUserId3, LICENSE_654322, NEUROLOGY);
+        
+        UUID patientUserId = insertTestUser(jdbcTemplate, PATIENT_9876543, FIRST, LAST, PATIENT_EMAIL, PATIENT_MOBILE_3333);
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
+        
+        insertTestAppointment(jdbcTemplate, medicId1, patientId, LocalDateTime.now().plusDays(1), "Appointment with medic 1");
+        insertTestAppointment(jdbcTemplate, medicId2, patientId, LocalDateTime.now().plusDays(2), "Appointment with medic 2");
+        insertTestAppointment(jdbcTemplate, medicId3, patientId, LocalDateTime.now().plusDays(3), "Appointment with medic 3");
+        insertTestAppointment(jdbcTemplate, medicId1, patientId, LocalDateTime.now().plusDays(4), "Another appointment with medic 1");
+
+        // 2. Ejercitar la class under test
+        long uniqueMedicsCount = appointmentJdbcDao.countUniqueMedicsByPatient(patientId);
+
+        // 3. Postcondiciones
+        assertEquals(3, uniqueMedicsCount);
+    }
+
+    @Rollback
+    @Test
+    public void testCountUniqueMedicsByPatientNone(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, PATIENT_ID_NUMBER, FIRST, LAST, PATIENT_EMAIL, PATIENT_MOBILE);
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, PATIENT_AFFILIATE, PATIENT_INSURANCE, PATIENT_PLAN_A);
+
+
+        // 2. Ejercitar la class under test
+        long uniqueMedicsCount = appointmentJdbcDao.countUniqueMedicsByPatient(patientId);
+
+        // 3. Postcondiciones
+        assertEquals(0, uniqueMedicsCount);
+    }
+
+    @Rollback
+    @Test
+    public void testCountUniquePatientsByMedicSuccess(){
+        // 1. Precondiciones
+        UUID medicUserId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, medicUserId, LICENSE_NUMBER, SPECIALTY);
+        
+        UUID patientUserId1 = insertTestUser(jdbcTemplate, PATIENT_ID_NUMBER, FIRST, LAST, PATIENT1_EMAIL, PATIENT_MOBILE);
+        UUID patientId1 = insertTestPatient(jdbcTemplate, patientUserId1, AFFILIATE_NUMBER, COVERAGE_NAME, COVERAGE_PLAN);
+        
+        UUID patientUserId2 = insertTestUser(jdbcTemplate, PATIENT2_ID, FIRST, LAST, PATIENT2_EMAIL, PATIENT_MOBILE_2222);
+        UUID patientId2 = insertTestPatient(jdbcTemplate, patientUserId2, PATIENT2_AFFILIATE, MEDICARE, BASIC_PLAN);
+        
+        UUID patientUserId3 = insertTestUser(jdbcTemplate, PATIENT_7654323, FIRST, LAST, PATIENT3_EMAIL, PATIENT_MOBILE_3333);
+        UUID patientId3 = insertTestPatient(jdbcTemplate, patientUserId3, OTHER_AFFILIATE, OTHER_CARE, STANDARD_PLAN);
+        
+        insertTestAppointment(jdbcTemplate, medicId, patientId1, LocalDateTime.now().plusDays(1), "Appointment with patient 1");
+        insertTestAppointment(jdbcTemplate, medicId, patientId2, LocalDateTime.now().plusDays(2), "Appointment with patient 2");
+        insertTestAppointment(jdbcTemplate, medicId, patientId3, LocalDateTime.now().plusDays(3), "Appointment with patient 3");
+        insertTestAppointment(jdbcTemplate, medicId, patientId1, LocalDateTime.now().plusDays(4), "Another appointment with patient 1");
+
+        // 2. Ejercitar la class under test
+        long uniquePatientsCount = appointmentJdbcDao.countUniquePatientsByMedic(medicId);
+
+        // 3. Postcondiciones
+        assertEquals(3, uniquePatientsCount);
+    }
+
+    @Rollback
+    @Test
+    public void testCountUniquePatientsByMedicNone(){
+        // 1. Precondiciones
+        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST, LAST, EMAIL, MOBILE);
+        UUID medicId = insertTestMedic(jdbcTemplate, userId, LICENSE_NUMBER, SPECIALTY);
+        UUID patientUserId = insertTestUser(jdbcTemplate, PATIENT_ID_NUMBER, FIRST, LAST, PATIENT_EMAIL, PATIENT_MOBILE);
+        UUID patientId = insertTestPatient(jdbcTemplate, patientUserId, PATIENT_AFFILIATE, PATIENT_INSURANCE, PATIENT_PLAN_A);
+
+
+        // 2. Ejercitar la class under test
+        long uniquePatientsCount = appointmentJdbcDao.countUniquePatientsByMedic(medicId);
+
+        // 3. Postcondiciones
+        assertEquals(0, uniquePatientsCount);
+    }
+
 
 }
