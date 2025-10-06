@@ -239,4 +239,10 @@
                                     </c:if>
                                 </div>
 
+
+                                <spring:message code="file.delete.confirm" var="i18nDeleteConfirm"
+                                    text="Are you sure you want to delete this file? This action cannot be undone." />
+                                <spring:message code="file.delete.button" var="i18nDeleteButton" text="Delete File" />
+                                <paw:deleteFileModal deleteConfirm="${i18nDeleteConfirm}"
+                                    deleteButton="${i18nDeleteButton}" examId="${examObj.id}" />
                             </paw:appLayout>
