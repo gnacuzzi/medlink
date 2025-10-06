@@ -6,7 +6,6 @@ import ar.edu.itba.paw.interfaces.UserDao;
 import ar.edu.itba.paw.interfaces.EmailService;
 import ar.edu.itba.paw.model.PasswordResetToken;
 import ar.edu.itba.paw.model.User;
-import ar.edu.itba.paw.model.exceptions.InvalidTokenException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,9 +32,9 @@ public class PasswordResetServiceImpl implements PasswordResetService {
 
     @Autowired
     public PasswordResetServiceImpl(PasswordResetTokenDao passwordResetTokenDao,
-                                    UserDao userDao,
-                                    EmailService emailService,
-                                    PasswordEncoder passwordEncoder) {
+            UserDao userDao,
+            EmailService emailService,
+            PasswordEncoder passwordEncoder) {
         this.passwordResetTokenDao = passwordResetTokenDao;
         this.userDao = userDao;
         this.emailService = emailService;
@@ -57,12 +56,13 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         LOGGER.info("Cleaned up expired password reset tokens");
 
         String token = UUID.randomUUID().toString();
-        
+
         LocalDateTime expiresAt = LocalDateTime.now().plusHours(24);
-        
+
         passwordResetTokenDao.create(user.getId(), token, expiresAt);
-        LOGGER.info("Created password reset token for user ID {} with token: {}...", user.getId(), token.length() > 8 ? token.substring(0, 8) : "invalid");
-        
+        LOGGER.info("Created password reset token for user ID {} with token: {}...", user.getId(),
+                token.length() > 8 ? token.substring(0, 8) : "invalid");
+
         String resetUrl = baseUrl + "/reset-password/?token=" + token;
         LOGGER.info("Sending password reset email to: {} with reset URL", email);
 
@@ -73,19 +73,21 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     @Transactional
     @Override
     public UUID validateToken(String token) {
-        LOGGER.info("Validating password reset token: {}...", token != null && token.length() > 8 ? token.substring(0, 8) : "invalid");
+        LOGGER.info("Validating password reset token: {}...",
+                token != null && token.length() > 8 ? token.substring(0, 8) : "invalid");
         if (token == null || token.trim().isEmpty()) {
             LOGGER.warn("Empty token provided for validation");
             return null;
         }
-        
+
         PasswordResetToken resetToken = passwordResetTokenDao.findValidByToken(token, LocalDateTime.now());
-        
+
         if (resetToken == null) {
-            LOGGER.warn("No valid token found for provided token: {}...", token.length() > 8 ? token.substring(0, 8) : "invalid");
+            LOGGER.warn("No valid token found for provided token: {}...",
+                    token.length() > 8 ? token.substring(0, 8) : "invalid");
             return null;
         }
-        
+
         LOGGER.info("Successfully validated token for user ID: {}", resetToken.getUserId());
         return resetToken.getUserId();
     }
@@ -93,26 +95,29 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     @Transactional
     @Override
     public boolean confirmReset(String token, String rawNewPassword) {
-        LOGGER.info("Confirming password reset for token: {}...", token != null && token.length() > 8 ? token.substring(0, 8) : "invalid");
+        LOGGER.info("Confirming password reset for token: {}...",
+                token != null && token.length() > 8 ? token.substring(0, 8) : "invalid");
         if (token == null || token.trim().isEmpty() || rawNewPassword == null || rawNewPassword.trim().isEmpty()) {
             LOGGER.error("Empty token or password provided during password reset confirmation");
             return false;
         }
 
-        LOGGER.info("Confirming password reset for token: {}...", token.length() > 8 ? token.substring(0, 8) : "invalid");
-        
+        LOGGER.info("Confirming password reset for token: {}...",
+                token.length() > 8 ? token.substring(0, 8) : "invalid");
+
         UUID userId = validateToken(token);
         if (userId == null) {
-            LOGGER.error("Invalid or expired token provided during password reset confirmation: {}...", token.length() > 8 ? token.substring(0, 8) : "invalid");
+            LOGGER.error("Invalid or expired token provided during password reset confirmation: {}...",
+                    token.length() > 8 ? token.substring(0, 8) : "invalid");
             return false;
         }
-        
+
         LOGGER.info("Encoding new password for user: {}", userId);
         String hashedPassword = passwordEncoder.encode(rawNewPassword);
-        
+
         LOGGER.info("Updating password hash for user: {}", userId);
         userDao.updatePasswordHash(userId, hashedPassword);
-        
+
         LOGGER.info("Marking token as used for user: {}", userId);
         passwordResetTokenDao.markUsed(token, LocalDateTime.now());
 
