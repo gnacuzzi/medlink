@@ -60,17 +60,13 @@
             </c:if>
             
             <c:if test="${showDelete and not empty deleteHref}">
-                <form method="post" action="${deleteHref}" style="display: inline;">
-                    <input type="hidden" name="_method" value="DELETE" />
-                    <button type="submit"
-                       class="inline-flex items-center gap-1 rounded-md border border-red-300 bg-red-50 px-2.5 py-1 text-xs text-red-700 hover:bg-red-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
-                       onclick="return confirm('${i18ndelete}?')">
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                        </svg>
-                        <c:out value="${i18ndelete}"/>
-                    </button>
-                </form>
+                <button type="button" onclick="deleteFile('${fn:substringAfter(deleteHref, '/')}')"
+                   class="inline-flex items-center gap-1 rounded-md border border-red-300 bg-red-50 px-2.5 py-1 text-xs text-red-700 hover:bg-red-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                    </svg>
+                    <c:out value="${i18ndelete}"/>
+                </button>
             </c:if>
         </div>
     </div>

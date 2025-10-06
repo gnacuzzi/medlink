@@ -24,7 +24,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><c:out value="${pageTitle}"/> - PAW</title>
+    <title><c:out value="${pageTitle}"/></title>
+
+    <link rel="icon" type="image/png"
+          href="<c:url value='/resources/img/favicon.png'/>">
+    <link rel="icon" type="image/x-icon"
+          href="<c:url value='/resources/img/favicon.ico'/>">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -125,8 +131,21 @@
                 <div class="bg-white shadow-lg rounded-xl border border-border overflow-hidden">
                     <div class="px-8 py-8">
                     <!-- Form -->
-                    <form:form modelAttribute="setNewPasswordForm" action="${pageContext.request.contextPath}/reset-password" method="post" class="space-y-6" id="resetForm">
+                        <c:url var="UrlBase" value="/reset-password"/>
+                        <form:form modelAttribute="setNewPasswordForm" action="${UrlBase}" method="post" class="space-y-6" id="resetForm">
                         <form:hidden path="token" />
+                        
+                        <!-- Global form errors (like password mismatch) -->
+                        <form:errors element="div" cssClass="bg-red-50 border border-red-200 rounded-xl p-4 mb-4">
+                            <div class="flex items-start gap-3">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-500 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <p class="text-red-700 text-sm">
+                                    <form:errors />
+                                </p>
+                            </div>
+                        </form:errors>
                         
                         <div>
                             <label for="password" class="block text-sm font-medium text-ink mb-2">
@@ -138,14 +157,22 @@
                                            type="password" 
                                            placeholder="${passwordPlaceholder}"
                                            class="w-full px-4 py-3 pr-12 border border-border rounded-xl focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 transition-colors"/>
-                                <button type="button" onclick="togglePassword('password')" class="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted hover:text-ink">
-                                    <svg id="password-eye" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                    </svg>
-                                </button>
                             </div>
                             <form:errors path="password" element="p" cssClass="mt-1 text-sm text-red-600"/>
+                        </div>
+
+                        <div>
+                            <label for="confirmPassword" class="block text-sm font-medium text-ink mb-2">
+                                <c:out value="${confirmLabel}"/> <span class="text-red-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <form:input path="confirmPassword"
+                                            id="confirmPassword"
+                                            type="password"
+                                            placeholder="${confirmPlaceholder}"
+                                            class="w-full px-4 py-3 pr-12 border border-border rounded-xl focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 transition-colors"/>
+                            </div>
+                            <form:errors path="confirmPassword" element="p" cssClass="mt-1 text-sm text-red-600"/>
                         </div>
 
                         <div class="flex flex-col space-y-3">

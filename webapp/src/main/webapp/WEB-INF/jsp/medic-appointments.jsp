@@ -37,7 +37,7 @@
 
                         <sec:authorize access="hasRole('PATIENT')" var="isPatientRole"/>
                         <paw:appLayout pageTitle="${pageTitle}" pageSubtitle="${pageDesc}"
-                            activeNav="${activeNav}" ractionHref="${pageContext.request.contextPath}/appointments/create"
+                            activeNav="${activeNav}" ractionHref="/appointments/create"
                             ractionText="${createNewAppointment}" isPatient="${isPatientRole}">
 
                             <div class="w-full max-w-6xl mx-auto space-y-6">

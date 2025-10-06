@@ -105,7 +105,7 @@
                                                             }${examObj.appointment.appointmentAt.monthValue}/${examObj.appointment.appointmentAt.year}
                                                             ${examObj.appointment.appointmentAt.hour}:${examObj.appointment.appointmentAt.minute
                                                             < 10 ? '0' : '' }${examObj.appointment.appointmentAt.minute}
-                                                            </p>
+                                                            hs </p>
                                                 </div>
 
                                                 <div>
@@ -126,8 +126,26 @@
                                                                 text="Duration" />
                                                         </label>
                                                         <p class="text-sm text-ink">
-                                                            ${examObj.appointment.duration.hour}:${examObj.appointment.duration.minute
-                                                            < 10 ? '0' : '' }${examObj.appointment.duration.minute} </p>
+                                                            <c:choose>
+                                                                <c:when test="${examObj.appointment.duration.hour > 0}">
+                                                                    ${examObj.appointment.duration.hour}
+                                                                    <spring:message code="appointment.duration.hours"
+                                                                        text="hours" />
+                                                                    <c:if
+                                                                        test="${examObj.appointment.duration.minute > 0}">
+                                                                        ${examObj.appointment.duration.minute}
+                                                                        <spring:message
+                                                                            code="appointment.duration.minutes"
+                                                                            text="minutes" />
+                                                                    </c:if>
+                                                                </c:when>
+                                                                <c:otherwise>
+                                                                    ${examObj.appointment.duration.minute}
+                                                                    <spring:message code="appointment.duration.minutes"
+                                                                        text="minutes" />
+                                                                </c:otherwise>
+                                                            </c:choose>
+                                                        </p>
                                                     </div>
                                                 </c:if>
 
@@ -221,4 +239,10 @@
                                     </c:if>
                                 </div>
 
+
+                                <spring:message code="file.delete.confirm" var="i18nDeleteConfirm"
+                                    text="Are you sure you want to delete this file? This action cannot be undone." />
+                                <spring:message code="file.delete.button" var="i18nDeleteButton" text="Delete File" />
+                                <paw:deleteFileModal deleteConfirm="${i18nDeleteConfirm}"
+                                    deleteButton="${i18nDeleteButton}" examId="${examObj.id}" />
                             </paw:appLayout>

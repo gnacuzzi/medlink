@@ -74,7 +74,7 @@
                                         status="${not empty s.resultFiles ? completed : inProgress}" date="${dateStr}"
                                         doctor="${s.medic.firstName} ${s.medic.lastName}"
                                         studyDescription="${s.description}"
-                                        viewHref="${pageContext.request.contextPath}/exams/${s.id}" />
+                                        viewHref="/exams/${s.id}" />
                                 </c:forEach>                                <c:if test="${empty exams}">
                                     <div class="text-center py-8 text-muted">
                                         <svg xmlns="http://www.w3.org/2000/svg"
@@ -119,7 +119,7 @@
                                         time="${appointmentTimeFormatted}"
                                         reason="${appointment.reason}"
                                         status="${showPastAppointments ? 'Completed' : 'Pending'}"
-                                        viewHref="${pageContext.request.contextPath}/appointments/${appointment.id}"
+                                        viewHref="/appointments/${appointment.id}"
                                         isPatient="${not isMedicRole}" />
                                 </c:forEach>
 

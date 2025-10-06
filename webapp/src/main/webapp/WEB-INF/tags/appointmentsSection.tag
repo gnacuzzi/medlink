@@ -10,6 +10,7 @@
 <%@ attribute name="showToggle" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="isPast" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="patientId" required="false" %>
+<%@ attribute name="medicId" required="false" %>
 
 <section class="rounded-2xl border border-border bg-soft shadow-sm">
     <header class="flex items-center justify-between px-5 py-3 border-b border-border">
@@ -23,12 +24,24 @@
         <c:if test="${showToggle}">
             <!-- Toggle buttons for Upcoming/Past -->
             <div class="inline-flex rounded-lg border border-border bg-white p-1">
-                <c:url value="/patients/${patientId}" var="upcomingUrl">
-                    <c:param name="showPastAppointments" value="false" />
-                </c:url>
-                <c:url value="/patients/${patientId}" var="pastUrl">
-                    <c:param name="showPastAppointments" value="true" />
-                </c:url>
+                <c:choose>
+                    <c:when test="${not empty patientId}">
+                        <c:url value="/patients/${patientId}" var="upcomingUrl">
+                            <c:param name="showPastAppointments" value="false" />
+                        </c:url>
+                        <c:url value="/patients/${patientId}" var="pastUrl">
+                            <c:param name="showPastAppointments" value="true" />
+                        </c:url>
+                    </c:when>
+                    <c:when test="${not empty medicId}">
+                        <c:url value="/medics/${medicId}" var="upcomingUrl">
+                            <c:param name="showPastAppointments" value="false" />
+                        </c:url>
+                        <c:url value="/medics/${medicId}" var="pastUrl">
+                            <c:param name="showPastAppointments" value="true" />
+                        </c:url>
+                    </c:when>
+                </c:choose>
                 
                 <a href="${upcomingUrl}" 
                    class="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-md transition-colors min-w-24 justify-center

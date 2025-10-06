@@ -21,9 +21,9 @@
   <meta charset="UTF-8" />
   <title><c:out value="${successMsg}"/> • <c:out value="${brand}"/></title>
   <link rel="icon" type="image/png"
-        href="${pageContext.request.contextPath}/resources/img/favicon.png">
+        href="<c:url value='/resources/img/favicon.png'/>">
   <link rel="icon" type="image/x-icon"
-        href="${pageContext.request.contextPath}/resources/img/favicon.ico">
+        href="<c:url value='/resources/img/favicon.ico'/>">
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
     :root {

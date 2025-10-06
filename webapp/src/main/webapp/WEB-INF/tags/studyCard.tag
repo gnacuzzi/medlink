@@ -14,6 +14,10 @@
 <%@ attribute name="results"       required="false" %>
 <%@ attribute name="viewHref"      required="false" %>
 
+<c:if test="${not empty viewHref}">
+    <c:url var="vHref" value="${viewHref}" />
+</c:if>
+
 <c:set var="badgeCls" value="
   ${status eq 'Completed'    ? 'bg-primary text-white' :
     status eq 'In Progress'  ? 'bg-chip text-ink' :
@@ -60,8 +64,8 @@
         </div>
 
         <div class="shrink-0">
-            <c:if test="${not empty viewHref}">
-                <paw:viewDetailsButton href="${viewHref}" text="${i18nview}"/>
+            <c:if test="${not empty vHref}">
+                <paw:viewDetailsButton href="${vHref}" text="${i18nview}"/>
             </c:if>
         </div>
     </div>
