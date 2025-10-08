@@ -78,7 +78,7 @@
                       patientName="${appointment.patient.user.firstName} ${appointment.patient.user.lastName}"
                       date="${appointmentDateFormatted}" time="${appointmentTimeFormatted}"
                       reason="${appointment.reason}" status="${showPastAppointments ? 'Completed' : 'Pending'}"
-                      viewHref="${pageContext.request.contextPath}/appointments/${appointment.id}"
+                      viewHref="/appointments/${appointment.id}"
                       isPatient="${isPatientRole}" />
                   </c:forEach>
 

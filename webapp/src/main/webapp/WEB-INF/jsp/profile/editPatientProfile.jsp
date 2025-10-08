@@ -30,7 +30,8 @@
               avatarText="${fn:substring(patient.firstName,0,1)}${fn:substring(patient.lastName,0,1)}">
 
               <div class="w-full max-w-4xl mx-auto">
-                <form:form modelAttribute="patientProfileForm" method="POST" action="/profile/edit-patient-profile"
+                <c:url value="/profile/edit-patient-profile" var="formActionUrl" />
+                <form:form modelAttribute="patientProfileForm" method="POST" action="${formActionUrl}"
                   class="space-y-6">
 
                   <!-- Personal Information Section -->

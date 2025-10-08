@@ -24,7 +24,7 @@
 <c:if test="${paginatedResult.totalItems > 0}">
     <div class="text-center text-sm text-muted mt-4 mb-2">
         <spring:message code="pagination.showing"/> <span class="font-medium text-foreground">${paginatedResult.startItem} - ${paginatedResult.endItem}</span> 
-        <spring:message code="pagination.of"/> <span class="font-medium text-foreground">${paginatedResult.totalItems}</span> <spring:message code="pagination.results"/>
+        <spring:message code="pagination.of"/> <span class="font-medium text-foreground">${paginatedResult.totalItems}</span> <spring:message code="pagination.results" arguments="${paginatedResult.totalItems}"/>
     </div>
 </c:if>
 
