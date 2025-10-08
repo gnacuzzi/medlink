@@ -117,8 +117,8 @@ public class PatientJdbcDao implements PatientDao {
             hasConditions = true;
         }
         if (coverageName != null) {
-            queryBuilder.append(hasConditions ? " AND" : " WHERE").append(" p.coverage_name = ?");
-            params.add(coverageName);
+            queryBuilder.append(hasConditions ? " AND" : " WHERE").append(" LOWER(p.coverage_name) LIKE LOWER(?)");
+            params.add("%" + coverageName + "%");
             types.add(Types.VARCHAR);
         }
 
@@ -188,7 +188,7 @@ public class PatientJdbcDao implements PatientDao {
         }
         if (coverageName != null) {
             String coverageNameNormalized = '%' + coverageName.toLowerCase() + '%';
-            queryBuilder.append(hasConditions ? " AND" : " WHERE").append(" LOWER(p.coverage_name) LIKE ?");
+            queryBuilder.append(hasConditions ? " AND" : " WHERE").append(" LOWER(p.coverage_name) LIKE LOWER(?)");
             params.add(coverageNameNormalized);
             types.add(Types.VARCHAR);
             hasConditions = true;

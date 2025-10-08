@@ -123,8 +123,8 @@ public class MedicJdbcDao implements MedicDao {
             hasConditions = true;
         }
         if (specialty != null && !specialty.trim().isEmpty()) {
-            queryBuilder.append(" WHERE m.specialty = ?");
-            params.add(specialty);
+            queryBuilder.append(hasConditions ? " AND" : " WHERE").append(" LOWER(m.specialty) LIKE LOWER(?)");
+            params.add("%" + specialty + "%");
             types.add(Types.VARCHAR);
             hasConditions = true;
         }
@@ -185,8 +185,8 @@ public class MedicJdbcDao implements MedicDao {
             hasConditions = true;
         }
         if (specialty != null && !specialty.trim().isEmpty()) {
-            queryBuilder.append(hasConditions ? " AND" : " WHERE").append(" m.specialty = ?");
-            params.add(specialty);
+            queryBuilder.append(hasConditions ? " AND" : " WHERE").append(" LOWER(m.specialty) LIKE LOWER(?)");
+            params.add("%" + specialty + "%");
             types.add(Types.VARCHAR);
             hasConditions = true;
         }
