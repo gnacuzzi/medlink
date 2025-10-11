@@ -14,6 +14,10 @@ import org.springframework.jdbc.datasource.init.DataSourceInitializer;
 import org.springframework.jdbc.datasource.init.DatabasePopulator;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.lang.NonNull;
+import org.springframework.orm.jpa.JpaTransactionManager;
+import org.springframework.orm.jpa.JpaVendorAdapter;
+import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
+import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
@@ -39,6 +43,7 @@ import org.thymeleaf.spring4.SpringTemplateEngine;
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 import org.thymeleaf.templateresolver.ITemplateResolver;
 
+import javax.persistence.EntityManagerFactory;
 import javax.sql.DataSource;
 import java.nio.charset.StandardCharsets;
 import java.util.Properties;
@@ -52,15 +57,6 @@ import java.util.concurrent.TimeUnit;
 @Configuration
 @PropertySource("classpath:application.properties")
 public class WebConfig implements WebMvcConfigurer {
-
-    @Value("classpath:db/schema.sql")
-    private Resource schemaSql;
-
-    @Value("classpath:db/after_schema.sql")
-    private Resource afterSchemaSql;
-
-    @Value("classpath:db/init_schema.sql")
-    private Resource initSchemaSql;
 
     @Bean
     public ViewResolver viewResolver() {
@@ -141,28 +137,31 @@ public class WebConfig implements WebMvcConfigurer {
     }
 
     @Bean
-    public DataSourceInitializer dataSourceInitializer(
+    public LocalContainerEntityManagerFactoryBean entityManager(
             @Value("${db.host}") String dbHost,
             @Value("${db.name}") String dbName,
             @Value("${db.user}") String dbUser,
-            @Value("${db.password}") String dbPassword) {
-        final DataSourceInitializer dsi = new DataSourceInitializer();
-        dsi.setDataSource(dataSource(dbHost, dbName, dbUser, dbPassword));
-        dsi.setDatabasePopulator(dataSourcePopulator());
-        return dsi;
-    }
+            @Value("${db.password}") String dbPassword
+    ){
+        final LocalContainerEntityManagerFactoryBean emf = new LocalContainerEntityManagerFactoryBean();
+        emf.setPackagesToScan("ar.edu.itba.paw.model");
+        emf.setDataSource(dataSource(dbHost, dbName, dbUser, dbPassword));
 
-    private DatabasePopulator dataSourcePopulator() {
-        final ResourceDatabasePopulator dbp = new ResourceDatabasePopulator();
-        dbp.addScript(initSchemaSql);
-        dbp.addScript(schemaSql);
-        dbp.addScript(afterSchemaSql);
-        return dbp;
+        final JpaVendorAdapter vendorAdapter = new HibernateJpaVendorAdapter();
+        emf.setJpaVendorAdapter(vendorAdapter);
+
+        final Properties jpaProperties = new Properties();
+        jpaProperties.setProperty("hibernate.hbm2ddl.auto", "update");
+        jpaProperties.setProperty("hibernate.dialect", "org.hibernate.dialect.PostgreSQL92Dialect");
+
+        emf.setJpaProperties(jpaProperties);
+
+        return emf;
     }
 
     @Bean
-    public PlatformTransactionManager transactionManager(final DataSource ds) {
-        return new DataSourceTransactionManager(ds);
+    public PlatformTransactionManager transactionManager(final EntityManagerFactory emf) {
+        return new JpaTransactionManager(emf);
     }
 
     @Override
