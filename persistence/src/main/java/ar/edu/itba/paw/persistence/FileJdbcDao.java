@@ -15,7 +15,7 @@ import org.springframework.stereotype.Repository;
 import ar.edu.itba.paw.interfaces.FileDao;
 import ar.edu.itba.paw.model.File;
 
-@Repository
+//@Repository
 public class FileJdbcDao implements FileDao {
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
@@ -30,7 +30,7 @@ public class FileJdbcDao implements FileDao {
         return file;
     };
 
-    @Autowired
+    //@Autowired
     public FileJdbcDao(final DataSource ds) {
         jdbcTemplate = new JdbcTemplate(ds);
         jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
@@ -76,4 +76,10 @@ public class FileJdbcDao implements FileDao {
     public void delete(UUID id) {
         jdbcTemplate.update("DELETE FROM folder_files WHERE id = ?", id);
     }
+
+    @Override
+    public java.util.List<File> findByFolderId(UUID folderId) {
+        return null;
+    }
+
 }

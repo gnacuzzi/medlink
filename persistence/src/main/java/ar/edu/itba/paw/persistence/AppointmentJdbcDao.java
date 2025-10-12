@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-@Repository
+//@Repository
 public class AppointmentJdbcDao implements AppointmentDao {
 
     private final JdbcTemplate jdbcTemplate;
@@ -104,7 +104,7 @@ public class AppointmentJdbcDao implements AppointmentDao {
             "INNER JOIN patients p ON a.patient_id = p.id " +
             "INNER JOIN users pu ON p.user_id = pu.id";
 
-    @Autowired
+    //@Autowired
     public AppointmentJdbcDao(final DataSource ds) {
         this.jdbcTemplate = new JdbcTemplate(ds);
         this.jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)

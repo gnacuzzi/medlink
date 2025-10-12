@@ -22,7 +22,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.ArrayList;
 
-@Repository
+//@Repository
 public class ExamJdbcDao implements ExamDao {
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
@@ -182,7 +182,7 @@ public class ExamJdbcDao implements ExamDao {
         return exam;
     };
 
-    @Autowired
+    //@Autowired
     public ExamJdbcDao(final DataSource ds) {
         jdbcTemplate = new JdbcTemplate(ds);
         jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)

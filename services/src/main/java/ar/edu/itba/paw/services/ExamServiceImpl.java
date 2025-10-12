@@ -5,6 +5,8 @@ import ar.edu.itba.paw.interfaces.ExamDao;
 import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.FileService;
 import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.PatientDao;
+import ar.edu.itba.paw.interfaces.MedicDao;
 import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.Patient;
@@ -31,14 +33,18 @@ public class ExamServiceImpl implements ExamService {
     private final FileService fileService;
     private final EmailService emailService;
     private final AppointmentService appointmentService;
+    private final PatientDao patientDao;
+    private final MedicDao medicDao;
 
     @Autowired
     public ExamServiceImpl(final ExamDao examDao, final FileService fileService, final EmailService emailService,
-            final AppointmentService appointmentService) {
+            final AppointmentService appointmentService, final PatientDao patientDao, final MedicDao medicDao) {
         this.examDao = examDao;
         this.fileService = fileService;
         this.emailService = emailService;
         this.appointmentService = appointmentService;
+        this.patientDao = patientDao;
+        this.medicDao = medicDao;
     }
 
     @Transactional(readOnly = true)
@@ -254,8 +260,20 @@ public class ExamServiceImpl implements ExamService {
             LOGGER.info("Exam created from appointment: {} for patient: {} and medic: {}",
                     appointmentId, appointment.getPatient().getId(), appointment.getMedic().getId());
         } else {
-            exam.setPatient(new Patient(patientId));
-            exam.setMedic(new Medic(medicId));
+            Patient patient = patientDao.findById(patientId);
+            if (patient == null) {
+                LOGGER.error("Patient not found with ID: {}", patientId);
+                throw new PatientNotFoundException("Patient not found with ID: " + patientId);
+            }
+            
+            Medic medic = medicDao.findById(medicId);
+            if (medic == null) {
+                LOGGER.error("Medic not found with ID: {}", medicId);
+                throw new MedicNotFoundException("Medic not found with ID: " + medicId);
+            }
+            
+            exam.setPatient(patient);
+            exam.setMedic(medic);
             LOGGER.info("Exam created for patient: {} and medic: {}", patientId, medicId);
         }
 
@@ -291,10 +309,13 @@ public class ExamServiceImpl implements ExamService {
 
         String patientEmail = null;
         String patientLocale = null;
-        if (createdExam != null && createdExam.getPatient() != null) {
+        if (createdExam != null && createdExam.getPatient() != null && createdExam.getPatient().getUser() != null) {
             patientEmail = createdExam.getPatient().getEmail();
             patientLocale = createdExam.getPatient().getUser().getLocale();
             LOGGER.info("EXAM SERVICE: Patient locale from DB: '{}'", patientLocale);
+        } else {
+            LOGGER.warn("Could not get patient locale - patient or user is null for exam: {}", 
+                       createdExam != null ? createdExam.getId() : "null");
         }
         if (patientEmail != null) {
             LOGGER.info("Sending exam request email to patient: {}", patientEmail);
@@ -333,7 +354,7 @@ public class ExamServiceImpl implements ExamService {
         LOGGER.info("Successfully updated exam with ID: {}", id);
 
         // Si se actualizó el resultResponse, enviar email al paciente
-        if (resultResponse != null && updatedExam != null && updatedExam.getPatient() != null) {
+        if (resultResponse != null && updatedExam != null && updatedExam.getPatient() != null && updatedExam.getPatient().getUser() != null) {
             String patientEmail = updatedExam.getPatient().getEmail();
             String patientLocale = updatedExam.getPatient().getUser().getLocale();
             if (patientEmail != null) {
@@ -342,6 +363,8 @@ public class ExamServiceImpl implements ExamService {
             } else {
                 LOGGER.warn("Could not send exam comment email - patient email not available for exam: {}", id);
             }
+        } else if (resultResponse != null) {
+            LOGGER.warn("Could not send exam comment email - patient or user is null for exam: {}", id);
         }
 
         return updatedExam;
@@ -370,7 +393,7 @@ public class ExamServiceImpl implements ExamService {
 
         Exam exam = examDao.findById(examId);
         String doctorEmail = null;
-        if (exam != null && exam.getMedic() != null) {
+        if (exam != null && exam.getMedic() != null && exam.getMedic().getUser() != null) {
             doctorEmail = exam.getMedic().getEmail();
             String doctorLocale = exam.getMedic().getUser().getLocale();
             LOGGER.info("EXAM SERVICE: Medic locale from DB: '{}'", doctorLocale);
@@ -381,7 +404,7 @@ public class ExamServiceImpl implements ExamService {
                 LOGGER.warn("Could not send exam uploaded email - doctor email not available for exam: {}", examId);
             }
         } else {
-            LOGGER.warn("Could not send exam uploaded email - exam or medic not found for exam: {}", examId);
+            LOGGER.warn("Could not send exam uploaded email - exam, medic, or user not found for exam: {}", examId);
         }
 
     }
