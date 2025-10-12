@@ -307,25 +307,27 @@ public class ExamServiceImpl implements ExamService {
         LOGGER.info("Successfully created exam with ID: {} for patient: {} and medic: {}",
                 createdExam.getId(), patientId, medicId);
 
+        Exam examWithFiles = examDao.findById(createdExam.getId());
+
         String patientEmail = null;
         String patientLocale = null;
-        if (createdExam != null && createdExam.getPatient() != null && createdExam.getPatient().getUser() != null) {
-            patientEmail = createdExam.getPatient().getEmail();
-            patientLocale = createdExam.getPatient().getUser().getLocale();
+        if (examWithFiles != null && examWithFiles.getPatient() != null && examWithFiles.getPatient().getUser() != null) {
+            patientEmail = examWithFiles.getPatient().getEmail();
+            patientLocale = examWithFiles.getPatient().getUser().getLocale();
             LOGGER.info("EXAM SERVICE: Patient locale from DB: '{}'", patientLocale);
         } else {
             LOGGER.warn("Could not get patient locale - patient or user is null for exam: {}", 
-                       createdExam != null ? createdExam.getId() : "null");
+                       examWithFiles != null ? examWithFiles.getId() : "null");
         }
         if (patientEmail != null) {
             LOGGER.info("Sending exam request email to patient: {}", patientEmail);
-            emailService.sendExamRequestEmail(patientEmail, createdExam, patientLocale);
+            emailService.sendExamRequestEmail(patientEmail, examWithFiles, patientLocale);
         } else {
             LOGGER.warn("Could not send exam request email - patient email not available for exam: {}",
-                    createdExam.getId());
+                    examWithFiles != null ? examWithFiles.getId() : "null");
         }
 
-        return createdExam;
+        return examWithFiles != null ? examWithFiles : createdExam;
     }
 
     @Transactional
