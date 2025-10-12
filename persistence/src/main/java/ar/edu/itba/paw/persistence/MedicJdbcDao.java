@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-@Repository
+//@Repository
 public class MedicJdbcDao implements MedicDao {
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
@@ -71,7 +71,7 @@ public class MedicJdbcDao implements MedicDao {
         return medic;
     };
 
-    @Autowired
+    //@Autowired
     public MedicJdbcDao(final DataSource ds) {
         jdbcTemplate = new JdbcTemplate(ds);
         jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
