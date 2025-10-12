@@ -77,7 +77,7 @@ public class PatientJpaDao implements PatientDao {
         return query.getResultList();
     }
 
-    //todo: arreglar, se me rompio la paginacion
+    //todo: no se si se puede devolver eso o es una lista lo que hay que devolver
     @Override
     public PaginatedResult<Patient> findAllPaginated(UUID userId, String affiliateNumber, String idNumber, String coverageName, int page, int pageSize) {
         final StringBuilder where = new StringBuilder(" WHERE 1=1");

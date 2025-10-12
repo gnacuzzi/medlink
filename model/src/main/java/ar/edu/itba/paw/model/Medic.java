@@ -56,6 +56,9 @@ public class Medic {
         if (id == null) {
             id = UUID.randomUUID();
         }
+        if (appointmentDuration == null) {
+            appointmentDuration = LocalTime.of(0, 30); 
+        }
     }
 
     @PreUpdate
@@ -77,6 +80,7 @@ public class Medic {
         this.user = user;
         this.licenseNumber = licenseNumber;
         this.specialty = specialty;
+        this.appointmentDuration = LocalTime.of(0, 30); // 30 minutos por defecto
     }
 
     // Getters and Setters

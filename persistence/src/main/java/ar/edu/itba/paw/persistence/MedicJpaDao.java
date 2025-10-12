@@ -68,7 +68,7 @@ public class MedicJpaDao implements MedicDao {
         return query.getResultList();
     }
 
-    //todo: arreglar, se me rompio la paginacion
+    //todo: no se si se puede devolver eso o es una lista lo que hay que devolver
     @Override
     public PaginatedResult<Medic> findAllPaginated(UUID userId, String specialty, String licenseNumber,
                                                    int page, int pageSize) {
