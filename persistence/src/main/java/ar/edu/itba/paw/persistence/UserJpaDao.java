@@ -85,7 +85,6 @@ public class UserJpaDao implements UserDao {
 
     @Override
     public User update(User user) {
-        user.setUpdatedAt(LocalDateTime.now());
         return em.merge(user);
     }
 

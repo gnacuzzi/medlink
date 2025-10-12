@@ -120,7 +120,6 @@ public class MedicJpaDao implements MedicDao {
 
     @Override
     public Medic update(Medic medic) {
-        medic.setUpdatedAt(LocalDateTime.now());
         return em.merge(medic);
     }
 
@@ -150,15 +149,14 @@ public class MedicJpaDao implements MedicDao {
 
     @Override
     public List<Schedule> getMedicSchedules(UUID medicId) {
-        //todo: hacer migracion de schedule
-        /*
+        if (medicId == null) {
+            return List.of();
+        }
+        
         return em.createQuery(
                 "SELECT s FROM Schedule s WHERE s.medicId = :medicId ORDER BY s.weekday, s.startTime", Schedule.class)
                 .setParameter("medicId", medicId)
                 .getResultList();
-
-         */
-        return null;
     }
 
 }

@@ -129,7 +129,6 @@ public class PatientJpaDao implements PatientDao {
 
     @Override
     public Patient update(Patient patient) {
-        patient.setUpdatedAt(LocalDateTime.now());
         return em.merge(patient);
     }
 
