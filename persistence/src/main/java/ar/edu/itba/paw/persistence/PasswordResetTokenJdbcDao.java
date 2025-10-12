@@ -16,7 +16,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-@Repository
+//@Repository
 public class PasswordResetTokenJdbcDao implements PasswordResetTokenDao {
 
 
@@ -36,7 +36,7 @@ public class PasswordResetTokenJdbcDao implements PasswordResetTokenDao {
         return token;
     };
 
-    @Autowired
+    //@Autowired
     public PasswordResetTokenJdbcDao(final DataSource ds) {
         jdbcTemplate = new JdbcTemplate(ds);
         jdbcInsert = new SimpleJdbcInsert(jdbcTemplate)
