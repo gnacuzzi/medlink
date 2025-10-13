@@ -50,7 +50,9 @@
 
                                             <!-- Call to Action -->
                                             <div class="pt-4">
-                                                <c:url value="/appointments/create" var="createAppointmentUrl" />
+                                                <c:url value="/appointments/create" var="createAppointmentUrl">
+                                                    <c:param name="showAll" value="true" />
+                                                </c:url>
                                                 <a href="${createAppointmentUrl}" class="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white text-sm font-medium rounded-lg
                                                       hover:bg-primaryLight focus:outline-none focus:ring-4 focus:ring-primary/20 transition-colors
                                                       shadow-sm hover:shadow-md">
