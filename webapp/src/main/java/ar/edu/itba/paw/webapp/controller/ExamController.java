@@ -26,6 +26,8 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import javax.servlet.http.HttpServletRequest;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -161,7 +163,8 @@ public class ExamController {
             @RequestParam(value = "appointmentId", required = false) final UUID appointmentId,
             final ExamForm form,
             @ModelAttribute("isPatient") final Boolean isPatient,
-            @ModelAttribute("Medic") final Medic currentMedic) {
+            @ModelAttribute("Medic") final Medic currentMedic,
+            HttpServletRequest request) {
 
         LOGGER.info("Exam creation form request - isPatient: {}, patientId: {}, appointmentId: {}", isPatient,
                 patientId, appointmentId);
@@ -237,6 +240,15 @@ public class ExamController {
             mav.addObject("examForm", newForm);
         }
 
+        Object fileErrors = request.getAttribute("fileErrors");
+        if (fileErrors != null) {
+            mav.addObject("fileErrors", fileErrors);
+        }
+        Object globalUploadError = request.getAttribute("globalUploadError");
+        if (globalUploadError != null) {
+            mav.addObject("globalUploadError", globalUploadError);
+        }
+
         return mav;
 
     }
@@ -249,7 +261,8 @@ public class ExamController {
             final BindingResult errors,
             final RedirectAttributes redirectAttributes,
             @ModelAttribute("isPatient") final Boolean isPatient,
-            @ModelAttribute("Medic") final Medic currentMedic) throws java.io.IOException {
+            @ModelAttribute("Medic") final Medic currentMedic,
+            HttpServletRequest request) throws java.io.IOException {
 
         final String medicEmail = currentMedic != null ? currentMedic.getEmail() : null;
         LOGGER.info("Exam creation request - medic: {}, patientId: {}, type: {}, description: '{}'",
@@ -263,7 +276,7 @@ public class ExamController {
         if (errors.hasErrors()) {
             LOGGER.warn("Exam creation failed due to validation errors - medic: {}, patientId: {}, errors: {}",
                     medicEmail, patientId, errors.getFieldErrors().size());
-            return requestExamForm(form.getPatientId(), form.getAppointmentId(), form, isPatient, currentMedic);
+            return requestExamForm(form.getPatientId(), form.getAppointmentId(), form, isPatient, currentMedic, request);
         }
 
         // Validate file uploads
@@ -274,7 +287,7 @@ public class ExamController {
             LOGGER.warn("Exam creation failed - no order files provided by medic: {}, patientId: {}",
                     medicEmail, patientId);
             errors.rejectValue("orderFiles", "examForm.orderFiles.required");
-            return requestExamForm(form.getPatientId(), form.getAppointmentId(), form, isPatient, currentMedic);
+            return requestExamForm(form.getPatientId(), form.getAppointmentId(), form, isPatient, currentMedic, request);
         }
 
         // Process uploaded files
@@ -326,7 +339,8 @@ public class ExamController {
             @ModelAttribute("examResultForm") final ExamResultForm form,
             @ModelAttribute("isPatient") final Boolean isPatient,
             @ModelAttribute("User") final Optional<User> currentUser,
-            @ModelAttribute("Patient") final Patient currentPatient) {
+            @ModelAttribute("Patient") final Patient currentPatient,
+            HttpServletRequest request) {
 
         final String username = currentUser != null && currentUser.isPresent() ? currentUser.get().getEmail() : null;
 
@@ -342,13 +356,25 @@ public class ExamController {
         }
 
         final ModelAndView mav = new ModelAndView("exam-upload-form");
-
-        if (form != null && form.getExamId() == null) {
-            form.setExamId(examId);
+        if (form != null) {
+            if (form.getExamId() == null) {
+                form.setExamId(examId);
+            }
+            mav.addObject("examResultForm", form);
+        } else {
+            ExamResultForm newForm = new ExamResultForm();
+            newForm.setExamId(examId);
+            mav.addObject("examResultForm", newForm);
         }
         mav.addObject("exam", exam);
-        mav.addObject("examResultForm", form);
-
+        Object fileErrors = request.getAttribute("fileErrors");
+        if (fileErrors != null) {
+            mav.addObject("fileErrors", fileErrors);
+        }
+        Object globalUploadError = request.getAttribute("globalUploadError");
+        if (globalUploadError != null) {
+            mav.addObject("globalUploadError", globalUploadError);
+        }
         return mav;
     }
 
@@ -360,7 +386,8 @@ public class ExamController {
             final RedirectAttributes redirectAttributes,
             @ModelAttribute("isPatient") final Boolean isPatient,
             @ModelAttribute("User") final Optional<User> currentUser,
-            @ModelAttribute("Patient") final Patient currentPatient) throws java.io.IOException {
+            @ModelAttribute("Patient") final Patient currentPatient,
+            HttpServletRequest request) throws java.io.IOException {
 
         final String username = currentUser != null && currentUser.isPresent() ? currentUser.get().getEmail() : null;
         LOGGER.info("Result upload request - user: {}, examId: {}", username, examId);
@@ -383,7 +410,7 @@ public class ExamController {
         if (errors.hasErrors()) {
             LOGGER.warn("Result upload failed due to validation errors - user: {}, examId: {}, errors: {}",
                     username, examId, errors.getFieldErrors().size());
-            return uploadExamResultForm(examId, form, isPatient, currentUser, currentPatient);
+            return uploadExamResultForm(examId, form, isPatient, currentUser, currentPatient, request);
         }
 
         // Process uploaded result files
@@ -405,7 +432,7 @@ public class ExamController {
             LOGGER.warn("Result upload failed - no files provided by user: {}, examId: {}",
                     username, examId);
             errors.rejectValue("resultFiles", "examResultForm.resultFiles.required");
-            return uploadExamResultForm(examId, form, isPatient, currentUser, currentPatient);
+            return uploadExamResultForm(examId, form, isPatient, currentUser, currentPatient, request);
         }
 
         LOGGER.info("Uploading {} result files (total size: {} bytes) for exam: {} by patient: {}",
