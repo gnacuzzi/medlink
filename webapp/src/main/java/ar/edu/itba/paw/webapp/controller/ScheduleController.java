@@ -4,6 +4,7 @@ import java.time.DayOfWeek;
 import java.util.List;
 import java.util.UUID;
 
+import javax.validation.Valid;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -74,7 +75,7 @@ public class ScheduleController {
     }
 
     @PostMapping("/create")
-    public ModelAndView createSchedule(@ModelAttribute("scheduleForm") final ScheduleForm form,
+    public ModelAndView createSchedule(@Valid @ModelAttribute("scheduleForm") final ScheduleForm form,
             final BindingResult errors,
             final RedirectAttributes redirectAttributes,
             @ModelAttribute("Medic") Medic currentMedic) {
@@ -87,53 +88,7 @@ public class ScheduleController {
         LOGGER.info("Creating schedule for medic ID: {} with {} weekdays", currentMedic.getId(), 
                     form.getWeekdays() != null ? form.getWeekdays().size() : 0);
 
-        if (form.getWeekdays() == null || form.getWeekdays().isEmpty()) {
-            LOGGER.warn("No weekdays selected for schedule creation by medic ID: {}", currentMedic.getId());
-            errors.rejectValue("weekdays", "scheduleForm.weekday.required");
-        }
-        if (form.getStartTime() == null) {
-            LOGGER.warn("Start time is null for schedule creation by medic ID: {}", currentMedic.getId());
-            errors.rejectValue("startTime", "scheduleForm.startTime.required");
-        }
-        if (form.getEndTime() == null) {
-            LOGGER.warn("End time is null for schedule creation by medic ID: {}", currentMedic.getId());
-            errors.rejectValue("endTime", "scheduleForm.endTime.required");
-        }
-        
-        if (form.getStartTime() != null && form.getEndTime() != null) {
-            if (form.getStartTime().isAfter(form.getEndTime()) || form.getStartTime().equals(form.getEndTime())) {
-                LOGGER.warn("Invalid time range: start time {} is not before end time {} for medic ID: {}", 
-                           form.getStartTime(), form.getEndTime(), currentMedic.getId());
-                errors.rejectValue("endTime", "schedule.validation.end.after.start");
-            }
-            
-            long durationMinutes = java.time.Duration.between(form.getStartTime(), form.getEndTime()).toMinutes();
-            if (durationMinutes < 30) {
-                LOGGER.warn("Schedule duration too short: {} minutes for medic ID: {}", durationMinutes, currentMedic.getId());
-                errors.rejectValue("endTime", "schedule.validation.min.duration");
-            }
-            
-            if (form.getStartTime().getHour() < 6) {
-                LOGGER.warn("Start time {} is too early (before 6 AM) for medic ID: {}", form.getStartTime(), currentMedic.getId());
-                errors.rejectValue("startTime", "schedule.validation.time.range");
-            }
-            if (form.getEndTime().getHour() > 22 || (form.getEndTime().getHour() == 22 && form.getEndTime().getMinute() > 0)) {
-                LOGGER.warn("End time {} is too late (after 10 PM) for medic ID: {}", form.getEndTime(), currentMedic.getId());
-                errors.rejectValue("endTime", "schedule.validation.time.range");
-            }
-            
-            long durationHours = java.time.Duration.between(form.getStartTime(), form.getEndTime()).toHours();
-            if (durationHours > 12) {
-                LOGGER.warn("Schedule duration too long: {} hours for medic ID: {}", durationHours, currentMedic.getId());
-                errors.rejectValue("endTime", "schedule.validation.max.duration");
-            }
-        }
-        
-        if (errors.hasErrors()) {
-            LOGGER.warn("Schedule validation failed for medic ID: {} with {} errors", currentMedic.getId(), errors.getErrorCount());
-            return requestScheduleForm(form, currentMedic);
-        }
-
+        // Check for schedule overlaps with existing schedules
         String validationError = validateScheduleOverlaps(currentMedic.getId(), form);
         if (validationError != null) {
             LOGGER.warn("Schedule overlap detected for medic ID: {}", currentMedic.getId());

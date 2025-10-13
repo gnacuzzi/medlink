@@ -7,7 +7,13 @@ import java.util.List;
 import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
 import org.springframework.format.annotation.DateTimeFormat;
+import ar.edu.itba.paw.webapp.constraints.ValidTimeRange;
+import ar.edu.itba.paw.webapp.constraints.ValidScheduleDuration;
+import ar.edu.itba.paw.webapp.constraints.ValidBusinessHours;
 
+@ValidTimeRange
+@ValidScheduleDuration(minMinutes = 30, maxHours = 12)
+@ValidBusinessHours(earliestHour = 6, latestHour = 22)
 public class ScheduleForm {
 
     @NotEmpty(message = "{scheduleForm.weekday.required}")
