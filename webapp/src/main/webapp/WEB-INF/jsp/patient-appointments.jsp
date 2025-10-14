@@ -31,6 +31,9 @@
                         <spring:message code="appointment.duration.hours" var="appointmentDurationHours" />
                         <spring:message code="appointment.duration.minute" var="appointmentDurationMinute" />
                         <spring:message code="appointment.duration.minutes" var="appointmentDurationMinutes" />
+                        <spring:message code="appointments.empty.title" var="appointmentsEmptyTitle" />
+                        <spring:message code="appointments.empty.description" var="appointmentsEmptyDescription" />
+                        <spring:message code="appointments.empty.cta" var="appointmentsEmptyCTA" />
 
                         <c:url value="/" var="backUrl" />
 
@@ -94,8 +97,15 @@
                                                         d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                                 </svg>
                                             </div>
-                                            <h3 class="text-lg font-semibold text-ink mb-2">${noAppointments}</h3>
-                                            <p class="text-muted mb-6">${noAppointmentsDesc}</p>
+                                            <h3 class="text-lg font-semibold text-ink mb-2">${appointmentsEmptyTitle}</h3>
+                                            <p class="text-muted mb-6">${appointmentsEmptyDescription}</p>
+                                            <c:url value="/appointments/create" var="createAppointmentUrl" />
+                                            <a href="${createAppointmentUrl}" class="inline-flex items-center gap-2 font-medium px-6 py-3 text-base rounded-full bg-primary text-white shadow-lg hover:bg-primaryLight active:bg-primaryDark focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 transition-all duration-200">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                                                </svg>
+                                                ${appointmentsEmptyCTA}
+                                            </a>
                                         </div>
                                     </c:if>
                                 </div>

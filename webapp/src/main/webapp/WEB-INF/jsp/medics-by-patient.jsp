@@ -9,6 +9,9 @@
 <spring:message code="index.medics.description" var="medicsDesc" />
 <spring:message code="index.medics.nofound" var="medicsnotfound" />
 <spring:message code="medics.search" var="searchPlaceholder" />
+<spring:message code="medics.by.patient.empty.title" var="medicsEmptyTitle" />
+<spring:message code="medics.by.patient.empty.description" var="medicsEmptyDescription" />
+<spring:message code="medics.by.patient.empty.cta" var="medicsEmptyCTA" />
 
 <sec:authorize access="hasRole('PATIENT')" var="isPatientRole"/>
 <paw:appLayout pageTitle="${medicsTitle}" pageSubtitle="${medicsDesc}" activeNav="medics"
@@ -41,8 +44,21 @@
 
 
         <c:if test="${empty medicsbypatient}">
-            <div class="text-muted text-sm">
-                <c:out value="${medicsnotfound}" />
+            <div class="text-center py-12">
+                <div class="w-24 h-24 mx-auto mb-6 bg-soft rounded-full flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                </div>
+                <h3 class="text-lg font-semibold text-ink mb-2">${medicsEmptyTitle}</h3>
+                <p class="text-muted mb-6">${medicsEmptyDescription}</p>
+                <c:url value="/appointments/create" var="createAppointmentUrl" />
+                <a href="${createAppointmentUrl}" class="inline-flex items-center gap-2 font-medium px-6 py-3 text-base rounded-full bg-primary text-white shadow-lg hover:bg-primaryLight active:bg-primaryDark focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 transition-all duration-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                    ${medicsEmptyCTA}
+                </a>
             </div>
         </c:if>
     </div>

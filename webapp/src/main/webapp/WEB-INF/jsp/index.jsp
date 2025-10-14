@@ -17,6 +17,10 @@
               <spring:message code="home.pending.appointments.empty" var="i18nNoPendingAppointments" />
               <spring:message code="home.pending.appointments.empty.description"
                 var="i18nNoPendingAppointmentsDescription" />
+              <spring:message code="home.pending.appointments.empty.cta" var="i18nAppointmentsCTA" />
+              <spring:message code="home.pending.studies.empty.medic.description" var="i18nStudiesEmptyMedicDesc" />
+              <spring:message code="home.pending.studies.empty.medic.cta" var="i18nStudiesEmptyMedicCTA" />
+              <spring:message code="home.pending.studies.empty.patient.description" var="i18nStudiesEmptyPatientDesc" />
 
               <spring:message code="login.title" var="i18nLogIn" />
               <spring:message code="register.patient.title" var="i18nRegister" />
@@ -133,9 +137,16 @@
                                       <p class="text-muted text-lg font-medium mb-2">
                                         <c:out value="${i18nNoPendingStudies}" />
                                       </p>
-                                      <p class="text-muted text-sm">
-                                        <c:out value="${i18nAllStudiesCompleted}" />
+                                      <p class="text-muted text-sm mb-4">
+                                        <c:out value="${i18nStudiesEmptyMedicDesc}" />
                                       </p>
+                                      <c:url value="/patients" var="patientsUrl" />
+                                      <a href="${patientsUrl}" class="inline-flex items-center gap-2 font-medium px-6 py-3 text-base rounded-full bg-primary text-white shadow-lg hover:bg-primaryLight active:bg-primaryDark focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 transition-all duration-200 mx-auto">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                                        </svg>
+                                        ${i18nStudiesEmptyMedicCTA}
+                                      </a>
                                     </div>
                                   </c:when>
                                   <c:otherwise>
@@ -235,10 +246,17 @@
                                         <spring:message code="home.pending.appointments.empty"
                                           text="No hay citas pendientes" />
                                       </p>
-                                      <p class="text-muted text-sm">
+                                      <p class="text-muted text-sm mb-4">
                                         <spring:message code="home.pending.appointments.empty.description"
                                           text="No tienes citas programadas" />
                                       </p>
+                                      <c:url value="/appointments/create" var="createAppointmentUrl" />
+                                      <a href="${createAppointmentUrl}" class="inline-flex items-center gap-2 font-medium px-6 py-3 text-base rounded-full bg-primary text-white shadow-lg hover:bg-primaryLight active:bg-primaryDark focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 transition-all duration-200 mx-auto">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                                        </svg>
+                                        ${i18nAppointmentsCTA}
+                                      </a>
                                     </div>
                                   </c:when>
                                   <c:otherwise>
@@ -405,8 +423,7 @@
                                             text="No hay estudios pendientes" />
                                         </p>
                                         <p class="text-muted text-sm">
-                                          <spring:message code="home.patient.pending.studies.empty.description"
-                                            text="Todos tus estudios están completados" />
+                                          ${i18nStudiesEmptyPatientDesc}
                                         </p>
                                       </div>
                                     </c:when>
@@ -508,10 +525,17 @@
                                           <spring:message code="home.patient.pending.appointments.empty"
                                             text="No hay citas pendientes" />
                                         </p>
-                                        <p class="text-muted text-sm">
+                                        <p class="text-muted text-sm mb-4">
                                           <spring:message code="home.patient.pending.appointments.empty.description"
                                             text="No tienes citas programadas" />
                                         </p>
+                                        <c:url value="/appointments/create" var="createAppointmentUrl" />
+                                        <a href="${createAppointmentUrl}" class="inline-flex items-center gap-2 font-medium px-6 py-3 text-base rounded-full bg-primary text-white shadow-lg hover:bg-primaryLight active:bg-primaryDark focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 transition-all duration-200 mx-auto">
+                                          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                                          </svg>
+                                          ${i18nAppointmentsCTA}
+                                        </a>
                                       </div>
                                     </c:when>
                                     <c:otherwise>
