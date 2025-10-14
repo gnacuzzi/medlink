@@ -9,15 +9,10 @@ import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
-import javax.persistence.Query;
 import javax.persistence.TypedQuery;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Repository
 public class AppointmentJpaDao implements AppointmentDao {
@@ -83,23 +78,22 @@ public class AppointmentJpaDao implements AppointmentDao {
         return new PaginatedResult<>(dataQ.getResultList(), totalItems, ps, p, totalPages);
     }
 
-
     @Override
     public Appointment create(UUID medicId, UUID patientId, LocalDateTime appointmentAt, String reason) {
         if (medicId == null || patientId == null || appointmentAt == null || reason == null) {
             throw new IllegalArgumentException("All parameters are required for creating an appointment");
         }
-        
+
         Medic medic = em.find(Medic.class, medicId);
         Patient patient = em.find(Patient.class, patientId);
-        
+
         if (medic == null) {
             throw new IllegalArgumentException("Medic not found with ID: " + medicId);
         }
         if (patient == null) {
             throw new IllegalArgumentException("Patient not found with ID: " + patientId);
         }
-        
+
         Appointment appointment = new Appointment(medic, patient, appointmentAt, reason);
         em.persist(appointment);
         return appointment;
@@ -129,22 +123,22 @@ public class AppointmentJpaDao implements AppointmentDao {
         if (medicId == null || appointmentAt == null) {
             return false;
         }
-        
+
         StringBuilder jpql = new StringBuilder(
-            "SELECT COUNT(a) FROM Appointment a WHERE a.medic.id = :medicId AND a.appointmentAt = :appointmentAt");
-        
+                "SELECT COUNT(a) FROM Appointment a WHERE a.medic.id = :medicId AND a.appointmentAt = :appointmentAt");
+
         if (excludeAppointmentId != null) {
             jpql.append(" AND a.id != :excludeAppointmentId");
         }
-        
+
         TypedQuery<Long> query = em.createQuery(jpql.toString(), Long.class);
         query.setParameter("medicId", medicId);
         query.setParameter("appointmentAt", appointmentAt);
-        
+
         if (excludeAppointmentId != null) {
             query.setParameter("excludeAppointmentId", excludeAppointmentId);
         }
-        
+
         return query.getSingleResult() > 0;
     }
 
@@ -160,38 +154,66 @@ public class AppointmentJpaDao implements AppointmentDao {
             return new PaginatedResult<>(List.of(), 0, pageSize, page, 0);
         }
 
-        final StringBuilder where = new StringBuilder(" WHERE a.patient.id = :patientId");
+        final StringBuilder appointmentWhere = new StringBuilder(" WHERE a.patient.id = :patientId");
         final Map<String, Object> params = new HashMap<>();
         params.put("patientId", patientId);
 
         if (specialty != null && !specialty.trim().isEmpty()) {
-            where.append(" AND LOWER(m.specialty) LIKE :spec ESCAPE '\\'");
+            appointmentWhere.append(" AND LOWER(m.specialty) LIKE :spec ESCAPE '\\'");
             params.put("spec", containsParam(specialty));
         }
         if (licenseNumber != null && !licenseNumber.trim().isEmpty()) {
-            where.append(" AND m.licenseNumber = :lic");
+            appointmentWhere.append(" AND m.licenseNumber = :lic");
             params.put("lic", licenseNumber.trim());
         }
 
-        final TypedQuery<Long> countQ = em.createQuery(
-                "SELECT COUNT(DISTINCT m) FROM Appointment a JOIN a.medic m" + where, Long.class);
-        params.forEach(countQ::setParameter);
-        final int totalItems = countQ.getSingleResult().intValue();
+        // Get medics from appointments
+        final TypedQuery<Medic> appointmentQuery = em.createQuery(
+                "SELECT DISTINCT m FROM Appointment a JOIN a.medic m" + appointmentWhere +
+                        " ORDER BY m.createdAt DESC",
+                Medic.class);
+        params.forEach(appointmentQuery::setParameter);
+        List<Medic> appointmentMedics = appointmentQuery.getResultList();
 
+        // Get medics from exams
+        final StringBuilder examWhere = new StringBuilder(" WHERE e.patient.id = :patientId");
+        if (specialty != null && !specialty.trim().isEmpty()) {
+            examWhere.append(" AND LOWER(m.specialty) LIKE :spec ESCAPE '\\'");
+        }
+        if (licenseNumber != null && !licenseNumber.trim().isEmpty()) {
+            examWhere.append(" AND m.licenseNumber = :lic");
+        }
+
+        final TypedQuery<Medic> examQuery = em.createQuery(
+                "SELECT DISTINCT m FROM Exam e JOIN e.medic m" + examWhere +
+                        " ORDER BY m.createdAt DESC",
+                Medic.class);
+        params.forEach(examQuery::setParameter);
+        List<Medic> examMedics = examQuery.getResultList();
+
+        // Combine and deduplicate
+        Set<Medic> allMedics = new HashSet<>();
+        allMedics.addAll(appointmentMedics);
+        allMedics.addAll(examMedics);
+
+        // Sort by creation date (newest first)
+        List<Medic> sortedMedics = allMedics.stream()
+                .sorted(Comparator.comparing(Medic::getCreatedAt).reversed())
+                .collect(Collectors.toList());
+
+        final int totalItems = sortedMedics.size();
         final int ps = Math.max(1, pageSize);
         final int p = Math.max(1, page);
         final int totalPages = (int) Math.ceil((double) totalItems / ps);
 
-        final TypedQuery<Medic> dataQ = em.createQuery(
-                "SELECT DISTINCT m FROM Appointment a JOIN a.medic m" + where +
-                        " ORDER BY m.createdAt DESC", Medic.class);
-        params.forEach(dataQ::setParameter);
-        dataQ.setFirstResult((p - 1) * ps);
-        dataQ.setMaxResults(ps);
+        // Apply pagination
+        int startIndex = (p - 1) * ps;
+        int endIndex = Math.min(startIndex + ps, totalItems);
+        List<Medic> paginatedMedics = startIndex < totalItems ? sortedMedics.subList(startIndex, endIndex)
+                : new ArrayList<>();
 
-        return new PaginatedResult<>(dataQ.getResultList(), totalItems, ps, p, totalPages);
+        return new PaginatedResult<>(paginatedMedics, totalItems, ps, p, totalPages);
     }
-
 
     @Override
     public PaginatedResult<Patient> findPatientsByMedic(
@@ -207,46 +229,80 @@ public class AppointmentJpaDao implements AppointmentDao {
             return new PaginatedResult<>(List.of(), 0, pageSize, page, 0);
         }
 
-        final StringBuilder where = new StringBuilder(" WHERE a.medic.id = :medicId");
+        final StringBuilder appointmentWhere = new StringBuilder(" WHERE a.medic.id = :medicId");
         final Map<String, Object> params = new HashMap<>();
         params.put("medicId", medicId);
 
         if (affiliateNumber != null && !affiliateNumber.trim().isEmpty()) {
-            where.append(" AND p.affiliateNumber = :affiliateNumber");
+            appointmentWhere.append(" AND p.affiliateNumber = :affiliateNumber");
             params.put("affiliateNumber", affiliateNumber.trim());
         }
         if (idNumber != null && !idNumber.trim().isEmpty()) {
-            where.append(" AND p.user.idNumber = :idNumber"); // si idNumber está en User
+            appointmentWhere.append(" AND p.user.idNumber = :idNumber");
             params.put("idNumber", idNumber.trim());
         }
         if (coverageName != null && !coverageName.trim().isEmpty()) {
-            where.append(" AND LOWER(p.coverageName) LIKE :coverageName ESCAPE '\\'");
+            appointmentWhere.append(" AND LOWER(p.coverageName) LIKE :coverageName ESCAPE '\\'");
             params.put("coverageName", containsParam(coverageName));
         }
         if (patientEmail != null && !patientEmail.trim().isEmpty()) {
-            where.append(" AND LOWER(p.user.email) LIKE :email ESCAPE '\\'"); // si email está en User
+            appointmentWhere.append(" AND LOWER(p.user.email) LIKE :email ESCAPE '\\'");
             params.put("email", containsParam(patientEmail));
         }
 
-        final TypedQuery<Long> countQ = em.createQuery(
-                "SELECT COUNT(DISTINCT p) FROM Appointment a JOIN a.patient p" + where, Long.class);
-        params.forEach(countQ::setParameter);
-        final int totalItems = countQ.getSingleResult().intValue();
+        // Get patients from appointments
+        final TypedQuery<Patient> appointmentQuery = em.createQuery(
+                "SELECT DISTINCT p FROM Appointment a JOIN a.patient p" + appointmentWhere +
+                        " ORDER BY p.createdAt DESC",
+                Patient.class);
+        params.forEach(appointmentQuery::setParameter);
+        List<Patient> appointmentPatients = appointmentQuery.getResultList();
 
+        // Get patients from exams
+        final StringBuilder examWhere = new StringBuilder(" WHERE e.medic.id = :medicId");
+        if (affiliateNumber != null && !affiliateNumber.trim().isEmpty()) {
+            examWhere.append(" AND p.affiliateNumber = :affiliateNumber");
+        }
+        if (idNumber != null && !idNumber.trim().isEmpty()) {
+            examWhere.append(" AND p.user.idNumber = :idNumber");
+        }
+        if (coverageName != null && !coverageName.trim().isEmpty()) {
+            examWhere.append(" AND LOWER(p.coverageName) LIKE :coverageName ESCAPE '\\'");
+        }
+        if (patientEmail != null && !patientEmail.trim().isEmpty()) {
+            examWhere.append(" AND LOWER(p.user.email) LIKE :email ESCAPE '\\'");
+        }
+
+        final TypedQuery<Patient> examQuery = em.createQuery(
+                "SELECT DISTINCT p FROM Exam e JOIN e.patient p" + examWhere +
+                        " ORDER BY p.createdAt DESC",
+                Patient.class);
+        params.forEach(examQuery::setParameter);
+        List<Patient> examPatients = examQuery.getResultList();
+
+        // Combine and deduplicate
+        Set<Patient> allPatients = new HashSet<>();
+        allPatients.addAll(appointmentPatients);
+        allPatients.addAll(examPatients);
+
+        // Sort by creation date (newest first)
+        List<Patient> sortedPatients = allPatients.stream()
+                .sorted(Comparator.comparing(Patient::getCreatedAt).reversed())
+                .collect(Collectors.toList());
+
+        final int totalItems = sortedPatients.size();
         final int ps = Math.max(1, pageSize);
         final int pnum = Math.max(1, page);
         final int totalPages = (int) Math.ceil((double) totalItems / ps);
 
-        final TypedQuery<Patient> dataQ = em.createQuery(
-                "SELECT DISTINCT p FROM Appointment a JOIN a.patient p" + where +
-                        " ORDER BY p.createdAt DESC", Patient.class);
-        params.forEach(dataQ::setParameter);
-        dataQ.setFirstResult((pnum - 1) * ps);
-        dataQ.setMaxResults(ps);
+        // Apply pagination
+        int startIndex = (pnum - 1) * ps;
+        int endIndex = Math.min(startIndex + ps, totalItems);
+        List<Patient> paginatedPatients = startIndex < totalItems ? sortedPatients.subList(startIndex, endIndex)
+                : new ArrayList<>();
 
-        return new PaginatedResult<>(dataQ.getResultList(), totalItems, ps, pnum, totalPages);
+        return new PaginatedResult<>(paginatedPatients, totalItems, ps, pnum, totalPages);
     }
-
 
     @Override
     public boolean isOwnedByMedicUsername(UUID appointmentId, String username) {
@@ -256,9 +312,10 @@ public class AppointmentJpaDao implements AppointmentDao {
 
         final TypedQuery<Long> query = em.createQuery(
                 "SELECT COUNT(a) FROM Appointment a " +
-                "JOIN Medic m ON a.medic.id = m.id " +
-                "JOIN User u ON m.user.id = u.id " +
-                "WHERE a.id = :appointmentId AND u.email = :username", Long.class);
+                        "JOIN Medic m ON a.medic.id = m.id " +
+                        "JOIN User u ON m.user.id = u.id " +
+                        "WHERE a.id = :appointmentId AND u.email = :username",
+                Long.class);
         query.setParameter("appointmentId", appointmentId);
         query.setParameter("username", username);
 
@@ -273,9 +330,10 @@ public class AppointmentJpaDao implements AppointmentDao {
 
         final TypedQuery<Long> query = em.createQuery(
                 "SELECT COUNT(a) FROM Appointment a " +
-                "JOIN Patient p ON a.patient.id = p.id " +
-                "JOIN User u ON p.user.id = u.id " +
-                "WHERE a.id = :appointmentId AND u.email = :username", Long.class);
+                        "JOIN Patient p ON a.patient.id = p.id " +
+                        "JOIN User u ON p.user.id = u.id " +
+                        "WHERE a.id = :appointmentId AND u.email = :username",
+                Long.class);
         query.setParameter("appointmentId", appointmentId);
         query.setParameter("username", username);
 
@@ -289,7 +347,8 @@ public class AppointmentJpaDao implements AppointmentDao {
         }
 
         final TypedQuery<Long> query = em.createQuery(
-                "SELECT COUNT(a) FROM Appointment a WHERE a.medic.id = :medicId AND a.appointmentAt > :now", Long.class);
+                "SELECT COUNT(a) FROM Appointment a WHERE a.medic.id = :medicId AND a.appointmentAt > :now",
+                Long.class);
         query.setParameter("medicId", medicId);
         query.setParameter("now", LocalDateTime.now());
 
@@ -303,7 +362,8 @@ public class AppointmentJpaDao implements AppointmentDao {
         }
 
         final TypedQuery<Long> query = em.createQuery(
-                "SELECT COUNT(a) FROM Appointment a WHERE a.patient.id = :patientId AND a.appointmentAt > :now", Long.class);
+                "SELECT COUNT(a) FROM Appointment a WHERE a.patient.id = :patientId AND a.appointmentAt > :now",
+                Long.class);
         query.setParameter("patientId", patientId);
         query.setParameter("now", LocalDateTime.now());
 
@@ -344,9 +404,10 @@ public class AppointmentJpaDao implements AppointmentDao {
 
         final TypedQuery<Long> query = em.createQuery(
                 "SELECT COUNT(a) FROM Appointment a " +
-                "JOIN Medic m ON a.medic.id = m.id " +
-                "JOIN User u ON m.user.id = u.id " +
-                "WHERE a.patient.id = :patientId AND u.email = :medicUsername", Long.class);
+                        "JOIN Medic m ON a.medic.id = m.id " +
+                        "JOIN User u ON m.user.id = u.id " +
+                        "WHERE a.patient.id = :patientId AND u.email = :medicUsername",
+                Long.class);
         query.setParameter("patientId", patientId);
         query.setParameter("medicUsername", medicUsername);
 
