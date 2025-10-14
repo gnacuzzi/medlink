@@ -64,7 +64,7 @@ public class MedicForm {
     private String city;
 
     @NotBlank(message = "{officeForm.postalCode.required}")
-    @Size(max = 10, message = "{officeForm.postalCode.tooLong}")
+    @Pattern(regexp = "^[1-9][0-9]{3}$", message = "{officeForm.postalCode.invalid}")
     private String postalCode;
 
     @NotBlank(message = "{officeForm.country.required}")
