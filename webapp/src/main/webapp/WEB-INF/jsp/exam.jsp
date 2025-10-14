@@ -218,10 +218,12 @@
                                         </c:otherwise>
                                     </c:choose>
 
-                                    <paw:studyCommentSection observations="${examObj.resultResponse}" />
+                                    <c:if test="${not empty examObj.resultFiles}">
+                                        <paw:studyCommentSection observations="${examObj.resultResponse}" />
+                                    </c:if>
 
                                     <sec:authorize access="hasRole('MEDIC')" var="isMedicRole" />
-                                    <c:if test="${isMedicRole and RoleId == examObj.medic.id}">
+                                    <c:if test="${isMedicRole and RoleId == examObj.medic.id and not empty examObj.resultFiles}">
                                         <div class="mt-6 pt-6 border-t border-gray-200">
                                             <div class="flex justify-end">
                                                 <c:url value="/exams/add-comment/${examObj.id}" var="addCommentUrl" />
