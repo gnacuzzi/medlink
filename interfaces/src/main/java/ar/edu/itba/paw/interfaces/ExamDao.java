@@ -11,7 +11,8 @@ public interface ExamDao {
 
     List<Exam> findAll(UUID appointmentId, UUID patientId, String type);
 
-    PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, int page, int pageSize, UUID medicId);
+    PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, int page, int pageSize,
+            UUID medicId);
 
     Exam create(Exam exam, UUID orderFolderId, UUID resultFolderId);
 
@@ -20,6 +21,8 @@ public interface ExamDao {
     boolean isFileOwnedByPatientUsername(UUID fileId, String username);
 
     boolean isFileOwnedByMedicUsername(UUID fileId, String username);
+
+    boolean hasExamBetweenMedicAndPatient(UUID patientId, String medicEmail);
 
     long countPendingExamsByMedic(UUID medicId);
 

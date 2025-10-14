@@ -190,6 +190,18 @@ public class ExamServiceImpl implements ExamService {
 
     @Transactional(readOnly = true)
     @Override
+    public boolean hasExamWithMedic(UUID patientId, String medicEmail) {
+        if (patientId == null || medicEmail == null || medicEmail.isBlank()) {
+            LOGGER.warn("Invalid parameters when checking exam access to patient {}", patientId);
+            return false;
+        }
+        boolean hasHistory = examDao.hasExamBetweenMedicAndPatient(patientId, medicEmail);
+        LOGGER.debug("Patient {} has exam history with medic {}: {}", patientId, medicEmail, hasHistory);
+        return hasHistory;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
     public boolean isOwnedByPatientUsername(UUID examId, String username) {
         if (examId == null || username == null) {
             throw new InvalidParameterException("Exam ID and username cannot be null");
@@ -265,13 +277,13 @@ public class ExamServiceImpl implements ExamService {
                 LOGGER.error("Patient not found with ID: {}", patientId);
                 throw new PatientNotFoundException("Patient not found with ID: " + patientId);
             }
-            
+
             Medic medic = medicDao.findById(medicId);
             if (medic == null) {
                 LOGGER.error("Medic not found with ID: {}", medicId);
                 throw new MedicNotFoundException("Medic not found with ID: " + medicId);
             }
-            
+
             exam.setPatient(patient);
             exam.setMedic(medic);
             LOGGER.info("Exam created for patient: {} and medic: {}", patientId, medicId);
@@ -311,13 +323,14 @@ public class ExamServiceImpl implements ExamService {
 
         String patientEmail = null;
         String patientLocale = null;
-        if (examWithFiles != null && examWithFiles.getPatient() != null && examWithFiles.getPatient().getUser() != null) {
+        if (examWithFiles != null && examWithFiles.getPatient() != null
+                && examWithFiles.getPatient().getUser() != null) {
             patientEmail = examWithFiles.getPatient().getEmail();
             patientLocale = examWithFiles.getPatient().getUser().getLocale();
             LOGGER.info("EXAM SERVICE: Patient locale from DB: '{}'", patientLocale);
         } else {
-            LOGGER.warn("Could not get patient locale - patient or user is null for exam: {}", 
-                       examWithFiles != null ? examWithFiles.getId() : "null");
+            LOGGER.warn("Could not get patient locale - patient or user is null for exam: {}",
+                    examWithFiles != null ? examWithFiles.getId() : "null");
         }
         if (patientEmail != null) {
             LOGGER.info("Sending exam request email to patient: {}", patientEmail);
@@ -356,7 +369,8 @@ public class ExamServiceImpl implements ExamService {
         LOGGER.info("Successfully updated exam with ID: {}", id);
 
         // Si se actualizó el resultResponse, enviar email al paciente
-        if (resultResponse != null && updatedExam != null && updatedExam.getPatient() != null && updatedExam.getPatient().getUser() != null) {
+        if (resultResponse != null && updatedExam != null && updatedExam.getPatient() != null
+                && updatedExam.getPatient().getUser() != null) {
             String patientEmail = updatedExam.getPatient().getEmail();
             String patientLocale = updatedExam.getPatient().getUser().getLocale();
             if (patientEmail != null) {

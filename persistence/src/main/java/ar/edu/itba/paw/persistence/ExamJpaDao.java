@@ -24,9 +24,9 @@ public class ExamJpaDao implements ExamDao {
 
     @PersistenceContext
     private EntityManager em;
-    
+
     private final FileDao fileDao;
-    
+
     @Autowired
     public ExamJpaDao(FileDao fileDao) {
         this.fileDao = fileDao;
@@ -37,7 +37,7 @@ public class ExamJpaDao implements ExamDao {
         if (id == null) {
             return null;
         }
-        
+
         Exam exam = em.find(Exam.class, id);
         if (exam != null) {
             if (exam.getOrderFolderId() != null) {
@@ -47,7 +47,7 @@ public class ExamJpaDao implements ExamDao {
                 exam.setResultFiles(fileDao.findByFolderId(exam.getResultFolderId()));
             }
         }
-        
+
         return exam;
     }
 
@@ -124,16 +124,15 @@ public class ExamJpaDao implements ExamDao {
         return new PaginatedResult<>(dataQ.getResultList(), totalItems, ps, p, totalPages);
     }
 
-
     @Override
     public Exam create(Exam exam, UUID orderFolderId, UUID resultFolderId) {
         if (exam == null) {
             throw new IllegalArgumentException("Exam cannot be null");
         }
-        
+
         exam.setOrderFolderId(orderFolderId);
         exam.setResultFolderId(resultFolderId);
-        
+
         em.persist(exam);
         return exam;
     }
@@ -143,11 +142,11 @@ public class ExamJpaDao implements ExamDao {
         if (examId == null) {
             return null;
         }
-        
+
         TypedQuery<UUID> query = em.createQuery(
-            "SELECT e.resultFolderId FROM Exam e WHERE e.id = :examId", UUID.class);
+                "SELECT e.resultFolderId FROM Exam e WHERE e.id = :examId", UUID.class);
         query.setParameter("examId", examId);
-        
+
         List<UUID> results = query.getResultList();
         return results.isEmpty() ? null : results.get(0);
     }
@@ -157,13 +156,15 @@ public class ExamJpaDao implements ExamDao {
         if (fileId == null || username == null || username.trim().isEmpty()) {
             return false;
         }
-        
+
         TypedQuery<Long> query = em.createQuery(
-            "SELECT COUNT(e) FROM Exam e JOIN e.medic m JOIN m.user u JOIN File f ON f.folderId = e.orderFolderId OR f.folderId = e.resultFolderId " +
-            "WHERE f.id = :fileId AND u.email = :username", Long.class);
+                "SELECT COUNT(e) FROM Exam e JOIN e.medic m JOIN m.user u JOIN File f ON f.folderId = e.orderFolderId OR f.folderId = e.resultFolderId "
+                        +
+                        "WHERE f.id = :fileId AND u.email = :username",
+                Long.class);
         query.setParameter("fileId", fileId);
         query.setParameter("username", username);
-        
+
         return query.getSingleResult() > 0;
     }
 
@@ -172,13 +173,30 @@ public class ExamJpaDao implements ExamDao {
         if (fileId == null || username == null || username.trim().isEmpty()) {
             return false;
         }
-        
+
         TypedQuery<Long> query = em.createQuery(
-            "SELECT COUNT(e) FROM Exam e JOIN e.patient p JOIN p.user u JOIN File f ON f.folderId = e.orderFolderId OR f.folderId = e.resultFolderId " +
-            "WHERE f.id = :fileId AND u.email = :username", Long.class);
+                "SELECT COUNT(e) FROM Exam e JOIN e.patient p JOIN p.user u JOIN File f ON f.folderId = e.orderFolderId OR f.folderId = e.resultFolderId "
+                        +
+                        "WHERE f.id = :fileId AND u.email = :username",
+                Long.class);
         query.setParameter("fileId", fileId);
         query.setParameter("username", username);
-        
+
+        return query.getSingleResult() > 0;
+    }
+
+    @Override
+    public boolean hasExamBetweenMedicAndPatient(UUID patientId, String medicEmail) {
+        if (patientId == null || medicEmail == null || medicEmail.trim().isEmpty()) {
+            return false;
+        }
+
+        TypedQuery<Long> query = em.createQuery(
+                "SELECT COUNT(e) FROM Exam e JOIN e.patient p JOIN e.medic m JOIN m.user u WHERE p.id = :patientId AND u.email = :medicEmail",
+                Long.class);
+        query.setParameter("patientId", patientId);
+        query.setParameter("medicEmail", medicEmail);
+
         return query.getSingleResult() > 0;
     }
 
@@ -187,11 +205,11 @@ public class ExamJpaDao implements ExamDao {
         if (medicId == null) {
             return 0;
         }
-        
+
         TypedQuery<Long> query = em.createQuery(
-            "SELECT COUNT(e) FROM Exam e WHERE e.medic.id = :medicId AND e.resultResponse IS NULL", Long.class);
+                "SELECT COUNT(e) FROM Exam e WHERE e.medic.id = :medicId AND e.resultResponse IS NULL", Long.class);
         query.setParameter("medicId", medicId);
-        
+
         return query.getSingleResult();
     }
 
@@ -200,11 +218,11 @@ public class ExamJpaDao implements ExamDao {
         if (patientId == null) {
             return 0;
         }
-        
+
         TypedQuery<Long> query = em.createQuery(
-            "SELECT COUNT(e) FROM Exam e WHERE e.patient.id = :patientId AND e.resultResponse IS NULL", Long.class);
+                "SELECT COUNT(e) FROM Exam e WHERE e.patient.id = :patientId AND e.resultResponse IS NULL", Long.class);
         query.setParameter("patientId", patientId);
-        
+
         return query.getSingleResult();
     }
 
@@ -213,17 +231,17 @@ public class ExamJpaDao implements ExamDao {
         if (id == null || exam == null) {
             throw new IllegalArgumentException("ID and Exam cannot be null");
         }
-        
+
         Exam existingExam = em.find(Exam.class, id);
         if (existingExam == null) {
             return null;
         }
-        
+
         // Actualizar campos del examen existente
         existingExam.setDescription(exam.getDescription());
         existingExam.setType(exam.getType());
         existingExam.setResultResponse(exam.getResultResponse());
-        
+
         return em.merge(existingExam);
     }
 

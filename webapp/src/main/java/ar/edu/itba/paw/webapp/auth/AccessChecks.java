@@ -24,15 +24,18 @@ public class AccessChecks {
 
     public boolean canSeeExam(Authentication auth, UUID examId) {
         try {
-            if (auth == null || !auth.isAuthenticated()) return false;
+            if (auth == null || !auth.isAuthenticated())
+                return false;
 
             boolean isMedic = auth.getAuthorities().stream()
                     .anyMatch(a -> a.getAuthority().equals("ROLE_MEDIC"));
-            if (isMedic) return true;
+            if (isMedic)
+                return true;
 
             boolean isPatient = auth.getAuthorities().stream()
                     .anyMatch(a -> a.getAuthority().equals("ROLE_PATIENT"));
-            if (!isPatient) return false;
+            if (!isPatient)
+                return false;
 
             String username = auth.getName(); // tu User extiende de User, OK
             return examService.isOwnedByPatientUsername(examId, username);
@@ -42,9 +45,11 @@ public class AccessChecks {
         }
     }
 
-    // New safe wrapper: accept id as String, parse to UUID and delegate; return false on invalid format
+    // New safe wrapper: accept id as String, parse to UUID and delegate; return
+    // false on invalid format
     public boolean canSeeExamByIdString(Authentication auth, String examIdStr) {
-        if (examIdStr == null) return false;
+        if (examIdStr == null)
+            return false;
         try {
             LOGGER.debug("canSeeExamByIdString called with examIdStr={}", examIdStr);
             UUID examId = UUID.fromString(examIdStr);
@@ -60,7 +65,8 @@ public class AccessChecks {
 
     public boolean canSeeAppointment(Authentication auth, UUID appointmentId) {
         try {
-            if (auth == null || !auth.isAuthenticated()) return false;
+            if (auth == null || !auth.isAuthenticated())
+                return false;
 
             String username = auth.getName();
 
@@ -72,18 +78,22 @@ public class AccessChecks {
 
             boolean isPatient = auth.getAuthorities().stream()
                     .anyMatch(a -> a.getAuthority().equals("ROLE_PATIENT"));
-            if (!isPatient) return false;
+            if (!isPatient)
+                return false;
 
             return appointmentService.isOwnedByPatientUsername(appointmentId, username);
         } catch (Exception e) {
-            LOGGER.warn("Error while evaluating canSeeAppointment for appointmentId {}: {}", appointmentId, e.getMessage());
+            LOGGER.warn("Error while evaluating canSeeAppointment for appointmentId {}: {}", appointmentId,
+                    e.getMessage());
             return false;
         }
     }
 
-    // New safe wrapper: accept id as String, parse to UUID and delegate; return false on invalid format
+    // New safe wrapper: accept id as String, parse to UUID and delegate; return
+    // false on invalid format
     public boolean canSeeAppointmentByIdString(Authentication auth, String appointmentIdStr) {
-        if (appointmentIdStr == null) return false;
+        if (appointmentIdStr == null)
+            return false;
         try {
             LOGGER.debug("canSeeAppointmentByIdString called with appointmentIdStr={}", appointmentIdStr);
             UUID appointmentId = UUID.fromString(appointmentIdStr);
@@ -92,14 +102,16 @@ public class AccessChecks {
             LOGGER.debug("Invalid UUID format for appointment id '{}': {}", appointmentIdStr, e.getMessage());
             return false;
         } catch (Exception e) {
-            LOGGER.warn("Unexpected error in canSeeAppointmentByIdString for '{}' : {}", appointmentIdStr, e.getMessage());
+            LOGGER.warn("Unexpected error in canSeeAppointmentByIdString for '{}' : {}", appointmentIdStr,
+                    e.getMessage());
             return false;
         }
     }
 
     public boolean canAccessFile(Authentication auth, UUID fileId) {
         try {
-            if (auth == null || !auth.isAuthenticated()) return false;
+            if (auth == null || !auth.isAuthenticated())
+                return false;
 
             String username = auth.getName();
 
@@ -111,7 +123,8 @@ public class AccessChecks {
 
             boolean isPatient = auth.getAuthorities().stream()
                     .anyMatch(a -> a.getAuthority().equals("ROLE_PATIENT"));
-            if (!isPatient) return false;
+            if (!isPatient)
+                return false;
 
             return examService.isFileOwnedByPatientUsername(fileId, username);
         } catch (Exception e) {
@@ -121,7 +134,8 @@ public class AccessChecks {
     }
 
     public boolean canAccessFileByIdString(Authentication auth, String fileIdStr) {
-        if (fileIdStr == null) return false;
+        if (fileIdStr == null)
+            return false;
         try {
             LOGGER.debug("canAccessFileByIdString called with fileIdStr={}", fileIdStr);
             UUID fileId = UUID.fromString(fileIdStr);
@@ -136,10 +150,12 @@ public class AccessChecks {
     }
 
     public boolean canAccessPatientDetailsByIdString(Authentication auth, String patientIdStr) {
-        if (patientIdStr == null) return false;
+        if (patientIdStr == null)
+            return false;
         try {
             UUID patientId = UUID.fromString(patientIdStr);
-            if (auth == null || !auth.isAuthenticated()) return false;
+            if (auth == null || !auth.isAuthenticated())
+                return false;
 
             boolean isMedic = auth.getAuthorities().stream()
                     .anyMatch(a -> a.getAuthority().equals("ROLE_MEDIC"));
@@ -149,7 +165,9 @@ public class AccessChecks {
             }
 
             String username = auth.getName();
-            boolean allowed = appointmentService.hasAppointmentWithMedic(patientId, username);
+            boolean allowedByAppointment = appointmentService.hasAppointmentWithMedic(patientId, username);
+            boolean allowedByExam = examService.hasExamWithMedic(patientId, username);
+            boolean allowed = allowedByAppointment || allowedByExam;
             if (!allowed) {
                 LOGGER.debug("Medic {} has no appointment history with patient {}", username, patientId);
             }
@@ -158,14 +176,16 @@ public class AccessChecks {
             LOGGER.debug("Invalid UUID format for patient id '{}': {}", patientIdStr, e.getMessage());
             return false;
         } catch (Exception e) {
-            LOGGER.warn("Unexpected error in canAccessPatientDetailsByIdString for '{}' : {}", patientIdStr, e.getMessage());
+            LOGGER.warn("Unexpected error in canAccessPatientDetailsByIdString for '{}' : {}", patientIdStr,
+                    e.getMessage());
             return false;
         }
     }
 
     public boolean canMedicCommentExam(Authentication auth, UUID examId) {
         try {
-            if (auth == null || !auth.isAuthenticated()) return false;
+            if (auth == null || !auth.isAuthenticated())
+                return false;
 
             boolean isMedic = auth.getAuthorities().stream()
                     .anyMatch(a -> a.getAuthority().equals("ROLE_MEDIC"));
@@ -182,7 +202,8 @@ public class AccessChecks {
     }
 
     public boolean canMedicCommentExamByIdString(Authentication auth, String examIdStr) {
-        if (examIdStr == null) return false;
+        if (examIdStr == null)
+            return false;
         try {
             LOGGER.debug("canMedicCommentExamByIdString called with examIdStr={}", examIdStr);
             UUID examId = UUID.fromString(examIdStr);
@@ -197,7 +218,8 @@ public class AccessChecks {
     }
 
     public boolean canUploadResultByIdString(Authentication auth, String examIdStr) {
-        if (examIdStr == null) return false;
+        if (examIdStr == null)
+            return false;
         try {
             LOGGER.debug("canUploadResultByIdString called with examIdStr={}", examIdStr);
             UUID examId = UUID.fromString(examIdStr);
@@ -213,7 +235,8 @@ public class AccessChecks {
 
     public boolean canUploadResult(Authentication auth, UUID examId) {
         try {
-            if (auth == null || !auth.isAuthenticated()) return false;
+            if (auth == null || !auth.isAuthenticated())
+                return false;
 
             boolean isPatient = auth.getAuthorities().stream()
                     .anyMatch(a -> a.getAuthority().equals("ROLE_PATIENT"));
