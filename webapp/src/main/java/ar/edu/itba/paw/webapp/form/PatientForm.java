@@ -37,7 +37,9 @@ public class PatientForm {
     @UniqueEmail
     private String email;
 
-    @Pattern(regexp = "\\d{8,15}", message = "{patientForm.mobile.invalid}")
+    @NotBlank(message = "{validation.mobile.required}")
+    @Pattern(regexp = "^\\+?[1-9]\\d{1,14}$", message = "{validation.mobile.invalid}")
+    @Size(max = 20, message = "{validation.mobile.size}")
     @UniqueMobile
     private String mobile;
 

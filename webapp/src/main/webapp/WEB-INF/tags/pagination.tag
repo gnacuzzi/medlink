@@ -24,7 +24,7 @@
 <c:if test="${paginatedResult.totalItems > 0}">
     <div class="text-center text-sm text-muted mt-4 mb-2">
         <spring:message code="pagination.showing"/> <span class="font-medium text-foreground">${paginatedResult.startItem} - ${paginatedResult.endItem}</span> 
-        <spring:message code="pagination.of"/> <span class="font-medium text-foreground">${paginatedResult.totalItems}</span> <spring:message code="pagination.results"/>
+        <spring:message code="pagination.of"/> <span class="font-medium text-foreground">${paginatedResult.totalItems}</span> <spring:message code="pagination.results" arguments="${paginatedResult.totalItems}"/>
     </div>
 </c:if>
 
@@ -258,7 +258,7 @@
         </c:if>
         
         <div class="flex justify-center">
-  <form method="get" action="<c:url value='${baseUrl}'/>" class="flex items-center justify-center space-x-2 text-sm">
+  <form method="get" action="${baseUrl}" class="flex items-center justify-center space-x-2 text-sm">
 
     <c:forEach var="e" items="${paramValues}">
       <c:if test="${e.key ne pageParamName && e.key ne sizeParamName}">

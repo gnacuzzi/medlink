@@ -36,7 +36,9 @@ public class MedicForm {
     @UniqueEmail
     private String email;
 
-    @Pattern(regexp = "\\d{8,15}", message = "{patientForm.mobile.invalid}")
+    @NotBlank(message = "{validation.mobile.required}")
+    @Pattern(regexp = "^\\+?[1-9]\\d{1,14}$", message = "{patientForm.mobile.invalid}")
+    @Size(max = 20, message = "{validation.mobile.size}")
     @UniqueMobile
     private String mobile;
 
@@ -62,7 +64,7 @@ public class MedicForm {
     private String city;
 
     @NotBlank(message = "{officeForm.postalCode.required}")
-    @Size(max = 10, message = "{officeForm.postalCode.tooLong}")
+    @Pattern(regexp = "^[1-9][0-9]{3}$", message = "{officeForm.postalCode.invalid}")
     private String postalCode;
 
     @NotBlank(message = "{officeForm.country.required}")
