@@ -258,7 +258,7 @@
         </c:if>
         
         <div class="flex justify-center">
-  <form method="get" action="<c:url value='${baseUrl}'/>" class="flex items-center justify-center space-x-2 text-sm">
+  <form method="get" action="${baseUrl}" class="flex items-center justify-center space-x-2 text-sm">
 
     <c:forEach var="e" items="${paramValues}">
       <c:if test="${e.key ne pageParamName && e.key ne sizeParamName}">

@@ -74,74 +74,73 @@
                                     </c:if>
                                     
 
-                                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-
-                                        <!-- Left Column: Medic and Patient Info -->
-                                        <div class="space-y-6">
-                                            <!-- Medic Info -->
-                                            <div class="bg-blue-50 rounded-xl border border-blue-200 p-6">
-                                                <div class="flex items-center gap-3 mb-4">
-                                                    <div
-                                                        class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                                                        <span class="text-blue-600 font-semibold text-sm">
-                                                            ${fn:substring(medic.user.firstName,0,1)}${fn:substring(medic.user.lastName,0,1)}
-                                                        </span>
-                                                    </div>
-                                                    <div>
-                                                        <h3 class="font-semibold text-blue-900">${appointmentMedic}</h3>
-                                                        <p class="text-sm text-blue-700">Dr. <c:out value="${medic.user.firstName}" />
-                                                            <c:out value="${medic.user.lastName}" /></p>
-                                                    </div>
+                                    <!-- Top Section: Doctor and Patient Info -->
+                                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                                        <!-- Doctor Info -->
+                                        <div class="bg-blue-50 rounded-xl border border-blue-200 p-6">
+                                            <div class="flex items-center gap-3 mb-4">
+                                                <div
+                                                    class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                                                    <span class="text-blue-600 font-semibold text-sm">
+                                                        ${fn:substring(medic.user.firstName,0,1)}${fn:substring(medic.user.lastName,0,1)}
+                                                    </span>
                                                 </div>
-                                                <div class="space-y-2">
-                                                    <div>
-                                                        <label
-                                                            class="block text-xs font-medium text-blue-600 uppercase tracking-wide mb-1">${medicSpecialty}</label>
-                                                        <p class="text-sm text-blue-800"><c:out value="${medic.specialty}" /></p>
-                                                    </div>
-                                                    <div>
-                                                        <label
-                                                            class="block text-xs font-medium text-blue-600 uppercase tracking-wide mb-1">${medicLicense}</label>
-                                                        <p class="text-sm text-blue-800"><c:out value="${medic.licenseNumber}" /></p>
-                                                    </div>
+                                                <div>
+                                                    <h3 class="font-semibold text-blue-900">${appointmentMedic}</h3>
+                                                    <p class="text-sm text-blue-700">Dr. <c:out value="${medic.user.firstName}" />
+                                                        <c:out value="${medic.user.lastName}" /></p>
                                                 </div>
                                             </div>
-
-                                            <!-- Patient Info -->
-                                            <div class="bg-green-50 rounded-xl border border-green-200 p-6">
-                                                <div class="flex items-center gap-3 mb-4">
-                                                    <div
-                                                        class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
-                                                        <span class="text-green-600 font-semibold text-sm">
-                                                            ${fn:substring(patient.user.firstName,0,1)}${fn:substring(patient.user.lastName,0,1)}
-                                                        </span>
-                                                    </div>
-                                                    <div>
-                                                        <h3 class="font-semibold text-green-900">${appointmentPatient}
-                                                        </h3>
-                                                        <p class="text-sm text-green-700"><c:out value="${patient.user.firstName}" />
-                                                            <c:out value="${patient.user.lastName}" /></p>
-                                                    </div>
+                                            <div class="grid grid-cols-2 gap-4">
+                                                <div>
+                                                    <label
+                                                        class="block text-xs font-medium text-blue-600 uppercase tracking-wide mb-1">${medicSpecialty}</label>
+                                                    <p class="text-sm text-blue-800"><c:out value="${medic.specialty}" /></p>
                                                 </div>
-                                                <div class="space-y-2">
-                                                    <div>
-                                                        <label
-                                                            class="block text-xs font-medium text-green-600 uppercase tracking-wide mb-1">${patientEmail}</label>
-                                                        <p class="text-sm text-green-800"><c:out value="${patient.user.email}" /></p>
-                                                    </div>
-                                                    <div>
-                                                        <label
-                                                            class="block text-xs font-medium text-green-600 uppercase tracking-wide mb-1">${patientCoverage}</label>
-                                                        <p class="text-sm text-green-800"><c:out value="${patient.coverageName}" /></p>
-                                                    </div>
+                                                <div>
+                                                    <label
+                                                        class="block text-xs font-medium text-blue-600 uppercase tracking-wide mb-1">${medicLicense}</label>
+                                                    <p class="text-sm text-blue-800"><c:out value="${medic.licenseNumber}" /></p>
                                                 </div>
                                             </div>
                                         </div>
 
-                                        <!-- Right Column: Appointment Form and Schedule -->
-                                        <div class="lg:col-span-2 space-y-6">
+                                        <!-- Patient Info -->
+                                        <div class="bg-green-50 rounded-xl border border-green-200 p-6">
+                                            <div class="flex items-center gap-3 mb-4">
+                                                <div
+                                                    class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                                                    <span class="text-green-600 font-semibold text-sm">
+                                                        ${fn:substring(patient.user.firstName,0,1)}${fn:substring(patient.user.lastName,0,1)}
+                                                    </span>
+                                                </div>
+                                                <div>
+                                                    <h3 class="font-semibold text-green-900">${appointmentPatient}
+                                                    </h3>
+                                                    <p class="text-sm text-green-700"><c:out value="${patient.user.firstName}" />
+                                                        <c:out value="${patient.user.lastName}" /></p>
+                                                </div>
+                                            </div>
+                                            <div class="grid grid-cols-2 gap-4">
+                                                <div>
+                                                    <label
+                                                        class="block text-xs font-medium text-green-600 uppercase tracking-wide mb-1">${patientEmail}</label>
+                                                    <p class="text-sm text-green-800"><c:out value="${patient.user.email}" /></p>
+                                                </div>
+                                                <div>
+                                                    <label
+                                                        class="block text-xs font-medium text-green-600 uppercase tracking-wide mb-1">${patientCoverage}</label>
+                                                    <p class="text-sm text-green-800"><c:out value="${patient.coverageName}" /></p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
 
-                                            <!-- Appointment Form -->
+                                    <!-- Bottom Section: Appointment Details and Doctor Schedule -->
+                                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+                                        <!-- Left Column: Appointment Form -->
+                                        <div>
                                             <c:url var="createUrl" value="/appointments/create/${otherRoleId}"/>
                                             <form:form modelAttribute="appointmentForm"
                                                        method="post"
@@ -281,7 +280,10 @@
                                                     </div>
                                                 </div>
                                             </form:form>
+                                        </div>
 
+                                        <!-- Right Column: Doctor Schedule -->
+                                        <div>
                                             <!-- Schedule Preview -->
                                             <div class="bg-white rounded-xl border border-border shadow-sm p-6">
                                                 <h3 class="text-lg font-semibold text-ink mb-4">${weeklyScheduleTitle}
@@ -291,7 +293,7 @@
                                                 <div class="bg-soft rounded-xl border border-border overflow-hidden">
                                                     <div class="grid grid-cols-8 gap-0">
                                                         <!-- Time column header -->
-                                                        <div class="bg-soft p-3 border-r border-border">
+                                                        <div class="bg-soft p-3 border-r border-border flex items-center justify-center">
                                                             <h4 class="text-xs font-semibold text-ink">${scheduleTime}</h4>
                                                         </div>
 
@@ -303,7 +305,7 @@
 
                                                         <c:forEach items="${weekdayValues}" var="dayValue"
                                                             varStatus="status">
-                                                            <div class="bg-soft p-3 border-r border-border text-center">
+                                                            <div class="bg-soft p-3 border-r border-border flex items-center justify-center">
                                                                 <h4 class="text-xs font-semibold text-ink">
                                                                     ${weekdays[status.index]}</h4>
                                                             </div>
@@ -314,7 +316,7 @@
                                                     <c:forEach begin="6" end="22" var="hour">
                                                         <div class="grid grid-cols-8 gap-0 border-t border-border">
                                                             <!-- Time label -->
-                                                            <div class="bg-soft p-2 border-r border-border text-center">
+                                                            <div class="bg-soft p-2 border-r border-border flex items-center justify-center">
                                                                 <span class="text-xs text-muted">${hour}:00</span>
                                                             </div>
 
@@ -348,8 +350,7 @@
                                                         ${isLastHour ? 'rounded-b-lg' : ''}">
                                                                                     <span
                                                                                         class="text-xs font-medium text-primary text-center">
-                                                                                        ${scheduleAvailable} (${schedule.startTime}
-                                                                                        - ${schedule.endTime})
+                                                                                        ${scheduleAvailable}
                                                                                     </span>
                                                                                 </div>
                                                                             </c:if>
@@ -364,6 +365,8 @@
                                         </div>
                                     </div>
                                 </div>
+                                        </div>
+                                    </div>
 
                                 <!-- Datos de slots en elementos hidden para JavaScript -->
                                 <div id="slotData" style="display: none;">
