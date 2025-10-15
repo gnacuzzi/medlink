@@ -44,8 +44,7 @@ public class ScheduleController {
 
     @GetMapping({ "", "/" })
     public ModelAndView getSchedules(
-        @ModelAttribute("Medic") Medic currentMedic
-    ) {
+            @ModelAttribute("Medic") Medic currentMedic) {
         final ModelAndView mav = new ModelAndView("schedules");
 
         LOGGER.info("Retrieving schedules for medic ID: {}", currentMedic.getId());
@@ -58,10 +57,9 @@ public class ScheduleController {
         return mav;
     }
 
-        @GetMapping("/create")
+    @GetMapping("/create")
     public ModelAndView requestScheduleForm(final ScheduleForm form,
-            @ModelAttribute("Medic") Medic currentMedic
-    ) {
+            @ModelAttribute("Medic") Medic currentMedic) {
 
         LOGGER.info("Loading schedule creation form for medic ID: {}", currentMedic.getId());
 
@@ -70,7 +68,7 @@ public class ScheduleController {
 
         ModelAndView mav = new ModelAndView("create-schedule-form");
         mav.addObject("schedules", schedules);
-        
+
         return mav;
     }
 
@@ -80,13 +78,13 @@ public class ScheduleController {
             final RedirectAttributes redirectAttributes,
             @ModelAttribute("Medic") Medic currentMedic) {
 
-        if(errors.hasErrors()){
+        if (errors.hasErrors()) {
             LOGGER.warn("Schedule creation form has validation errors: {}", errors.getAllErrors());
             return requestScheduleForm(form, currentMedic);
         }
-        
-        LOGGER.info("Creating schedule for medic ID: {} with {} weekdays", currentMedic.getId(), 
-                    form.getWeekdays() != null ? form.getWeekdays().size() : 0);
+
+        LOGGER.info("Creating schedule for medic ID: {} with {} weekdays", currentMedic.getId(),
+                form.getWeekdays() != null ? form.getWeekdays().size() : 0);
 
         // Check for schedule overlaps with existing schedules
         String validationError = validateScheduleOverlaps(currentMedic.getId(), form);
@@ -97,7 +95,7 @@ public class ScheduleController {
             mav.addObject("error", errorMessage);
             return mav;
         }
-        
+
         // Create schedule for each selected weekday
         for (DayOfWeek day : form.getWeekdays()) {
             scheduleService.createSchedule(
@@ -105,12 +103,14 @@ public class ScheduleController {
                     day,
                     form.getStartTime(),
                     form.getEndTime());
-            LOGGER.info("Created schedule for medic ID: {} on {} from {} to {}", 
-                       currentMedic.getId(), day, form.getStartTime(), form.getEndTime());
+            LOGGER.info("Created schedule for medic ID: {} on {} from {} to {}",
+                    currentMedic.getId(), day, form.getStartTime(), form.getEndTime());
         }
 
-        LOGGER.info("Successfully created {} schedules for medic ID: {}", form.getWeekdays().size(), currentMedic.getId());
-        String successMessage = messageSource.getMessage("schedule.create.success", null, LocaleContextHolder.getLocale());
+        LOGGER.info("Successfully created {} schedules for medic ID: {}", form.getWeekdays().size(),
+                currentMedic.getId());
+        String successMessage = messageSource.getMessage("schedule.create.success", null,
+                LocaleContextHolder.getLocale());
         redirectAttributes.addFlashAttribute("success", successMessage);
         return new ModelAndView("redirect:create");
     }
@@ -119,41 +119,41 @@ public class ScheduleController {
     public ModelAndView deleteSchedule(@PathVariable final UUID id,
             @RequestParam(value = "from", defaultValue = "schedules") final String from,
             final RedirectAttributes redirectAttributes) {
-        
+
         LOGGER.info("Attempting to delete schedule with ID: {} from page: {}", id, from);
-        
+
         scheduleService.deleteSchedule(id);
         LOGGER.info("Successfully deleted schedule with ID: {}", id);
-        
+
         redirectAttributes.addFlashAttribute("successMessageCode", "schedule.delete.success");
 
         // Redirect based on the source page
         if ("create".equals(from)) {
             return new ModelAndView("redirect:create");
         } else {
-            return new ModelAndView("redirect:");
+            return new ModelAndView("redirect:/schedules");
         }
     }
 
     private String validateScheduleOverlaps(UUID medicId, ScheduleForm form) {
         List<Schedule> existingSchedules = scheduleService.getMedicSchedules(medicId);
-        
+
         for (DayOfWeek day : form.getWeekdays()) {
             for (Schedule existingSchedule : existingSchedules) {
                 if (existingSchedule.getWeekday() == day) {
                     if (isTimeOverlap(form.getStartTime(), form.getEndTime(),
-                                    existingSchedule.getStartTime(), existingSchedule.getEndTime())) {
+                            existingSchedule.getStartTime(), existingSchedule.getEndTime())) {
                         return "schedule.validation.overlap";
                     }
                 }
             }
         }
-        
-        return null; 
+
+        return null;
     }
-    
+
     private boolean isTimeOverlap(java.time.LocalTime start1, java.time.LocalTime end1,
-                                 java.time.LocalTime start2, java.time.LocalTime end2) {
+            java.time.LocalTime start2, java.time.LocalTime end2) {
         return start1.isBefore(end2) && start2.isBefore(end1);
     }
 }
