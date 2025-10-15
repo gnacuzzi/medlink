@@ -23,6 +23,10 @@ public interface ExamService {
 
         long countPendingExamsByPatient(UUID patientId);
 
+        PaginatedResult<Exam> findPendingObservationsExamsByMedic(UUID medicId, int page, int pageSize);
+
+        long countPendingObservationsExamsByMedic(UUID medicId);
+
         long countUniqueMedicsByPatient(UUID patientId);
 
         boolean isOwnedByPatientUsername(UUID examId, String username);

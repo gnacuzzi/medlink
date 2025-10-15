@@ -227,6 +227,50 @@ public class ExamJpaDao implements ExamDao {
     }
 
     @Override
+    public PaginatedResult<Exam> findPendingObservationsExamsByMedic(UUID medicId, int page, int pageSize) {
+        if (medicId == null) {
+            throw new IllegalArgumentException("Medic ID cannot be null");
+        }
+
+        final String whereClause = " WHERE e.medic.id = :medicId AND e.resultFolderId IS NOT NULL " +
+                "AND EXISTS (SELECT 1 FROM File f WHERE f.folderId = e.resultFolderId) " +
+                "AND (e.resultResponse IS NULL OR e.resultResponse = '')";
+
+        final TypedQuery<Long> countQ = em.createQuery(
+                "SELECT COUNT(e) FROM Exam e" + whereClause, Long.class);
+        countQ.setParameter("medicId", medicId);
+        final int totalItems = countQ.getSingleResult().intValue();
+
+        final int ps = Math.max(1, pageSize);
+        final int p = Math.max(1, page);
+        final int totalPages = (int) Math.ceil((double) totalItems / ps);
+
+        final TypedQuery<Exam> dataQ = em.createQuery(
+                "SELECT e FROM Exam e" + whereClause + " ORDER BY e.createdAt DESC",
+                Exam.class);
+        dataQ.setParameter("medicId", medicId);
+        dataQ.setFirstResult((p - 1) * ps);
+        dataQ.setMaxResults(ps);
+
+        return new PaginatedResult<>(dataQ.getResultList(), totalItems, ps, p, totalPages);
+    }
+
+    @Override
+    public long countPendingObservationsExamsByMedic(UUID medicId) {
+        if (medicId == null) {
+            throw new IllegalArgumentException("Medic ID cannot be null");
+        }
+
+        TypedQuery<Long> query = em.createQuery(
+                "SELECT COUNT(e) FROM Exam e WHERE e.medic.id = :medicId AND e.resultFolderId IS NOT NULL " +
+                "AND EXISTS (SELECT 1 FROM File f WHERE f.folderId = e.resultFolderId) " +
+                "AND (e.resultResponse IS NULL OR e.resultResponse = '')", Long.class);
+        query.setParameter("medicId", medicId);
+
+        return query.getSingleResult();
+    }
+
+    @Override
     public Exam update(UUID id, Exam exam) {
         if (id == null || exam == null) {
             throw new IllegalArgumentException("ID and Exam cannot be null");

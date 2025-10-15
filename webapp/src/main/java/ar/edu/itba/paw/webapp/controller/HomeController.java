@@ -57,8 +57,8 @@ public class HomeController {
             mav.addObject("doctorPatientsCount", doctorPatientsCount);
 
             // Get first 5 pending exams
-            List<Exam> pendingExams = examService.findPendingExamsByMedic(currentMedicId, 3);
-            long totalPendingExams = examService.countPendingExamsByMedic(currentMedicId);
+            List<Exam> pendingExams = examService.findPendingObservationsExamsByMedic(currentMedicId, 1, 5).getItems();
+            long totalPendingExams = examService.countPendingObservationsExamsByMedic(currentMedicId);
 
             LOGGER.info("Found {} pending exams for medic {} (showing 3)", totalPendingExams, currentMedicId);
             

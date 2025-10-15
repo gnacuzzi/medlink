@@ -28,6 +28,10 @@ public interface ExamDao {
 
     long countPendingExamsByPatient(UUID patientId);
 
+    PaginatedResult<Exam> findPendingObservationsExamsByMedic(UUID medicId, int page, int pageSize);
+
+    long countPendingObservationsExamsByMedic(UUID medicId);
+
     Exam update(UUID id, Exam exam);
 
     void delete(UUID id);

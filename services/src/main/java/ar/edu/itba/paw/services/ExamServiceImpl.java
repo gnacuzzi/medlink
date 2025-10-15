@@ -190,6 +190,43 @@ public class ExamServiceImpl implements ExamService {
 
     @Transactional(readOnly = true)
     @Override
+    public PaginatedResult<Exam> findPendingObservationsExamsByMedic(UUID medicId, int page, int pageSize) {
+        LOGGER.info("Finding exams with results but no observations for medic: {}, page: {}, pageSize: {}", 
+                medicId, page, pageSize);
+        
+        if (medicId == null) {
+            LOGGER.error("Attempted to find exams with null medic ID");
+            throw new InvalidParameterException("Medic ID cannot be null");
+        }
+
+        if (page < 1) {
+            page = 1;
+        }
+        if (pageSize < 1 || pageSize > 100) {
+            pageSize = 10;
+        }
+
+        PaginatedResult<Exam> result = examDao.findPendingObservationsExamsByMedic(medicId, page, pageSize);
+        LOGGER.info("Found {} exams with results but no observations for medic: {}", 
+                result.getItems().size(), medicId);
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public long countPendingObservationsExamsByMedic(UUID medicId) {
+        LOGGER.info("Counting exams with results but no observations for medic: {}", medicId);
+        
+        if (medicId == null) {
+            LOGGER.error("Attempted to count exams with null medic ID");
+            throw new InvalidParameterException("Medic ID cannot be null");
+        }
+
+        return examDao.countPendingObservationsExamsByMedic(medicId);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
     public boolean hasExamWithMedic(UUID patientId, String medicEmail) {
         if (patientId == null || medicEmail == null || medicEmail.isBlank()) {
             LOGGER.warn("Invalid parameters when checking exam access to patient {}", patientId);
