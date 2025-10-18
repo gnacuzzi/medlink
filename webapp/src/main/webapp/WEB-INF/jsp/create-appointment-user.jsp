@@ -4,6 +4,7 @@
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 
 <spring:message code="appointment.select.user" var="pageTitle" />
 <spring:message code="appointment.select.user.patient.description" var="patientDescription" />
@@ -41,7 +42,8 @@
             <h2 class="text-xl font-semibold text-ink">${listTitle}</h2>
             <c:if test="${not empty paginatedResult}">
                 <span class="text-sm text-muted">
-                    ${paginatedResult.totalItems} resultados
+                    <fmt:parseNumber var="totalItemsNum" value="${paginatedResult.totalItems}" />
+                    <spring:message code="pagination.results" arguments="${totalItemsNum}" />
                 </span>
             </c:if>
         </div>
@@ -95,9 +97,7 @@
                     <!-- Empty State for Patients -->
                     <c:if test="${empty patients}">
                         <div class="text-center py-12">
-                            <div class="w-24 h-24 mx-auto mb-6 bg-soft rounded-full flex items-center justify-center">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" 
+                            <div class
                                           d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                                 </svg>
                             </div>
