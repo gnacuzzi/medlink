@@ -453,9 +453,9 @@ public class AppointmentServiceImpl implements AppointmentService {
             return List.of();
         }
 
-        LocalDateTime now = LocalDateTime.now(ZoneId.of("UTC"));
+        LocalDateTime now = LocalDateTime.now(ZoneId.systemDefault());
         LocalDateTime algo = LocalDateTime.now();
-        LOGGER.info("Current time (UTC): {} - Local time: {}", now, algo);
+        LOGGER.info("Current system time: {} - Local time: {}", now, algo);
         if (date.isEqual(now.toLocalDate())) {
             LocalDateTime floor = roundUpToGrid(now.withSecond(0).withNano(0), durationMinutes);
             List<Interval> clipped = new ArrayList<>();
