@@ -79,7 +79,17 @@ public class PatientJpaDao implements PatientDao {
 
     //todo: no se si se puede devolver eso o es una lista lo que hay que devolver
     @Override
-    public PaginatedResult<Patient> findAllPaginated(UUID userId, String affiliateNumber, String idNumber, String coverageName, int page, int pageSize) {
+    public PaginatedResult<Patient> findAllPaginated(
+            UUID userId,
+            String affiliateNumber,
+            String idNumber,
+            String coverageName,
+            int page,
+            int pageSize
+    ) {
+        final int safePageSize = Math.max(1, pageSize);
+        final int safePage = Math.max(1, page);
+
         final StringBuilder where = new StringBuilder(" WHERE 1=1");
         final Map<String, Object> params = new HashMap<>();
 
@@ -104,20 +114,47 @@ public class PatientJpaDao implements PatientDao {
                 "SELECT COUNT(p) FROM Patient p JOIN p.user u" + where, Long.class);
         params.forEach(countQ::setParameter);
         final int totalItems = countQ.getSingleResult().intValue();
-
-        final int safePageSize = Math.max(1, pageSize);
-        final int safePage = Math.max(1, page);
         final int totalPages = (int) Math.ceil((double) totalItems / safePageSize);
+        if (totalItems == 0) {
+            return new PaginatedResult<>(List.of(), 0, safePageSize, safePage, 0);
+        }
+
+        if (safePage > totalPages) {
+            return new PaginatedResult<>(List.of(), totalItems, safePageSize, safePage, totalPages);
+        }
+
         final int offset = (safePage - 1) * safePageSize;
 
-        final TypedQuery<Patient> dataQ = em.createQuery(
-                "SELECT p FROM Patient p JOIN p.user u" + where +
-                        " ORDER BY u.lastName ASC, u.firstName ASC", Patient.class);
-        params.forEach(dataQ::setParameter);
-        dataQ.setFirstResult(offset);
-        dataQ.setMaxResults(safePageSize);
+        final TypedQuery<Object[]> idQ = em.createQuery(
+            "SELECT DISTINCT p.id, u.lastName, u.firstName " +
+                "FROM Patient p JOIN p.user u" + where +
+                " ORDER BY u.lastName ASC, u.firstName ASC, p.id ASC", Object[].class);
+        params.forEach(idQ::setParameter);
+        idQ.setFirstResult(offset);
+        idQ.setMaxResults(safePageSize);
 
-        final List<Patient> patients = dataQ.getResultList();
+        final List<Object[]> idRows = idQ.getResultList();
+        final List<UUID> ids = new ArrayList<>(idRows.size());
+        for (Object[] row : idRows) {
+            ids.add((UUID) row[0]);
+        }
+        if (ids.isEmpty()) {
+            return new PaginatedResult<>(List.of(), totalItems, safePageSize, safePage, totalPages);
+        }
+
+        final TypedQuery<Patient> dataQ = em.createQuery(
+                "SELECT p FROM Patient p JOIN FETCH p.user WHERE p.id IN :ids", Patient.class);
+        dataQ.setParameter("ids", ids);
+        final List<Patient> unsorted = dataQ.getResultList();
+
+        final Map<UUID, Patient> byId = unsorted.stream()
+                .collect(java.util.stream.Collectors.toMap(Patient::getId, p -> p));
+        final List<Patient> patients = new ArrayList<>(ids.size());
+        for (UUID id : ids) {
+            final Patient p = byId.get(id);
+            if (p != null) patients.add(p);
+        }
+
         return new PaginatedResult<>(patients, totalItems, safePageSize, safePage, totalPages);
     }
 

@@ -85,6 +85,9 @@ public class ExamJpaDao implements ExamDao {
             final int pageSize,
             final UUID medicId) {
 
+        final int ps = Math.max(1, pageSize);
+        final int p  = Math.max(1, page);
+
         final StringBuilder where = new StringBuilder(" WHERE 1=1");
         final Map<String, Object> params = new HashMap<>();
 
@@ -109,19 +112,56 @@ public class ExamJpaDao implements ExamDao {
                 "SELECT COUNT(e) FROM Exam e LEFT JOIN e.appointment a" + where, Long.class);
         params.forEach(countQ::setParameter);
         final int totalItems = countQ.getSingleResult().intValue();
-
-        final int ps = Math.max(1, pageSize);
-        final int p = Math.max(1, page);
         final int totalPages = (int) Math.ceil((double) totalItems / ps);
 
-        final TypedQuery<Exam> dataQ = em.createQuery(
-                "SELECT e FROM Exam e LEFT JOIN e.appointment a" + where + " ORDER BY e.createdAt DESC",
-                Exam.class);
-        params.forEach(dataQ::setParameter);
-        dataQ.setFirstResult((p - 1) * ps);
-        dataQ.setMaxResults(ps);
+        if (totalItems == 0) {
+            return new PaginatedResult<>(List.of(), 0, ps, p, 0);
+        }
+        if (p > totalPages) {
+            return new PaginatedResult<>(List.of(), totalItems, ps, p, totalPages);
+        }
 
-        return new PaginatedResult<>(dataQ.getResultList(), totalItems, ps, p, totalPages);
+        final int offset = (p - 1) * ps;
+
+        final TypedQuery<Object[]> idQ = em.createQuery(
+            "SELECT DISTINCT e.id, e.createdAt " +
+                "FROM Exam e LEFT JOIN e.appointment a" + where +
+                " ORDER BY e.createdAt DESC, e.id DESC",
+            Object[].class);
+        params.forEach(idQ::setParameter);
+        idQ.setFirstResult(offset);
+        idQ.setMaxResults(ps);
+
+        final List<Object[]> idRows = idQ.getResultList();
+        final List<UUID> ids = new ArrayList<>(idRows.size());
+        for (Object[] row : idRows) {
+            ids.add((UUID) row[0]);
+        }
+        if (ids.isEmpty()) {
+            return new PaginatedResult<>(List.of(), totalItems, ps, p, totalPages);
+        }
+
+        final TypedQuery<Exam> dataQ = em.createQuery(
+                "SELECT e " +
+                        "FROM Exam e " +
+                        "LEFT JOIN FETCH e.appointment a " +
+                        "LEFT JOIN FETCH e.patient pt " +
+                        "LEFT JOIN FETCH e.medic md " +
+                        "WHERE e.id IN :ids",
+                Exam.class);
+        dataQ.setParameter("ids", ids);
+
+        final List<Exam> fetched = dataQ.getResultList();
+
+        final Map<UUID, Exam> byId = fetched.stream()
+                .collect(java.util.stream.Collectors.toMap(Exam::getId, e -> e));
+        final List<Exam> exams = new ArrayList<>(ids.size());
+        for (UUID id : ids) {
+            final Exam e = byId.get(id);
+            if (e != null) exams.add(e);
+        }
+
+        return new PaginatedResult<>(exams, totalItems, ps, p, totalPages);
     }
 
     @Override
@@ -232,27 +272,69 @@ public class ExamJpaDao implements ExamDao {
             throw new IllegalArgumentException("Medic ID cannot be null");
         }
 
-        final String whereClause = " WHERE e.medic.id = :medicId AND e.resultFolderId IS NOT NULL " +
-                "AND EXISTS (SELECT 1 FROM File f WHERE f.folderId = e.resultFolderId) " +
-                "AND (e.resultResponse IS NULL OR e.resultResponse = '')";
+        final int ps = Math.max(1, pageSize);
+        final int p  = Math.max(1, page);
+
+        final String whereClause =
+                " WHERE e.medic.id = :medicId " +
+                        "   AND e.resultFolderId IS NOT NULL " +
+                        "   AND EXISTS (SELECT 1 FROM File f WHERE f.folderId = e.resultFolderId) " +
+                        "   AND (e.resultResponse IS NULL OR e.resultResponse = '')";
 
         final TypedQuery<Long> countQ = em.createQuery(
                 "SELECT COUNT(e) FROM Exam e" + whereClause, Long.class);
         countQ.setParameter("medicId", medicId);
         final int totalItems = countQ.getSingleResult().intValue();
 
-        final int ps = Math.max(1, pageSize);
-        final int p = Math.max(1, page);
         final int totalPages = (int) Math.ceil((double) totalItems / ps);
+        if (totalItems == 0) {
+            return new PaginatedResult<>(List.of(), 0, ps, p, 0);
+        }
+        if (p > totalPages) {
+            return new PaginatedResult<>(List.of(), totalItems, ps, p, totalPages);
+        }
+
+        final int offset = (p - 1) * ps;
+
+        final TypedQuery<Object[]> idQ = em.createQuery(
+            "SELECT DISTINCT e.id, e.createdAt " +
+                "FROM Exam e" + whereClause +
+                " ORDER BY e.createdAt DESC, e.id DESC",
+            Object[].class);
+        idQ.setParameter("medicId", medicId);
+        idQ.setFirstResult(offset);
+        idQ.setMaxResults(ps);
+
+        final List<Object[]> idRows = idQ.getResultList();
+        final List<UUID> ids = new ArrayList<>(idRows.size());
+        for (Object[] row : idRows) {
+            ids.add((UUID) row[0]);
+        }
+        if (ids.isEmpty()) {
+            return new PaginatedResult<>(List.of(), totalItems, ps, p, totalPages);
+        }
 
         final TypedQuery<Exam> dataQ = em.createQuery(
-                "SELECT e FROM Exam e" + whereClause + " ORDER BY e.createdAt DESC",
+                "SELECT e " +
+                        "FROM Exam e " +
+                        "LEFT JOIN FETCH e.appointment a " +
+                        "LEFT JOIN FETCH e.patient pt " +
+                        "LEFT JOIN FETCH e.medic md " +
+                        "WHERE e.id IN :ids",
                 Exam.class);
-        dataQ.setParameter("medicId", medicId);
-        dataQ.setFirstResult((p - 1) * ps);
-        dataQ.setMaxResults(ps);
+        dataQ.setParameter("ids", ids);
 
-        return new PaginatedResult<>(dataQ.getResultList(), totalItems, ps, p, totalPages);
+        final List<Exam> fetched = dataQ.getResultList();
+
+        final Map<UUID, Exam> byId = fetched.stream()
+                .collect(java.util.stream.Collectors.toMap(Exam::getId, e -> e));
+        final List<Exam> exams = new ArrayList<>(ids.size());
+        for (UUID id : ids) {
+            final Exam e = byId.get(id);
+            if (e != null) exams.add(e);
+        }
+
+        return new PaginatedResult<>(exams, totalItems, ps, p, totalPages);
     }
 
     @Override
