@@ -2,6 +2,7 @@ package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.Exam;
+import ar.edu.itba.paw.model.Prescription;
 
 public interface EmailService {
     void sendExamRequestEmail(String to, Exam exam, String userLocale);
@@ -12,5 +13,5 @@ public interface EmailService {
     void sendAppointmentCreatedEmailToMedic(String to, Appointment appointment, String userLocale);
     void sendWelcomePatientEmail(String to, String userLocale);
     void sendWelcomeMedicEmail(String to, String userLocale);
-
+    void sendPrescriptionRequestEmail(String to, Prescription prescription, String userLocale);
 }
