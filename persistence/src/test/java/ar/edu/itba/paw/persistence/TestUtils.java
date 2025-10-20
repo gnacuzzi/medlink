@@ -49,10 +49,10 @@ public final class TestUtils {
 
         jdbcTemplate.update(con -> {
             final PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO users (" +
-                            " id, id_number, first_name, last_name, date_of_birth," +
-                            " email, mobile, password_hash, created_at, updated_at" +
-                            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+                    " INSERT INTO users (" +
+                                    " id, id_number, first_name, last_name, date_of_birth," +
+                                    " email, mobile, password_hash, created_at, updated_at, locale" +
+                                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
             );
             ps.setString(1, java.util.UUID.randomUUID().toString());
             ps.setString(2, ID_NUMBER);
@@ -64,6 +64,7 @@ public final class TestUtils {
             ps.setString(8, PWD_HASH);
             ps.setTimestamp(9, now);
             ps.setTimestamp(10, now);
+            ps.setString(11, "es_AR");
             return ps;
         });
     }
@@ -75,10 +76,10 @@ public final class TestUtils {
         String patientUserId = java.util.UUID.randomUUID().toString();
         jdbcTemplate.update(con -> {
             final PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO users (" +
-                            " id, id_number, first_name, last_name, date_of_birth," +
-                            " email, mobile, password_hash, created_at, updated_at" +
-                            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+                    " INSERT INTO users (" +
+                                    " id, id_number, first_name, last_name, date_of_birth," +
+                                    " email, mobile, password_hash, created_at, updated_at, locale" +
+                                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
             );
             ps.setString(1, patientUserId);
             ps.setString(2, PATIENT_ID_NUMBER);
@@ -90,6 +91,7 @@ public final class TestUtils {
             ps.setString(8, PWD_HASH);
             ps.setTimestamp(9, now);
             ps.setTimestamp(10, now);
+            ps.setString(11, "es_AR");
             return ps;
         });
 
@@ -117,10 +119,10 @@ public final class TestUtils {
         String medicUserId = java.util.UUID.randomUUID().toString();
         jdbcTemplate.update(con -> {
             final PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO users (" +
-                            " id, id_number, first_name, last_name, date_of_birth," +
-                            " email, mobile, password_hash, created_at, updated_at" +
-                            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+                    " INSERT INTO users (" +
+                                    " id, id_number, first_name, last_name, date_of_birth," +
+                                    " email, mobile, password_hash, created_at, updated_at, locale" +
+                                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
             );
             ps.setString(1, medicUserId);
             ps.setString(2, MEDIC_ID_NUMBER);
@@ -132,6 +134,7 @@ public final class TestUtils {
             ps.setString(8, PWD_HASH);
             ps.setTimestamp(9, now);
             ps.setTimestamp(10, now);
+            ps.setString(11, "es_AR");
             return ps;
         });
 
@@ -159,10 +162,10 @@ public final class TestUtils {
 
         jdbcTemplate.update(con -> {
             final PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO users (" +
-                            " id, id_number, first_name, last_name, date_of_birth," +
-                            " email, mobile, password_hash, created_at, updated_at, locale" +
-                            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+                    " INSERT INTO users (" +
+                                    " id, id_number, first_name, last_name, date_of_birth," +
+                                    " email, mobile, password_hash, created_at, updated_at, locale" +
+                                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
             );
             ps.setString(1, userId.toString());
             ps.setString(2, idNumber);
@@ -237,9 +240,9 @@ public final class TestUtils {
         jdbcTemplate.update(con -> {
             final PreparedStatement ps = con.prepareStatement(
                     "INSERT INTO users (" +
-                            " id, id_number, first_name, last_name, date_of_birth," +
-                            " email, mobile, password_hash, created_at, updated_at" +
-                            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+                                    " id, id_number, first_name, last_name, date_of_birth," +
+                                    " email, mobile, password_hash, created_at, updated_at, locale" +
+                                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
             );
             ps.setString(1, userId);
             ps.setString(2, ID_NUMBER);
@@ -251,6 +254,7 @@ public final class TestUtils {
             ps.setString(8, PWD_HASH);
             ps.setTimestamp(9, now);
             ps.setTimestamp(10, now);
+            ps.setString(11, "es_AR");
             return ps;
         });
 
@@ -282,9 +286,9 @@ public final class TestUtils {
         jdbcTemplate.update(con -> {
             final PreparedStatement ps = con.prepareStatement(
                     "INSERT INTO users (" +
-                            " id, id_number, first_name, last_name, date_of_birth," +
-                            " email, mobile, password_hash, created_at, updated_at" +
-                            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+                                    " id, id_number, first_name, last_name, date_of_birth," +
+                                    " email, mobile, password_hash, created_at, updated_at, locale" +
+                                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
             );
             ps.setString(1, userId);
             ps.setString(2, ID_NUMBER);
@@ -296,6 +300,7 @@ public final class TestUtils {
             ps.setString(8, PWD_HASH);
             ps.setTimestamp(9, now);
             ps.setTimestamp(10, now);
+            ps.setString(11, "es_AR");
             return ps;
         });
 
