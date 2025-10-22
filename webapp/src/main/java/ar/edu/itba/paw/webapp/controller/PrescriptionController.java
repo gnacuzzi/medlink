@@ -131,7 +131,7 @@ public class PrescriptionController {
     @GetMapping("/{id}")
     public ModelAndView getPrescriptionById(@PathVariable final UUID id) {
         LOGGER.info("Prescription detail request for ID: {}", id);
-        final ModelAndView mav = new ModelAndView("prescriptions");
+        final ModelAndView mav = new ModelAndView("prescription");
         final Prescription prescription = prescriptionService.findById(id);
 
         if (prescription == null) {
