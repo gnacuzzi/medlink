@@ -9,6 +9,7 @@ import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
+import javax.persistence.Query;
 import javax.persistence.TypedQuery;
 import java.util.*;
 
@@ -74,82 +75,75 @@ public class PrescriptionJpaDao implements PrescriptionDao {
             UUID medicId
     ) {
         final int ps = Math.max(1, pageSize);
-        final int currPage = Math.max(1, page);
+        final int p  = Math.max(1, page);
+        final int offset = (p - 1) * ps;
 
-        final StringBuilder where = new StringBuilder(" WHERE 1=1");
-        final Map<String, Object> params = new HashMap<>();
+        StringBuilder where = new StringBuilder(" WHERE 1=1");
+        Map<String, Object> params = new HashMap<>();
 
         if (appointmentId != null) {
-            where.append(" AND p.appointment.id = :appointmentId");
+            where.append(" AND p.appointment_id = :appointmentId");
             params.put("appointmentId", appointmentId);
         }
         if (patientId != null) {
-            where.append(" AND p.patient.id = :patientId");
+            where.append(" AND p.patient_id = :patientId");
             params.put("patientId", patientId);
         }
-        if (isBought != null) {
-            where.append(" AND p.isBought = :isBought");
-            params.put("isBought", isBought);
-        }
         if (medicId != null) {
-            where.append(" AND p.medic.id = :medicId");
+            where.append(" AND p.medic_id = :medicId");
             params.put("medicId", medicId);
         }
+        if (isBought != null) {
+            where.append(" AND p.is_bought = :isBought");
+            params.put("isBought", isBought);
+        }
 
-        final TypedQuery<Long> countQ = em.createQuery(
-                "SELECT COUNT(p) FROM Prescription p LEFT JOIN p.appointment a" + where, Long.class);
+        String countSql = "SELECT COUNT(*) FROM prescriptions p" + where;
+        Query countQ = em.createNativeQuery(countSql);
         params.forEach(countQ::setParameter);
-        final int totalItems = countQ.getSingleResult().intValue();
+        int totalItems = ((Number) countQ.getSingleResult()).intValue();
+        if (totalItems == 0) return new PaginatedResult<>(List.of(), 0, ps, p, 0);
 
-        final int totalPages = (int) Math.ceil((double) totalItems / ps);
-        if (totalItems == 0) {
-            return new PaginatedResult<>(List.of(), 0, ps, currPage, 0);
-        }
-        if (currPage > totalPages) {
-            return new PaginatedResult<>(List.of(), totalItems, ps, currPage, totalPages);
-        }
+        int totalPages = (int) Math.ceil((double) totalItems / ps);
+        if (p > totalPages) return new PaginatedResult<>(List.of(), totalItems, ps, p, totalPages);
 
-        final int offset = (currPage - 1) * ps;
+        String idSql =
+                "SELECT CAST(p.id AS VARCHAR(36)) AS id " +
+                        "FROM prescriptions p" +
+                        where +
+                        " ORDER BY p.created_at DESC, p.id DESC";
 
-        final TypedQuery<Object[]> idQ = em.createQuery(
-            "SELECT DISTINCT p.id, p.createdAt " +
-                "FROM Prescription p LEFT JOIN p.appointment a" + where +
-                " ORDER BY p.createdAt DESC, p.id DESC",
-            Object[].class);
+        Query idQ = em.createNativeQuery(idSql);
         params.forEach(idQ::setParameter);
         idQ.setFirstResult(offset);
         idQ.setMaxResults(ps);
 
-        final List<Object[]> idRows = idQ.getResultList();
-        final List<UUID> ids = new ArrayList<>(idRows.size());
-        for (Object[] row : idRows) {
-            ids.add((UUID) row[0]);
-        }
-        if (ids.isEmpty()) {
-            return new PaginatedResult<>(List.of(), totalItems, ps, currPage, totalPages);
-        }
+        @SuppressWarnings("unchecked")
+        List<String> rawIds = (List<String>) idQ.getResultList();
+        List<UUID> ids = rawIds.stream().map(UUID::fromString).toList();
+        if (ids.isEmpty()) return new PaginatedResult<>(List.of(), totalItems, ps, p, totalPages);
 
-        final TypedQuery<Prescription> dataQ = em.createQuery(
+        TypedQuery<Prescription> dataQ = em.createQuery(
                 "SELECT p " +
                         "FROM Prescription p " +
-                        "LEFT JOIN FETCH p.appointment a " +
-                        "LEFT JOIN FETCH p.patient pt " +
-                        "LEFT JOIN FETCH p.medic md " +
                         "WHERE p.id IN :ids",
-                Prescription.class);
+                Prescription.class
+        );
         dataQ.setParameter("ids", ids);
-        final List<Prescription> fetched = dataQ.getResultList();
+        List<Prescription> fetched = dataQ.getResultList();
 
-        final Map<UUID, Prescription> byId = fetched.stream()
+        Map<UUID, Prescription> byId = fetched.stream()
                 .collect(java.util.stream.Collectors.toMap(Prescription::getId, x -> x));
-        final List<Prescription> pageItems = new ArrayList<>(ids.size());
+        List<Prescription> pageItems = new ArrayList<>(ids.size());
         for (UUID id : ids) {
-            final Prescription pr = byId.get(id);
+            Prescription pr = byId.get(id);
             if (pr != null) pageItems.add(pr);
         }
 
-        return new PaginatedResult<>(pageItems, totalItems, ps, currPage, totalPages);
+        return new PaginatedResult<>(pageItems, totalItems, ps, p, totalPages);
     }
+
+
 
     @Override
     public Prescription create(Prescription prescription, UUID prescriptionFolderId) {
