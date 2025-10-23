@@ -50,6 +50,18 @@ public class FileJpaDao implements FileDao {
     }
 
     @Override
+    public boolean existsAnyInFolder(UUID folderId) {
+        if (folderId == null) {
+            return false;
+        }
+        
+        TypedQuery<Long> query = em.createQuery(
+            "SELECT COUNT(f) FROM File f WHERE f.folderId = :folderId", Long.class);
+        query.setParameter("folderId", folderId);
+        return query.getSingleResult() > 0;
+    }
+
+    @Override
     public File create(File file) {
         if (file == null) {
             throw new IllegalArgumentException("File cannot be null");

@@ -8,6 +8,7 @@ import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.PatientDao;
 import ar.edu.itba.paw.interfaces.MedicDao;
 import ar.edu.itba.paw.model.Exam;
+import ar.edu.itba.paw.model.ExamStatus;
 import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.Medic;
@@ -31,20 +32,48 @@ public class ExamServiceImpl implements ExamService {
 
     private final ExamDao examDao;
     private final FileService fileService;
+    private final ar.edu.itba.paw.interfaces.FileDao fileDao;
     private final EmailService emailService;
     private final AppointmentService appointmentService;
     private final PatientDao patientDao;
     private final MedicDao medicDao;
 
     @Autowired
-    public ExamServiceImpl(final ExamDao examDao, final FileService fileService, final EmailService emailService,
-            final AppointmentService appointmentService, final PatientDao patientDao, final MedicDao medicDao) {
+    public ExamServiceImpl(final ExamDao examDao, final FileService fileService, final ar.edu.itba.paw.interfaces.FileDao fileDao,
+            final EmailService emailService, final AppointmentService appointmentService, final PatientDao patientDao, 
+            final MedicDao medicDao) {
         this.examDao = examDao;
         this.fileService = fileService;
+        this.fileDao = fileDao;
         this.emailService = emailService;
         this.appointmentService = appointmentService;
         this.patientDao = patientDao;
         this.medicDao = medicDao;
+    }
+    private void recomputeAndSetStatus(UUID examId) {
+        Exam exam = examDao.findById(examId);
+        if (exam == null) {
+            LOGGER.warn("Cannot recompute status for non-existent exam: {}", examId);
+            return;
+        }
+
+        UUID resultFolderId = exam.getResultFolderId();
+        boolean hasResultFiles = resultFolderId != null && fileDao.existsAnyInFolder(resultFolderId);
+        boolean hasObservations = exam.getResultResponse() != null && !exam.getResultResponse().trim().isEmpty();
+
+        ExamStatus newStatus;
+        if (!hasResultFiles) {
+            newStatus = ExamStatus.PENDING_PATIENT;
+        } else if (!hasObservations) {
+            newStatus = ExamStatus.PENDING_DOCTOR;
+        } else {
+            newStatus = ExamStatus.COMPLETED;
+        }
+
+        if (exam.getStatus() != newStatus) {
+            LOGGER.info("Updating exam {} status from {} to {}", examId, exam.getStatus(), newStatus);
+            examDao.updateStatus(examId, newStatus);
+        }
     }
 
     @Transactional(readOnly = true)
@@ -343,18 +372,22 @@ public class ExamServiceImpl implements ExamService {
         }
         LOGGER.info("Created result folder with ID: {} for exam", resultFolderId);
 
-        for (File orderFile : orderFiles) {
-            File file = fileService.create(orderFolderId, orderFile);
-            if (file == null) {
-                LOGGER.error("Failed to create order file for exam creation");
-                throw new InvalidParameterException("Failed to create order file");
+        if (orderFiles != null) {
+            for (File orderFile : orderFiles) {
+                File file = fileService.create(orderFolderId, orderFile);
+                if (file == null) {
+                    LOGGER.error("Failed to create order file for exam creation");
+                    throw new InvalidParameterException("Failed to create order file");
+                }
+                LOGGER.info("Added order file {} to exam", orderFile.getFilename());
             }
-            LOGGER.info("Added order file {} to exam", orderFile.getFilename());
         }
 
         Exam createdExam = examDao.create(exam, orderFolderId, resultFolderId);
         LOGGER.info("Successfully created exam with ID: {} for patient: {} and medic: {}",
                 createdExam.getId(), patientId, medicId);
+
+        recomputeAndSetStatus(createdExam.getId());
 
         Exam examWithFiles = examDao.findById(createdExam.getId());
 
@@ -405,6 +438,8 @@ public class ExamServiceImpl implements ExamService {
         Exam updatedExam = examDao.update(id, exam);
         LOGGER.info("Successfully updated exam with ID: {}", id);
 
+        recomputeAndSetStatus(id);
+
         // Si se actualizó el resultResponse, enviar email al paciente
         if (resultResponse != null && updatedExam != null && updatedExam.getPatient() != null
                 && updatedExam.getPatient().getUser() != null) {
@@ -444,6 +479,8 @@ public class ExamServiceImpl implements ExamService {
         fileService.create(folderId, resultFiles);
         LOGGER.info("Successfully added result files to exam: {}", examId);
 
+        recomputeAndSetStatus(examId);
+
         Exam exam = examDao.findById(examId);
         String doctorEmail = null;
         if (exam != null && exam.getMedic() != null && exam.getMedic().getUser() != null) {
@@ -482,6 +519,8 @@ public class ExamServiceImpl implements ExamService {
         }
         fileService.delete(fileId);
         LOGGER.info("Successfully removed result file: {} from exam: {}", fileId, examId);
+
+        recomputeAndSetStatus(examId);
     }
 
 }

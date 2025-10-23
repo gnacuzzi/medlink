@@ -3,16 +3,13 @@ package ar.edu.itba.paw.persistence;
 import ar.edu.itba.paw.interfaces.ExamDao;
 import ar.edu.itba.paw.interfaces.FileDao;
 import ar.edu.itba.paw.model.Exam;
-import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.PaginatedResult;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
-import javax.persistence.Query;
 import javax.persistence.TypedQuery;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -287,6 +284,19 @@ public class ExamJpaDao implements ExamDao {
         existingExam.setResultResponse(exam.getResultResponse());
 
         return em.merge(existingExam);
+    }
+
+    @Override
+    public void updateStatus(UUID id, ar.edu.itba.paw.model.ExamStatus status) {
+        if (id == null || status == null) {
+            throw new IllegalArgumentException("ID and status cannot be null");
+        }
+
+        Exam existingExam = em.find(Exam.class, id);
+        if (existingExam != null) {
+            existingExam.setStatus(status);
+            em.merge(existingExam);
+        }
     }
 
     @Override

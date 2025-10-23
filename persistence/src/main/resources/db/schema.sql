@@ -112,6 +112,7 @@ CREATE TABLE IF NOT EXISTS exams (
      order_folder_id           UUID not null,
      result_folder_id          UUID,
      result_response           text,
+     status                    varchar(20) not null default 'PENDING_PATIENT',
      created_at                timestamp default now(),
      updated_at                timestamp default now(),
      primary key (id),
