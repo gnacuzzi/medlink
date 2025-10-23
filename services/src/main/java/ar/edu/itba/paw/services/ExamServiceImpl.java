@@ -50,31 +50,6 @@ public class ExamServiceImpl implements ExamService {
         this.patientDao = patientDao;
         this.medicDao = medicDao;
     }
-    private void recomputeAndSetStatus(UUID examId) {
-        Exam exam = examDao.findById(examId);
-        if (exam == null) {
-            LOGGER.warn("Cannot recompute status for non-existent exam: {}", examId);
-            return;
-        }
-
-        UUID resultFolderId = exam.getResultFolderId();
-        boolean hasResultFiles = resultFolderId != null && fileDao.existsAnyInFolder(resultFolderId);
-        boolean hasObservations = exam.getResultResponse() != null && !exam.getResultResponse().trim().isEmpty();
-
-        ExamStatus newStatus;
-        if (!hasResultFiles) {
-            newStatus = ExamStatus.PENDING_PATIENT;
-        } else if (!hasObservations) {
-            newStatus = ExamStatus.PENDING_DOCTOR;
-        } else {
-            newStatus = ExamStatus.COMPLETED;
-        }
-
-        if (exam.getStatus() != newStatus) {
-            LOGGER.info("Updating exam {} status from {} to {}", examId, exam.getStatus(), newStatus);
-            examDao.updateStatus(examId, newStatus);
-        }
-    }
 
     @Transactional(readOnly = true)
     @Override
@@ -387,7 +362,7 @@ public class ExamServiceImpl implements ExamService {
         LOGGER.info("Successfully created exam with ID: {} for patient: {} and medic: {}",
                 createdExam.getId(), patientId, medicId);
 
-        recomputeAndSetStatus(createdExam.getId());
+        examDao.updateStatus(createdExam.getId(), ExamStatus.PENDING_PATIENT);
 
         Exam examWithFiles = examDao.findById(createdExam.getId());
 
@@ -438,7 +413,17 @@ public class ExamServiceImpl implements ExamService {
         Exam updatedExam = examDao.update(id, exam);
         LOGGER.info("Successfully updated exam with ID: {}", id);
 
-        recomputeAndSetStatus(id);
+        if (resultResponse != null) {
+            UUID resultFolderId = updatedExam.getResultFolderId();
+            boolean hasResultFiles = resultFolderId != null && fileDao.existsAnyInFolder(resultFolderId);
+            boolean hasObservations = resultResponse != null && !resultResponse.trim().isEmpty();
+
+            if (hasResultFiles && hasObservations) {
+                examDao.updateStatus(id, ExamStatus.COMPLETED);
+            } else if (hasResultFiles && !hasObservations) {
+                examDao.updateStatus(id, ExamStatus.PENDING_DOCTOR);
+            }
+        }
 
         // Si se actualizó el resultResponse, enviar email al paciente
         if (resultResponse != null && updatedExam != null && updatedExam.getPatient() != null
@@ -479,7 +464,7 @@ public class ExamServiceImpl implements ExamService {
         fileService.create(folderId, resultFiles);
         LOGGER.info("Successfully added result files to exam: {}", examId);
 
-        recomputeAndSetStatus(examId);
+        examDao.updateStatus(examId, ExamStatus.PENDING_DOCTOR);
 
         Exam exam = examDao.findById(examId);
         String doctorEmail = null;
@@ -520,7 +505,11 @@ public class ExamServiceImpl implements ExamService {
         fileService.delete(fileId);
         LOGGER.info("Successfully removed result file: {} from exam: {}", fileId, examId);
 
-        recomputeAndSetStatus(examId);
+        UUID resultFolderId = examDao.getResultsFolderId(examId);
+        boolean hasResultFiles = resultFolderId != null && fileDao.existsAnyInFolder(resultFolderId);
+        if (!hasResultFiles) {
+            examDao.updateStatus(examId, ExamStatus.PENDING_PATIENT);
+        }
     }
 
 }
