@@ -77,7 +77,6 @@ public class PatientJpaDao implements PatientDao {
         return query.getResultList();
     }
 
-    //todo: no se si se puede devolver eso o es una lista lo que hay que devolver
     @Override
     public PaginatedResult<Patient> findAllPaginated(
             UUID userId,
@@ -87,75 +86,68 @@ public class PatientJpaDao implements PatientDao {
             int page,
             int pageSize
     ) {
-        final int safePageSize = Math.max(1, pageSize);
         final int safePage = Math.max(1, page);
+        final int safeSize = Math.max(1, pageSize);
+        final int offset   = (safePage - 1) * safeSize;
 
-        final StringBuilder where = new StringBuilder(" WHERE 1=1");
-        final Map<String, Object> params = new HashMap<>();
+        StringBuilder where = new StringBuilder(" WHERE 1=1");
+        Map<String, Object> params = new HashMap<>();
 
         if (userId != null) {
-            where.append(" AND p.user.id = :userId");
+            where.append(" AND p.user_id = :userId");
             params.put("userId", userId);
         }
-        if (affiliateNumber != null && !affiliateNumber.isBlank()) {
-            where.append(" AND LOWER(p.affiliateNumber) LIKE :affiliateNumber ESCAPE '\\'");
-            params.put("affiliateNumber", containsParam(affiliateNumber));
+        if (affiliateNumber != null && !affiliateNumber.trim().isEmpty()) {
+            where.append(" AND p.affiliate_number LIKE :affiliateNumber");
+            params.put("affiliateNumber", "%" + affiliateNumber.trim() + "%");
         }
-        if (idNumber != null && !idNumber.isBlank()) {
-            where.append(" AND LOWER(u.idNumber) LIKE :idNumber ESCAPE '\\'");
-            params.put("idNumber", containsParam(idNumber));
+        if (idNumber != null && !idNumber.trim().isEmpty()) {
+            where.append(" AND u.id_number LIKE :idNumber");
+            params.put("idNumber", "%" + idNumber.trim() + "%");
         }
-        if (coverageName != null && !coverageName.isBlank()) {
-            where.append(" AND LOWER(p.coverageName) LIKE :coverageName ESCAPE '\\'");
-            params.put("coverageName", containsParam(coverageName));
+        if (coverageName != null && !coverageName.trim().isEmpty()) {
+            where.append(" AND LOWER(p.coverage_name) LIKE LOWER(:coverageName)");
+            params.put("coverageName", "%" + coverageName.trim() + "%");
         }
 
-        final TypedQuery<Long> countQ = em.createQuery(
-                "SELECT COUNT(p) FROM Patient p JOIN p.user u" + where, Long.class);
+        String countSql =
+                "SELECT COUNT(*) " +
+                        "FROM patients p INNER JOIN users u ON p.user_id = u.id" +
+                        where;
+
+        Query countQ = em.createNativeQuery(countSql);
         params.forEach(countQ::setParameter);
-        final int totalItems = countQ.getSingleResult().intValue();
-        final int totalPages = (int) Math.ceil((double) totalItems / safePageSize);
-        if (totalItems == 0) {
-            return new PaginatedResult<>(List.of(), 0, safePageSize, safePage, 0);
-        }
+        int totalItems = ((Number) countQ.getSingleResult()).intValue();
+        if (totalItems == 0) return new PaginatedResult<>(List.of(), 0, safeSize, safePage, 0);
 
-        if (safePage > totalPages) {
-            return new PaginatedResult<>(List.of(), totalItems, safePageSize, safePage, totalPages);
-        }
+        int totalPages = (int) Math.ceil((double) totalItems / safeSize);
 
-        final int offset = (safePage - 1) * safePageSize;
+        String idSql =
+                "SELECT CAST(p.id AS VARCHAR(36)) AS id " +
+                        "FROM patients p INNER JOIN users u ON p.user_id = u.id" +
+                        where +
+                        " ORDER BY p.created_at DESC";
 
-        final TypedQuery<Object[]> idQ = em.createQuery(
-            "SELECT DISTINCT p.id, u.lastName, u.firstName " +
-                "FROM Patient p JOIN p.user u" + where +
-                " ORDER BY u.lastName ASC, u.firstName ASC, p.id ASC", Object[].class);
+        Query idQ = em.createNativeQuery(idSql);
         params.forEach(idQ::setParameter);
         idQ.setFirstResult(offset);
-        idQ.setMaxResults(safePageSize);
+        idQ.setMaxResults(safeSize);
 
-        final List<Object[]> idRows = idQ.getResultList();
-        final List<UUID> ids = new ArrayList<>(idRows.size());
-        for (Object[] row : idRows) {
-            ids.add((UUID) row[0]);
-        }
-        if (ids.isEmpty()) {
-            return new PaginatedResult<>(List.of(), totalItems, safePageSize, safePage, totalPages);
-        }
+        @SuppressWarnings("unchecked")
+        List<String> raw = (List<String>) idQ.getResultList();
+        List<UUID> ids = raw.stream().map(UUID::fromString).toList();
+        if (ids.isEmpty()) return new PaginatedResult<>(List.of(), totalItems, safeSize, safePage, totalPages);
 
-        final TypedQuery<Patient> dataQ = em.createQuery(
-                "SELECT p FROM Patient p JOIN FETCH p.user WHERE p.id IN :ids", Patient.class);
+        TypedQuery<Patient> dataQ = em.createQuery(
+                "SELECT p FROM Patient p " +
+                        "WHERE p.id IN :ids " +
+                        "ORDER BY p.createdAt DESC",
+                Patient.class
+        );
         dataQ.setParameter("ids", ids);
-        final List<Patient> unsorted = dataQ.getResultList();
+        List<Patient> patients = dataQ.getResultList();
 
-        final Map<UUID, Patient> byId = unsorted.stream()
-                .collect(java.util.stream.Collectors.toMap(Patient::getId, p -> p));
-        final List<Patient> patients = new ArrayList<>(ids.size());
-        for (UUID id : ids) {
-            final Patient p = byId.get(id);
-            if (p != null) patients.add(p);
-        }
-
-        return new PaginatedResult<>(patients, totalItems, safePageSize, safePage, totalPages);
+        return new PaginatedResult<>(patients, totalItems, safeSize, safePage, totalPages);
     }
 
     @Override
