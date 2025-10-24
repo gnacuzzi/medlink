@@ -319,9 +319,10 @@ public class AppointmentJpaDao implements AppointmentDao {
         }
 
         TypedQuery<Patient> dataQuery = em.createQuery(
-                "SELECT DISTINCT p FROM Patient p " +
+                "SELECT p FROM Patient p " +
+                        "JOIN FETCH p.user " +
                         "WHERE p.id IN :ids " +
-                        "ORDER BY p.lastName ASC, p.firstName ASC",
+                        "ORDER BY p.user.lastName ASC, p.user.firstName ASC",
                 Patient.class
         );
         dataQuery.setParameter("ids", ids);
