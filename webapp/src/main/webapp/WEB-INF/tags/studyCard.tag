@@ -7,7 +7,8 @@
 <spring:message code="studyCard.results" var="i18nresults"/>
 
 <%@ attribute name="title"         required="true"  %>
-<%@ attribute name="status"        required="false" %>
+<%@ attribute name="examStatus"    required="false" type="ar.edu.itba.paw.model.ExamStatus" %>
+<%@ attribute name="isPatient"     required="false" type="java.lang.Boolean" %>
 <%@ attribute name="date"          required="false" %>
 <%@ attribute name="doctor"        required="false" %>
 <%@ attribute name="studyDescription"     required="false" %>
@@ -18,21 +19,13 @@
     <c:url var="vHref" value="${viewHref}" />
 </c:if>
 
-<c:set var="badgeCls" value="
-  ${status eq 'Completed'    ? 'bg-primary text-white' :
-    status eq 'In Progress'  ? 'bg-chip text-ink' :
-    status eq 'Pending'      ? 'bg-chip text-ink' :
-                                'bg-chip text-ink'}" />
-
 <article class="rounded-xl border border-border bg-soft px-5 py-4 shadow-sm">
     <div class="flex items-center justify-between gap-4">
         <div class="min-w-0">
             <div class="flex items-center gap-2">
                 <h3 class="text-base font-semibold text-ink"><c:out value="${title}"/></h3>
-                <c:if test="${not empty status}">
-          <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${badgeCls}">
-            <c:out value="${status}"/>
-          </span>
+                <c:if test="${not empty examStatus}">
+                    <paw:examStatusBadge status="${examStatus}" isPatient="${isPatient}" />
                 </c:if>
             </div>
 

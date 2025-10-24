@@ -17,8 +17,10 @@
                             <spring:message code="exams.empty.patient.cta" var="examsEmptyCTA" />
 
                             <sec:authorize access="hasRole('PATIENT')" var="isPatientRole" />
+                            <sec:authorize access="hasRole('MEDIC')" var="isMedicRole" />
+                            
                             <c:url var="examsBaseUrl" value="/exams">
-                                <c:if test="${not isPatientRole and not empty patientId}">
+                                <c:if test="${isMedicRole and not empty patientId}">
                                     <c:param name="patientId" value="${patientId}" />
                                 </c:if>
                             </c:url>
@@ -32,10 +34,14 @@
                                         <c:set var="dateStr">
                                             <paw:dateFormat date="${e.createdAt}" type="date-long" />
                                         </c:set>
-                                        <paw:studyCard title="${e.type}"
-                                            status="${not empty e.resultFiles ? completed : inProgress}"
-                                            date="${dateStr}" doctor="${e.medic.firstName} ${e.medic.lastName}"
-                                            studyDescription="${e.description}" viewHref="${detailsUrl}" />
+                                        <paw:studyCard 
+                                            title="${e.type}"
+                                            examStatus="${e.status}"
+                                            isPatient="${isPatientRole}"
+                                            date="${dateStr}" 
+                                            doctor="${e.medic.firstName} ${e.medic.lastName}"
+                                            studyDescription="${e.description}" 
+                                            viewHref="${detailsUrl}" />
                                     </c:forEach>
 
 
