@@ -14,11 +14,13 @@
                         <spring:message code="appointment.create.new" var="createAppointment" />
                         <spring:message code="dropdown.new" var="dropdownNew" />
                         <spring:message code="dropdown.new.study" var="dropdownNewStudy" />
+                        <spring:message code="dropdown.new.prescription" var="dropdownNewPrescription" />
                         <spring:message code="dropdown.new.appointment" var="dropdownNewAppointment" />
 
                         <c:url value="/patients" var="backUrl" />
                         <c:set var="noAge" value="${null}" />
                         <c:url value="/exams/create/${patient.id}" var="requestUrl" />
+                        <c:url value="/prescriptions/create/${patient.id}" var="createPrescriptionUrl" />
                         <c:url value="/appointments/create/${patient.id}" var="createAppointmentUrl" />
 
                         <!-- Set dropdown parameters conditionally for medics -->
@@ -30,10 +32,15 @@
                             avatarText="${fn:substring(patient.firstName,0,1)}${fn:substring(patient.lastName,0,1)}"
                             isPatient="${not isMedicRole}" dropdownId="${isMedicRole ? 'patient-actions' : ''}"
                             dropdownMainText="${isMedicRole ? dropdownNew : ''}"
+                            dropdownItem1Icon='<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" /></svg>'
                             dropdownItem1Text="${isMedicRole ? dropdownNewStudy : ''}"
                             dropdownItem1Href="${isMedicRole ? requestUrl : ''}"
-                            dropdownItem2Text="${isMedicRole ? dropdownNewAppointment : ''}"
-                            dropdownItem2Href="${isMedicRole ? createAppointmentUrl : ''}">
+                            dropdownItem2Icon='<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>'
+                            dropdownItem2Text="${isMedicRole ? dropdownNewPrescription : ''}"
+                            dropdownItem2Href="${isMedicRole ? createPrescriptionUrl : ''}"
+                            dropdownItem3Icon='<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>'
+                            dropdownItem3Text="${isMedicRole ? dropdownNewAppointment : ''}"
+                            dropdownItem3Href="${isMedicRole ? createAppointmentUrl : ''}">
 
                             <div class="w-full max-w-5xl mx-auto space-y-6">
 
@@ -94,6 +101,41 @@
                                             baseUrl="${patientExamsBaseUrl}" defaultSize="5" pageParam="examPage" sizeParam="examSize" />
                                     </c:if>
                                 </paw:studiesSection>
+
+                                <!-- Prescriptions Section -->
+                                <paw:prescriptionsSection>
+                                    <c:forEach items="${prescriptions}" var="p">
+                                        <c:set var="dateStr">
+                                            <paw:dateFormat date="${p.createdAt}" type="date-long" />
+                                        </c:set>
+                                        <paw:prescriptionCard title="${p.description}"
+                                            frequency="${p.frequency}"
+                                            date="${dateStr}" doctor="${p.medic.firstName} ${p.medic.lastName}"
+                                            prescriptionDescription="${p.description}" viewHref="/prescriptions/${p.id}" />
+                                    </c:forEach>
+                                    <c:if test="${empty prescriptions}">
+                                        <div class="text-center py-8 text-muted">
+                                            <svg xmlns="http://www.w3.org/2000/svg"
+                                                class="h-16 w-16 mx-auto mb-4 text-muted" fill="none"
+                                                viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                            </svg>
+                                            <p class="text-lg font-medium mb-2">
+                                                <spring:message code="prescriptions.empty.patient.title" />
+                                            </p>
+                                            <p class="text-sm">
+                                                <spring:message code="prescriptions.empty.patient.description" />
+                                            </p>
+                                        </div>
+                                    </c:if>
+
+                                    <c:if test="${not empty paginatedPrescriptions}">
+                                        <c:url value="/patients/${patient.id}" var="patientPrescriptionsBaseUrl" />
+                                        <paw:pagination paginatedResult="${paginatedPrescriptions}"
+                                            baseUrl="${patientPrescriptionsBaseUrl}" defaultSize="5" />
+                                    </c:if>
+                                </paw:prescriptionsSection>
 
                                 <!-- Appointments Section -->
                                 <paw:appointmentsSection showToggle="true" isPast="${showPastAppointments}"

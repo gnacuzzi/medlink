@@ -32,10 +32,13 @@
 <%@ attribute name="dropdownMainText" required="false" description="Main text for dropdown button" %>
 <%@ attribute name="dropdownItem1Text" required="false" description="First dropdown item text" %>
 <%@ attribute name="dropdownItem1Href" required="false" description="First dropdown item href" %>
+<%@ attribute name="dropdownItem1Icon" required="false" description="First dropdown item icon" %>
 <%@ attribute name="dropdownItem2Text" required="false" description="Second dropdown item text" %>
 <%@ attribute name="dropdownItem2Href" required="false" description="Second dropdown item href" %>
+<%@ attribute name="dropdownItem2Icon" required="false" description="Second dropdown item icon" %>
 <%@ attribute name="dropdownItem3Text" required="false" description="Third dropdown item text" %>
 <%@ attribute name="dropdownItem3Href" required="false" description="Third dropdown item href" %>
+<%@ attribute name="dropdownItem3Icon" required="false" description="Third dropdown item icon" %>
 
 <header class="border-b border-border bg-soft px-6 md:px-10 py-4">
     <div class="flex items-center justify-between gap-4">
@@ -95,10 +98,13 @@
                     buttonClass="inline-flex items-center gap-2 font-medium px-4 py-2.5 text-sm rounded-full bg-primary text-white shadow hover:bg-primaryLight active:bg-primaryDark focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30"
                     item1Text="${dropdownItem1Text}"
                     item1Href="${dropdownItem1Href}"
+                    item1Icon="${dropdownItem1Icon}"
                     item2Text="${dropdownItem2Text}"
                     item2Href="${dropdownItem2Href}"
+                    item2Icon="${dropdownItem2Icon}"
                     item3Text="${dropdownItem3Text}"
-                    item3Href="${dropdownItem3Href}" />
+                    item3Href="${dropdownItem3Href}"
+                    item3Icon="${dropdownItem3Icon}" />
             </c:if>
         </div>
     </div>
