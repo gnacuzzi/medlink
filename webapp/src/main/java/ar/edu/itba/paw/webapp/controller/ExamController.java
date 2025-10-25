@@ -223,6 +223,17 @@ public class ExamController {
         final ModelAndView mav = new ModelAndView("exam-request-form");
         mav.addObject("patient", patient);
         mav.addObject("currentMedic", currentMedic);
+
+        // Set back URL based on appointmentId presence
+        String backUrl;
+        if (appointmentId != null) {
+            backUrl = "/appointments/" + appointmentId;
+            mav.addObject("appointmentId", appointmentId);
+        } else {
+            backUrl = "/patients/" + patientId;
+        }
+        mav.addObject("backUrl", backUrl);
+
         if (appointment != null) {
             mav.addObject("appointment", appointment);
         }
@@ -276,7 +287,8 @@ public class ExamController {
         if (errors.hasErrors()) {
             LOGGER.warn("Exam creation failed due to validation errors - medic: {}, patientId: {}, errors: {}",
                     medicEmail, patientId, errors.getFieldErrors().size());
-            return requestExamForm(form.getPatientId(), form.getAppointmentId(), form, isPatient, currentMedic, request);
+            return requestExamForm(form.getPatientId(), form.getAppointmentId(), form, isPatient, currentMedic,
+                    request);
         }
 
         // Validate file uploads
@@ -287,7 +299,8 @@ public class ExamController {
             LOGGER.warn("Exam creation failed - no order files provided by medic: {}, patientId: {}",
                     medicEmail, patientId);
             errors.rejectValue("orderFiles", "examForm.orderFiles.required");
-            return requestExamForm(form.getPatientId(), form.getAppointmentId(), form, isPatient, currentMedic, request);
+            return requestExamForm(form.getPatientId(), form.getAppointmentId(), form, isPatient, currentMedic,
+                    request);
         }
 
         // Process uploaded files
@@ -306,7 +319,7 @@ public class ExamController {
         }
 
         LOGGER.info("Creating exam with {} order files (total size: {} bytes) - medic: {}, patientId: {}",
-                   fileCount, totalSize, medicEmail, patientId);
+                fileCount, totalSize, medicEmail, patientId);
 
         LOGGER.info("Creating exam with {} order files (total size: {} bytes) - medic: {}, patientId: {}",
                 fileCount, totalSize, medicEmail, patientId);
@@ -324,7 +337,7 @@ public class ExamController {
 
         redirectAttributes.addFlashAttribute("successMessageCode", "exam.request.success");
 
-        // Redirect based on whether exam was created from appointment
+        // Redirect based on appointmentId presence
         if (form.getAppointmentId() != null) {
             return new ModelAndView("redirect:/appointments/" + form.getAppointmentId().toString());
         } else {

@@ -6,7 +6,6 @@ import ar.edu.itba.paw.interfaces.PrescriptionService;
 import ar.edu.itba.paw.model.*;
 import ar.edu.itba.paw.model.exceptions.InvalidStateException;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
-import ar.edu.itba.paw.webapp.form.ExamForm;
 import ar.edu.itba.paw.webapp.form.PrescriptionForm;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,8 +35,8 @@ public class PrescriptionController {
 
     @Autowired
     public PrescriptionController(final PrescriptionService prescriptionService,
-                          final PatientService patientService,
-                          final AppointmentService appointmentService) {
+            final PatientService patientService,
+            final AppointmentService appointmentService) {
         this.prescriptionService = prescriptionService;
         this.patientService = patientService;
         this.appointmentService = appointmentService;
@@ -53,7 +52,8 @@ public class PrescriptionController {
             @ModelAttribute("isPatient") final Boolean isPatient,
             @ModelAttribute("Patient") final Patient currentPatient) {
 
-        LOGGER.info("Prescription list request - isPatient: {}, patientId param: {}, medicId param: {}, page: {}, size: {}",
+        LOGGER.info(
+                "Prescription list request - isPatient: {}, patientId param: {}, medicId param: {}, page: {}, size: {}",
                 isPatient, patientId, medicId, page, size);
 
         UUID effectivePatientId;
@@ -141,7 +141,8 @@ public class PrescriptionController {
 
         LOGGER.info("Successfully retrieved prescription - ID: {}, patient: {} {}, medic: {} {}, frequency: {}",
                 id, prescription.getPatient().getFirstName(), prescription.getPatient().getLastName(),
-                prescription.getMedic().getFirstName(), prescription.getMedic().getLastName(), prescription.getFrequency());
+                prescription.getMedic().getFirstName(), prescription.getMedic().getLastName(),
+                prescription.getFrequency());
 
         mav.addObject("prescription", prescription);
         return mav;
@@ -149,11 +150,11 @@ public class PrescriptionController {
 
     @GetMapping("/create/{patientId}")
     public ModelAndView requestPrescriptionForm(@PathVariable final UUID patientId,
-                                        @RequestParam(value = "appointmentId", required = false) final UUID appointmentId,
-                                        final PrescriptionForm form,
-                                        @ModelAttribute("isPatient") final Boolean isPatient,
-                                        @ModelAttribute("Medic") final Medic currentMedic,
-                                        HttpServletRequest request) {
+            @RequestParam(value = "appointmentId", required = false) final UUID appointmentId,
+            final PrescriptionForm form,
+            @ModelAttribute("isPatient") final Boolean isPatient,
+            @ModelAttribute("Medic") final Medic currentMedic,
+            HttpServletRequest request) {
 
         LOGGER.info("Prescription creation form request - isPatient: {}, patientId: {}, appointmentId: {}", isPatient,
                 patientId, appointmentId);
@@ -212,6 +213,17 @@ public class PrescriptionController {
         final ModelAndView mav = new ModelAndView("prescription-form");
         mav.addObject("patient", patient);
         mav.addObject("currentMedic", currentMedic);
+
+        // Set back URL based on appointmentId presence
+        String backUrl;
+        if (appointmentId != null) {
+            backUrl = "/appointments/" + appointmentId;
+            mav.addObject("appointmentId", appointmentId);
+        } else {
+            backUrl = "/patients/" + patientId;
+        }
+        mav.addObject("backUrl", backUrl);
+
         if (appointment != null) {
             mav.addObject("appointment", appointment);
         }
@@ -242,7 +254,8 @@ public class PrescriptionController {
 
     }
 
-    // POST /prescriptions/request - Request new prescription (create without appointment)
+    // POST /prescriptions/request - Request new prescription (create without
+    // appointment)
     @PostMapping("/create/{patientId}")
     public ModelAndView requestPrescription(
             @PathVariable final UUID patientId,
@@ -265,7 +278,8 @@ public class PrescriptionController {
         if (errors.hasErrors()) {
             LOGGER.warn("Prescription creation failed due to validation errors - medic: {}, patientId: {}, errors: {}",
                     medicEmail, patientId, errors.getFieldErrors().size());
-            return requestPrescriptionForm(form.getPatientId(), form.getAppointmentId(), form, isPatient, currentMedic, request);
+            return requestPrescriptionForm(form.getPatientId(), form.getAppointmentId(), form, isPatient,
+                    currentMedic, request);
         }
 
         // Validate file uploads
@@ -276,7 +290,8 @@ public class PrescriptionController {
             LOGGER.warn("Prescription creation failed - no prescriptions files provided by medic: {}, patientId: {}",
                     medicEmail, patientId);
             errors.rejectValue("prescriptionFiles", "prescriptionFiles.required");
-            return requestPrescriptionForm(form.getPatientId(), form.getAppointmentId(), form, isPatient, currentMedic, request);
+            return requestPrescriptionForm(form.getPatientId(), form.getAppointmentId(), form, isPatient,
+                    currentMedic, request);
         }
 
         // Process uploaded files
@@ -313,7 +328,7 @@ public class PrescriptionController {
 
         redirectAttributes.addFlashAttribute("successMessageCode", "prescription.request.success");
 
-        // Redirect based on whether prescription was created from appointment
+        // Redirect based on appointmentId presence
         if (form.getAppointmentId() != null) {
             return new ModelAndView("redirect:/appointments/" + form.getAppointmentId().toString());
         } else {
