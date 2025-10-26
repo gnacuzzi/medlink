@@ -38,7 +38,7 @@ INSERT INTO users (id_number, first_name, last_name, date_of_birth, email, mobil
 VALUES ('DNI7890123', 'Lucia', 'Ramos', '1988-07-09', 'lucia@example.com', '+54-11-5555-0006', '$2a$10$hashDeEjemplo', 'es_AR', NOW(), NOW());
 
 INSERT INTO medics (id, user_id, license_number, specialty, appointment_duration, created_at, updated_at)
-SELECT uuid_generate_v4(), id, 'MED654321', 'Dermatology', TIME '00:30:00', NOW(), NOW()
+SELECT uuid_generate_v4(), id, 'MED654321', 'Cardiology', TIME '00:30:00', NOW(), NOW()
 FROM users WHERE email = 'carlos@example.com';
 
 INSERT INTO medics (id, user_id, license_number, specialty, appointment_duration, created_at, updated_at)

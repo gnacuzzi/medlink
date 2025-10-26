@@ -19,9 +19,7 @@ import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.time.LocalDate;
-import java.util.UUID;
 
-import static ar.edu.itba.paw.persistence.TestUtils.*;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -43,26 +41,17 @@ public class UserJpaDaoTest {
 	private static final String  MEDIC_EMAIL     = "albert@example.com";
 
 	private static final String  TEST_ID_NUMBER_1 = "DNI1111111";
-	private static final String  TEST_ID_NUMBER_2 = "DNI2222222";
-	private static final String  TEST_ID_NUMBER_3 = "DNI3333333";
-	private static final String  TEST_ID_NUMBER_3_ALT = "DNI1111112";
 
 	private static final String  TEST_FIRST_NAME_1 = "John";
 	private static final String  TEST_FIRST_NAME_2 = "Jane";
 	private static final String  TEST_FIRST_NAME_3 = "Bob";
 
-	private static final String  TEST_LAST_NAME_1 = "Doe";
-	private static final String  TEST_LAST_NAME_2 = "Smith";
-	private static final String  TEST_LAST_NAME_3 = "Johnson";
 
 	private static final String  TEST_EMAIL_1 = "john@example.com";
 	private static final String  TEST_EMAIL_2 = "jane@example.com";
-	private static final String  TEST_EMAIL_3 = "bob@example.com";
 
 	private static final String  TEST_MOBILE_1 = "+54-11-1111-1111";
 	private static final String  TEST_MOBILE_2 = "+54-11-2222-2222";
-	private static final String  TEST_MOBILE_3 = "+54-11-3333-3333";
-	private static final String  TEST_MOBILE_2_ALT = "+54-11-1111-1121";
 
 
 	private JdbcTemplate jdbcTemplate;
