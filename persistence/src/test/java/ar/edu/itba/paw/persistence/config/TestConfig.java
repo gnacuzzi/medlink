@@ -26,6 +26,12 @@ import java.util.Properties;
 @Configuration
 public class TestConfig {
 
+    @Value("classpath:init.sql")
+    private Resource initSql;
+
+    @Value("classpath:db/schema.sql")
+    private Resource schemaSql;
+
     @Bean
     public DataSource dataSource() {
         final SingleConnectionDataSource ds = new SingleConnectionDataSource();
@@ -40,6 +46,21 @@ public class TestConfig {
     }
 
     @Bean
+    public DataSourceInitializer dataSourceInitializer(){
+        final DataSourceInitializer dsi = new DataSourceInitializer();
+        dsi.setDataSource(dataSource());
+        dsi.setDatabasePopulator(dataSourcePopulator());
+        return dsi;
+    }
+
+    private DatabasePopulator dataSourcePopulator() {
+        final ResourceDatabasePopulator dbp = new ResourceDatabasePopulator();
+        dbp.addScript(initSql);
+        dbp.addScript(schemaSql);
+        return dbp;
+    }
+
+    @Bean
     public LocalContainerEntityManagerFactoryBean entityManager(){
         final LocalContainerEntityManagerFactoryBean emf = new LocalContainerEntityManagerFactoryBean();
         emf.setPackagesToScan("ar.edu.itba.paw.model");
@@ -49,8 +70,7 @@ public class TestConfig {
         emf.setJpaVendorAdapter(vendorAdapter);
 
         final Properties jpaProperties = new Properties();
-        jpaProperties.setProperty("hibernate.hbm2ddl.auto", "update");
-        // Use HSQLDB dialect for the in-memory test database
+        jpaProperties.setProperty("hibernate.hbm2ddl.auto", "none");
         jpaProperties.setProperty("hibernate.dialect", "org.hibernate.dialect.HSQLDialect");
 
         emf.setJpaProperties(jpaProperties);
