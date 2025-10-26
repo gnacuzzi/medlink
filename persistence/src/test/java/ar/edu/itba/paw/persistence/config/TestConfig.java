@@ -32,6 +32,9 @@ public class TestConfig {
     @Value("classpath:db/schema.sql")
     private Resource schemaSql;
 
+    @Value("classpath:db/test-data.sql")
+    private Resource testDataSql;
+
     @Bean
     public DataSource dataSource() {
         final SingleConnectionDataSource ds = new SingleConnectionDataSource();
@@ -57,6 +60,7 @@ public class TestConfig {
         final ResourceDatabasePopulator dbp = new ResourceDatabasePopulator();
         dbp.addScript(initSql);
         dbp.addScript(schemaSql);
+        dbp.addScript(testDataSql);
         return dbp;
     }
 
