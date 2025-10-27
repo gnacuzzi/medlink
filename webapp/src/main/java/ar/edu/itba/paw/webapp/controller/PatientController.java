@@ -88,6 +88,8 @@ public class PatientController {
             @RequestParam(value = "examSize", defaultValue = "5") final int examSize,
             @RequestParam(value = "page", defaultValue = "1") final int page,
             @RequestParam(value = "size", defaultValue = "5") final int size,
+            @RequestParam(value = "prescriptionPage", defaultValue = "1") final int prescriptionPage,
+            @RequestParam(value = "prescriptionSize", defaultValue = "5") final int prescriptionSize,
             @RequestParam(value = "showPastAppointments", defaultValue = "false") final boolean showPastAppointments,
             @ModelAttribute("isPatient") boolean isPatient,
             @ModelAttribute("Medic") Medic currentMedic,
@@ -155,7 +157,7 @@ public class PatientController {
 
         // Load prescriptions for the patient
         final PaginatedResult<Prescription> paginatedPrescriptions = prescriptionService.findAllPaginated(
-                null, id, null, 1, 5, null);
+                null, id, null, prescriptionPage, prescriptionSize, null);
         
         LOGGER.info("Retrieved {} prescriptions for patient ID: {} (page {} of {}, total: {})", 
                    paginatedPrescriptions.getItems().size(), id, 

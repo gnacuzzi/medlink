@@ -133,7 +133,7 @@
                                     <c:if test="${not empty paginatedPrescriptions}">
                                         <c:url value="/patients/${patient.id}" var="patientPrescriptionsBaseUrl" />
                                         <paw:pagination paginatedResult="${paginatedPrescriptions}"
-                                            baseUrl="${patientPrescriptionsBaseUrl}" defaultSize="5" />
+                                            baseUrl="${patientPrescriptionsBaseUrl}" defaultSize="5"  pageParam="prescriptionPage" sizeParam="prescriptionçsize"/>
                                     </c:if>
                                 </paw:prescriptionsSection>
 
@@ -176,7 +176,7 @@
                                     <c:if test="${not empty paginatedAppointments}">
                                         <c:url value="/patients/${patient.id}" var="patientAppointmentsBaseUrl" />
                                         <paw:pagination paginatedResult="${paginatedAppointments}"
-                                            baseUrl="${patientAppointmentsBaseUrl}" defaultSize="5" />
+                                            baseUrl="${patientAppointmentsBaseUrl}" defaultSize="5"/>
                                     </c:if>
                                 </paw:appointmentsSection>
                             </div>
