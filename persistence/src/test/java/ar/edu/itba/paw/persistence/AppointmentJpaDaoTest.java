@@ -47,7 +47,7 @@ public class AppointmentJpaDaoTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private AppointmentDao appointmentJdbcDao;
+    private AppointmentDao appointmentDao;
 
     @PersistenceContext
     private EntityManager em;
@@ -122,7 +122,7 @@ public class AppointmentJpaDaoTest {
         LocalDateTime appointmentAt = LocalDateTime.now().plusDays(1);
 
         // 2. Ejercitar la class under test
-        Appointment appointment = appointmentJdbcDao.create(medicId, patientId, appointmentAt, REASON);
+        Appointment appointment = appointmentDao.create(medicId, patientId, appointmentAt, REASON);
         em.flush();
 
         //3. Postcondiciones
@@ -140,15 +140,12 @@ public class AppointmentJpaDaoTest {
         UUID appointmentId = getAppointmentId();
 
         // 2. Ejercitar la class under test
-        appointmentJdbcDao.delete(appointmentId);
+        appointmentDao.delete(appointmentId);
         em.flush();
 
         // 3. Postcondiciones
-        try {
-            Appointment deletedAppointment = appointmentJdbcDao.findById(appointmentId);
-            fail("Expected appointment to be deleted");
-        } catch (Exception e) {
-        }
+        Appointment deletedAppointment = appointmentDao.findById(appointmentId);
+        assertNull(deletedAppointment);
     }
 
     @Rollback
@@ -157,13 +154,13 @@ public class AppointmentJpaDaoTest {
         // 1. Precondiciones
         UUID appointmentId = getAppointmentId();
 
-        Appointment appointment = appointmentJdbcDao.findById(appointmentId);
+        Appointment appointment = appointmentDao.findById(appointmentId);
         LocalDateTime newAppointmentAt = LocalDateTime.now().plusDays(2);
         appointment.setAppointmentAt(newAppointmentAt);
         appointment.setReason(UPDATED_REASON);
 
         // 2. Ejercitar la class under test
-        Appointment updatedAppointment = appointmentJdbcDao.update(appointment);
+        Appointment updatedAppointment = appointmentDao.update(appointment);
 
         // 3. Postcondiciones
         assertNotNull(updatedAppointment);
@@ -181,7 +178,7 @@ public class AppointmentJpaDaoTest {
         LocalDateTime appointmentAt = LocalDateTime.now().plusDays(1);
 
         // 2. Ejercitar la class under test
-        boolean hasConflict = appointmentJdbcDao.hasConflictingAppointment(medicId, appointmentAt, null);
+        boolean hasConflict = appointmentDao.hasConflictingAppointment(medicId, appointmentAt, null);
 
         //3. Postcondiciones
         assertFalse(hasConflict);
@@ -198,7 +195,7 @@ public class AppointmentJpaDaoTest {
         UUID appointmentId = getAppointmentId();
 
         // 2. Ejercitar la class under test
-        boolean hasConflictExcludingItself = appointmentJdbcDao.hasConflictingAppointment(medicId, appointmentAt, appointmentId);
+        boolean hasConflictExcludingItself = appointmentDao.hasConflictingAppointment(medicId, appointmentAt, appointmentId);
 
         //3. Postcondiciones
         assertFalse(hasConflictExcludingItself);
@@ -213,7 +210,7 @@ public class AppointmentJpaDaoTest {
        UUID patientId = getPatientId1();
 
         // 2. Ejercitar la class under test
-        Appointment foundAppointment = appointmentJdbcDao.findById(appointmentId);
+        Appointment foundAppointment = appointmentDao.findById(appointmentId);
 
         // 3. Postcondiciones
         assertNotNull(foundAppointment);
@@ -230,7 +227,7 @@ public class AppointmentJpaDaoTest {
         UUID medicId = getMedicId1();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Appointment> result = appointmentJdbcDao.findAll(medicId, null, null, null, true,1, 10);
+        PaginatedResult<Appointment> result = appointmentDao.findAll(medicId, null, null, null, true,1, 10);
 
         // 3. Postcondiciones
         assertNotNull(result);
@@ -245,7 +242,7 @@ public class AppointmentJpaDaoTest {
         UUID patientId = getPatientId1();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Appointment> result = appointmentJdbcDao.findAll(null, patientId, null, null, true,1, 10);
+        PaginatedResult<Appointment> result = appointmentDao.findAll(null, patientId, null, null, true,1, 10);
 
         // 3. Postcondiciones
         assertNotNull(result);
@@ -261,7 +258,7 @@ public class AppointmentJpaDaoTest {
         UUID patientId = getPatientId1();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Appointment> result = appointmentJdbcDao.findAll(medicId, patientId, null, null, true,1, 10);
+        PaginatedResult<Appointment> result = appointmentDao.findAll(medicId, patientId, null, null, true,1, 10);
 
         // 3. Postcondiciones
         assertNotNull(result);
@@ -279,7 +276,7 @@ public class AppointmentJpaDaoTest {
         LocalDateTime startDate = LocalDateTime.of(2025, 10, 26, 0, 0);
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Appointment> result = appointmentJdbcDao.findAll(medicId, null, startDate, null, true, 1, 10);
+        PaginatedResult<Appointment> result = appointmentDao.findAll(medicId, null, startDate, null, true, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(result);
@@ -296,7 +293,7 @@ public class AppointmentJpaDaoTest {
         LocalDateTime endDate = LocalDateTime.of(2025, 10, 26, 23, 0);
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Appointment> result = appointmentJdbcDao.findAll(medicId, null, null, endDate, true, 1, 10);
+        PaginatedResult<Appointment> result = appointmentDao.findAll(medicId, null, null, endDate, true, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(result);
@@ -310,7 +307,7 @@ public class AppointmentJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Appointment> result = appointmentJdbcDao.findAll(null, null, null, null, true, 1, 10);
+        PaginatedResult<Appointment> result = appointmentDao.findAll(null, null, null, null, true, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(result);
@@ -325,7 +322,7 @@ public class AppointmentJpaDaoTest {
         LocalDateTime differentTime = LocalDateTime.of(2025, 10, 29, 23, 0);
 
         // 2. Ejercitar la class under test
-        boolean hasConflict = appointmentJdbcDao.hasConflictingAppointment(medicId, differentTime, null);
+        boolean hasConflict = appointmentDao.hasConflictingAppointment(medicId, differentTime, null);
 
         //3. Postcondiciones
         assertFalse(hasConflict);
@@ -341,7 +338,7 @@ public class AppointmentJpaDaoTest {
         UUID medicId2 = getMedicId2();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Medic> result = appointmentJdbcDao.findMedicsByPatient(patientId, null, null, 1, 10);
+        PaginatedResult<Medic> result = appointmentDao.findMedicsByPatient(patientId, null, null, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(result);
@@ -363,7 +360,7 @@ public class AppointmentJpaDaoTest {
         UUID medicId2 = getMedicId2();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Medic> cardiologyResult = appointmentJdbcDao.findMedicsByPatient(patientId, "Cardiology", null, 1, 10);
+        PaginatedResult<Medic> cardiologyResult = appointmentDao.findMedicsByPatient(patientId, "Cardiology", null, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(cardiologyResult);
@@ -381,7 +378,7 @@ public class AppointmentJpaDaoTest {
         UUID medicId1 = getMedicId1();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Medic> license1Result = appointmentJdbcDao.findMedicsByPatient(patientId, null, LICENSE_123456, 1, 10);
+        PaginatedResult<Medic> license1Result = appointmentDao.findMedicsByPatient(patientId, null, LICENSE_123456, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(license1Result);
@@ -401,7 +398,7 @@ public class AppointmentJpaDaoTest {
 
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Patient> result = appointmentJdbcDao.findPatientsByMedic(medicId, null, null, null, null, 1, 10);
+        PaginatedResult<Patient> result = appointmentDao.findPatientsByMedic(medicId, null, null, null, null, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(result);
@@ -426,7 +423,7 @@ public class AppointmentJpaDaoTest {
         UUID patientId1 = getPatientId1();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Patient> affiliate1Result = appointmentJdbcDao.findPatientsByMedic(medicId, AFFILIATE_NUMBER, null, null, null, 1, 10);
+        PaginatedResult<Patient> affiliate1Result = appointmentDao.findPatientsByMedic(medicId, AFFILIATE_NUMBER, null, null, null, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(affiliate1Result);
@@ -444,7 +441,7 @@ public class AppointmentJpaDaoTest {
         UUID patientId1 = getPatientId1();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Patient> idNumber1Result = appointmentJdbcDao.findPatientsByMedic(medicId, null, "DNI2345678", null, null, 1, 10);
+        PaginatedResult<Patient> idNumber1Result = appointmentDao.findPatientsByMedic(medicId, null, "DNI2345678", null, null, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(idNumber1Result);
@@ -462,7 +459,7 @@ public class AppointmentJpaDaoTest {
         UUID patientId1 = getPatientId2();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Patient> healthPlusResult = appointmentJdbcDao.findPatientsByMedic(medicId, null, null, COVERAGE_NAME, null, 1, 10);
+        PaginatedResult<Patient> healthPlusResult = appointmentDao.findPatientsByMedic(medicId, null, null, COVERAGE_NAME, null, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(healthPlusResult);
@@ -483,7 +480,7 @@ public class AppointmentJpaDaoTest {
         LocalDateTime endDate = LocalDateTime.of(2025, 10, 27, 23, 0);
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Appointment> result = appointmentJdbcDao.findAll(medicId, patientId, startDate, endDate, false, 1, 10);
+        PaginatedResult<Appointment> result = appointmentDao.findAll(medicId, patientId, startDate, endDate, false, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(result);
@@ -502,7 +499,7 @@ public class AppointmentJpaDaoTest {
         UUID medicId = getMedicId1();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Appointment> page1 = appointmentJdbcDao.findAll(medicId, null, null, null, false, 1, 1);
+        PaginatedResult<Appointment> page1 = appointmentDao.findAll(medicId, null, null, null, false, 1, 1);
 
         // 3. Postcondiciones
         assertNotNull(page1);
@@ -519,7 +516,7 @@ public class AppointmentJpaDaoTest {
         UUID medicId = getMedicId1();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Appointment> page2 = appointmentJdbcDao.findAll(medicId, null, null, null, false, 2, 1);
+        PaginatedResult<Appointment> page2 = appointmentDao.findAll(medicId, null, null, null, false, 2, 1);
 
         // 3. Postcondiciones
         assertNotNull(page2);
@@ -539,7 +536,7 @@ public class AppointmentJpaDaoTest {
         LocalDateTime firstDate = LocalDateTime.of(2025, 10, 26, 10, 0);
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Appointment> ascendingResult = appointmentJdbcDao.findAll(medicId, null, null, null, false, 1, 10);
+        PaginatedResult<Appointment> ascendingResult = appointmentDao.findAll(medicId, null, null, null, false, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(ascendingResult);
@@ -562,7 +559,7 @@ public class AppointmentJpaDaoTest {
         LocalDateTime secondDate = LocalDateTime.of(2025, 10, 26, 10, 0);
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Appointment> descendingResult = appointmentJdbcDao.findAll(medicId, null, null, null, true, 1, 10);
+        PaginatedResult<Appointment> descendingResult = appointmentDao.findAll(medicId, null, null, null, true, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(descendingResult);
@@ -582,7 +579,7 @@ public class AppointmentJpaDaoTest {
         UUID appointmentId = getAppointmentId();
 
         // 2. Ejercitar la class under test
-        boolean isOwned = appointmentJdbcDao.isOwnedByPatientUsername(appointmentId, PATIENT_EMAIL);
+        boolean isOwned = appointmentDao.isOwnedByPatientUsername(appointmentId, PATIENT_EMAIL);
 
         //3. Postcondiciones
         assertTrue(isOwned);
@@ -597,7 +594,7 @@ public class AppointmentJpaDaoTest {
         String wrongUsername = "wrong@example.com";
 
         // 2. Ejercitar la class under test
-        boolean isOwned = appointmentJdbcDao.isOwnedByPatientUsername(appointmentId, wrongUsername);
+        boolean isOwned = appointmentDao.isOwnedByPatientUsername(appointmentId, wrongUsername);
 
         //3. Postcondiciones
         assertFalse(isOwned);
@@ -610,7 +607,7 @@ public class AppointmentJpaDaoTest {
         UUID appointmentId = getAppointmentId();
 
         // 2. Ejercitar la class under test
-        boolean isOwned = appointmentJdbcDao.isOwnedByMedicUsername(appointmentId, "albert@example.com");
+        boolean isOwned = appointmentDao.isOwnedByMedicUsername(appointmentId, "albert@example.com");
 
         //3. Postcondiciones
         assertTrue(isOwned);
@@ -625,7 +622,7 @@ public class AppointmentJpaDaoTest {
         String wrongUsername = "wrong@example.com";
 
         // 2. Ejercitar la class under test
-        boolean isOwned = appointmentJdbcDao.isOwnedByMedicUsername(appointmentId, wrongUsername);
+        boolean isOwned = appointmentDao.isOwnedByMedicUsername(appointmentId, wrongUsername);
 
         //3. Postcondiciones
         assertFalse(isOwned);
@@ -638,7 +635,7 @@ public class AppointmentJpaDaoTest {
         UUID patientId = getPatientId1();
 
         // 2. Ejercitar la class under test
-        boolean hasAppointment = appointmentJdbcDao.hasAppointmentBetweenMedicAndPatient(patientId, "albert@example.com");
+        boolean hasAppointment = appointmentDao.hasAppointmentBetweenMedicAndPatient(patientId, "albert@example.com");
 
         //3. Postcondiciones
         assertTrue(hasAppointment);
@@ -653,7 +650,7 @@ public class AppointmentJpaDaoTest {
         String wrongMedicUsername = "wrongmedic@example.com";
 
         // 2. Ejercitar la class under test
-        boolean hasAppointment = appointmentJdbcDao.hasAppointmentBetweenMedicAndPatient(patientId, wrongMedicUsername);
+        boolean hasAppointment = appointmentDao.hasAppointmentBetweenMedicAndPatient(patientId, wrongMedicUsername);
 
         //3. Postcondiciones
         assertFalse(hasAppointment);
@@ -675,7 +672,7 @@ public class AppointmentJpaDaoTest {
         insertTestAppointment(jdbcTemplate, medicId, patientId, futureDate3, "Future appointment 3");
 
         // 2. Ejercitar la class under test
-        long pendingCount = appointmentJdbcDao.countPendingAppointmentsByMedic(medicId);
+        long pendingCount = appointmentDao.countPendingAppointmentsByMedic(medicId);
 
         // 3. Postcondiciones
         assertEquals(3, pendingCount);
@@ -695,7 +692,7 @@ public class AppointmentJpaDaoTest {
         insertTestAppointment(jdbcTemplate, medicId, patientId, pastDate2, "Past appointment 2");
 
         // 2. Ejercitar la class under test
-        long pendingCount = appointmentJdbcDao.countPendingAppointmentsByMedic(medicId);
+        long pendingCount = appointmentDao.countPendingAppointmentsByMedic(medicId);
 
         // 3. Postcondiciones
         assertEquals(0, pendingCount);
@@ -715,7 +712,7 @@ public class AppointmentJpaDaoTest {
         insertTestAppointment(jdbcTemplate, medicId, patientId, futureDate2, "Future appointment 2");
 
         // 2. Ejercitar la class under test
-        long pendingCount = appointmentJdbcDao.countPendingAppointmentsByPatient(patientId);
+        long pendingCount = appointmentDao.countPendingAppointmentsByPatient(patientId);
 
         // 3. Postcondiciones
         assertEquals(2, pendingCount);
@@ -732,7 +729,7 @@ public class AppointmentJpaDaoTest {
         insertTestAppointment(jdbcTemplate, medicId, patientId, pastDate, "Past appointment");
 
         // 2. Ejercitar la class under test
-        long pendingCount = appointmentJdbcDao.countPendingAppointmentsByPatient(patientId);
+        long pendingCount = appointmentDao.countPendingAppointmentsByPatient(patientId);
 
         // 3. Postcondiciones
         assertEquals(0, pendingCount);
@@ -745,7 +742,7 @@ public class AppointmentJpaDaoTest {
         UUID patientId = getPatientId1();
 
         // 2. Ejercitar la class under test
-        long uniqueMedicsCount = appointmentJdbcDao.countUniqueMedicsByPatient(patientId);
+        long uniqueMedicsCount = appointmentDao.countUniqueMedicsByPatient(patientId);
 
         // 3. Postcondiciones
         assertEquals(2, uniqueMedicsCount);
@@ -759,7 +756,7 @@ public class AppointmentJpaDaoTest {
 
 
         // 2. Ejercitar la class under test
-        long uniqueMedicsCount = appointmentJdbcDao.countUniqueMedicsByPatient(patientId);
+        long uniqueMedicsCount = appointmentDao.countUniqueMedicsByPatient(patientId);
 
         // 3. Postcondiciones
         assertEquals(0, uniqueMedicsCount);
@@ -772,7 +769,7 @@ public class AppointmentJpaDaoTest {
         UUID medicId = getMedicId1();
 
         // 2. Ejercitar la class under test
-        long uniquePatientsCount = appointmentJdbcDao.countUniquePatientsByMedic(medicId);
+        long uniquePatientsCount = appointmentDao.countUniquePatientsByMedic(medicId);
 
         // 3. Postcondiciones
         assertEquals(2, uniquePatientsCount);
@@ -785,7 +782,7 @@ public class AppointmentJpaDaoTest {
         UUID medicId = UUID.randomUUID();
 
         // 2. Ejercitar la class under test
-        long uniquePatientsCount = appointmentJdbcDao.countUniquePatientsByMedic(medicId);
+        long uniquePatientsCount = appointmentDao.countUniquePatientsByMedic(medicId);
 
         // 3. Postcondiciones
         assertEquals(0, uniquePatientsCount);

@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
+import ar.edu.itba.paw.interfaces.PasswordResetTokenDao;
 import ar.edu.itba.paw.model.PasswordResetToken;
 import ar.edu.itba.paw.persistence.config.TestConfig;
 import org.junit.Before;
@@ -18,7 +19,6 @@ import javax.sql.DataSource;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-import static ar.edu.itba.paw.persistence.TestUtils.insertTestUser;
 import static ar.edu.itba.paw.persistence.TestUtils.insertTestPasswordResetToken;
 import static org.junit.Assert.*;
 
@@ -29,7 +29,7 @@ public class PasswordResetTokenJpaDaoTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private PasswordResetTokenJpaDao passwordResetTokenJdbcDao;
+    private PasswordResetTokenDao passwordResetTokenDao;
 
     @Autowired
     private DataSource ds;
@@ -59,16 +59,36 @@ public class PasswordResetTokenJpaDaoTest {
         jdbcTemplate = new JdbcTemplate(ds);
     }
 
+    private UUID getUserId1() {
+        return UUID.fromString(
+                jdbcTemplate.queryForObject(
+                        "SELECT id FROM users WHERE email = ?",
+                        String.class,
+                        "albert@example.com"
+                )
+        );
+    }
+
+    private UUID getUserId2() {
+        return UUID.fromString(
+                jdbcTemplate.queryForObject(
+                        "SELECT id FROM users WHERE email = ?",
+                        String.class,
+                        "marie@example.com"
+                )
+        );
+    }
+
     @Test
     @Rollback
     public void testCreate(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST_NAME, LAST_NAME, EMAIL, MOBILE);
+        UUID userId = getUserId1();
         String token = TEST_TOKEN + UUID.randomUUID().toString().substring(0, 8);
         LocalDateTime expiresAt = LocalDateTime.now().plusHours(24);
 
         // 2. Ejercitar la class under test
-        passwordResetTokenJdbcDao.create(userId, token, expiresAt);
+        passwordResetTokenDao.create(userId, token, expiresAt);
         em.flush();
 
         //3. Postcondiciones
@@ -101,13 +121,13 @@ public class PasswordResetTokenJpaDaoTest {
     @Rollback
     public void testFindValidByToken(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST_NAME, LAST_NAME, EMAIL, MOBILE);
+        UUID userId = getUserId1();
         String token = TEST_TOKEN + UUID.randomUUID().toString().substring(0, 8);
         LocalDateTime expiresAt = LocalDateTime.now().plusHours(24);
         insertTestPasswordResetToken(jdbcTemplate, userId, token, expiresAt, null);
 
         // 2. Ejercitar la class under test
-        PasswordResetToken foundToken = passwordResetTokenJdbcDao.findValidByToken(token, LocalDateTime.now());
+        PasswordResetToken foundToken = passwordResetTokenDao.findValidByToken(token, LocalDateTime.now());
 
         //3. Postcondiciones
         assertNotNull(foundToken);
@@ -121,13 +141,13 @@ public class PasswordResetTokenJpaDaoTest {
     @Rollback
     public void testFindValidByTokenExpired(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST_NAME, LAST_NAME, EMAIL, MOBILE);
+        UUID userId = getUserId1();
         String expiredToken = "expired-" + UUID.randomUUID().toString().substring(0, 8);
         LocalDateTime expiredAt = LocalDateTime.now().minusHours(1); // Past expiration
         insertTestPasswordResetToken(jdbcTemplate, userId, expiredToken, expiredAt, null);
 
         // 2. Ejercitar la class under test
-        PasswordResetToken expiredResult = passwordResetTokenJdbcDao.findValidByToken(expiredToken, LocalDateTime.now());
+        PasswordResetToken expiredResult = passwordResetTokenDao.findValidByToken(expiredToken, LocalDateTime.now());
 
         //3. Postcondiciones
         assertNull(expiredResult);
@@ -140,7 +160,7 @@ public class PasswordResetTokenJpaDaoTest {
         String nonExistentToken = NONEXISTENT_PREFIX + UUID.randomUUID().toString().substring(0, 8);
 
         // 2. Ejercitar la class under test
-        PasswordResetToken nonExistentResult = passwordResetTokenJdbcDao.findValidByToken(nonExistentToken, LocalDateTime.now());
+        PasswordResetToken nonExistentResult = passwordResetTokenDao.findValidByToken(nonExistentToken, LocalDateTime.now());
 
         //3. Postcondiciones
         assertNull(nonExistentResult);
@@ -150,17 +170,17 @@ public class PasswordResetTokenJpaDaoTest {
     @Rollback
     public void testMarkUsed(){
         // 1. Precondiciones
-        UUID userId = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST_NAME, LAST_NAME, EMAIL, MOBILE);
+        UUID userId = getUserId1();
         String token = TEST_TOKEN + UUID.randomUUID().toString().substring(0, 8);
         LocalDateTime expiresAt = LocalDateTime.now().plusHours(24);
         insertTestPasswordResetToken(jdbcTemplate, userId, token, expiresAt, null);
         LocalDateTime usedAt = LocalDateTime.now();
 
         // 2. Ejercitar la class under test
-        passwordResetTokenJdbcDao.markUsed(token, usedAt);
+        passwordResetTokenDao.markUsed(token, usedAt);
 
         //3. Postcondiciones
-        PasswordResetToken afterMark = passwordResetTokenJdbcDao.findValidByToken(token, LocalDateTime.now());
+        PasswordResetToken afterMark = passwordResetTokenDao.findValidByToken(token, LocalDateTime.now());
         assertNull(afterMark);
         LocalDateTime dbUsedAt = jdbcTemplate.queryForObject(
                 "SELECT used_at FROM password_reset_tokens WHERE token = ?",
@@ -174,8 +194,8 @@ public class PasswordResetTokenJpaDaoTest {
     @Rollback
     public void testDeleteExpired(){
         // 1. Precondiciones
-        UUID userId1 = insertTestUser(jdbcTemplate, ID_NUMBER, FIRST_NAME, LAST_NAME, EMAIL, MOBILE);
-        UUID userId2 = insertTestUser(jdbcTemplate,TEST_ID_NUMBER_2, TEST_USER_2, TEST_USER_2,  TEST_EMAIL_2, TEST_MOBILE_2);
+        UUID userId1 = getUserId1();
+        UUID userId2 = getUserId2();
 
         String validToken = VALID_PREFIX + UUID.randomUUID().toString().substring(0, 8);
         String expiredToken = EXPIRED_PREFIX + UUID.randomUUID().toString().substring(0, 8);
@@ -199,7 +219,7 @@ public class PasswordResetTokenJpaDaoTest {
         assertEquals(Integer.valueOf(3), countBefore);
 
         // 2. Ejercitar la class under test
-        passwordResetTokenJdbcDao.deleteExpired(now);
+        passwordResetTokenDao.deleteExpired(now);
 
         //3. Postcondiciones
         Integer countAfter = jdbcTemplate.queryForObject(
