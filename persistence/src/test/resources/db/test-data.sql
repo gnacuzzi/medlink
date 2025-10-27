@@ -46,7 +46,7 @@ SELECT uuid_generate_v4(), id, 'MED987654', 'Pediatrics', TIME '00:30:00', NOW()
 FROM users WHERE email = 'lucia@example.com';
 
 INSERT INTO patients (id, user_id, coverage_name, coverage_plan, affiliate_number, created_at, updated_at)
-SELECT uuid_generate_v4(), id, 'BasicCare', 'Plan A', 'AFF654321', NOW(), NOW()
+SELECT uuid_generate_v4(), id, 'HealthPlus', 'Plan A', 'AFF654321', NOW(), NOW()
 FROM users WHERE email = 'luis@example.com';
 
 INSERT INTO patients (id, user_id, coverage_name, coverage_plan, affiliate_number, created_at, updated_at)
@@ -96,11 +96,11 @@ INSERT INTO appointments (id, medic_id, patient_id, appointment_at, reason, dura
 SELECT uuid_generate_v4(), m.id, p.id, TIMESTAMP '2025-10-29 14:00:00', 'Cross consult', TIME '00:20:00', NOW(), NOW()
 FROM medics m JOIN users mu ON m.user_id = mu.id
 JOIN patients p ON 1=1 JOIN users pu ON p.user_id = pu.id
-WHERE mu.email = 'carlos@example.com' AND pu.email = 'sofia@example.com';
+WHERE mu.email = 'carlos@example.com' AND pu.email = 'marie@example.com';
 
 INSERT INTO appointments (id, medic_id, patient_id, appointment_at, reason, duration, created_at, updated_at)
 SELECT uuid_generate_v4(), m.id, p.id, TIMESTAMP '2025-10-30 15:30:00', 'Cross consult', TIME '00:20:00', NOW(), NOW()
 FROM medics m JOIN users mu ON m.user_id = mu.id
 JOIN patients p ON 1=1 JOIN users pu ON p.user_id = pu.id
-WHERE mu.email = 'lucia@example.com' AND pu.email = 'luis@example.com';
+WHERE mu.email = 'albert@example.com' AND pu.email = 'luis@example.com';
 
