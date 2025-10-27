@@ -69,6 +69,7 @@ public class PasswordResetTokenJpaDaoTest {
 
         // 2. Ejercitar la class under test
         passwordResetTokenJdbcDao.create(userId, token, expiresAt);
+        em.flush();
 
         //3. Postcondiciones
         Integer count = jdbcTemplate.queryForObject(

@@ -99,6 +99,7 @@ public class FileJpaDaoTest {
 
         // 2. Ejercitar la class under test
         fileDao.delete(fileId);
+        em.flush();
 
         //3. Postcondiciones
         Integer countAfter = jdbcTemplate.queryForObject(

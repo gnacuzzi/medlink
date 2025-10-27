@@ -56,21 +56,10 @@ FROM users WHERE email = 'sofia@example.com';
 -- Create a couple of folders to reference from exams (use fixed UUIDs so we can reference them)
 INSERT INTO folders (id, created_at, updated_at) VALUES ('00000000-0000-0000-0000-000000000001', NOW(), NOW());
 INSERT INTO folders (id, created_at, updated_at) VALUES ('00000000-0000-0000-0000-000000000002', NOW(), NOW());
+INSERT INTO folders (id, created_at, updated_at) VALUES ('00000000-0000-0000-0000-000000000003', NOW(), NOW());
 
 -- Exams between medics and patients (each medic -> one patient)
-INSERT INTO exams (id, appointment_id, patient_id, medic_id, description, type, order_folder_id, result_folder_id, created_at, updated_at)
-SELECT uuid_generate_v4(), NULL, p.id, m.id, 'Blood test request', 'LAB', '00000000-0000-0000-0000-000000000001', NULL, NOW(), NOW()
-FROM patients p JOIN users pu ON p.user_id = pu.id
-JOIN medics m ON 1=1
-JOIN users mu ON m.user_id = mu.id
-WHERE pu.email = 'marie@example.com' AND mu.email = 'albert@example.com';
-
-INSERT INTO exams (id, appointment_id, patient_id, medic_id, description, type, order_folder_id, result_folder_id, created_at, updated_at)
-SELECT uuid_generate_v4(), NULL, p.id, m.id, 'X-ray request', 'IMG', '00000000-0000-0000-0000-000000000002', NULL, NOW(), NOW()
-FROM patients p JOIN users pu ON p.user_id = pu.id
-JOIN medics m ON 1=1
-JOIN users mu ON m.user_id = mu.id
-WHERE pu.email = 'luis@example.com' AND mu.email = 'carlos@example.com';
+-- (Exams moved to after appointments so they can reference appointment IDs)
 
 -- Cross appointments: Albert <-> Marie (already linked), Carlos <-> Luis, Lucia <-> Sofia, and cross pairings
 INSERT INTO appointments (id, medic_id, patient_id, appointment_at, reason, duration, created_at, updated_at)
@@ -103,4 +92,32 @@ SELECT uuid_generate_v4(), m.id, p.id, TIMESTAMP '2025-10-30 15:30:00', 'Cross c
 FROM medics m JOIN users mu ON m.user_id = mu.id
 JOIN patients p ON 1=1 JOIN users pu ON p.user_id = pu.id
 WHERE mu.email = 'albert@example.com' AND pu.email = 'luis@example.com';
+
+-- Now insert exams referencing the appointments we just created
+INSERT INTO exams (id, appointment_id, patient_id, medic_id, description, type, order_folder_id, result_folder_id, created_at, updated_at)
+SELECT uuid_generate_v4(), a.id, p.id, m.id, 'Blood test request', 'LAB', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002', NOW(), NOW()
+FROM patients p
+JOIN users pu ON p.user_id = pu.id
+JOIN medics m ON 1=1
+JOIN users mu ON m.user_id = mu.id
+JOIN appointments a ON a.medic_id = m.id AND a.patient_id = p.id AND a.appointment_at = TIMESTAMP '2025-10-26 10:00:00'
+WHERE pu.email = 'marie@example.com' AND mu.email = 'albert@example.com';
+
+INSERT INTO exams (id, appointment_id, patient_id, medic_id, description, type, order_folder_id, result_folder_id, created_at, updated_at)
+SELECT uuid_generate_v4(), a.id, p.id, m.id, 'Blood test request', 'LAB', '00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000002', NOW(), NOW()
+FROM patients p
+JOIN users pu ON p.user_id = pu.id
+JOIN medics m ON 1=1
+JOIN users mu ON m.user_id = mu.id
+JOIN appointments a ON a.medic_id = m.id AND a.patient_id = p.id AND a.appointment_at = TIMESTAMP '2025-10-29 14:00:00'
+WHERE pu.email = 'marie@example.com' AND mu.email = 'carlos@example.com';
+
+INSERT INTO exams (id, appointment_id, patient_id, medic_id, description, type, order_folder_id, result_folder_id, created_at, updated_at)
+SELECT uuid_generate_v4(), a.id, p.id, m.id, 'X-ray request', 'IMG', '00000000-0000-0000-0000-000000000002', NULL, NOW(), NOW()
+FROM patients p
+JOIN users pu ON p.user_id = pu.id
+JOIN medics m ON 1=1
+JOIN users mu ON m.user_id = mu.id
+JOIN appointments a ON a.medic_id = m.id AND a.patient_id = p.id AND a.appointment_at = TIMESTAMP '2025-10-27 11:30:00'
+WHERE pu.email = 'luis@example.com' AND mu.email = 'carlos@example.com';
 

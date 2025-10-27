@@ -13,14 +13,14 @@ import java.util.UUID;
 
 public final class TestUtils {
 
-    private static final String  ID_NUMBER = "DNI1234567";
+    private static final String  ID_NUMBER = "DNI000001";
     private static final String  FIRST     = "Ada";
     private static final String  LAST      = "Lovelace";
     private static final LocalDate DOB     = LocalDate.of(1990, 1, 1);
     private static final String  EMAIL     = "ada@example.com";
     private static final String  MOBILE    = "+54-11-5555-0000";
     private static final String  PWD_HASH  = "$2a$10$hashDeEjemplo";
-    private static final String  PATIENT_ID_NUMBER = "DNI2345678";
+    private static final String  PATIENT_ID_NUMBER = "DNI000002";
     private static final String  PATIENT_FIRST     = "Marie";
     private static final String  PATIENT_LAST      = "Curie";
     private static final String  PATIENT_EMAIL     = "marie@example.com";
@@ -30,7 +30,7 @@ public final class TestUtils {
     private static final String AFFILIATE_NUMBER = "AFF123456";
 
     // Medic test data
-    private static final String  MEDIC_ID_NUMBER = "DNI3456789";
+    private static final String  MEDIC_ID_NUMBER = "DNI000003";
     private static final String  MEDIC_FIRST     = "Albert";
     private static final String  MEDIC_LAST      = "Einstein";
     private static final String  MEDIC_EMAIL     = "albert@example.com";
