@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.Exam;
+import ar.edu.itba.paw.model.ExamStatus;
 import ar.edu.itba.paw.model.PaginatedResult;
 
 import java.util.List;
@@ -33,6 +34,8 @@ public interface ExamDao {
     long countPendingObservationsExamsByMedic(UUID medicId);
 
     Exam update(UUID id, Exam exam);
+
+    void updateStatus(UUID id, ExamStatus status);
 
     void delete(UUID id);
 }

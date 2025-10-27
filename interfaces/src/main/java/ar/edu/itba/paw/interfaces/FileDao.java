@@ -12,6 +12,8 @@ public interface FileDao {
 
     List<File> findByFolderId(UUID folderId);
 
+    boolean existsAnyInFolder(UUID folderId);
+
     File create(File file);
 
     void delete(UUID id);

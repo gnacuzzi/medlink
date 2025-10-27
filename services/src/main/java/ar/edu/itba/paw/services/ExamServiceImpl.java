@@ -8,6 +8,7 @@ import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.PatientDao;
 import ar.edu.itba.paw.interfaces.MedicDao;
 import ar.edu.itba.paw.model.Exam;
+import ar.edu.itba.paw.model.ExamStatus;
 import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.Medic;
@@ -31,16 +32,19 @@ public class ExamServiceImpl implements ExamService {
 
     private final ExamDao examDao;
     private final FileService fileService;
+    private final ar.edu.itba.paw.interfaces.FileDao fileDao;
     private final EmailService emailService;
     private final AppointmentService appointmentService;
     private final PatientDao patientDao;
     private final MedicDao medicDao;
 
     @Autowired
-    public ExamServiceImpl(final ExamDao examDao, final FileService fileService, final EmailService emailService,
-            final AppointmentService appointmentService, final PatientDao patientDao, final MedicDao medicDao) {
+    public ExamServiceImpl(final ExamDao examDao, final FileService fileService, final ar.edu.itba.paw.interfaces.FileDao fileDao,
+            final EmailService emailService, final AppointmentService appointmentService, final PatientDao patientDao, 
+            final MedicDao medicDao) {
         this.examDao = examDao;
         this.fileService = fileService;
+        this.fileDao = fileDao;
         this.emailService = emailService;
         this.appointmentService = appointmentService;
         this.patientDao = patientDao;
@@ -343,18 +347,22 @@ public class ExamServiceImpl implements ExamService {
         }
         LOGGER.info("Created result folder with ID: {} for exam", resultFolderId);
 
-        for (File orderFile : orderFiles) {
-            File file = fileService.create(orderFolderId, orderFile);
-            if (file == null) {
-                LOGGER.error("Failed to create order file for exam creation");
-                throw new InvalidParameterException("Failed to create order file");
+        if (orderFiles != null) {
+            for (File orderFile : orderFiles) {
+                File file = fileService.create(orderFolderId, orderFile);
+                if (file == null) {
+                    LOGGER.error("Failed to create order file for exam creation");
+                    throw new InvalidParameterException("Failed to create order file");
+                }
+                LOGGER.info("Added order file {} to exam", orderFile.getFilename());
             }
-            LOGGER.info("Added order file {} to exam", orderFile.getFilename());
         }
 
         Exam createdExam = examDao.create(exam, orderFolderId, resultFolderId);
         LOGGER.info("Successfully created exam with ID: {} for patient: {} and medic: {}",
                 createdExam.getId(), patientId, medicId);
+
+        examDao.updateStatus(createdExam.getId(), ExamStatus.PENDING_PATIENT);
 
         Exam examWithFiles = examDao.findById(createdExam.getId());
 
@@ -405,6 +413,18 @@ public class ExamServiceImpl implements ExamService {
         Exam updatedExam = examDao.update(id, exam);
         LOGGER.info("Successfully updated exam with ID: {}", id);
 
+        if (resultResponse != null) {
+            UUID resultFolderId = updatedExam.getResultFolderId();
+            boolean hasResultFiles = resultFolderId != null && fileDao.existsAnyInFolder(resultFolderId);
+            boolean hasObservations = resultResponse != null && !resultResponse.trim().isEmpty();
+
+            if (hasResultFiles && hasObservations) {
+                examDao.updateStatus(id, ExamStatus.COMPLETED);
+            } else if (hasResultFiles && !hasObservations) {
+                examDao.updateStatus(id, ExamStatus.PENDING_DOCTOR);
+            }
+        }
+
         // Si se actualizó el resultResponse, enviar email al paciente
         if (resultResponse != null && updatedExam != null && updatedExam.getPatient() != null
                 && updatedExam.getPatient().getUser() != null) {
@@ -444,6 +464,8 @@ public class ExamServiceImpl implements ExamService {
         fileService.create(folderId, resultFiles);
         LOGGER.info("Successfully added result files to exam: {}", examId);
 
+        examDao.updateStatus(examId, ExamStatus.PENDING_DOCTOR);
+
         Exam exam = examDao.findById(examId);
         String doctorEmail = null;
         if (exam != null && exam.getMedic() != null && exam.getMedic().getUser() != null) {
@@ -482,6 +504,12 @@ public class ExamServiceImpl implements ExamService {
         }
         fileService.delete(fileId);
         LOGGER.info("Successfully removed result file: {} from exam: {}", fileId, examId);
+
+        UUID resultFolderId = examDao.getResultsFolderId(examId);
+        boolean hasResultFiles = resultFolderId != null && fileDao.existsAnyInFolder(resultFolderId);
+        if (!hasResultFiles) {
+            examDao.updateStatus(examId, ExamStatus.PENDING_PATIENT);
+        }
     }
 
 }

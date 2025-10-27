@@ -68,43 +68,75 @@ public class MedicJpaDao implements MedicDao {
         return query.getResultList();
     }
 
-    //todo: no se si se puede devolver eso o es una lista lo que hay que devolver
     @Override
-    public PaginatedResult<Medic> findAllPaginated(UUID userId, String specialty, String licenseNumber,
-                                                   int page, int pageSize) {
-        final StringBuilder where = new StringBuilder(" WHERE 1=1");
-        final Map<String, Object> params = new HashMap<>();
+    public PaginatedResult<Medic> findAllPaginated(
+            UUID userId,
+            String specialty,
+            String licenseNumber,
+            int page,
+            int pageSize
+    ) {
+        final int safePage = Math.max(1, page);
+        final int safeSize = Math.max(1, pageSize);
+        final int offset   = (safePage - 1) * safeSize;
+
+        StringBuilder where = new StringBuilder(" WHERE 1=1");
+        Map<String, Object> params = new HashMap<>();
 
         if (userId != null) {
-            where.append(" AND m.user.id = :userId");
+            where.append(" AND m.user_id = :userId");
             params.put("userId", userId);
         }
         if (specialty != null && !specialty.trim().isEmpty()) {
-            where.append(" AND LOWER(m.specialty) LIKE :specialty ESCAPE '\\'");
-            params.put("specialty", containsParam(specialty));
+            where.append(" AND LOWER(m.specialty) LIKE LOWER(:specialty)");
+            params.put("specialty", "%" + specialty.trim() + "%");
         }
         if (licenseNumber != null && !licenseNumber.trim().isEmpty()) {
-            where.append(" AND m.licenseNumber = :licenseNumber");
-            params.put("licenseNumber", licenseNumber.trim());
+            where.append(" AND m.license_number LIKE :license");
+            params.put("license", "%" + licenseNumber.trim() + "%");
         }
 
-        final TypedQuery<Long> countQuery = em.createQuery(
-                "SELECT COUNT(m) FROM Medic m JOIN m.user u" + where, Long.class);
-        params.forEach(countQuery::setParameter);
-        final int totalItems = countQuery.getSingleResult().intValue();
+        String countSql =
+                "SELECT COUNT(*) " +
+                        "FROM medics m INNER JOIN users u ON m.user_id = u.id" +
+                        where;
 
-        final int totalPages = (int) Math.ceil((double) totalItems / pageSize);
-        final int offset = (page - 1) * pageSize;
+        Query countQ = em.createNativeQuery(countSql);
+        params.forEach(countQ::setParameter);
+        int totalItems = ((Number) countQ.getSingleResult()).intValue();
+        if (totalItems == 0) return new PaginatedResult<>(List.of(), 0, safeSize, safePage, 0);
 
-        final TypedQuery<Medic> dataQuery = em.createQuery(
-                "SELECT m FROM Medic m JOIN m.user u" + where + " ORDER BY m.createdAt DESC", Medic.class);
-        params.forEach(dataQuery::setParameter);
-        dataQuery.setFirstResult(offset);
-        dataQuery.setMaxResults(pageSize);
+        int totalPages = (int) Math.ceil((double) totalItems / safeSize);
 
-        final List<Medic> medics = dataQuery.getResultList();
-        return new PaginatedResult<>(medics, totalItems, pageSize, page, totalPages);
+        String idSql =
+                "SELECT CAST(m.id AS VARCHAR(36)) AS id " +
+                        "FROM medics m INNER JOIN users u ON m.user_id = u.id" +
+                        where +
+                        " ORDER BY m.created_at DESC";
+
+        Query idQ = em.createNativeQuery(idSql);
+        params.forEach(idQ::setParameter);
+        idQ.setFirstResult(offset);
+        idQ.setMaxResults(safeSize);
+
+        @SuppressWarnings("unchecked")
+        List<String> raw = (List<String>) idQ.getResultList();
+        List<UUID> ids = raw.stream().map(UUID::fromString).toList();
+
+        if (ids.isEmpty()) return new PaginatedResult<>(List.of(), totalItems, safeSize, safePage, totalPages);
+
+        TypedQuery<Medic> dataQ = em.createQuery(
+                "SELECT m FROM Medic m " +
+                        "WHERE m.id IN :ids " +
+                        "ORDER BY m.createdAt DESC",
+                Medic.class
+        );
+        dataQ.setParameter("ids", ids);
+        List<Medic> medics = dataQ.getResultList();
+
+        return new PaginatedResult<>(medics, totalItems, safeSize, safePage, totalPages);
     }
+
 
     private static String containsParam(final String raw) {
         final String s = raw.trim().toLowerCase(java.util.Locale.ROOT);

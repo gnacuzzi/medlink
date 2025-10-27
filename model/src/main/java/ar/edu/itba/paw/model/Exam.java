@@ -46,6 +46,10 @@ public class Exam {
     @Column(name = "result_response")
     private String resultResponse;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ExamStatus status;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -58,6 +62,9 @@ public class Exam {
         updatedAt = createdAt;
         if (id == null) {
             id = UUID.randomUUID();
+        }
+        if (status == null) {
+            status = ExamStatus.PENDING_PATIENT;
         }
     }
 
@@ -175,6 +182,14 @@ public class Exam {
 
     public void setResultResponse(String resultResponse) {
         this.resultResponse = resultResponse;
+    }
+
+    public ExamStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(ExamStatus status) {
+        this.status = status;
     }
 
     public LocalDateTime getCreatedAt() {
