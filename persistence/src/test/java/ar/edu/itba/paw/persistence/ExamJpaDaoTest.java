@@ -527,4 +527,80 @@ public class ExamJpaDaoTest {
         // 3. Postcondiciones
         assertEquals(0, pendingCount);
     }
+
+    @Rollback
+    @Test
+    public void testHasExamBetweenMedicAndPatientTrue(){
+        // 1. Precondiciones
+        UUID patientId = getPatientId1();
+
+        // 2. Ejercitar la class under test
+        boolean hasExam = examDao.hasExamBetweenMedicAndPatient(patientId, "albert@example.com");
+
+        // 3. Postcondiciones
+        assertTrue(hasExam);
+    }
+
+    @Rollback
+    @Test
+    public void testHasExamBetweenMedicAndPatientFalse(){
+        // 1. Precondiciones
+        UUID patientId = getPatientId1();
+
+        // 2. Ejercitar la class under test
+        boolean hasExam = examDao.hasExamBetweenMedicAndPatient(patientId, "ava@example.com");
+
+        // 3. Postcondiciones
+        assertFalse(hasExam);
+    }
+
+    @Rollback
+    @Test
+    public void testCountPendingObservationsExamsByMedic() {
+        // 1. Precondiciones
+        UUID medicId = getMedicId1();
+        byte[] resultContent = "Test result file".getBytes();
+        insertTestFile(jdbcTemplate, UUID.fromString("00000000-0000-0000-0000-000000000002"), "result.pdf", resultContent);
+
+        // 2. Ejercitar la class under test
+        long pendingObservationsCount = examDao.countPendingObservationsExamsByMedic(medicId);
+
+        // 3. Postcondiciones
+        assertEquals(1, pendingObservationsCount);
+    }
+
+    @Rollback
+    @Test
+    public void testFindPendingObservationsExamsByMedic() {
+        // 1. Precondiciones
+        UUID medicId = getMedicId1();
+        byte[] resultContent = "Test result file".getBytes();
+        insertTestFile(jdbcTemplate, UUID.fromString("00000000-0000-0000-0000-000000000002"), "result.pdf", resultContent);
+
+        // 2. Ejercitar la class under test
+        PaginatedResult<Exam> pendingObservations = examDao.findPendingObservationsExamsByMedic(medicId, 1, 10);
+
+        // 3. Postcondiciones
+        assertNotNull(pendingObservations);
+        assertEquals(1, pendingObservations.getTotalItems());
+        assertEquals(1, pendingObservations.getItems().size());
+    }
+
+    @Rollback
+    @Test
+    public void testUpdateStatus() {
+        // 1. Precondiciones
+        UUID examId = getExamId();
+
+        // 2. Ejercitar la class under test
+        examDao.updateStatus(examId, ar.edu.itba.paw.model.ExamStatus.COMPLETED);
+        em.flush();
+
+        // 3. Postcondiciones
+        Exam updatedExam = examDao.findById(examId);
+        assertNotNull(updatedExam);
+        assertEquals(ar.edu.itba.paw.model.ExamStatus.COMPLETED, updatedExam.getStatus());
+    }
+
+
 }

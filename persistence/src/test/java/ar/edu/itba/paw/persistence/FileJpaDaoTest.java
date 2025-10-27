@@ -128,4 +128,32 @@ public class FileJpaDaoTest {
         assertArrayEquals(FILE_CONTENT, foundFile.getFile());
     }
 
+    @Rollback
+    @Test
+    public void testExistsAnyInFolder(){
+        // 1. Precondiciones
+        UUID folderId = insertTestFolder(jdbcTemplate);
+        UUID fileId = insertTestFile(jdbcTemplate, folderId, FILENAME, FILE_CONTENT);
+
+        // 2. Ejercitar la class under test
+        boolean exists = fileDao.existsAnyInFolder(folderId);
+
+        //3. Postcondiciones
+        assertTrue(exists);
+    }
+
+    @Rollback
+    @Test
+    public void testExistsAnyInFolderFalse(){
+        // 1. Precondiciones
+
+        // 2. Ejercitar la class under test
+        boolean notExists = fileDao.existsAnyInFolder(UUID.randomUUID());
+
+        //3. Postcondiciones
+        assertFalse(notExists);
+    }
+
+
+
 }
