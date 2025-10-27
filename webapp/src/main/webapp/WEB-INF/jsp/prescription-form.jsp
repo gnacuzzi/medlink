@@ -10,6 +10,7 @@
 
                     <spring:message code="prescriptionForm.section" var="i18nPrescriptionDetails" />
                     <spring:message code="prescriptionForm.frequency" var="i18nFrequency" />
+                    <spring:message code="prescriptionForm.frequency.placeholder" var="i18nFrequencyPlaceholder" />
                     <spring:message code="prescriptionForm.description" var="i18nDescription" />
                     <spring:message code="prescriptionForm.description.help" var="i18nDescriptionHelp" />
 
@@ -108,7 +109,7 @@
                                         <paw:formField label="${i18nFrequency}" forId="frequency">
                                             <form:input path="frequency" id="frequency"
                                                 cssClass="w-full bg-soft border border-border rounded-xl px-3 py-2.5 text-sm"
-                                                placeholder="e.g., Twice daily, Once a day, etc." />
+                                                placeholder="${i18nFrequencyPlaceholder}" />
                                             <form:errors path="frequency" element="p"
                                                 cssClass="text-xs text-red-600 mt-1" />
                                         </paw:formField>
