@@ -56,6 +56,7 @@ FROM users WHERE email = 'sofia@example.com';
 INSERT INTO folders (id, created_at, updated_at) VALUES ('00000000-0000-0000-0000-000000000001', NOW(), NOW());
 INSERT INTO folders (id, created_at, updated_at) VALUES ('00000000-0000-0000-0000-000000000002', NOW(), NOW());
 INSERT INTO folders (id, created_at, updated_at) VALUES ('00000000-0000-0000-0000-000000000003', NOW(), NOW());
+INSERT INTO folders (id, created_at, updated_at) VALUES ('00000000-0000-0000-0000-000000000004', NOW(), NOW());
 
 INSERT INTO appointments (id, medic_id, patient_id, appointment_at, reason, duration, created_at, updated_at)
 SELECT uuid_generate_v4(), m.id, p.id, TIMESTAMP '2025-10-26 10:00:00', 'Follow-up', TIME '00:30:00', NOW(), NOW()
@@ -86,6 +87,34 @@ SELECT uuid_generate_v4(), m.id, p.id, TIMESTAMP '2025-10-30 15:30:00', 'Cross c
 FROM medics m JOIN users mu ON m.user_id = mu.id
 JOIN patients p ON 1=1 JOIN users pu ON p.user_id = pu.id
 WHERE mu.email = 'albert@example.com' AND pu.email = 'luis@example.com';
+
+INSERT INTO prescriptions (id, patient_id, medic_id, appointment_id, frequency, description, prescription_folder_id, is_bought, created_at, updated_at)
+SELECT uuid_generate_v4(), p.id, m.id, a.id, 'Once a day', 'Take one tablet after breakfast', '00000000-0000-0000-0000-000000000004', false, NOW(), NOW()
+FROM patients p
+JOIN users pu ON p.user_id = pu.id
+JOIN medics m ON 1=1
+JOIN users mu ON m.user_id = mu.id
+JOIN appointments a ON a.medic_id = m.id AND a.patient_id = p.id AND a.appointment_at = TIMESTAMP '2025-10-26 10:00:00'
+WHERE pu.email = 'marie@example.com' AND mu.email = 'albert@example.com';
+
+INSERT INTO prescriptions (id, patient_id, medic_id, appointment_id, frequency, description, prescription_folder_id, is_bought, created_at, updated_at)
+SELECT uuid_generate_v4(), p.id, m.id, a.id, 'Twice a day', 'Apply ointment to affected area', '00000000-0000-0000-0000-000000000004', false, NOW(), NOW()
+FROM patients p
+JOIN users pu ON p.user_id = pu.id
+JOIN medics m ON 1=1
+JOIN users mu ON m.user_id = mu.id
+JOIN appointments a ON a.medic_id = m.id AND a.patient_id = p.id AND a.appointment_at = TIMESTAMP '2025-10-29 14:00:00'
+WHERE pu.email = 'marie@example.com' AND mu.email = 'carlos@example.com';
+
+INSERT INTO prescriptions (id, patient_id, medic_id, appointment_id, frequency, description, prescription_folder_id, is_bought, created_at, updated_at)
+SELECT uuid_generate_v4(), p.id, m.id, a.id, 'Twice a day', 'Apply ointment to affected area', '00000000-0000-0000-0000-000000000004', false, NOW(), NOW()
+FROM patients p
+JOIN users pu ON p.user_id = pu.id
+JOIN medics m ON 1=1
+JOIN users mu ON m.user_id = mu.id
+JOIN appointments a ON a.medic_id = m.id AND a.patient_id = p.id AND a.appointment_at = TIMESTAMP '2025-10-27 11:30:00'
+WHERE pu.email = 'luis@example.com' AND mu.email = 'carlos@example.com';
+
 
 INSERT INTO exams (id, appointment_id, patient_id, medic_id, description, type, order_folder_id, result_folder_id, created_at, updated_at)
 SELECT uuid_generate_v4(), a.id, p.id, m.id, 'Blood test request', 'LAB', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002', NOW(), NOW()
