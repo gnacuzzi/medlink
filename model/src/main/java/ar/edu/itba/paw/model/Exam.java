@@ -43,7 +43,7 @@ public class Exam {
     @Transient
     private List<File> resultFiles;
 
-    @Column
+    @Column(name = "result_response")
     private String resultResponse;
 
     @Enumerated(EnumType.STRING)
