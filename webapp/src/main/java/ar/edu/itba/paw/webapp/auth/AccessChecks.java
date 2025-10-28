@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.ExamService;
+import ar.edu.itba.paw.interfaces.PrescriptionService;
 
 @Component("accessChecks")
 public class AccessChecks {
@@ -16,10 +17,12 @@ public class AccessChecks {
 
     private final ExamService examService;
     private final AppointmentService appointmentService;
+    private final PrescriptionService prescriptionService;
 
-    public AccessChecks(ExamService examService, AppointmentService appointmentService) {
+    public AccessChecks(ExamService examService, AppointmentService appointmentService, PrescriptionService prescriptionService) {
         this.examService = examService;
         this.appointmentService = appointmentService;
+        this.prescriptionService = prescriptionService;
     }
 
     public boolean canSeeExam(Authentication auth, UUID examId) {
@@ -248,6 +251,43 @@ public class AccessChecks {
             return examService.isOwnedByPatientUsername(examId, username);
         } catch (Exception e) {
             LOGGER.warn("Error while evaluating canUploadResult for examId {}: {}", examId, e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean canAccessPrescriptionByIdString(Authentication auth, String prescriptionIdStr) {
+        if(prescriptionIdStr == null)
+            return false;
+        try {
+            UUID prescriptionId = UUID.fromString(prescriptionIdStr);
+            return canAccessPrescription(auth, prescriptionId);
+        } catch (IllegalArgumentException e) {
+            return false;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public boolean canAccessPrescription(Authentication auth, UUID prescriptionId) {
+        try {
+            if (auth == null || !auth.isAuthenticated())
+                return false;
+
+            boolean isMedic = auth.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_MEDIC"));
+            if (isMedic) {
+                return true;
+            }
+
+            boolean isPatient = auth.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_PATIENT"));
+            if (!isPatient)
+                return false;
+
+            String username = auth.getName();
+            return prescriptionService.isOwnedByPatientUsername(prescriptionId, username);
+        } catch (Exception e) {
+            LOGGER.warn("Error while evaluating canAccessPrescription for prescriptionId {}: {}", prescriptionId, e.getMessage());
             return false;
         }
     }

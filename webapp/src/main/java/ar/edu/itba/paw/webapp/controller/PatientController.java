@@ -3,6 +3,7 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.PatientService;
+import ar.edu.itba.paw.interfaces.PrescriptionService;
 import ar.edu.itba.paw.model.*;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import org.slf4j.Logger;
@@ -28,13 +29,15 @@ public class PatientController {
     private final PatientService patientService;
     private final ExamService examService;
     private final AppointmentService appointmentService;
+    private final PrescriptionService prescriptionService;
 
     @Autowired
     public PatientController(final PatientService patientService, final ExamService examService,
-                             final AppointmentService appointmentService) {
+                             final AppointmentService appointmentService, final PrescriptionService prescriptionService) {
         this.patientService = patientService;
         this.examService = examService;
         this.appointmentService = appointmentService;
+        this.prescriptionService = prescriptionService;
     }
 
     // GET /patients
@@ -85,6 +88,8 @@ public class PatientController {
             @RequestParam(value = "examSize", defaultValue = "5") final int examSize,
             @RequestParam(value = "page", defaultValue = "1") final int page,
             @RequestParam(value = "size", defaultValue = "5") final int size,
+            @RequestParam(value = "prescriptionPage", defaultValue = "1") final int prescriptionPage,
+            @RequestParam(value = "prescriptionSize", defaultValue = "5") final int prescriptionSize,
             @RequestParam(value = "showPastAppointments", defaultValue = "false") final boolean showPastAppointments,
             @ModelAttribute("isPatient") boolean isPatient,
             @ModelAttribute("Medic") Medic currentMedic,
@@ -149,6 +154,25 @@ public class PatientController {
         mav.addObject("pageSizeAppointments", paginatedAppointments.getPageSize());
         mav.addObject("hasNextAppointments", paginatedAppointments.hasNext());
         mav.addObject("hasPreviousAppointments", paginatedAppointments.hasPrevious());
+
+        // Load prescriptions for the patient
+        final PaginatedResult<Prescription> paginatedPrescriptions = prescriptionService.findAllPaginated(
+                null, id, null, prescriptionPage, prescriptionSize, null);
+        
+        LOGGER.info("Retrieved {} prescriptions for patient ID: {} (page {} of {}, total: {})", 
+                   paginatedPrescriptions.getItems().size(), id, 
+                   paginatedPrescriptions.getCurrentPage(), paginatedPrescriptions.getTotalPages(), 
+                   paginatedPrescriptions.getTotalItems());
+
+        mav.addObject("paginatedPrescriptions", paginatedPrescriptions);
+        mav.addObject("prescriptions", paginatedPrescriptions.getItems());
+
+        mav.addObject("currentPagePrescriptions", paginatedPrescriptions.getCurrentPage());
+        mav.addObject("totalPagesPrescriptions", paginatedPrescriptions.getTotalPages());
+        mav.addObject("totalItemsPrescriptions", paginatedPrescriptions.getTotalItems());
+        mav.addObject("pageSizePrescriptions", paginatedPrescriptions.getPageSize());
+        mav.addObject("hasNextPrescriptions", paginatedPrescriptions.hasNext());
+        mav.addObject("hasPreviousPrescriptions", paginatedPrescriptions.hasPrevious());
 
         return mav;
     }
