@@ -67,6 +67,8 @@
                             <c:set var="uploadUrl" value="/exams/upload-result/${examObj.id}" />
 
                             <sec:authorize access="hasRole('PATIENT')" var="isPatientRole" />
+                            <sec:authorize access="hasRole('MEDIC')" var="isMedicRole" />
+                            
                             <c:set var="showUploadButton" value="${isPatientRole and empty examObj.resultFiles}" />
 
                             <paw:appLayout pageTitle="${i18nExamTitle}" pageSubtitle="${patient} ${patientFullName}"
@@ -76,8 +78,12 @@
                                 lactionType="${showUploadButton ? 'primary' : ''}" isPatient="${isPatientRole}">
 
                                 <div class="w-full max-w-5xl mx-auto space-y-6">
-                                    <paw:studyOverview description="${descriptionText}" type="${type}"
-                                        requestingdoctor="${doctorName}" />
+                                    <paw:studyOverview 
+                                        description="${descriptionText}" 
+                                        type="${type}"
+                                        requestingdoctor="${doctorName}" 
+                                        examStatus="${examObj.status}"
+                                        isPatient="${isPatientRole}" />
 
                                     <!-- Appointment Information (if exam was created from appointment) -->
                                     <c:if test="${not empty examObj.appointment}">

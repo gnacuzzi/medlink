@@ -11,7 +11,6 @@
               <spring:message code="home.stats.myPatients" var="i18nMyPatients" />
               <spring:message code="home.stats.pendingStudies" var="i18nPendingStudies" />
               <spring:message code="home.pending.studies.empty" var="i18nNoPendingStudies" />
-              <spring:message code="exam.status.pending" var="i18nPending" />
               <spring:message code="home.pending.studies.empty.description" var="i18nAllStudiesCompleted" />
               <spring:message code="home.stats.pendingAppointments" var="i18nPendingAppointments" />
               <spring:message code="home.pending.appointments.empty" var="i18nNoPendingAppointments" />
@@ -161,10 +160,7 @@
                                                 <h3 class="text-base font-semibold text-ink">
                                                   <c:out value="${empty ex.type ? 'Estudio' : ex.type}" />
                                                 </h3>
-                                                <span
-                                                  class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-orange-100 text-orange-800">
-                                                  <c:out value="${i18nPending}" />
-                                                </span>
+                                                <paw:examStatusBadge status="${ex.status}" isPatient="${false}" />
                                               </div>
 
                                               <div
@@ -439,10 +435,7 @@
                                                   <h3 class="text-base font-semibold text-ink">
                                                     <c:out value="${empty ex.type ? 'Estudio' : ex.type}" />
                                                   </h3>
-                                                  <span
-                                                    class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-orange-100 text-orange-800">
-                                                    <spring:message code="exam.status.pending" text="Pendiente" />
-                                                  </span>
+                                                  <paw:examStatusBadge status="${ex.status}" isPatient="${true}" />
                                                 </div>
 
                                                 <div

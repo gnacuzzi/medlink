@@ -325,22 +325,7 @@
                                                                         <span class="text-sm font-medium text-ink">
                                                                             <c:out value="${exam.type}" />
                                                                         </span>
-                                                                        <c:if test="${not empty exam.resultResponse}">
-                                                                            <span
-                                                                                class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                                                                                <spring:message
-                                                                                    code="exam.status.completed"
-                                                                                    text="Completed" />
-                                                                            </span>
-                                                                        </c:if>
-                                                                        <c:if test="${empty exam.resultResponse}">
-                                                                            <span
-                                                                                class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-                                                                                <spring:message
-                                                                                    code="exam.status.pending"
-                                                                                    text="Pending" />
-                                                                            </span>
-                                                                        </c:if>
+                                                                        <paw:examStatusBadge status="${exam.status}" isPatient="${isPatientRole}" />
                                                                     </div>
                                                                     <p class="text-xs text-muted">
                                                                         <c:out value="${exam.description}" />
@@ -619,22 +604,7 @@
                                                                         <span class="text-sm font-medium text-ink">
                                                                             <c:out value="${exam.type}" />
                                                                         </span>
-                                                                        <c:if test="${not empty exam.resultResponse}">
-                                                                            <span
-                                                                                class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                                                                                <spring:message
-                                                                                    code="exam.status.completed"
-                                                                                    text="Completed" />
-                                                                            </span>
-                                                                        </c:if>
-                                                                        <c:if test="${empty exam.resultResponse}">
-                                                                            <span
-                                                                                class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-                                                                                <spring:message
-                                                                                    code="exam.status.pending"
-                                                                                    text="Pending" />
-                                                                            </span>
-                                                                        </c:if>
+                                                                        <paw:examStatusBadge status="${exam.status}" isPatient="${isPatientRole}" />
                                                                     </div>
                                                                     <p class="text-xs text-muted">
                                                                         <c:out value="${exam.description}" />
