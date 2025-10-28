@@ -38,6 +38,16 @@
                             <spring:message code="weekday.saturday" var="saturday" />
                             <spring:message code="weekday.sunday" var="sunday" />
 
+                            <spring:message code="weekday.short.monday" var="mondayShort" />
+                            <spring:message code="weekday.short.tuesday" var="tuesdayShort" />
+                            <spring:message code="weekday.short.wednesday" var="wednesdayShort" />
+                            <spring:message code="weekday.short.thursday" var="thursdayShort" />
+                            <spring:message code="weekday.short.friday" var="fridayShort" />
+                            <spring:message code="weekday.short.saturday" var="saturdayShort" />
+                            <spring:message code="weekday.short.sunday" var="sundayShort" />
+
+                            <spring:message code="calendar.today" var="todayLabel" />
+
                             <spring:message code="month.01" var="month1" />
                             <spring:message code="month.02" var="month2" />
                             <spring:message code="month.03" var="month3" />
@@ -50,6 +60,19 @@
                             <spring:message code="month.10" var="month10" />
                             <spring:message code="month.11" var="month11" />
                             <spring:message code="month.12" var="month12" />
+
+                            <spring:message code="month.short.01" var="monthShort1" />
+                            <spring:message code="month.short.02" var="monthShort2" />
+                            <spring:message code="month.short.03" var="monthShort3" />
+                            <spring:message code="month.short.04" var="monthShort4" />
+                            <spring:message code="month.short.05" var="monthShort5" />
+                            <spring:message code="month.short.06" var="monthShort6" />
+                            <spring:message code="month.short.07" var="monthShort7" />
+                            <spring:message code="month.short.08" var="monthShort8" />
+                            <spring:message code="month.short.09" var="monthShort9" />
+                            <spring:message code="month.short.10" var="monthShort10" />
+                            <spring:message code="month.short.11" var="monthShort11" />
+                            <spring:message code="month.short.12" var="monthShort12" />
 
                             <c:url value="/appointments/create" var="backUrl" />
 
@@ -186,13 +209,13 @@
                                                                 
                                                                 <!-- Days of week header -->
                                                                 <div class="grid grid-cols-7 gap-2 mb-3">
-                                                                    <div class="text-center text-xs font-medium text-muted py-2 uppercase tracking-wide">Lun</div>
-                                                                    <div class="text-center text-xs font-medium text-muted py-2 uppercase tracking-wide">Mar</div>
-                                                                    <div class="text-center text-xs font-medium text-muted py-2 uppercase tracking-wide">Mié</div>
-                                                                    <div class="text-center text-xs font-medium text-muted py-2 uppercase tracking-wide">Jue</div>
-                                                                    <div class="text-center text-xs font-medium text-muted py-2 uppercase tracking-wide">Vie</div>
-                                                                    <div class="text-center text-xs font-medium text-muted py-2 uppercase tracking-wide">Sáb</div>
-                                                                    <div class="text-center text-xs font-medium text-muted py-2 uppercase tracking-wide">Dom</div>
+                                                                    <div class="text-center text-xs font-medium text-muted py-2 uppercase tracking-wide">${mondayShort}</div>
+                                                                    <div class="text-center text-xs font-medium text-muted py-2 uppercase tracking-wide">${tuesdayShort}</div>
+                                                                    <div class="text-center text-xs font-medium text-muted py-2 uppercase tracking-wide">${wednesdayShort}</div>
+                                                                    <div class="text-center text-xs font-medium text-muted py-2 uppercase tracking-wide">${thursdayShort}</div>
+                                                                    <div class="text-center text-xs font-medium text-muted py-2 uppercase tracking-wide">${fridayShort}</div>
+                                                                    <div class="text-center text-xs font-medium text-muted py-2 uppercase tracking-wide">${saturdayShort}</div>
+                                                                    <div class="text-center text-xs font-medium text-muted py-2 uppercase tracking-wide">${sundayShort}</div>
                                                                 </div>
                                                                 
                                                                 <!-- Calendar week grid -->
@@ -469,8 +492,8 @@
                                             // Month abbreviation (for days in different months)
                                             var monthAbbrev = document.createElement('span');
                                             monthAbbrev.className = 'text-xs opacity-75';
-                                            var monthShort = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun',
-                                                            'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dec'][currentDay.getMonth()];
+                                            var monthShort = ['<c:out value="${monthShort1}"/>', '<c:out value="${monthShort2}"/>', '<c:out value="${monthShort3}"/>', '<c:out value="${monthShort4}"/>', '<c:out value="${monthShort5}"/>', '<c:out value="${monthShort6}"/>',
+                                                            '<c:out value="${monthShort7}"/>', '<c:out value="${monthShort8}"/>', '<c:out value="${monthShort9}"/>', '<c:out value="${monthShort10}"/>', '<c:out value="${monthShort11}"/>', '<c:out value="${monthShort12}"/>'][currentDay.getMonth()];
                                             monthAbbrev.textContent = monthShort;
                                             
                                             dayElement.appendChild(dayNumber);
@@ -491,7 +514,7 @@
                                             if (isToday && isAvailable) {
                                                 dayElement.className += ' ring-2 ring-blue-400/50';
                                                 dayNumber.className += ' text-blue-600';
-                                                monthAbbrev.textContent += ' (Hoy)';
+                                                monthAbbrev.textContent += ' (<c:out value="${todayLabel}"/>)';
                                             }
                                             
                                             // Check if this date is selected

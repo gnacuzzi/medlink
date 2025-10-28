@@ -1,23 +1,64 @@
 package ar.edu.itba.paw.model;
 
+import javax.persistence.*;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Model representing a medical prescription
- */
+@Entity
+@Table(name = "prescriptions")
 public class Prescription {
+
+    @Id
+    @GeneratedValue
     private UUID id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "appointment_id", nullable = true)
     private Appointment appointment;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "patient_id", nullable = false)
     private Patient patient;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "medic_id", nullable = false)
     private Medic medic;
+
+    @Column(nullable = false, length = 255)
     private String frequency;
+
+    @Column(nullable = false)
     private String description;
+
+    @Column(name = "prescription_folder_id", nullable = false)
+    private UUID prescriptionFolderId;
+
+    @Transient
     private List<File> prescriptionFiles;
+
+    @Column(name = "is_bought")
     private boolean isBought;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    @PrePersist
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
+        updatedAt = createdAt;
+        if (id == null) {
+            id = UUID.randomUUID();
+        }
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
 
     // Default constructor
     public Prescription() {
@@ -121,5 +162,13 @@ public class Prescription {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public UUID getPrescriptionFolderId() {
+        return prescriptionFolderId;
+    }
+
+    public void setPrescriptionFolderId(UUID prescriptionFolderId) {
+        this.prescriptionFolderId = prescriptionFolderId;
     }
 }

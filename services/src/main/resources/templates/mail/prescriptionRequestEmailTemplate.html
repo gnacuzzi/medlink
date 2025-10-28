@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="#{email.prescription.request.title}">Nueva Solicitud de Prescripción</title>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background-color: #0d47a1; color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0; }
+        .content { background-color: #f9f9f9; padding: 20px; border-radius: 0 0 8px 8px; }
+        .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
+        .info-row { margin-bottom: 10px; }
+        .label { font-weight: bold; color: #0d47a1; }
+    </style>
+</head>
+<body>
+<div class="header">
+    <h1>
+        <a
+                th:href="${appUrl}"
+                target="_blank"
+                rel="noopener noreferrer"
+                th:text="#{app.name}"
+                style="color:#ffffff !important; text-decoration:none !important; display:inline-block; line-height:1.2;"
+        >MedLink</a>
+    </h1>
+    <p th:text="#{email.prescription.request.subtitle}">New Prescription Request</p>
+</div>
+
+<div class="content">
+    <p th:text="#{email.greeting}">Hola,</p>
+    <p th:text="#{email.prescription.request.body}">A new medical prescription request has been received.</p>
+
+    <div th:if="${prescription != null}">
+        <div class="info-row">
+            <span class="label" th:text="#{email.doctor}">Requesting Doctor:</span>
+            <span th:text="${prescription.requestingDoctor != null ? prescription.requestingDoctor.firstName + ' ' + prescription.requestingDoctor.lastName : 'N/A'}">N/A</span>
+        </div>
+    </div>
+
+    <div th:if="${prescription.actionUrl != null}">
+        <p>
+            <a th:href="${prescription.actionUrl}" style="display:inline-block;background:#0d47a1;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none"
+               th:text="#{email.prescription.button}">
+                View Prescription
+            </a>
+        </p>
+    </div>
+
+    <p>
+        <span th:text="#{email.closing}">Regards,</span><br>
+        <span th:text="#{app.team}">MedLink Team</span>
+    </p>
+</div>
+
+<div class="footer">
+    <p th:text="#{email.automatic.message}">This is an automatic email from the MedLink system. Please do not reply to this message.</p>
+</div>
+</body>
+</html>

@@ -71,6 +71,8 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
                 .regexMatchers("/exams/[0-9a-fA-F\\-]{36}").access("@accessChecks.canSeeExamByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
                 .regexMatchers("/appointments/[0-9a-fA-F\\-]{36}").access("@accessChecks.canSeeAppointmentByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
                 .regexMatchers("/files/[0-9a-fA-F\\-]{36}").access("@accessChecks.canAccessFileByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
+                .regexMatchers("/prescriptions/[0-9a-fA-F\\-]{36}").access("@accessChecks.canAccessPrescriptionByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
+                .antMatchers("/prescriptions/create/**").hasRole("MEDIC")
                 .anyRequest().authenticated()
                 .and().formLogin()
                 .defaultSuccessUrl("/", false)

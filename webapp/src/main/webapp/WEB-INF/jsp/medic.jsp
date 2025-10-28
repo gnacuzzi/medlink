@@ -64,15 +64,50 @@
       </c:if>
     </paw:studiesSection>
 
-    <!-- Appointments Section -->
-    <paw:appointmentsSection showToggle="true" isPast="${showPastAppointments}" medicId="${medic.id}">
-      <c:forEach items="${appointments}" var="appointment">
-        <c:set var="appointmentDateFormatted">
-          <paw:dateFormat date="${appointment.appointmentAt}" type="date-long" />
-        </c:set>
-        <c:set var="appointmentTimeFormatted">
-          <paw:dateFormat date="${appointment.appointmentAt}" type="time" />
-        </c:set>
+                <!-- Prescriptions Section -->
+                <paw:prescriptionsSection>
+                  <c:forEach items="${prescriptions}" var="prescription">
+                    <c:set var="prescriptionDateFormatted">
+                      <paw:dateFormat date="${prescription.createdAt}" type="date-long" />
+                    </c:set>
+                    <paw:prescriptionCard title="${prescription.description}"
+                      frequency="${prescription.frequency}"
+                      date="${prescriptionDateFormatted}" doctor="${prescription.medic.firstName} ${prescription.medic.lastName}"
+                      prescriptionDescription="${prescription.description}" viewHref="/prescriptions/${prescription.id}" />
+                  </c:forEach>
+
+                  <c:if test="${empty prescriptions}">
+                    <div class="text-center py-8 text-muted">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 mx-auto mb-4 text-muted" fill="none"
+                        viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                          d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      </svg>
+                      <p class="text-lg font-medium mb-2">
+                        <spring:message code="prescriptions.empty.patient.title" />
+                      </p>
+                      <p class="text-sm">
+                        <spring:message code="prescriptions.empty.patient.description" />
+                      </p>
+                    </div>
+                  </c:if>
+
+                  <c:if test="${not empty paginatedPrescriptions}">
+                    <c:url value="/medics/${medic.id}" var="medicPrescriptionsBaseUrl" />
+                    <paw:pagination paginatedResult="${paginatedPrescriptions}" baseUrl="${medicPrescriptionsBaseUrl}"
+                      defaultSize="5" pageParam="prescriptionPage" sizeParam="prescriptionSize" />
+                  </c:if>
+                </paw:prescriptionsSection>
+
+                <!-- Appointments Section -->
+                <paw:appointmentsSection showToggle="true" isPast="${showPastAppointments}" medicId="${medic.id}">
+                  <c:forEach items="${appointments}" var="appointment">
+                    <c:set var="appointmentDateFormatted">
+                      <paw:dateFormat date="${appointment.appointmentAt}" type="date-long" />
+                    </c:set>
+                    <c:set var="appointmentTimeFormatted">
+                      <paw:dateFormat date="${appointment.appointmentAt}" type="time" />
+                    </c:set>
 
         <paw:appointmentCard
           patientName="${appointment.patient.user.firstName} ${appointment.patient.user.lastName}"
