@@ -224,13 +224,14 @@ public class ExamController {
         mav.addObject("patient", patient);
         mav.addObject("currentMedic", currentMedic);
 
-        // Set back URL based on appointmentId presence
+        // Set back URL based on appointmentId presence. Use the servlet context path
+        String contextPath = request.getContextPath() != null ? request.getContextPath() : "";
         String backUrl;
         if (appointmentId != null) {
-            backUrl = "/appointments/" + appointmentId;
+            backUrl = contextPath + "/appointments/" + appointmentId;
             mav.addObject("appointmentId", appointmentId);
         } else {
-            backUrl = "/patients/" + patientId;
+            backUrl = contextPath + "/patients/" + patientId;
         }
         mav.addObject("backUrl", backUrl);
 
