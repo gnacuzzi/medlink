@@ -129,7 +129,7 @@ public class AccessChecks {
             if (!isPatient)
                 return false;
 
-            return examService.isFileOwnedByPatientUsername(fileId, username);
+            return examService.isFileOwnedByPatientUsername(fileId, username) || prescriptionService.isFileOwnedByPatientUsername(fileId, username);
         } catch (Exception e) {
             LOGGER.warn("Error while evaluating canAccessFile for fileId {}: {}", fileId, e.getMessage());
             return false;
