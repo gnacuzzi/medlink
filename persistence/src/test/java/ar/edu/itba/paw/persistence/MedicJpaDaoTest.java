@@ -159,6 +159,7 @@ public class MedicJpaDaoTest {
         );
         jdbcTemplate.update("DELETE FROM appointments WHERE medic_id = ?", medicId);
         jdbcTemplate.update("DELETE FROM exams WHERE medic_id = ?", medicId);
+        jdbcTemplate.update("DELETE FROM prescriptions WHERE medic_id = ?", medicId);
 
 
         // 2. Ejercitar la class under test

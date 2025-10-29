@@ -139,6 +139,7 @@ public class PatientJpaDaoTest {
         UUID patientId = getPatientId1();
         jdbcTemplate.update("DELETE FROM appointments WHERE patient_id = ?", patientId);
         jdbcTemplate.update("DELETE FROM exams WHERE patient_id = ?", patientId);
+        jdbcTemplate.update("DELETE FROM prescriptions WHERE patient_id = ?", patientId);
 
         // 2. Ejercitar la class under test
         patientDao.delete(patientId);
