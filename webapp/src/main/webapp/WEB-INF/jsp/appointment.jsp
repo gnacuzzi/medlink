@@ -61,10 +61,10 @@
                             <sec:authorize access="hasRole('PATIENT')" var="isPatientRole" />
                             <sec:authorize access="hasRole('MEDIC')" var="isMedicRole" />
 
-                            <c:set
+                            <c:url
                                 value="/exams/create/${appointment.patient.id}?appointmentId=${appointment.id}"
                                 var="requestExamUrl" />
-                            <c:set
+                            <c:url
                                 value="/prescriptions/create/${appointment.patient.id}?appointmentId=${appointment.id}"
                                 var="createPrescriptionUrl" />
 
