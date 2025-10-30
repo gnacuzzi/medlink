@@ -25,7 +25,9 @@
                             <spring:message code="appointment.duration.minute" var="appointmentDurationMinute" />
                             <spring:message code="appointment.duration.minutes" var="appointmentDurationMinutes" />
                             <spring:message code="viewDetailsButton.title" var="viewDetailsTitle" />
-                            <spring:message code="appointment.request.exam" var="requestExamText" />
+                            <spring:message code="dropdown.new.study" var="requestExamText" />
+                            <spring:message code="appointment.create.prescription" var="createPrescriptionText" />
+                            <spring:message code="appointment.new.title" var="newTitle" />
 
                             <c:url value="/appointments" var="backUrl" />
 
@@ -59,8 +61,12 @@
                             <sec:authorize access="hasRole('PATIENT')" var="isPatientRole" />
                             <sec:authorize access="hasRole('MEDIC')" var="isMedicRole" />
 
-                            <c:set value="/exams/create/${appointment.patient.id}?appointmentId=${appointment.id}"
+                            <c:url
+                                value="/exams/create/${appointment.patient.id}?appointmentId=${appointment.id}"
                                 var="requestExamUrl" />
+                            <c:url
+                                value="/prescriptions/create/${appointment.patient.id}?appointmentId=${appointment.id}"
+                                var="createPrescriptionUrl" />
 
                             <c:choose>
                                 <c:when test="${isMedicRole}">
@@ -68,8 +74,13 @@
                                         pageSubtitle="${appointmentDateFormatted} - ${appointmentTimeFormatted}"
                                         activeNav="appointments" backHref="${backUrl}"
                                         avatarText="${fn:substring(appointment.medic.user.firstName,0,1)}${fn:substring(appointment.medic.user.lastName,0,1)}"
-                                        isPatient="${isPatientRole}" ractionHref="${requestExamUrl}"
-                                        ractionText="${requestExamText}" ractionType="add">
+                                        isPatient="${isPatientRole}" dropdownId="appointmentActions"
+                                        dropdownMainText="${newTitle}" dropdownItem1Text="${requestExamText}"
+                                        dropdownItem1Href="${requestExamUrl}"
+                                        dropdownItem1Icon='<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" /></svg>'
+                                        dropdownItem2Text="${createPrescriptionText}"
+                                        dropdownItem2Href="${createPrescriptionUrl}"
+                                        dropdownItem2Icon='<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>'>
 
                                         <div class="w-full max-w-4xl mx-auto space-y-6">
 
@@ -314,22 +325,7 @@
                                                                         <span class="text-sm font-medium text-ink">
                                                                             <c:out value="${exam.type}" />
                                                                         </span>
-                                                                        <c:if test="${not empty exam.resultResponse}">
-                                                                            <span
-                                                                                class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                                                                                <spring:message
-                                                                                    code="exam.status.completed"
-                                                                                    text="Completed" />
-                                                                            </span>
-                                                                        </c:if>
-                                                                        <c:if test="${empty exam.resultResponse}">
-                                                                            <span
-                                                                                class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-                                                                                <spring:message
-                                                                                    code="exam.status.pending"
-                                                                                    text="Pending" />
-                                                                            </span>
-                                                                        </c:if>
+                                                                        <paw:examStatusBadge status="${exam.status}" isPatient="${isPatientRole}" />
                                                                     </div>
                                                                     <p class="text-xs text-muted">
                                                                         <c:out value="${exam.description}" />
@@ -608,22 +604,7 @@
                                                                         <span class="text-sm font-medium text-ink">
                                                                             <c:out value="${exam.type}" />
                                                                         </span>
-                                                                        <c:if test="${not empty exam.resultResponse}">
-                                                                            <span
-                                                                                class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                                                                                <spring:message
-                                                                                    code="exam.status.completed"
-                                                                                    text="Completed" />
-                                                                            </span>
-                                                                        </c:if>
-                                                                        <c:if test="${empty exam.resultResponse}">
-                                                                            <span
-                                                                                class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-                                                                                <spring:message
-                                                                                    code="exam.status.pending"
-                                                                                    text="Pending" />
-                                                                            </span>
-                                                                        </c:if>
+                                                                        <paw:examStatusBadge status="${exam.status}" isPatient="${isPatientRole}" />
                                                                     </div>
                                                                     <p class="text-xs text-muted">
                                                                         <c:out value="${exam.description}" />

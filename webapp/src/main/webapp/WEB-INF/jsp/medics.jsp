@@ -41,8 +41,26 @@
 
 
                             <c:if test="${empty medics}">
-                                <div class="text-muted text-sm">
-                                    <c:out value="${medicsnotfound}" />
+                                <spring:message code="medics.empty.title" var="emptyTitle" />
+                                <spring:message code="medics.empty.description" var="emptyDescription" />
+                                <spring:message code="medics.empty.cta" var="emptyCta" />
+                                
+                                <div class="text-center py-12">
+                                    <div class="text-muted text-lg font-medium mb-2">
+                                        <c:out value="${emptyTitle}" />
+                                    </div>
+                                    <div class="text-muted text-sm mb-6">
+                                        <c:out value="${emptyDescription}" />
+                                    </div>
+                                    
+                                    <c:url value="/medics" var="exploreMedicsUrl" />
+                                    <a href="${exploreMedicsUrl}" 
+                                       class="inline-flex items-center gap-2 font-medium px-6 py-3 text-base rounded-full bg-primary text-white shadow-lg hover:bg-primaryLight active:bg-primaryDark focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 transition-all duration-200">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                                        </svg>
+                                        <c:out value="${emptyCta}" />
+                                    </a>
                                 </div>
                             </c:if>
                         </div>

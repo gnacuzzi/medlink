@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
+import ar.edu.itba.paw.interfaces.ScheduleDao;
 import ar.edu.itba.paw.model.Schedule;
 import ar.edu.itba.paw.persistence.config.TestConfig;
 import org.junit.Before;
@@ -12,6 +13,8 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
@@ -19,24 +22,23 @@ import java.util.List;
 import java.util.UUID;
 
 import static ar.edu.itba.paw.persistence.TestUtils.insertTestSchedule;
-import static ar.edu.itba.paw.persistence.TestUtils.insertTestUserAndMedic;
 import static org.junit.Assert.*;
 
 @RunWith(SpringJUnit4ClassRunner.class)
 @ContextConfiguration(classes = {TestConfig.class})
 @Transactional
-public class ScheduleJdbcDaoTest {
+public class ScheduleJpaDaoTest {
     private static final DayOfWeek TEST_WEEKDAY = DayOfWeek.MONDAY;
     private static final DayOfWeek TEST_TUESDAY = DayOfWeek.TUESDAY;
     private static final DayOfWeek TEST_WEDNESDAY = DayOfWeek.WEDNESDAY;
-    
+
     private static final LocalTime TEST_START_TIME_8 = LocalTime.of(8, 0);
     private static final LocalTime TEST_START_TIME_9 = LocalTime.of(9, 0);
     private static final LocalTime TEST_START_TIME_10 = LocalTime.of(10, 0);
     private static final LocalTime TEST_START_TIME_10_30 = LocalTime.of(10, 30);
     private static final LocalTime TEST_START_TIME_14 = LocalTime.of(14, 0);
     private static final LocalTime TEST_START_TIME_18 = LocalTime.of(18, 0);
-    
+
     private static final LocalTime TEST_END_TIME_11 = LocalTime.of(11, 0);
     private static final LocalTime TEST_END_TIME_12 = LocalTime.of(12, 0);
     private static final LocalTime TEST_END_TIME_15 = LocalTime.of(15, 0);
@@ -48,14 +50,27 @@ public class ScheduleJdbcDaoTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private ScheduleJdbcDao scheduleJdbcDao;
+    private ScheduleDao scheduleDao;
 
     @Autowired
     private DataSource ds;
 
+    @PersistenceContext
+    private EntityManager em;
+
     @Before
     public void setUp() {
         jdbcTemplate = new JdbcTemplate(ds);
+    }
+
+    private UUID getMedicId1() {
+        return UUID.fromString(
+                jdbcTemplate.queryForObject(
+                        "SELECT m.id FROM medics m JOIN users u ON m.user_id = u.id WHERE u.email = ?",
+                        String.class,
+                        "albert@example.com"
+                )
+        );
     }
 
 
@@ -63,10 +78,10 @@ public class ScheduleJdbcDaoTest {
     @Test
     public void testCreate(){
         // 1. Precondiciones
-        UUID medicId = insertTestUserAndMedic(jdbcTemplate);
+        UUID medicId = getMedicId1();
 
         // 2. Ejercitar la class under test
-        Schedule schedule = scheduleJdbcDao.create(medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
+        Schedule schedule = scheduleDao.create(medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
 
         //3. Postcondiciones
         assertNotNull(schedule);
@@ -80,33 +95,31 @@ public class ScheduleJdbcDaoTest {
     @Test
     public void testDelete(){
         // 1. Precondiciones
-        UUID medicId = insertTestUserAndMedic(jdbcTemplate);
+        UUID medicId = getMedicId1();
         UUID scheduleId = insertTestSchedule(jdbcTemplate,medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
 
         // 2. Ejercitar la class under test
-        scheduleJdbcDao.delete(scheduleId);
+        scheduleDao.delete(scheduleId);
+        em.flush();
 
         // 3. Postcondiciones
-        try {
-            Schedule deletedSchedule = scheduleJdbcDao.findById(scheduleId);
-            fail("Expected schedule to be deleted");
-        } catch (Exception e) {
-        }
+        Schedule deletedSchedule = scheduleDao.findById(scheduleId);
+        assertNull(deletedSchedule);
     }
 
     @Rollback
     @Test
     public void testDeleteByMedicId(){
         // 1. Precondiciones
-        UUID medicId = insertTestUserAndMedic(jdbcTemplate);
+        UUID medicId = getMedicId1();
         insertTestSchedule(jdbcTemplate,medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
         insertTestSchedule(jdbcTemplate,medicId, TEST_TUESDAY, TEST_START_TIME_9, TEST_END_TIME_17);
-        
+
         // 2. Ejercitar la class under test
-        scheduleJdbcDao.deleteByMedicId(medicId);
+        scheduleDao.deleteByMedicId(medicId);
 
         // 3. Postcondiciones
-        List<Schedule> afterDelete = scheduleJdbcDao.findByMedicId(medicId);
+        List<Schedule> afterDelete = scheduleDao.findByMedicId(medicId);
         assertEquals(0, afterDelete.size());
     }
 
@@ -114,11 +127,11 @@ public class ScheduleJdbcDaoTest {
     @Test
     public void testFindById(){
         // 1. Precondiciones
-        UUID medicId = insertTestUserAndMedic(jdbcTemplate);
+        UUID medicId = getMedicId1();
         UUID scheduleId = insertTestSchedule(jdbcTemplate,medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
 
         // 2. Ejercitar la class under test
-        Schedule foundSchedule = scheduleJdbcDao.findById(scheduleId);
+        Schedule foundSchedule = scheduleDao.findById(scheduleId);
 
         //3. Postcondiciones
         assertNotNull(foundSchedule);
@@ -131,12 +144,12 @@ public class ScheduleJdbcDaoTest {
     @Test
     public void testFindByMedicId(){
         // 1. Precondiciones
-        UUID medicId = insertTestUserAndMedic(jdbcTemplate);
+        UUID medicId = getMedicId1();
         insertTestSchedule(jdbcTemplate,medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
         insertTestSchedule(jdbcTemplate,medicId, TEST_TUESDAY, TEST_START_TIME_9, TEST_END_TIME_17);
 
         // 2. Ejercitar la class under test
-        List<Schedule> schedules = scheduleJdbcDao.findByMedicId(medicId);
+        List<Schedule> schedules = scheduleDao.findByMedicId(medicId);
 
         //3. Postcondiciones
         assertNotNull(schedules);
@@ -148,12 +161,12 @@ public class ScheduleJdbcDaoTest {
     @Test
     public void testFindByMedicIdAndWeekday(){
         // 1. Precondiciones
-        UUID medicId = insertTestUserAndMedic(jdbcTemplate);
+        UUID medicId = getMedicId1();
         insertTestSchedule(jdbcTemplate,medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
         insertTestSchedule(jdbcTemplate,medicId, TEST_TUESDAY, TEST_START_TIME_9, TEST_END_TIME_17);
 
         // 2. Ejercitar la class under test
-        List<Schedule> mondaySchedules = scheduleJdbcDao.findByMedicIdAndWeekday(medicId, TEST_WEEKDAY);
+        List<Schedule> mondaySchedules = scheduleDao.findByMedicIdAndWeekday(medicId, TEST_WEEKDAY);
 
         //3. Postcondiciones
         assertNotNull(mondaySchedules);
@@ -166,11 +179,11 @@ public class ScheduleJdbcDaoTest {
     @Test
     public void testHasTimeConflict(){
         // 1. Precondiciones
-        UUID medicId = insertTestUserAndMedic(jdbcTemplate);
+        UUID medicId = getMedicId1();
         insertTestSchedule(jdbcTemplate,medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
 
         // 2. Ejercitar la class under test
-        boolean hasConflict = scheduleJdbcDao.hasTimeConflict(medicId, TEST_WEEKDAY, 
+        boolean hasConflict = scheduleDao.hasTimeConflict(medicId, TEST_WEEKDAY,
                 TEST_START_TIME_10, TEST_END_TIME_12, null);
 
         //3. Postcondiciones
@@ -181,11 +194,11 @@ public class ScheduleJdbcDaoTest {
     @Test
     public void testHasTimeConflictExcludingItself(){
         // 1. Precondiciones
-        UUID medicId = insertTestUserAndMedic(jdbcTemplate);
+        UUID medicId = getMedicId1();
         UUID scheduleId = insertTestSchedule(jdbcTemplate,medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
 
         // 2. Ejercitar la class under test
-        boolean hasConflictExcludingItself = scheduleJdbcDao.hasTimeConflict(medicId, TEST_WEEKDAY, 
+        boolean hasConflictExcludingItself = scheduleDao.hasTimeConflict(medicId, TEST_WEEKDAY,
                 TEST_START_TIME_9, TEST_END_TIME_17, scheduleId);
 
         //3. Postcondiciones
@@ -196,11 +209,11 @@ public class ScheduleJdbcDaoTest {
     @Test
     public void testIsMedicAvailableAt(){
         // 1. Precondiciones
-        UUID medicId = insertTestUserAndMedic(jdbcTemplate);
+        UUID medicId = getMedicId1();
         insertTestSchedule(jdbcTemplate,medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
 
         // 2. Ejercitar la class under test
-        boolean isAvailable = scheduleJdbcDao.isMedicAvailableAt(medicId, TEST_WEEKDAY, TEST_START_TIME_10);
+        boolean isAvailable = scheduleDao.isMedicAvailableAt(medicId, TEST_WEEKDAY, TEST_START_TIME_10);
 
         //3. Postcondiciones
         assertTrue(isAvailable);
@@ -210,9 +223,9 @@ public class ScheduleJdbcDaoTest {
     @Test
     public void testUpdate(){
         // 1. Precondiciones
-        UUID medicId = insertTestUserAndMedic(jdbcTemplate);
+        UUID medicId = getMedicId1();
         UUID scheduleId = insertTestSchedule(jdbcTemplate,medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
-        
+
         Schedule schedule = new Schedule();
         schedule.setId(scheduleId);
         schedule.setMedicId(medicId);
@@ -221,7 +234,7 @@ public class ScheduleJdbcDaoTest {
         schedule.setEndTime(TEST_END_TIME_18);
 
         // 2. Ejercitar la class under test
-        Schedule updatedSchedule = scheduleJdbcDao.update(schedule);
+        Schedule updatedSchedule = scheduleDao.update(schedule);
 
         // 3. Postcondiciones
         assertNotNull(updatedSchedule);
@@ -235,14 +248,14 @@ public class ScheduleJdbcDaoTest {
     @Test
     public void testFindSchedulesByMedicAndWeekdayFilter(){
         // 1. Precondiciones
-        UUID medicId = insertTestUserAndMedic(jdbcTemplate);
+        UUID medicId = getMedicId1();
         insertTestSchedule(jdbcTemplate,medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
         insertTestSchedule(jdbcTemplate,medicId, TEST_TUESDAY, TEST_START_TIME_10, TEST_END_TIME_18);
         insertTestSchedule(jdbcTemplate,medicId, TEST_WEDNESDAY, TEST_START_TIME_8, TEST_END_TIME_16);
         insertTestSchedule(jdbcTemplate,medicId, TEST_WEEKDAY, TEST_START_TIME_18, TEST_END_TIME_20);
 
         // 2. Ejercitar la class under test
-        List<Schedule> mondaySchedules = scheduleJdbcDao.findByMedicIdAndWeekday(medicId, TEST_WEEKDAY);
+        List<Schedule> mondaySchedules = scheduleDao.findByMedicIdAndWeekday(medicId, TEST_WEEKDAY);
 
         // 3. Postcondiciones
         assertNotNull(mondaySchedules);
@@ -257,13 +270,13 @@ public class ScheduleJdbcDaoTest {
     @Test
     public void testHasTimeConflictWithMultipleSchedules(){
         // 1. Precondiciones
-        UUID medicId = insertTestUserAndMedic(jdbcTemplate);
+        UUID medicId = getMedicId1();
         insertTestSchedule(jdbcTemplate,medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_12);
         insertTestSchedule(jdbcTemplate,medicId, TEST_WEEKDAY, TEST_START_TIME_14, TEST_END_TIME_17);
         insertTestSchedule(jdbcTemplate,medicId, TEST_TUESDAY, TEST_START_TIME_9, TEST_END_TIME_17);
 
         // 2. Ejercitar la class under test
-        boolean hasConflictMorning = scheduleJdbcDao.hasTimeConflict(medicId, TEST_WEEKDAY, 
+        boolean hasConflictMorning = scheduleDao.hasTimeConflict(medicId, TEST_WEEKDAY,
                 TEST_START_TIME_10, TEST_END_TIME_11, null);
 
         // 3. Postcondiciones
@@ -274,13 +287,13 @@ public class ScheduleJdbcDaoTest {
     @Test
     public void testMedicAvailabilityAcrossMultipleSchedules(){
         // 1. Precondiciones
-        UUID medicId = insertTestUserAndMedic(jdbcTemplate);
+        UUID medicId = getMedicId1();
         insertTestSchedule(jdbcTemplate,medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_12);
         insertTestSchedule(jdbcTemplate,medicId, TEST_WEEKDAY, TEST_START_TIME_14, TEST_END_TIME_17);
         insertTestSchedule(jdbcTemplate,medicId, TEST_TUESDAY, TEST_START_TIME_10, TEST_END_TIME_15);
 
         // 2. Ejercitar la class under test
-        boolean availableMondayMorning = scheduleJdbcDao.isMedicAvailableAt(medicId, TEST_WEEKDAY, TEST_START_TIME_10_30);
+        boolean availableMondayMorning = scheduleDao.isMedicAvailableAt(medicId, TEST_WEEKDAY, TEST_START_TIME_10_30);
 
         // 3. Postcondiciones
         assertTrue(availableMondayMorning);

@@ -5,6 +5,9 @@ import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.ExamDao;
 import ar.edu.itba.paw.interfaces.EmailService;
 import ar.edu.itba.paw.interfaces.FileService;
+import ar.edu.itba.paw.interfaces.PatientDao;
+import ar.edu.itba.paw.interfaces.MedicDao;
+import ar.edu.itba.paw.interfaces.FileDao;
 import ar.edu.itba.paw.model.*;
 
 import org.junit.Test;
@@ -32,8 +35,6 @@ public class ExamServiceImplTest {
 
     private static final UUID ORDER_FOLDER_ID = UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffffffff");
     private static final UUID RESULT_FOLDER_ID = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
-    private static final UUID MEDIC_ID = UUID.randomUUID();
-    private static final UUID PATIENT_ID = UUID.randomUUID();
     private static final String ID_NUMBER = "DNI1234567";
     private static final String FIRST = "Juan";
     private static final String LAST = "Pérez";
@@ -55,14 +56,20 @@ public class ExamServiceImplTest {
     private ExamDao examDaoMock;
 
     @Mock
-    private AppointmentDao appointmentDaoMock;
-    
-    @Mock
     private AppointmentService appointmentServiceMock;
     
     @Mock
     private FileService fileServiceMock;
     
+    @Mock
+    private PatientDao patientDaoMock;
+
+    @Mock
+    private MedicDao medicDaoMock;
+
+    @Mock
+    private FileDao fileDaoMock;
+
     @Mock
     private EmailService emailServiceMock;
 
@@ -92,6 +99,8 @@ public class ExamServiceImplTest {
         
         when(examDaoMock.create(org.mockito.ArgumentMatchers.any(Exam.class), eq(ORDER_FOLDER_ID), eq(RESULT_FOLDER_ID)))
                 .thenReturn(createdExam);
+        when(patientDaoMock.findById(patientId)).thenReturn(patient);
+        when(medicDaoMock.findById(medicId)).thenReturn(medic);
 
         // 2. Ejercitar la class under class
         Exam exam = examService.create(patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFiles, null);
@@ -220,8 +229,15 @@ public class ExamServiceImplTest {
         UUID patientId = UUID.randomUUID();
         UUID medicId = UUID.randomUUID();
         List<File> orderFiles = List.of();
-        
-        when(fileServiceMock.createFolder()).thenReturn(null); // Simula falla en crear folder
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "es");
+        Patient patient = new Patient(user, "OSDE", "Plan 210", "12345678");
+        User medicUser = new User("DNI8765432", "Dr. María", "González",
+            LocalDate.of(1985, 5, 15), "maria@example.com", "+54-11-5555-0001", PWD_HASH, "es");
+        Medic medic = new Medic(medicUser, LICENSE_NUMBER, SPECIALTY);
+        when(patientDaoMock.findById(patientId)).thenReturn(patient);
+        when(medicDaoMock.findById(medicId)).thenReturn(medic);
+
+        when(fileServiceMock.createFolder()).thenReturn(null);
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
         try {
@@ -238,10 +254,17 @@ public class ExamServiceImplTest {
         UUID patientId = UUID.randomUUID();
         UUID medicId = UUID.randomUUID();
         List<File> orderFiles = List.of();
-        
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "es");
+        Patient patient = new Patient(user, "OSDE", "Plan 210", "12345678");
+        User medicUser = new User("DNI8765432", "Dr. María", "González",
+            LocalDate.of(1985, 5, 15), "maria@example.com", "+54-11-5555-0001", PWD_HASH, "es");
+        Medic medic = new Medic(medicUser, LICENSE_NUMBER, SPECIALTY);
+        when(patientDaoMock.findById(patientId)).thenReturn(patient);
+        when(medicDaoMock.findById(medicId)).thenReturn(medic);
+
         when(fileServiceMock.createFolder())
-                .thenReturn(ORDER_FOLDER_ID) // Primera llamada exitosa (order folder)
-                .thenReturn(null); // Segunda llamada falla (result folder)
+            .thenReturn(ORDER_FOLDER_ID)
+            .thenReturn(null);
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
         try {

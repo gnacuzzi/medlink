@@ -1,21 +1,52 @@
 package ar.edu.itba.paw.model;
 
+import javax.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+@Entity
+//@Inheritance(strategy = InheritanceType.TABLE_PER_CLASS) //no estoy 100% seguro si esto va
+@Table(name = "users")
 public class User {
+
+    @Id
+    @GeneratedValue
     private UUID id;
+    @Column(name = "id_number", nullable = false, unique = true, length = 10)
     private String idNumber;
+    @Column(name = "first_name", nullable = false, length = 64)
     private String firstName;
+    @Column(name = "last_name", nullable = false, length = 64)
     private String lastName;
+    @Column(name = "date_of_birth", nullable = false)
     private LocalDate dateOfBirth;
+    @Column(nullable = false, unique = true, length = 80)
     private String email;
+    @Column(nullable = false, unique = true, length = 20)
     private String mobile;
+    @Column(name = "password_hash", nullable = false)
     private String passwordHash;
+    @Column(name = "created_at")
     private LocalDateTime createdAt;
+    @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+    @Column(nullable = false, length = 5)
     private String locale;
+
+    @PrePersist
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
+        updatedAt = LocalDateTime.now();
+        if (id == null) {
+            id = UUID.randomUUID();
+        }
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
 
     // Default constructor
     public User() {

@@ -1,19 +1,50 @@
 package ar.edu.itba.paw.model;
 
+import javax.persistence.*;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-/**
- * Model representing a patient entity
- */
+@Entity
+//@Inheritance(strategy = InheritanceType.TABLE_PER_CLASS) //no estoy 100% seguro si esto va
+@Table(name = "patients")
 public class Patient {
+
+    @Id
+    @GeneratedValue
     private UUID id;
+
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false, unique = true)
     private User user;
+
+    @Column(name = "coverage_name", nullable = false, length = 255)
     private String coverageName;
+
+    @Column(name = "coverage_plan", nullable = false, length = 255)
     private String coveragePlan;
+
+    @Column(name = "affiliate_number", nullable = false, unique = true, length = 50)
     private String affiliateNumber;
+
+    @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
+
+    @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    @PrePersist
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
+        updatedAt = LocalDateTime.now();
+        if (id == null) {
+            id = UUID.randomUUID();
+        }
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
 
     // Default constructor
     public Patient() {

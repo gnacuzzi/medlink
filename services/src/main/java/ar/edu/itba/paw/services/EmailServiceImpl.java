@@ -5,6 +5,7 @@ import ar.edu.itba.paw.interfaces.FileService;
 import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.File;
+import ar.edu.itba.paw.model.Prescription;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -399,5 +400,66 @@ public class EmailServiceImpl implements EmailService {
         String html = templateEngine.process("mail/welcomeMedicEmailTemplate", ctx);
         sendHtmlEmail(to, subject, html);
         LOGGER.info("Successfully sent welcome email to medic: {}", to);
+    }
+
+    @Async
+    @Override
+    public void sendPrescriptionRequestEmail(String to, Prescription prescription, String userLocale) {
+        Locale locale = Locale.forLanguageTag(userLocale);
+        LOGGER.info("Sending prescription request email to: {} for prescription ID: {}, frequency: {}", to, prescription.getId(), prescription.getFrequency());
+        Object[] subjectArgs = new Object[] { prescription.getFrequency() };
+        String subject = messageSource.getMessage("email.prescription.request.subject", subjectArgs, locale);
+
+        // Build template variables, matching the template expectations
+        Map<String, Object> prescriptionVm = new HashMap<>();
+        Map<String, Object> patientVm = new HashMap<>();
+        patientVm.put("firstName", prescription.getPatient().getFirstName());
+        patientVm.put("lastName", prescription.getPatient().getLastName());
+        prescriptionVm.put("patient", patientVm);
+        prescriptionVm.put("prescriptionFrequency", prescription.getFrequency());
+        Map<String, Object> medicVm = new HashMap<>();
+        medicVm.put("firstName", prescription.getMedic().getFirstName());
+        medicVm.put("lastName", prescription.getMedic().getLastName());
+        prescriptionVm.put("requestingDoctor", medicVm);
+        prescriptionVm.put("prescriptionId", prescription.getId());
+        prescriptionVm.put("actionUrl", baseURL + "/prescription/" + prescription.getId());
+        LocalDateTime createdAt = prescription.getCreatedAt();
+        if (createdAt != null) {
+            LocalDateTime adjustedTime = createdAt.minusHours(3);
+            Date requestDate = java.sql.Timestamp.valueOf(adjustedTime);
+            prescriptionVm.put("requestDate", requestDate);
+        }
+
+        Context ctx = new Context(locale);
+        ctx.setVariable("appUrl", baseURL);
+        ctx.setVariable("prescription", prescriptionVm);
+
+        String html = templateEngine.process("mail/prescriptionRequestEmailTemplate", ctx);
+
+        List<File> prescriptionFiles = prescription.getPrescriptionFiles();
+        List<File> completePrescriptionFiles = new ArrayList<>();
+        LOGGER.info("Processing {} prescription files for prescription request email", prescriptionFiles != null ? prescriptionFiles.size() : 0);
+
+        if (prescriptionFiles != null) {
+            for (File file : prescriptionFiles) {
+
+                if (file.getFile() == null && file.getId() != null) {
+                    File completeFile = fileService.findById(file.getId());
+                    if (completeFile != null && completeFile.getFile() != null) {
+                        completePrescriptionFiles.add(completeFile);
+                        LOGGER.info("Added complete file {} to attachments", completeFile.getFilename());
+                    } else {
+                        LOGGER.warn("Could not load complete file for ID: {}", file.getId());
+                    }
+                } else if (file.getFile() != null) {
+                    completePrescriptionFiles.add(file);
+                    LOGGER.info("Added file {} to attachments", file.getFilename());
+                }
+            }
+        }
+
+        LOGGER.info("Sending prescription request email with {} attachments to: {}", completePrescriptionFiles.size(), to);
+        sendHtmlEmailWithAttachments(to, subject, html, completePrescriptionFiles);
+        LOGGER.info("Successfully sent prescription request email to: {} for prescription ID: {}", to, prescription.getId());
     }
 }

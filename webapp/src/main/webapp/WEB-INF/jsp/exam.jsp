@@ -67,6 +67,8 @@
                             <c:set var="uploadUrl" value="/exams/upload-result/${examObj.id}" />
 
                             <sec:authorize access="hasRole('PATIENT')" var="isPatientRole" />
+                            <sec:authorize access="hasRole('MEDIC')" var="isMedicRole" />
+                            
                             <c:set var="showUploadButton" value="${isPatientRole and empty examObj.resultFiles}" />
 
                             <paw:appLayout pageTitle="${i18nExamTitle}" pageSubtitle="${patient} ${patientFullName}"
@@ -76,8 +78,12 @@
                                 lactionType="${showUploadButton ? 'primary' : ''}" isPatient="${isPatientRole}">
 
                                 <div class="w-full max-w-5xl mx-auto space-y-6">
-                                    <paw:studyOverview description="${descriptionText}" type="${type}"
-                                        requestingdoctor="${doctorName}" />
+                                    <paw:studyOverview 
+                                        description="${descriptionText}" 
+                                        type="${type}"
+                                        requestingdoctor="${doctorName}" 
+                                        examStatus="${examObj.status}"
+                                        isPatient="${isPatientRole}" />
 
                                     <!-- Appointment Information (if exam was created from appointment) -->
                                     <c:if test="${not empty examObj.appointment}">
@@ -151,21 +157,39 @@
                                                     </div>
                                                 </c:if>
 
-                                                <div class="pt-2">
-                                                    <c:url value="/appointments/${examObj.appointment.id}"
-                                                        var="appointmentUrl" />
-                                                    <a href="${appointmentUrl}"
-                                                        class="inline-flex items-center gap-2 text-sm text-primary hover:text-primary-dark font-medium">
-                                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4"
-                                                            fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                                stroke-width="2"
-                                                                d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                                                        </svg>
-                                                        <spring:message code="exam.appointment.view.details"
-                                                            text="View appointment details" />
-                                                    </a>
-                                                </div>
+                                                <c:choose>
+                                                    <c:when test="${isPatientRole or RoleId == examObj.medic.id}">
+                                                        <div class="pt-2">
+                                                            <c:url value="/appointments/${examObj.appointment.id}"
+                                                                var="appointmentUrl" />
+                                                            <a href="${appointmentUrl}"
+                                                                class="inline-flex items-center gap-2 text-sm text-primary hover:text-primary-dark font-medium">
+                                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4"
+                                                                    fill="none" viewBox="0 0 24 24"
+                                                                    stroke="currentColor">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                                        stroke-width="2"
+                                                                        d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                                                                </svg>
+                                                                <spring:message code="exam.appointment.view.details"
+                                                                    text="View appointment details" />
+                                                            </a>
+                                                        </div>
+                                                    </c:when>
+                                                    <c:otherwise>
+                                                        <div>
+                                                            <label
+                                                                class="block text-xs font-medium text-muted uppercase tracking-wide mb-1">
+                                                                <spring:message code="exam.requested.by" />
+                                                            </label>
+                                                            <p class="text-sm text-ink">
+                                                                ${examObj.medic.firstName} ${examObj.medic.lastName}
+                                                            </p>
+                                                        </div>
+
+                                                    </c:otherwise>
+                                                </c:choose>
+
                                             </div>
                                         </div>
                                     </c:if>
@@ -218,10 +242,13 @@
                                         </c:otherwise>
                                     </c:choose>
 
-                                    <paw:studyCommentSection observations="${examObj.resultResponse}" />
+                                    <c:if test="${not empty examObj.resultFiles}">
+                                        <paw:studyCommentSection observations="${examObj.resultResponse}" />
+                                    </c:if>
 
                                     <sec:authorize access="hasRole('MEDIC')" var="isMedicRole" />
-                                    <c:if test="${isMedicRole and RoleId == examObj.medic.id}">
+                                    <c:if
+                                        test="${isMedicRole and RoleId == examObj.medic.id and not empty examObj.resultFiles}">
                                         <div class="mt-6 pt-6 border-t border-gray-200">
                                             <div class="flex justify-end">
                                                 <c:url value="/exams/add-comment/${examObj.id}" var="addCommentUrl" />

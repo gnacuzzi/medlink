@@ -1,0 +1,444 @@
+package ar.edu.itba.paw.persistence;
+
+import ar.edu.itba.paw.interfaces.AppointmentDao;
+import ar.edu.itba.paw.model.Appointment;
+import ar.edu.itba.paw.model.Medic;
+import ar.edu.itba.paw.model.PaginatedResult;
+import ar.edu.itba.paw.model.Patient;
+import org.springframework.stereotype.Repository;
+
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
+import javax.persistence.Query;
+import javax.persistence.TypedQuery;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Repository
+public class AppointmentJpaDao implements AppointmentDao {
+
+    @PersistenceContext
+    private EntityManager em;
+
+    @Override
+    public Appointment findById(UUID id) {
+        if (id == null) {
+            return null;
+        }
+        return em.find(Appointment.class, id);
+    }
+
+    @Override
+    public PaginatedResult<Appointment> findAll(
+            UUID medicId,
+            UUID patientId,
+            LocalDateTime startDate,
+            LocalDateTime endDate,
+            boolean isDescending,
+            int page,
+            int pageSize
+    ) {
+        final int safePage = Math.max(1, page);
+        final int safeSize = Math.max(1, pageSize);
+        final int offset = (safePage - 1) * safeSize;
+
+        StringBuilder where = new StringBuilder(" WHERE 1=1");
+        Map<String, Object> params = new HashMap<>();
+
+        if (medicId != null) {
+            where.append(" AND a.medic_id = :medicId");
+            params.put("medicId", medicId);
+        }
+        if (patientId != null) {
+            where.append(" AND a.patient_id = :patientId");
+            params.put("patientId", patientId);
+        }
+        if (startDate != null) {
+            where.append(" AND a.appointment_at >= :startDate");
+            params.put("startDate", startDate);
+        }
+        if (endDate != null) {
+            where.append(" AND a.appointment_at <= :endDate");
+            params.put("endDate", endDate);
+        }
+
+        String countSql = "SELECT COUNT(*) FROM appointments a" + where;
+        Query countQuery = em.createNativeQuery(countSql);
+        applyParameters(countQuery, params);
+        int totalItems = ((Number) countQuery.getSingleResult()).intValue();
+        if (totalItems == 0) {
+            return new PaginatedResult<>(Collections.emptyList(), 0, safeSize, safePage, 0);
+        }
+        int totalPages = (int) Math.ceil((double) totalItems / safeSize);
+
+        String orderDir = isDescending ? "DESC" : "ASC";
+        String idSql = "SELECT CAST(a.id AS VARCHAR(36)) AS id FROM appointments a" + where + " ORDER BY a.appointment_at " + orderDir;
+
+        Query idQuery = em.createNativeQuery(idSql);
+        applyParameters(idQuery, params);
+        idQuery.setMaxResults(safeSize);
+        idQuery.setFirstResult(offset);
+
+        @SuppressWarnings("unchecked")
+        List<String> raw = (List<String>) idQuery.getResultList();
+        List<UUID> ids = raw.stream().map(UUID::fromString).toList();
+
+        if (ids.isEmpty()) {
+            return new PaginatedResult<>(Collections.emptyList(), totalItems, safeSize, safePage, totalPages);
+        }
+
+        TypedQuery<Appointment> dataQuery = em.createQuery(
+                "SELECT a FROM Appointment a " +
+                        "WHERE a.id IN :ids " +
+                        "ORDER BY a.appointmentAt " + orderDir,
+                Appointment.class
+        );
+        dataQuery.setParameter("ids", ids);
+        List<Appointment> appointments = dataQuery.getResultList();
+
+        return new PaginatedResult<>(appointments, totalItems, safeSize, safePage, totalPages);
+
+    }
+
+    private static void applyParameters(Query q, Map<String, Object> params) {
+        for (Map.Entry<String, Object> e : params.entrySet()) {
+            q.setParameter(e.getKey(), e.getValue());
+        }
+    }
+
+    @Override
+    public Appointment create(UUID medicId, UUID patientId, LocalDateTime appointmentAt, String reason) {
+        if (medicId == null || patientId == null || appointmentAt == null || reason == null) {
+            throw new IllegalArgumentException("All parameters are required for creating an appointment");
+        }
+
+        Medic medic = em.find(Medic.class, medicId);
+        Patient patient = em.find(Patient.class, patientId);
+
+        if (medic == null) {
+            throw new IllegalArgumentException("Medic not found with ID: " + medicId);
+        }
+        if (patient == null) {
+            throw new IllegalArgumentException("Patient not found with ID: " + patientId);
+        }
+
+        Appointment appointment = new Appointment(medic, patient, appointmentAt, reason);
+        em.persist(appointment);
+        return appointment;
+    }
+
+    @Override
+    public Appointment update(Appointment appointment) {
+        if (appointment == null || appointment.getId() == null) {
+            throw new IllegalArgumentException("Appointment and its ID cannot be null");
+        }
+        return em.merge(appointment);
+    }
+
+    @Override
+    public void delete(UUID id) {
+        if (id == null) {
+            return;
+        }
+        Appointment appointment = em.find(Appointment.class, id);
+        if (appointment != null) {
+            em.remove(appointment);
+        }
+    }
+
+    @Override
+    public boolean hasConflictingAppointment(UUID medicId, LocalDateTime appointmentAt, UUID excludeAppointmentId) {
+        if (medicId == null || appointmentAt == null) {
+            return false;
+        }
+
+        StringBuilder jpql = new StringBuilder(
+                "SELECT COUNT(a) FROM Appointment a WHERE a.medic.id = :medicId AND a.appointmentAt = :appointmentAt");
+
+        if (excludeAppointmentId != null) {
+            jpql.append(" AND a.id != :excludeAppointmentId");
+        }
+
+        TypedQuery<Long> query = em.createQuery(jpql.toString(), Long.class);
+        query.setParameter("medicId", medicId);
+        query.setParameter("appointmentAt", appointmentAt);
+
+        if (excludeAppointmentId != null) {
+            query.setParameter("excludeAppointmentId", excludeAppointmentId);
+        }
+
+        return query.getSingleResult() > 0;
+    }
+
+    @Override
+    public PaginatedResult<Medic> findMedicsByPatient(
+            UUID patientId,
+            String specialty,
+            String licenseNumber,
+            int page,
+            int pageSize
+    ) {
+        final int safePage = Math.max(1, page);
+        final int safeSize = Math.max(1, pageSize);
+        final int offset = (safePage - 1) * safeSize;
+
+        StringBuilder where = new StringBuilder(" WHERE a.patient_id = :patientId");
+        Map<String, Object> params = new HashMap<>();
+        params.put("patientId", patientId);
+
+        if (specialty != null && !specialty.trim().isEmpty()) {
+            where.append(" AND LOWER(m.specialty) LIKE LOWER(:specialty)");
+            params.put("specialty", "%" + specialty.trim() + "%");
+        }
+
+        if (licenseNumber != null && !licenseNumber.trim().isEmpty()) {
+            where.append(" AND m.license_number LIKE :licenseNumber");
+            params.put("licenseNumber", "%" + licenseNumber.trim() + "%");
+        }
+
+        String countSql = "SELECT COUNT(DISTINCT m.id) " +
+                "FROM appointments a " +
+                "INNER JOIN medics m ON a.medic_id = m.id " +
+                where;
+        Query countQuery = em.createNativeQuery(countSql);
+        applyParameters(countQuery, params);
+        int totalItems = ((Number) countQuery.getSingleResult()).intValue();
+        if (totalItems == 0) {
+            return new PaginatedResult<>(Collections.emptyList(), 0, safeSize, safePage, 0);
+        }
+
+        int totalPages = (int) Math.ceil((double) totalItems / safeSize);
+
+        String idSql = "SELECT CAST(m.id AS VARCHAR(36)) AS id " +
+                "FROM appointments a " +
+                "INNER JOIN medics m ON a.medic_id = m.id " +
+                "INNER JOIN users mu ON m.user_id = mu.id " +
+                where +
+                " ORDER BY mu.last_name ASC, mu.first_name ASC";
+
+        Query idQuery = em.createNativeQuery(idSql);
+        applyParameters(idQuery, params);
+        idQuery.setMaxResults(safeSize);
+        idQuery.setFirstResult(offset);
+
+        @SuppressWarnings("unchecked")
+        List<String> raw = (List<String>) idQuery.getResultList();
+        List<UUID> ids = raw.stream().map(UUID::fromString).toList();
+
+        if (ids.isEmpty()) {
+            return new PaginatedResult<>(Collections.emptyList(), totalItems, safeSize, safePage, totalPages);
+        }
+
+        TypedQuery<Medic> dataQuery = em.createQuery(
+                "SELECT m FROM Medic m WHERE m.id IN :ids ORDER BY m.name ASC",
+                Medic.class
+        );
+        dataQuery.setParameter("ids", ids);
+
+        List<Medic> medics = dataQuery.getResultList();
+
+        return new PaginatedResult<>(medics, totalItems, safeSize, safePage, totalPages);
+    }
+
+
+    @Override
+    public PaginatedResult<Patient> findPatientsByMedic(
+            UUID medicId,
+            String affiliateNumber,
+            String idNumber,
+            String coverageName,
+            String medicEmail,
+            int page,
+            int pageSize
+    ) {
+        final int safePage = Math.max(1, page);
+        final int safeSize = Math.max(1, pageSize);
+        final int offset = (safePage - 1) * safeSize;
+
+        StringBuilder where = new StringBuilder(" WHERE a.medic_id = :medicId");
+        Map<String, Object> params = new HashMap<>();
+        params.put("medicId", medicId);
+
+        if (affiliateNumber != null && !affiliateNumber.trim().isEmpty()) {
+            where.append(" AND p.affiliate_number LIKE :affiliateNumber");
+            params.put("affiliateNumber", "%" + affiliateNumber.trim() + "%");
+        }
+        if (idNumber != null && !idNumber.trim().isEmpty()) {
+            where.append(" AND pu.id_number LIKE :idNumber");
+            params.put("idNumber", "%" + idNumber.trim() + "%");
+        }
+        if (coverageName != null && !coverageName.trim().isEmpty()) {
+            where.append(" AND LOWER(p.coverage_name) LIKE LOWER(:coverageName)");
+            params.put("coverageName", "%" + coverageName.trim() + "%");
+        }
+        if (medicEmail != null && !medicEmail.trim().isEmpty()) {
+            where.append(" AND EXISTS (")
+                    .append("  SELECT 1 FROM medics m2")
+                    .append("  INNER JOIN users mu2 ON m2.user_id = mu2.id")
+                    .append("  WHERE m2.id = a.medic_id AND LOWER(mu2.email) LIKE LOWER(:medicEmail)")
+                    .append(")");
+            params.put("medicEmail", "%" + medicEmail.trim() + "%");
+        }
+
+        String countSql =
+                "SELECT COUNT(DISTINCT p.id) " +
+                        "FROM appointments a " +
+                        "INNER JOIN patients p ON a.patient_id = p.id " +
+                        "INNER JOIN users pu ON p.user_id = pu.id " +
+                        where;
+
+        Query countQuery = em.createNativeQuery(countSql);
+        applyParameters(countQuery, params);
+        int totalItems = ((Number) countQuery.getSingleResult()).intValue();
+        if (totalItems == 0) {
+            return new PaginatedResult<>(Collections.emptyList(), 0, safeSize, safePage, 0);
+        }
+        int totalPages = (int) Math.ceil((double) totalItems / safeSize);
+
+        String idSql =
+                "SELECT CAST(p.id AS VARCHAR(36)) AS id " +
+                        "FROM appointments a " +
+                        "INNER JOIN patients p ON a.patient_id = p.id " +
+                        "INNER JOIN users pu ON p.user_id = pu.id " +
+                        where +
+                        " GROUP BY p.id, pu.last_name, pu.first_name " +
+                        " ORDER BY pu.last_name ASC, pu.first_name ASC";
+
+        Query idQuery = em.createNativeQuery(idSql);
+        applyParameters(idQuery, params);
+        idQuery.setFirstResult(offset);
+        idQuery.setMaxResults(safeSize);
+
+        @SuppressWarnings("unchecked")
+        List<String> raw = (List<String>) idQuery.getResultList();
+        List<UUID> ids = raw.stream().map(UUID::fromString).toList();
+
+        if (ids.isEmpty()) {
+            return new PaginatedResult<>(Collections.emptyList(), totalItems, safeSize, safePage, totalPages);
+        }
+
+        TypedQuery<Patient> dataQuery = em.createQuery(
+                "SELECT p FROM Patient p " +
+                        "JOIN FETCH p.user " +
+                        "WHERE p.id IN :ids " +
+                        "ORDER BY p.user.lastName ASC, p.user.firstName ASC",
+                Patient.class
+        );
+        dataQuery.setParameter("ids", ids);
+        List<Patient> patients = dataQuery.getResultList();
+
+        return new PaginatedResult<>(patients, totalItems, safeSize, safePage, totalPages);
+    }
+
+    @Override
+    public boolean isOwnedByMedicUsername(UUID appointmentId, String username) {
+        if (appointmentId == null || username == null || username.trim().isEmpty()) {
+            return false;
+        }
+
+        final TypedQuery<Long> query = em.createQuery(
+                "SELECT COUNT(a) FROM Appointment a " +
+                        "JOIN Medic m ON a.medic.id = m.id " +
+                        "JOIN User u ON m.user.id = u.id " +
+                        "WHERE a.id = :appointmentId AND u.email = :username",
+                Long.class);
+        query.setParameter("appointmentId", appointmentId);
+        query.setParameter("username", username);
+
+        return query.getSingleResult() > 0;
+    }
+
+    @Override
+    public boolean isOwnedByPatientUsername(UUID appointmentId, String username) {
+        if (appointmentId == null || username == null || username.trim().isEmpty()) {
+            return false;
+        }
+
+        final TypedQuery<Long> query = em.createQuery(
+                "SELECT COUNT(a) FROM Appointment a " +
+                        "JOIN Patient p ON a.patient.id = p.id " +
+                        "JOIN User u ON p.user.id = u.id " +
+                        "WHERE a.id = :appointmentId AND u.email = :username",
+                Long.class);
+        query.setParameter("appointmentId", appointmentId);
+        query.setParameter("username", username);
+
+        return query.getSingleResult() > 0;
+    }
+
+    @Override
+    public long countPendingAppointmentsByMedic(UUID medicId) {
+        if (medicId == null) {
+            return 0;
+        }
+
+        final TypedQuery<Long> query = em.createQuery(
+                "SELECT COUNT(a) FROM Appointment a WHERE a.medic.id = :medicId AND a.appointmentAt > :now",
+                Long.class);
+        query.setParameter("medicId", medicId);
+        query.setParameter("now", LocalDateTime.now());
+
+        return query.getSingleResult();
+    }
+
+    @Override
+    public long countPendingAppointmentsByPatient(UUID patientId) {
+        if (patientId == null) {
+            return 0;
+        }
+
+        final TypedQuery<Long> query = em.createQuery(
+                "SELECT COUNT(a) FROM Appointment a WHERE a.patient.id = :patientId AND a.appointmentAt > :now",
+                Long.class);
+        query.setParameter("patientId", patientId);
+        query.setParameter("now", LocalDateTime.now());
+
+        return query.getSingleResult();
+    }
+
+    @Override
+    public long countUniqueMedicsByPatient(UUID patientId) {
+        if (patientId == null) {
+            return 0;
+        }
+
+        final TypedQuery<Long> query = em.createQuery(
+                "SELECT COUNT(DISTINCT a.medic.id) FROM Appointment a WHERE a.patient.id = :patientId", Long.class);
+        query.setParameter("patientId", patientId);
+
+        return query.getSingleResult();
+    }
+
+    @Override
+    public long countUniquePatientsByMedic(UUID medicId) {
+        if (medicId == null) {
+            return 0;
+        }
+
+        final TypedQuery<Long> query = em.createQuery(
+                "SELECT COUNT(DISTINCT a.patient.id) FROM Appointment a WHERE a.medic.id = :medicId", Long.class);
+        query.setParameter("medicId", medicId);
+
+        return query.getSingleResult();
+    }
+
+    @Override
+    public boolean hasAppointmentBetweenMedicAndPatient(UUID patientId, String medicUsername) {
+        if (patientId == null || medicUsername == null || medicUsername.trim().isEmpty()) {
+            return false;
+        }
+
+        final TypedQuery<Long> query = em.createQuery(
+                "SELECT COUNT(a) FROM Appointment a " +
+                        "JOIN Medic m ON a.medic.id = m.id " +
+                        "JOIN User u ON m.user.id = u.id " +
+                        "WHERE a.patient.id = :patientId AND u.email = :medicUsername",
+                Long.class);
+        query.setParameter("patientId", patientId);
+        query.setParameter("medicUsername", medicUsername);
+
+        return query.getSingleResult() > 0;
+    }
+
+}

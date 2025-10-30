@@ -1,20 +1,37 @@
 package ar.edu.itba.paw.model;
 
+import javax.persistence.*;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-/**
- * Model representing a medic's schedule
- */
+@Entity
+@Table(name = "schedules")
 public class Schedule {
+
+    @Id
+    @GeneratedValue
     private UUID id;
+
+    //todo: chequear si no es necesario embeber el medico
+    @Column(name = "medic_id", nullable = false)
     private UUID medicId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 12)
     private DayOfWeek weekday;
+
+    @Column(name = "start_time", nullable = false)
     private LocalTime startTime;
+
+    @Column(name = "end_time", nullable = false)
     private LocalTime endTime;
+
+    @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
+
+    @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
     // Default constructor
@@ -28,6 +45,21 @@ public class Schedule {
         this.startTime = startTime;
         this.endTime = endTime;
     }
+
+    @PrePersist
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
+        updatedAt = LocalDateTime.now();
+        if (id == null) {
+            id = UUID.randomUUID();
+        }
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
+
 
     // Getters and Setters
     public UUID getId() {

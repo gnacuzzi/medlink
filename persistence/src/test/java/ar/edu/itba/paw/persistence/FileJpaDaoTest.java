@@ -13,6 +13,8 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.util.UUID;
 
@@ -23,7 +25,7 @@ import static org.junit.Assert.*;
 @RunWith(SpringJUnit4ClassRunner.class)
 @ContextConfiguration(classes = {TestConfig.class})
 @Transactional
-public class FileJdbcDaoTest {
+public class FileJpaDaoTest {
 
     private JdbcTemplate jdbcTemplate;
 
@@ -32,6 +34,9 @@ public class FileJdbcDaoTest {
 
     @Autowired
     private DataSource ds;
+
+    @PersistenceContext
+    private EntityManager em;
 
     // Test constants
     private static final String FILENAME = "test-document.pdf";
@@ -72,9 +77,9 @@ public class FileJdbcDaoTest {
         //3. Postcondiciones
         assertNotNull(folderId);
         Integer count = jdbcTemplate.queryForObject(
-            "SELECT COUNT(*) FROM folders WHERE id = ?", 
-            Integer.class, 
-            folderId.toString()
+                "SELECT COUNT(*) FROM folders WHERE id = ?",
+                Integer.class,
+                folderId.toString()
         );
         assertEquals(Integer.valueOf(1), count);
     }
@@ -86,20 +91,21 @@ public class FileJdbcDaoTest {
         UUID folderId = insertTestFolder(jdbcTemplate);
         UUID fileId = insertTestFile(jdbcTemplate, folderId, FILENAME, FILE_CONTENT);
         Integer countBefore = jdbcTemplate.queryForObject(
-            "SELECT COUNT(*) FROM folder_files WHERE id = ?", 
-            Integer.class, 
-            fileId.toString()
+                "SELECT COUNT(*) FROM folder_files WHERE id = ?",
+                Integer.class,
+                fileId.toString()
         );
         assertEquals(Integer.valueOf(1), countBefore);
 
         // 2. Ejercitar la class under test
         fileDao.delete(fileId);
+        em.flush();
 
         //3. Postcondiciones
         Integer countAfter = jdbcTemplate.queryForObject(
-            "SELECT COUNT(*) FROM folder_files WHERE id = ?", 
-            Integer.class, 
-            fileId.toString()
+                "SELECT COUNT(*) FROM folder_files WHERE id = ?",
+                Integer.class,
+                fileId.toString()
         );
         assertEquals(Integer.valueOf(0), countAfter);
     }
@@ -121,5 +127,33 @@ public class FileJdbcDaoTest {
         assertEquals(FILENAME, foundFile.getFilename());
         assertArrayEquals(FILE_CONTENT, foundFile.getFile());
     }
+
+    @Rollback
+    @Test
+    public void testExistsAnyInFolder(){
+        // 1. Precondiciones
+        UUID folderId = insertTestFolder(jdbcTemplate);
+        UUID fileId = insertTestFile(jdbcTemplate, folderId, FILENAME, FILE_CONTENT);
+
+        // 2. Ejercitar la class under test
+        boolean exists = fileDao.existsAnyInFolder(folderId);
+
+        //3. Postcondiciones
+        assertTrue(exists);
+    }
+
+    @Rollback
+    @Test
+    public void testExistsAnyInFolderFalse(){
+        // 1. Precondiciones
+
+        // 2. Ejercitar la class under test
+        boolean notExists = fileDao.existsAnyInFolder(UUID.randomUUID());
+
+        //3. Postcondiciones
+        assertFalse(notExists);
+    }
+
+
 
 }

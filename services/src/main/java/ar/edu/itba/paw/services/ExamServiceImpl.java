@@ -5,7 +5,10 @@ import ar.edu.itba.paw.interfaces.ExamDao;
 import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.FileService;
 import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.PatientDao;
+import ar.edu.itba.paw.interfaces.MedicDao;
 import ar.edu.itba.paw.model.Exam;
+import ar.edu.itba.paw.model.ExamStatus;
 import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.Medic;
@@ -29,16 +32,23 @@ public class ExamServiceImpl implements ExamService {
 
     private final ExamDao examDao;
     private final FileService fileService;
+    private final ar.edu.itba.paw.interfaces.FileDao fileDao;
     private final EmailService emailService;
     private final AppointmentService appointmentService;
+    private final PatientDao patientDao;
+    private final MedicDao medicDao;
 
     @Autowired
-    public ExamServiceImpl(final ExamDao examDao, final FileService fileService, final EmailService emailService,
-            final AppointmentService appointmentService) {
+    public ExamServiceImpl(final ExamDao examDao, final FileService fileService, final ar.edu.itba.paw.interfaces.FileDao fileDao,
+            final EmailService emailService, final AppointmentService appointmentService, final PatientDao patientDao, 
+            final MedicDao medicDao) {
         this.examDao = examDao;
         this.fileService = fileService;
+        this.fileDao = fileDao;
         this.emailService = emailService;
         this.appointmentService = appointmentService;
+        this.patientDao = patientDao;
+        this.medicDao = medicDao;
     }
 
     @Transactional(readOnly = true)
@@ -184,6 +194,55 @@ public class ExamServiceImpl implements ExamService {
 
     @Transactional(readOnly = true)
     @Override
+    public PaginatedResult<Exam> findPendingObservationsExamsByMedic(UUID medicId, int page, int pageSize) {
+        LOGGER.info("Finding exams with results but no observations for medic: {}, page: {}, pageSize: {}", 
+                medicId, page, pageSize);
+        
+        if (medicId == null) {
+            LOGGER.error("Attempted to find exams with null medic ID");
+            throw new InvalidParameterException("Medic ID cannot be null");
+        }
+
+        if (page < 1) {
+            page = 1;
+        }
+        if (pageSize < 1 || pageSize > 100) {
+            pageSize = 10;
+        }
+
+        PaginatedResult<Exam> result = examDao.findPendingObservationsExamsByMedic(medicId, page, pageSize);
+        LOGGER.info("Found {} exams with results but no observations for medic: {}", 
+                result.getItems().size(), medicId);
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public long countPendingObservationsExamsByMedic(UUID medicId) {
+        LOGGER.info("Counting exams with results but no observations for medic: {}", medicId);
+        
+        if (medicId == null) {
+            LOGGER.error("Attempted to count exams with null medic ID");
+            throw new InvalidParameterException("Medic ID cannot be null");
+        }
+
+        return examDao.countPendingObservationsExamsByMedic(medicId);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public boolean hasExamWithMedic(UUID patientId, String medicEmail) {
+        if (patientId == null || medicEmail == null || medicEmail.isBlank()) {
+            LOGGER.warn("Invalid parameters when checking exam access to patient {}", patientId);
+            return false;
+        }
+        boolean hasHistory = examDao.hasExamBetweenMedicAndPatient(patientId, medicEmail);
+        LOGGER.debug("Patient {} has exam history with medic {}: {}", patientId, medicEmail, hasHistory);
+        return hasHistory;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
     public boolean isOwnedByPatientUsername(UUID examId, String username) {
         if (examId == null || username == null) {
             throw new InvalidParameterException("Exam ID and username cannot be null");
@@ -254,8 +313,20 @@ public class ExamServiceImpl implements ExamService {
             LOGGER.info("Exam created from appointment: {} for patient: {} and medic: {}",
                     appointmentId, appointment.getPatient().getId(), appointment.getMedic().getId());
         } else {
-            exam.setPatient(new Patient(patientId));
-            exam.setMedic(new Medic(medicId));
+            Patient patient = patientDao.findById(patientId);
+            if (patient == null) {
+                LOGGER.error("Patient not found with ID: {}", patientId);
+                throw new PatientNotFoundException("Patient not found with ID: " + patientId);
+            }
+
+            Medic medic = medicDao.findById(medicId);
+            if (medic == null) {
+                LOGGER.error("Medic not found with ID: {}", medicId);
+                throw new MedicNotFoundException("Medic not found with ID: " + medicId);
+            }
+
+            exam.setPatient(patient);
+            exam.setMedic(medic);
             LOGGER.info("Exam created for patient: {} and medic: {}", patientId, medicId);
         }
 
@@ -276,35 +347,45 @@ public class ExamServiceImpl implements ExamService {
         }
         LOGGER.info("Created result folder with ID: {} for exam", resultFolderId);
 
-        for (File orderFile : orderFiles) {
-            File file = fileService.create(orderFolderId, orderFile);
-            if (file == null) {
-                LOGGER.error("Failed to create order file for exam creation");
-                throw new InvalidParameterException("Failed to create order file");
+        if (orderFiles != null) {
+            for (File orderFile : orderFiles) {
+                File file = fileService.create(orderFolderId, orderFile);
+                if (file == null) {
+                    LOGGER.error("Failed to create order file for exam creation");
+                    throw new InvalidParameterException("Failed to create order file");
+                }
+                LOGGER.info("Added order file {} to exam", orderFile.getFilename());
             }
-            LOGGER.info("Added order file {} to exam", orderFile.getFilename());
         }
 
         Exam createdExam = examDao.create(exam, orderFolderId, resultFolderId);
         LOGGER.info("Successfully created exam with ID: {} for patient: {} and medic: {}",
                 createdExam.getId(), patientId, medicId);
 
+        examDao.updateStatus(createdExam.getId(), ExamStatus.PENDING_PATIENT);
+
+        Exam examWithFiles = examDao.findById(createdExam.getId());
+
         String patientEmail = null;
         String patientLocale = null;
-        if (createdExam != null && createdExam.getPatient() != null) {
-            patientEmail = createdExam.getPatient().getEmail();
-            patientLocale = createdExam.getPatient().getUser().getLocale();
+        if (examWithFiles != null && examWithFiles.getPatient() != null
+                && examWithFiles.getPatient().getUser() != null) {
+            patientEmail = examWithFiles.getPatient().getEmail();
+            patientLocale = examWithFiles.getPatient().getUser().getLocale();
             LOGGER.info("EXAM SERVICE: Patient locale from DB: '{}'", patientLocale);
+        } else {
+            LOGGER.warn("Could not get patient locale - patient or user is null for exam: {}",
+                    examWithFiles != null ? examWithFiles.getId() : "null");
         }
         if (patientEmail != null) {
             LOGGER.info("Sending exam request email to patient: {}", patientEmail);
-            emailService.sendExamRequestEmail(patientEmail, createdExam, patientLocale);
+            emailService.sendExamRequestEmail(patientEmail, examWithFiles, patientLocale);
         } else {
             LOGGER.warn("Could not send exam request email - patient email not available for exam: {}",
-                    createdExam.getId());
+                    examWithFiles != null ? examWithFiles.getId() : "null");
         }
 
-        return createdExam;
+        return examWithFiles != null ? examWithFiles : createdExam;
     }
 
     @Transactional
@@ -332,8 +413,21 @@ public class ExamServiceImpl implements ExamService {
         Exam updatedExam = examDao.update(id, exam);
         LOGGER.info("Successfully updated exam with ID: {}", id);
 
+        if (resultResponse != null) {
+            UUID resultFolderId = updatedExam.getResultFolderId();
+            boolean hasResultFiles = resultFolderId != null && fileDao.existsAnyInFolder(resultFolderId);
+            boolean hasObservations = resultResponse != null && !resultResponse.trim().isEmpty();
+
+            if (hasResultFiles && hasObservations) {
+                examDao.updateStatus(id, ExamStatus.COMPLETED);
+            } else if (hasResultFiles && !hasObservations) {
+                examDao.updateStatus(id, ExamStatus.PENDING_DOCTOR);
+            }
+        }
+
         // Si se actualizó el resultResponse, enviar email al paciente
-        if (resultResponse != null && updatedExam != null && updatedExam.getPatient() != null) {
+        if (resultResponse != null && updatedExam != null && updatedExam.getPatient() != null
+                && updatedExam.getPatient().getUser() != null) {
             String patientEmail = updatedExam.getPatient().getEmail();
             String patientLocale = updatedExam.getPatient().getUser().getLocale();
             if (patientEmail != null) {
@@ -342,6 +436,8 @@ public class ExamServiceImpl implements ExamService {
             } else {
                 LOGGER.warn("Could not send exam comment email - patient email not available for exam: {}", id);
             }
+        } else if (resultResponse != null) {
+            LOGGER.warn("Could not send exam comment email - patient or user is null for exam: {}", id);
         }
 
         return updatedExam;
@@ -368,9 +464,11 @@ public class ExamServiceImpl implements ExamService {
         fileService.create(folderId, resultFiles);
         LOGGER.info("Successfully added result files to exam: {}", examId);
 
+        examDao.updateStatus(examId, ExamStatus.PENDING_DOCTOR);
+
         Exam exam = examDao.findById(examId);
         String doctorEmail = null;
-        if (exam != null && exam.getMedic() != null) {
+        if (exam != null && exam.getMedic() != null && exam.getMedic().getUser() != null) {
             doctorEmail = exam.getMedic().getEmail();
             String doctorLocale = exam.getMedic().getUser().getLocale();
             LOGGER.info("EXAM SERVICE: Medic locale from DB: '{}'", doctorLocale);
@@ -381,7 +479,7 @@ public class ExamServiceImpl implements ExamService {
                 LOGGER.warn("Could not send exam uploaded email - doctor email not available for exam: {}", examId);
             }
         } else {
-            LOGGER.warn("Could not send exam uploaded email - exam or medic not found for exam: {}", examId);
+            LOGGER.warn("Could not send exam uploaded email - exam, medic, or user not found for exam: {}", examId);
         }
 
     }
@@ -406,6 +504,12 @@ public class ExamServiceImpl implements ExamService {
         }
         fileService.delete(fileId);
         LOGGER.info("Successfully removed result file: {} from exam: {}", fileId, examId);
+
+        UUID resultFolderId = examDao.getResultsFolderId(examId);
+        boolean hasResultFiles = resultFolderId != null && fileDao.existsAnyInFolder(resultFolderId);
+        if (!hasResultFiles) {
+            examDao.updateStatus(examId, ExamStatus.PENDING_PATIENT);
+        }
     }
 
 }

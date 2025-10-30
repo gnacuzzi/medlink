@@ -1,28 +1,71 @@
 package ar.edu.itba.paw.model;
 
+import javax.persistence.*;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.UUID;
 
-/**
- * Model representing a medic entity
- */
+@Entity
+//@Inheritance(strategy = InheritanceType.TABLE_PER_CLASS) //no estoy 100% seguro si esto va
+@Table(name = "medics")
 public class Medic {
+
+    @Id
+    @GeneratedValue
     private UUID id;
+
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false, unique = true)
     private User user;
+
+    @Column(name = "license_number", nullable = false, unique = true, length = 50)
     private String licenseNumber;
+
+    @Column(nullable = false, length = 50)
     private String specialty;
 
     // Campos de oficina
+    @Column(length = 64)
     private String name;
+
+    @Column(length = 128)
     private String address;
+
+    @Column(length = 64)
     private String city;
+
+    @Column(name = "postal_code", length = 10)
     private String postalCode;
+
+    @Column(length = 64)
     private String country;
+
+    @Column(name = "appointment_duration", nullable = false)
     private LocalTime appointmentDuration; // Duración de cada turno
 
+    @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
+
+    @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    @PrePersist
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
+        updatedAt = LocalDateTime.now();
+        if (id == null) {
+            id = UUID.randomUUID();
+        }
+        if (appointmentDuration == null) {
+            appointmentDuration = LocalTime.of(0, 30); 
+        }
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
+
 
     // Default constructor
     public Medic() {
@@ -37,6 +80,7 @@ public class Medic {
         this.user = user;
         this.licenseNumber = licenseNumber;
         this.specialty = specialty;
+        this.appointmentDuration = LocalTime.of(0, 30); // 30 minutos por defecto
     }
 
     // Getters and Setters

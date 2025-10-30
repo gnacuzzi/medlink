@@ -25,6 +25,9 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -376,6 +379,25 @@ public class AppointmentServiceImpl implements AppointmentService {
         return isPast;
     }
 
+    private static LocalDateTime roundUpToGrid(LocalDateTime t, long stepMinutes) {
+        if (stepMinutes <= 0)
+            return t;
+        long minuteOfDay = t.getHour() * 60L + t.getMinute();
+        long rem = minuteOfDay % stepMinutes;
+        if (rem == 0)
+            return t.withSecond(0).withNano(0);
+        long delta = stepMinutes - rem;
+        return t.plusMinutes(delta).withSecond(0).withNano(0);
+    }
+
+    private static LocalTime[] minStartMaxEnd(List<Schedule> schedules) {
+        LocalTime minStart = schedules.stream().map(Schedule::getStartTime)
+                .min(LocalTime::compareTo).orElse(LocalTime.MIN);
+        LocalTime maxEnd = schedules.stream().map(Schedule::getEndTime)
+                .max(LocalTime::compareTo).orElse(LocalTime.MAX);
+        return new LocalTime[] { minStart, maxEnd };
+    }
+
     @Transactional(readOnly = true)
     @Override
     public List<TimeSlotDto> getTimeSlotsAvailableByDate(UUID medicId, UUID patientId, LocalDate date) {
@@ -394,44 +416,63 @@ public class AppointmentServiceImpl implements AppointmentService {
         }
 
         List<Schedule> medicSchedule = scheduleService.getMedicSchedulesForDay(medicId, date.getDayOfWeek());
-        if(medicSchedule.isEmpty()) {
-            LOGGER.info("No schedule found for medic {} on {}, returning empty time slots", medicId, date.getDayOfWeek());
+        if (medicSchedule.isEmpty()) {
+            LOGGER.info("No schedule found for medic {} on {}, returning empty time slots", medicId,
+                    date.getDayOfWeek());
             return List.of();
         }
 
+        medicSchedule = medicSchedule.stream()
+                .sorted(Comparator.comparing(Schedule::getStartTime))
+                .toList();
+
+        LocalTime[] bounds = minStartMaxEnd(medicSchedule);
+        LocalDateTime patientFrom = date.atTime(bounds[0]);
+        LocalDateTime patientTo = date.atTime(bounds[1]);
+
         List<Appointment> medicsAppointments = getMedicAppointmentsByDate(medicId, date);
-        // Encontrar los appontments del paciente en ese dia, desde el horario del primer schedule hasta el horario del ultimo schedule
-        List<Appointment> patientsAppointments = findAll(null, patientId,
-                medicSchedule.getFirst().getStartTime().atDate(date),
-                medicSchedule.getLast().getEndTime().atDate(date), false,
-                1, 1000).getItems();
+        List<Appointment> patientsAppointments = findAll(
+                null, patientId, patientFrom, patientTo, false, 1, 1000).getItems();
 
         long durationMinutes = toMinutes(medicService.getAppointmentDuration(medicId));
         if (durationMinutes <= 0) {
             LOGGER.error("Invalid appointment duration {} for medic {}", durationMinutes, medicId);
             throw new InvalidParameterException("Appointment duration must be positive");
         }
-        LOGGER.info("Processing time slots with duration {} minutes for {} medic schedules", durationMinutes, medicSchedule.size());
 
-        // Build availability intervals for the day from schedules
-        java.util.List<Interval> availability = new java.util.ArrayList<>();
-        medicSchedule.stream()
-                .sorted(java.util.Comparator.comparing(Schedule::getStartTime))
-                .forEach(s -> {
-                    LocalDateTime start = date.atTime(s.getStartTime());
-                    LocalDateTime end = date.atTime(s.getEndTime());
-                    if (end.isAfter(start)) {
-                        availability.add(new Interval(start, end));
-                    }
-                });
+        List<Interval> availability = new ArrayList<>();
+        for (Schedule s : medicSchedule) {
+            LocalDateTime start = date.atTime(s.getStartTime());
+            LocalDateTime end = date.atTime(s.getEndTime());
+            if (end.isAfter(start)) {
+                availability.add(new Interval(start, end));
+            }
+        }
         if (availability.isEmpty()) {
             LOGGER.info("No valid availability intervals found for medic {} on {}", medicId, date);
-            return java.util.List.of();
+            return List.of();
         }
-        LOGGER.info("Built {} availability intervals for medic {} on {}", availability.size(), medicId, date);
 
-        // Build busy intervals from medic and patient appointments
-        java.util.List<Interval> busy = new java.util.ArrayList<>();
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("UTC"));
+        LocalDateTime algo = LocalDateTime.now();
+        LOGGER.info("Current time (UTC): {} - Local time: {}", now, algo);
+        if (date.isEqual(now.toLocalDate())) {
+            LocalDateTime floor = roundUpToGrid(now.withSecond(0).withNano(0), durationMinutes);
+            List<Interval> clipped = new ArrayList<>();
+            for (Interval block : availability) {
+                LocalDateTime start = block.start.isBefore(floor) ? floor : block.start;
+                if (block.end.isAfter(start)) {
+                    clipped.add(new Interval(start, block.end));
+                }
+            }
+            availability = clipped;
+            if (availability.isEmpty()) {
+                LOGGER.info("All availability is in the past for today ({}) after clipping at {}", date, floor);
+                return List.of();
+            }
+        }
+
+        List<Interval> busy = new ArrayList<>();
         for (Appointment a : medicsAppointments) {
             LocalDateTime start = a.getAppointmentAt();
             LocalDateTime end = start.plusMinutes(toMinutes(a.getDuration()));
@@ -442,48 +483,33 @@ public class AppointmentServiceImpl implements AppointmentService {
             LocalDateTime end = start.plusMinutes(toMinutes(a.getDuration()));
             busy.add(new Interval(start, end));
         }
-
-        // Merge busy intervals to simplify sweep
         busy = mergeIntervals(busy);
-        LOGGER.info("Processing {} medic appointments and {} patient appointments (merged to {} busy intervals)", 
-                   medicsAppointments.size(), patientsAppointments.size(), busy.size());
 
-        // Sweep availability blocks and collect free slots of fixed duration
-        java.util.List<TimeSlotDto> result = new java.util.ArrayList<>();
-        int j = 0; // pointer over busy
+        List<TimeSlotDto> result = new ArrayList<>();
+        int j = 0;
         for (Interval block : availability) {
-            LocalDateTime t = block.start; // current probe inside availability
+            LocalDateTime t = block.start;
 
-            // advance busy pointer to the first that may affect t
-            while (j < busy.size() && !busy.get(j).end.isAfter(t)) {
+            while (j < busy.size() && !busy.get(j).end.isAfter(t))
                 j++;
-            }
 
             while (!t.plusMinutes(durationMinutes).isAfter(block.end)) {
-                // keep busy pointer in sync
-                while (j < busy.size() && !busy.get(j).end.isAfter(t)) {
+                while (j < busy.size() && !busy.get(j).end.isAfter(t))
                     j++;
-                }
 
                 boolean collided = (j < busy.size()) && overlaps(t, t.plusMinutes(durationMinutes), busy.get(j));
                 if (collided) {
-                    // jump to the end of the conflicting busy interval
                     t = busy.get(j).end;
                     continue;
                 }
 
-                // free slot
-                LocalDateTime slotStart = t;
-                LocalDateTime slotEnd = t.plusMinutes(durationMinutes);
-                result.add(new TimeSlotDto(slotStart, slotEnd));
-
-                // advance by duration (non-overlapping grid)
+                result.add(new TimeSlotDto(t, t.plusMinutes(durationMinutes)));
                 t = t.plusMinutes(durationMinutes);
             }
         }
 
-        LOGGER.info("Found {} available time slots for medic {} and patient {} on {}", 
-                   result.size(), medicId, patientId, date);
+        LOGGER.info("Found {} available time slots for medic {} and patient {} on {}", result.size(), medicId,
+                patientId, date);
         return result;
     }
 

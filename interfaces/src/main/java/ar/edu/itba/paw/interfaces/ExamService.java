@@ -8,39 +8,45 @@ import java.util.List;
 import java.util.UUID;
 
 public interface ExamService {
-    Exam findById(UUID id);
+        Exam findById(UUID id);
 
-    List<Exam> findAll(UUID appointmentId, UUID patientId, String type);
+        List<Exam> findAll(UUID appointmentId, UUID patientId, String type);
 
-    PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, int page, int pageSize,
-            UUID medicId);
+        PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, int page, int pageSize,
+                        UUID medicId);
 
-    List<Exam> findPendingExamsByMedic(UUID medicId, int limit);
+        List<Exam> findPendingExamsByMedic(UUID medicId, int limit);
 
-    long countPendingExamsByMedic(UUID medicId);
+        long countPendingExamsByMedic(UUID medicId);
 
-    List<Exam> findPendingExamsByPatient(UUID patientId, int limit);
+        List<Exam> findPendingExamsByPatient(UUID patientId, int limit);
 
-    long countPendingExamsByPatient(UUID patientId);
+        long countPendingExamsByPatient(UUID patientId);
 
-    long countUniqueMedicsByPatient(UUID patientId);
+        PaginatedResult<Exam> findPendingObservationsExamsByMedic(UUID medicId, int page, int pageSize);
 
-    boolean isOwnedByPatientUsername(UUID examId, String username);
+        long countPendingObservationsExamsByMedic(UUID medicId);
 
-    boolean isOwnedByMedicUsername(UUID examId, String username);
+        long countUniqueMedicsByPatient(UUID patientId);
 
-    boolean isFileOwnedByPatientUsername(UUID fileId, String username);
+        boolean isOwnedByPatientUsername(UUID examId, String username);
 
-    boolean isFileOwnedByMedicUsername(UUID fileId, String username);
+        boolean isOwnedByMedicUsername(UUID examId, String username);
 
-    Exam create(UUID patientId, UUID medicId, String description, String type, List<File> orderFiles,
-            UUID appointmentId);
+        boolean hasExamWithMedic(UUID patientId, String medicUsername);
 
-    void addResultFiles(UUID examId, List<File> resultFiles);
+        boolean isFileOwnedByPatientUsername(UUID fileId, String username);
 
-    void removeResultFile(UUID examId, UUID fileId);
+        boolean isFileOwnedByMedicUsername(UUID fileId, String username);
 
-    Exam update(UUID id, String description, String type, String resultResponse);
+        Exam create(UUID patientId, UUID medicId, String description, String type, List<File> orderFiles,
+                        UUID appointmentId);
 
-    void delete(UUID id);
+        void addResultFiles(UUID examId, List<File> resultFiles);
+
+        void removeResultFile(UUID examId, UUID fileId);
+
+        Exam update(UUID id, String description, String type, String resultResponse);
+
+        void delete(UUID id);
 }

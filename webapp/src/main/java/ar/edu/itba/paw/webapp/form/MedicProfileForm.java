@@ -49,7 +49,7 @@ public class MedicProfileForm {
     private String city;
 
     @NotBlank(message = "{validation.postalCode.required}")
-    @Size(max = 20, message = "{validation.postalCode.size}")
+    @Pattern(regexp = "^[1-9][0-9]{3}$", message = "{validation.postalCode.invalid}")
     private String postalCode;
 
     @NotBlank(message = "{validation.country.required}")

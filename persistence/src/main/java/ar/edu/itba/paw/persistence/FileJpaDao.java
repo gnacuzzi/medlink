@@ -1,0 +1,83 @@
+package ar.edu.itba.paw.persistence;
+
+import ar.edu.itba.paw.interfaces.FileDao;
+import ar.edu.itba.paw.model.File;
+import org.springframework.stereotype.Repository;
+
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
+import javax.persistence.TypedQuery;
+import java.util.List;
+import java.util.UUID;
+
+@Repository
+public class FileJpaDao implements FileDao {
+
+    @PersistenceContext
+    private EntityManager em;
+
+    @Override
+    public UUID createFolder() {
+        //todo: chequear si esto esta bien o agregamos la entidad
+        // Crear un folder usando SQL nativo ya que no tenemos entidad Folder
+        UUID folderId = UUID.randomUUID();
+        em.createNativeQuery("INSERT INTO folders (id, created_at, updated_at) VALUES (?, ?, ?)")
+          .setParameter(1, folderId)
+          .setParameter(2, java.time.LocalDateTime.now())
+          .setParameter(3, java.time.LocalDateTime.now())
+          .executeUpdate();
+        return folderId;
+    }
+
+    @Override
+    public File findById(UUID id) {
+        if (id == null) {
+            return null;
+        }
+        return em.find(File.class, id);
+    }
+
+    @Override
+    public List<File> findByFolderId(UUID folderId) {
+        if (folderId == null) {
+            return List.of();
+        }
+        
+        TypedQuery<File> query = em.createQuery(
+            "SELECT f FROM File f WHERE f.folderId = :folderId ORDER BY f.createdAt ASC", File.class);
+        query.setParameter("folderId", folderId);
+        return query.getResultList();
+    }
+
+    @Override
+    public boolean existsAnyInFolder(UUID folderId) {
+        if (folderId == null) {
+            return false;
+        }
+        
+        TypedQuery<Long> query = em.createQuery(
+            "SELECT COUNT(f) FROM File f WHERE f.folderId = :folderId", Long.class);
+        query.setParameter("folderId", folderId);
+        return query.getSingleResult() > 0;
+    }
+
+    @Override
+    public File create(File file) {
+        if (file == null) {
+            throw new IllegalArgumentException("File cannot be null");
+        }
+        em.persist(file);
+        return file;
+    }
+
+    @Override
+    public void delete(UUID id) {
+        if (id == null) {
+            return;
+        }
+        File file = em.find(File.class, id);
+        if (file != null) {
+            em.remove(file);
+        }
+    }
+}
