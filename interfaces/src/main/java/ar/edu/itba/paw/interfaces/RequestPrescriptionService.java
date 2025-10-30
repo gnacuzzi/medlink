@@ -1,9 +1,11 @@
 package ar.edu.itba.paw.interfaces;
 
+import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.RequestPrescription;
 import ar.edu.itba.paw.model.RequestPrescriptionStatus;
 
+import java.util.List;
 import java.util.UUID;
 
 public interface RequestPrescriptionService {
@@ -22,7 +24,7 @@ public interface RequestPrescriptionService {
                                 String description,
                                 String frequency,
                                 String doctorNotes,
-                                UUID prescriptionFolderId);
+                                List<File> prescriptionFiles);
 
     void reject(UUID requestId, String doctorNotes);
 

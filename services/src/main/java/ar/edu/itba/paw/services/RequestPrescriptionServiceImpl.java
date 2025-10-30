@@ -1,10 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.interfaces.*;
-import ar.edu.itba.paw.model.PaginatedResult;
-import ar.edu.itba.paw.model.Prescription;
-import ar.edu.itba.paw.model.RequestPrescription;
-import ar.edu.itba.paw.model.RequestPrescriptionStatus;
+import ar.edu.itba.paw.model.*;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.model.exceptions.ConflictException;
 import ar.edu.itba.paw.model.exceptions.RequestPrescriptionNotFoundException;
@@ -14,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -93,18 +91,18 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
 
     @Transactional
     @Override
-    public RequestPrescription approve(UUID requestId, String description, String frequency, String doctorNotes, UUID prescriptionFolderId) {
+    public RequestPrescription approve(UUID requestId, String description, String frequency, String doctorNotes, List<File> prescriptionFiles) {
         RequestPrescription req = requestPrescriptionDao.findById(requestId);
         if (req == null) {
             throw new RequestPrescriptionNotFoundException("Request not found");
         }
 
-        Prescription newPrescription = prescriptionService.createFromExistingFolder(
+        Prescription newPrescription = prescriptionService.create(
                 req.getPatient().getId(),
                 req.getMedic().getId(),
                 description,
                 frequency,
-                prescriptionFolderId,
+                prescriptionFiles,
                 /* appointmentId */ null
         );
 
