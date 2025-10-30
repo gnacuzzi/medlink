@@ -39,10 +39,12 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
     public RequestPrescription requestRefill(UUID oldPrescriptionId, UUID patientId, String patientReason) {
         Prescription oldPrescription = prescriptionService.findById(oldPrescriptionId);
         if (oldPrescription == null) {
+            LOGGER.warn("Old prescription with id {} not found", oldPrescriptionId);
             throw new InvalidParameterException("Prescription not found");
         }
 
         if (requestPrescriptionDao.existsPendingForPrescription(oldPrescriptionId, patientId)) {
+            LOGGER.warn("There is already a pending request for prescription id {} by patient id {}", oldPrescriptionId, patientId);
             throw new ConflictException("There is already a pending request for this prescription");
         }
 
@@ -53,12 +55,14 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
         req.setPatientReason(patientReason);
         req.setStatus(RequestPrescriptionStatus.PENDING);
 
+        LOGGER.info("Creating new RequestPrescription for oldPrescriptionId: {}, patientId: {}", oldPrescriptionId, patientId);
+
         return requestPrescriptionDao.create(req);
     }
 
     @Transactional(readOnly = true)
     @Override
-    public PaginatedResult<RequestPrescription> findAll(UUID patientId, UUID medicId, UUID oldPrescriptionId, RequestPrescriptionStatus status, int page, int pageSize) {
+    public PaginatedResult<RequestPrescription> findAllPaginated(UUID patientId, UUID medicId, UUID oldPrescriptionId, RequestPrescriptionStatus status, int page, int pageSize) {
         LOGGER.info(
                 "Finding paginated requestPrescriptions -  patientId: {}, medicId: {}, oldPrescriptionId: {},  page: {}, pageSize: {}",
                  patientId, medicId, oldPrescriptionId, page, pageSize);
@@ -94,6 +98,7 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
     public RequestPrescription approve(UUID requestId, String description, String frequency, String doctorNotes, List<File> prescriptionFiles) {
         RequestPrescription req = requestPrescriptionDao.findById(requestId);
         if (req == null) {
+            LOGGER.warn("RequestPrescription with id {} not found for approval", requestId);
             throw new RequestPrescriptionNotFoundException("Request not found");
         }
 
@@ -108,6 +113,8 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
 
         requestPrescriptionDao.approveRequest(requestId, newPrescription.getId(), doctorNotes);
 
+        LOGGER.info("Request {} approved and new prescription {} created", requestId, newPrescription.getId());
+
         return requestPrescriptionDao.findById(requestId);
     }
 
@@ -116,10 +123,12 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
     public void reject(UUID requestId, String doctorNotes) {
         RequestPrescription req = requestPrescriptionDao.findById(requestId);
         if (req == null) {
+            LOGGER.warn("RequestPrescription with id {} not found for rejection", requestId);
             throw new RequestPrescriptionNotFoundException("RequestPrescription not found");
         }
 
         if (req.getStatus() != RequestPrescriptionStatus.PENDING) {
+            LOGGER.warn("Attempted to reject a non-pending request with id {}", requestId);
             throw new IllegalStateException("Only pending requests can be rejected");
         }
 

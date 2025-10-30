@@ -3,10 +3,12 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.interfaces.PrescriptionService;
+import ar.edu.itba.paw.interfaces.RequestPrescriptionService;
 import ar.edu.itba.paw.model.*;
 import ar.edu.itba.paw.model.exceptions.InvalidStateException;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import ar.edu.itba.paw.webapp.form.PrescriptionForm;
+import ar.edu.itba.paw.webapp.form.RequestRefillPrescriptionForm;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,13 +35,16 @@ public class PrescriptionController {
     private final PatientService patientService;
     private final AppointmentService appointmentService;
 
+    private final RequestPrescriptionService requestPrescriptionService;
+
     @Autowired
     public PrescriptionController(final PrescriptionService prescriptionService,
             final PatientService patientService,
-            final AppointmentService appointmentService) {
+            final AppointmentService appointmentService, final RequestPrescriptionService requestPrescriptionService) {
         this.prescriptionService = prescriptionService;
         this.patientService = patientService;
         this.appointmentService = appointmentService;
+        this.requestPrescriptionService = requestPrescriptionService;
     }
 
     // GET /prescriptions?patientId=uuid - Get prescriptions by patient ID
@@ -129,10 +134,63 @@ public class PrescriptionController {
 
     // GET /prescriptions/{id} - Get specific prescription by ID
     @GetMapping("/{id}")
-    public ModelAndView getPrescriptionById(@PathVariable final UUID id) {
+    public ModelAndView getPrescriptionById(@PathVariable final UUID id,
+                                            @RequestParam(value = "patientId", required = false) final UUID patientId,
+                                            @RequestParam(value = "medicId", required = false) final UUID medicId,
+                                            @RequestParam(value = "page", defaultValue = "1") final int page,
+                                            @RequestParam(value = "size", defaultValue = "10") final int size,
+                                            @ModelAttribute("isPatient") final Boolean isPatient,
+                                            @ModelAttribute("Patient") final Patient currentPatient) {
         LOGGER.info("Prescription detail request for ID: {}", id);
         final ModelAndView mav = new ModelAndView("prescription");
         final Prescription prescription = prescriptionService.findById(id);
+
+        UUID effectivePatientId;
+
+        if (Boolean.TRUE.equals(isPatient)) {
+            LOGGER.info("Authenticated patient requesting own exams");
+
+            if (currentPatient == null) {
+                LOGGER.error("Patient record not found for authenticated user");
+                return new ModelAndView("redirect:/");
+            }
+
+            effectivePatientId = currentPatient.getId();
+            LOGGER.info("Patient access granted - patientId: {}, name: {} {}",
+                    effectivePatientId, currentPatient.getFirstName(), currentPatient.getLastName());
+        } else {
+            LOGGER.info("Medic requesting requestprescription for patientId param: {}", patientId);
+
+            if (patientId == null) {
+                LOGGER.warn("Medic user attempted to access requestprescriptions without specifying patientId");
+                return new ModelAndView("redirect:/patients");
+            }
+            effectivePatientId = patientId;
+        }
+
+        // Validate and sanitize pagination parameters
+        int safePage = page < 1 ? 1 : page;
+        int safeSize = size < 1 ? 10 : (size > 100 ? 100 : size);
+
+        if (page != safePage || size != safeSize) {
+            LOGGER.info("Pagination parameters adjusted - original: page={}, size={}, adjusted: page={}, size={}",
+                    page, size, safePage, safeSize);
+        }
+
+        LOGGER.info("Querying requestprescriptions - effectivePatientId: {}, medicId param: {}, page: {}, size:{}",
+                effectivePatientId, medicId, safePage, safeSize);
+
+        final PaginatedResult<RequestPrescription> pageResult = requestPrescriptionService.findAllPaginated(
+                effectivePatientId,
+                null,
+                null,
+                null,
+                safePage,
+                safeSize);
+
+        LOGGER.info("Successfully retrieved {} requestPrescriptions (total: {}, page: {} of {}) for patient: {}",
+                pageResult.getItems().size(), pageResult.getTotalItems(), pageResult.getCurrentPage(),
+                pageResult.getTotalPages(), effectivePatientId);
 
         if (prescription == null) {
             LOGGER.warn("Prescription not found for ID: {}", id);
@@ -145,6 +203,26 @@ public class PrescriptionController {
                 prescription.getFrequency());
 
         mav.addObject("prescription", prescription);
+
+        mav.addObject("requestPrescriptions", pageResult.getItems());
+        mav.addObject("paginatedResult", pageResult);
+
+        mav.addObject("currentPage", pageResult.getCurrentPage());
+        mav.addObject("totalPages", pageResult.getTotalPages());
+        mav.addObject("totalItems", pageResult.getTotalItems());
+        mav.addObject("pageSize", pageResult.getPageSize());
+        mav.addObject("hasNext", pageResult.hasNext());
+        mav.addObject("hasPrevious", pageResult.hasPrevious());
+
+        if (medicId != null) {
+            mav.addObject("medicId", medicId);
+        }
+
+        if (!Boolean.TRUE.equals(isPatient)) {
+            mav.addObject("patientId", effectivePatientId);
+            LOGGER.info("Added patientId to model for medic user");
+        }
+
         return mav;
     }
 
@@ -337,5 +415,76 @@ public class PrescriptionController {
         }
 
     }
+
+    @GetMapping("/refill/{prescriptionId}")
+    public ModelAndView requestRefillForm(@PathVariable final UUID prescriptionId,
+                                          final RequestRefillPrescriptionForm form,
+                                          @ModelAttribute("isPatient") final Boolean isPatient,
+                                          @ModelAttribute("Patient") final Patient currentPatient,
+                                          final HttpServletRequest request) {
+
+        if (!Boolean.TRUE.equals(isPatient) || currentPatient == null) {
+            LOGGER.warn("Non-patient or anonymous user attempted to request a refill: prescription {}", prescriptionId);
+            throw new PageNotFoundException();
+        }
+
+        final Prescription prescription = prescriptionService.findById(prescriptionId);
+        if (prescription == null) {
+            LOGGER.warn("Prescription not found for id {} when requesting refill", prescriptionId);
+            throw new PageNotFoundException();
+        }
+
+        if (!prescription.getPatient().getId().equals(currentPatient.getId())) {
+            LOGGER.warn("Patient {} attempted to request refill for prescription {} owned by {}", currentPatient.getId(), prescriptionId, prescription.getPatient().getId());
+            throw new PageNotFoundException();
+        }
+
+        form.setOldPrescriptionId(prescriptionId);
+        form.setPatientId(currentPatient.getId());
+
+        final ModelAndView mav = new ModelAndView("request-refill-form");
+        mav.addObject("prescription", prescription);
+        mav.addObject("patient", currentPatient);
+        mav.addObject("requestRefillForm", form);
+
+        String contextPath = request.getContextPath() != null ? request.getContextPath() : "";
+        mav.addObject("backUrl", contextPath + "/prescriptions/" + prescriptionId);
+
+        return mav;
+    }
+
+    @PostMapping("/refill/{prescriptionId}")
+    public ModelAndView requestRefill(@PathVariable final UUID prescriptionId,
+                                      @Valid @ModelAttribute("requestRefillForm") final RequestRefillPrescriptionForm form,
+                                      final BindingResult errors,
+                                      final RedirectAttributes redirectAttributes,
+                                      @ModelAttribute("isPatient") final Boolean isPatient,
+                                      @ModelAttribute("Patient") final Patient currentPatient,
+                                      final HttpServletRequest request) {
+
+        if (!Boolean.TRUE.equals(isPatient) || currentPatient == null) {
+            LOGGER.warn("Non-patient or anonymous user attempted to submit a refill: prescription {}", prescriptionId);
+            throw new PageNotFoundException();
+        }
+
+        if (form.getOldPrescriptionId() == null || !form.getOldPrescriptionId().equals(prescriptionId) || form.getPatientId() == null
+                || !form.getPatientId().equals(currentPatient.getId())) {
+            LOGGER.warn("Refill form mismatch: path prescription {}, form prescription {}, current patient {}", prescriptionId, form.getOldPrescriptionId(), currentPatient != null ? currentPatient.getId() : null);
+            throw new PageNotFoundException();
+        }
+
+        if (errors.hasErrors()) {
+            LOGGER.warn("Refill request validation errors for prescription {}: {}", prescriptionId, errors.getFieldErrors().size());
+            return requestRefillForm(prescriptionId, form, isPatient, currentPatient, request);
+        }
+
+        requestPrescriptionService.requestRefill(form.getOldPrescriptionId(), form.getPatientId(), form.getPatientReason());
+
+        redirectAttributes.addFlashAttribute("successMessageCode", "request.refill.success");
+
+        String contextPath = request.getContextPath() != null ? request.getContextPath() : "";
+        return new ModelAndView("redirect:" + contextPath + "/prescriptions/" + prescriptionId);
+    }
+
 
 }
