@@ -7,6 +7,7 @@ import ar.edu.itba.paw.model.exceptions.ExamNotFoundException;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.model.exceptions.MedicNotFoundException;
 import ar.edu.itba.paw.model.exceptions.PatientNotFoundException;
+import ar.edu.itba.paw.model.exceptions.PrescriptionNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -146,7 +147,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
             LOGGER.error("Failed to create prescription folder for prescription creation");
             throw new InvalidParameterException("Failed to create prescription folder");
         }
-        LOGGER.info("Created prescription folder with ID: {} for exam", prescriptionFolderId);
+        LOGGER.info("Created prescription folder with ID: {} for prescription", prescriptionFolderId);
 
         for (File prescriptionFile : prescriptionFiles) {
             File file = fileService.create(prescriptionFolderId, prescriptionFile);
@@ -154,7 +155,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                 LOGGER.error("Failed to create prescription file for prescription creation");
                 throw new InvalidParameterException("Failed to create prescription file");
             }
-            LOGGER.info("Added order file {} to exam", prescriptionFile.getFilename());
+            LOGGER.info("Added order file {} to prescription", prescriptionFile.getFilename());
         }
 
         Prescription createdPrescription = prescriptionDao.create(prescription, prescriptionFolderId);
@@ -171,7 +172,83 @@ public class PrescriptionServiceImpl implements PrescriptionService {
             patientLocale = prescriptionWithFiles.getPatient().getUser().getLocale();
             LOGGER.info("PRESCRIPTION SERVICE: Patient locale from DB: '{}'", patientLocale);
         } else {
-            LOGGER.warn("Could not get patient locale - patient or user is null for exam: {}",
+            LOGGER.warn("Could not get patient locale - patient or user is null for prescription: {}",
+                    prescriptionWithFiles != null ? prescriptionWithFiles.getId() : "null");
+        }
+        if (patientEmail != null) {
+            LOGGER.info("Sending prescription request email to patient: {}", patientEmail);
+            emailService.sendPrescriptionRequestEmail(patientEmail, prescriptionWithFiles, patientLocale);
+        } else {
+            LOGGER.warn("Could not send prescription request email - patient email not available for prescription: {}",
+                    prescriptionWithFiles != null ? prescriptionWithFiles.getId() : "null");
+        }
+
+        return prescriptionWithFiles != null ? prescriptionWithFiles : createdPrescription;
+    }
+
+    @Transactional
+    @Override
+    public Prescription createFromExistingFolder(final UUID patientId, UUID medicId, String description, String frequency,
+                                                 final UUID existingFolderId, UUID appointmentId) {
+        LOGGER.info("Creating prescription from existing folder for patient: {}, medic: {}, frequency: {} using folder: {}",
+                patientId, medicId, frequency, existingFolderId);
+
+        if (existingFolderId == null) {
+            LOGGER.error("Existing folder id is null");
+            throw new InvalidParameterException("Existing folder id cannot be null");
+        }
+
+        Prescription prescription = new Prescription();
+
+        if (appointmentId != null) {
+            Appointment appointment = appointmentService.findById(appointmentId);
+            if (appointment == null) {
+                LOGGER.error("Appointment not found with ID: {}", appointmentId);
+                throw new InvalidParameterException("Appointment not found with ID: " + appointmentId.toString());
+            }
+            prescription.setAppointment(appointment);
+            prescription.setPatient(appointment.getPatient());
+            prescription.setMedic(appointment.getMedic());
+            LOGGER.info("Prescription created from appointment: {} for patient: {} and medic: {}",
+                    appointmentId, appointment.getPatient().getId(), appointment.getMedic().getId());
+        } else {
+            Patient patient = patientDao.findById(patientId);
+            if (patient == null) {
+                LOGGER.error("Patient not found with ID: {}", patientId);
+                throw new PatientNotFoundException("Patient not found with ID: " + patientId);
+            }
+
+            Medic medic = medicDao.findById(medicId);
+            if (medic == null) {
+                LOGGER.error("Medic not found with ID: {}", medicId);
+                throw new MedicNotFoundException("Medic not found with ID: " + medicId);
+            }
+
+            prescription.setPatient(patient);
+            prescription.setMedic(medic);
+            LOGGER.info("Prescription created for patient: {} and medic: {}", patientId, medicId);
+        }
+
+        prescription.setDescription(description);
+        prescription.setFrequency(frequency);
+
+        UUID prescriptionFolderId = existingFolderId;
+
+        Prescription createdPrescription = prescriptionDao.create(prescription, prescriptionFolderId);
+        LOGGER.info("Successfully created prescription with ID: {} for patient: {} and medic: {}",
+                createdPrescription.getId(), patientId, medicId);
+
+        Prescription prescriptionWithFiles = prescriptionDao.findById(createdPrescription.getId());
+
+        String patientEmail = null;
+        String patientLocale = null;
+        if (prescriptionWithFiles != null && prescriptionWithFiles.getPatient() != null
+                && prescriptionWithFiles.getPatient().getUser() != null) {
+            patientEmail = prescriptionWithFiles.getPatient().getEmail();
+            patientLocale = prescriptionWithFiles.getPatient().getUser().getLocale();
+            LOGGER.info("PRESCRIPTION SERVICE: Patient locale from DB: '{}'", patientLocale);
+        } else {
+            LOGGER.warn("Could not get patient locale - patient or user is null for prescription: {}",
                     prescriptionWithFiles != null ? prescriptionWithFiles.getId() : "null");
         }
         if (patientEmail != null) {
@@ -219,7 +296,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     @Override
     public boolean hasPrescriptionBetweenMedicAndPatient(UUID patientId, String medicEmail) {
         if (patientId == null || medicEmail == null || medicEmail.isBlank()) {
-            LOGGER.warn("Invalid parameters when checking exam access to patient {}", patientId);
+            LOGGER.warn("Invalid parameters when checking prescription access to patient {}", patientId);
             return false;
         }
         boolean hasHistory = prescriptionDao.hasPrescriptionBetweenMedicAndPatient(patientId, medicEmail);
@@ -255,8 +332,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         Prescription prescription = prescriptionDao.findById(id);
         if (prescription == null) {
             LOGGER.error("Prescription not found with id: {}", id);
-            //todo
-            //throw new PrescriptionNotFoundException("Prescription not found with id: " + id.toString());
+            throw new PrescriptionNotFoundException("Prescription not found with id: " + id.toString());
         }
         if (description != null) {
             prescription.setDescription(description);

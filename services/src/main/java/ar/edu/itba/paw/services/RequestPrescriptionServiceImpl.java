@@ -1,0 +1,146 @@
+package ar.edu.itba.paw.services;
+
+import ar.edu.itba.paw.interfaces.*;
+import ar.edu.itba.paw.model.PaginatedResult;
+import ar.edu.itba.paw.model.Prescription;
+import ar.edu.itba.paw.model.RequestPrescription;
+import ar.edu.itba.paw.model.RequestPrescriptionStatus;
+import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
+import ar.edu.itba.paw.model.exceptions.ConflictException;
+import ar.edu.itba.paw.model.exceptions.RequestPrescriptionNotFoundException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
+
+@Service
+public class RequestPrescriptionServiceImpl implements RequestPrescriptionService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(RequestPrescriptionServiceImpl.class);
+
+    private final RequestPrescriptionDao requestPrescriptionDao;
+
+    private final PatientService patientService;
+
+    private final PrescriptionService prescriptionService;
+
+    @Autowired
+    public RequestPrescriptionServiceImpl(RequestPrescriptionDao requestPrescriptionDao,
+                                          PatientService patientService,
+                                          PrescriptionService prescriptionService) {
+        this.requestPrescriptionDao = requestPrescriptionDao;
+        this.patientService = patientService;
+        this.prescriptionService = prescriptionService;
+    }
+
+    @Transactional
+    @Override
+    public RequestPrescription requestRefill(UUID oldPrescriptionId, UUID patientId, String patientReason) {
+        Prescription oldPrescription = prescriptionService.findById(oldPrescriptionId);
+        if (oldPrescription == null) {
+            throw new InvalidParameterException("Prescription not found");
+        }
+
+        if (requestPrescriptionDao.existsPendingForPrescription(oldPrescriptionId, patientId)) {
+            throw new ConflictException("There is already a pending request for this prescription");
+        }
+
+        RequestPrescription req = new RequestPrescription();
+        req.setOldPrescription(oldPrescription);
+        req.setPatient(patientService.findById(patientId));
+        req.setMedic(oldPrescription.getMedic());
+        req.setPatientReason(patientReason);
+        req.setStatus(RequestPrescriptionStatus.PENDING);
+
+        return requestPrescriptionDao.create(req);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public PaginatedResult<RequestPrescription> findAll(UUID patientId, UUID medicId, UUID oldPrescriptionId, RequestPrescriptionStatus status, int page, int pageSize) {
+        LOGGER.info(
+                "Finding paginated requestPrescriptions -  patientId: {}, medicId: {}, oldPrescriptionId: {},  page: {}, pageSize: {}",
+                 patientId, medicId, oldPrescriptionId, page, pageSize);
+
+        if (page < 1) {
+            LOGGER.warn("Invalid page number {} provided, defaulting to 1", page);
+            page = 1;
+        }
+        if (pageSize < 1 || pageSize > 100) {
+            LOGGER.warn("Invalid page size {} provided, defaulting to 10", pageSize);
+            pageSize = 10;
+        }
+
+        PaginatedResult<RequestPrescription> result = requestPrescriptionDao.findAllPaginated(patientId, medicId, oldPrescriptionId, status, page, pageSize);
+        LOGGER.info("Found {} requestPrescriptions", result.getItems().size());
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public RequestPrescription findById(UUID id) {
+        RequestPrescription req = requestPrescriptionDao.findById(id);
+        if(req != null){
+            LOGGER.info("RequestPrescription found: {}", req.getId());
+        } else {
+            LOGGER.warn("RequestPrescription with id {} not found", id);
+        }
+        return req;
+    }
+
+    @Transactional
+    @Override
+    public RequestPrescription approve(UUID requestId, String description, String frequency, String doctorNotes, UUID prescriptionFolderId) {
+        RequestPrescription req = requestPrescriptionDao.findById(requestId);
+        if (req == null) {
+            throw new RequestPrescriptionNotFoundException("Request not found");
+        }
+
+        Prescription newPrescription = prescriptionService.createFromExistingFolder(
+                req.getPatient().getId(),
+                req.getMedic().getId(),
+                description,
+                frequency,
+                prescriptionFolderId,
+                /* appointmentId */ null
+        );
+
+        requestPrescriptionDao.approveRequest(requestId, newPrescription.getId(), doctorNotes);
+
+        return requestPrescriptionDao.findById(requestId);
+    }
+
+    @Transactional
+    @Override
+    public void reject(UUID requestId, String doctorNotes) {
+        RequestPrescription req = requestPrescriptionDao.findById(requestId);
+        if (req == null) {
+            throw new RequestPrescriptionNotFoundException("RequestPrescription not found");
+        }
+
+        if (req.getStatus() != RequestPrescriptionStatus.PENDING) {
+            throw new IllegalStateException("Only pending requests can be rejected");
+        }
+
+        requestPrescriptionDao.rejectRequest(requestId, doctorNotes);
+
+        LOGGER.info("Request {} rejected. Notes: {}", requestId, doctorNotes);
+    }
+
+
+    @Transactional(readOnly = true)
+    @Override
+    public int countRequests(UUID patientId, UUID medicId, RequestPrescriptionStatus status) {
+        if (patientId == null && medicId == null) {
+            LOGGER.warn("Counting all requests without filters — consider adding at least one filter");
+        }
+        int count = requestPrescriptionDao.count(patientId, medicId, status);
+        LOGGER.debug("Counted {} request(s) for patient: {}, medic: {}, status: {}",
+                count, patientId, medicId, status);
+        return count;
+    }
+
+}

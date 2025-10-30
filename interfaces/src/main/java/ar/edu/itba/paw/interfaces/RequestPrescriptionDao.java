@@ -1,0 +1,27 @@
+package ar.edu.itba.paw.interfaces;
+
+import ar.edu.itba.paw.model.PaginatedResult;
+import ar.edu.itba.paw.model.RequestPrescription;
+import ar.edu.itba.paw.model.RequestPrescriptionStatus;
+
+import java.util.UUID;
+
+public interface RequestPrescriptionDao {
+
+    RequestPrescription findById(UUID id);
+
+    PaginatedResult<RequestPrescription> findAllPaginated(UUID patientId, UUID medicId, UUID oldPrescriptionId, RequestPrescriptionStatus status, int page, int pageSize);
+
+    RequestPrescription create(RequestPrescription requestPrescription);
+
+    int count(UUID patientId, UUID medicId, RequestPrescriptionStatus status);
+
+    void updateStatus(UUID id, RequestPrescriptionStatus status);
+
+    void approveRequest(UUID id, UUID newPrescriptionId, String doctorNotes);
+
+    void rejectRequest(UUID id, String doctorNotes);
+
+    boolean existsPendingForPrescription(UUID oldPrescriptionId, UUID patientId);
+
+}
