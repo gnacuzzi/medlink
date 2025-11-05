@@ -67,6 +67,7 @@ public class UserServiceImpl implements UserService {
 
         LOGGER.info("Encoding password for new user with idNumber: {}", trimmedIdNumber);
 
+        //el dao es el que crea la instancia no el service, el dao tiene que recibir los parametros
         User createdUser = userDao.create(new User(trimmedIdNumber, firstName, lastName, dateOfBirth,
                 trimmedEmail, trimmedMobile, passwordEncoder.encode(password), locale));
         LOGGER.info("Successfully created user with ID: {} for idNumber: {}", createdUser.getId(), trimmedIdNumber);

@@ -252,7 +252,7 @@ public class ProfileController {
             redirectAttributes.addFlashAttribute("error", "User not found");
             return new ModelAndView("redirect:/profile");
         }
-
+        //todo: aca tambien
         userService.update(currentUser.getId(), form.getFirstName(), form.getLastName(),
                 currentUser.getDateOfBirth(), form.getEmail(), form.getMobile(), form.getLocale());
 
@@ -327,7 +327,7 @@ public class ProfileController {
         }
 
         LOGGER.debug("Submitting edit profile form for medic with id {}", currentMedic.getId());
-
+        //todo: todo tiene que estar en el user service, y que segun quien lo llame que se actualice
         userService.update(currentUser.getId(), form.getFirstName(), form.getLastName(),
                 currentUser.getDateOfBirth(), form.getEmail(), form.getMobile(), form.getLocale());
 
@@ -399,6 +399,7 @@ public class ProfileController {
 
         LOGGER.debug("Submitting edit personal data form for medic with id {}", currentMedic.getId());
 
+        //todo: pasa lo mismo que arriba
         userService.update(currentUser.getId(), form.getFirstName(), form.getLastName(),
                 currentUser.getDateOfBirth(), form.getEmail(), form.getMobile(), form.getLocale());
 
