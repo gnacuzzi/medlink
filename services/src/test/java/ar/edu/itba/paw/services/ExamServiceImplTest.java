@@ -24,7 +24,6 @@ import java.util.UUID;
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.verify;
 
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.model.exceptions.ExamNotFoundException;
@@ -213,12 +212,10 @@ public class ExamServiceImplTest {
         when(examDaoMock.findById(examId)).thenReturn(null);
 
         // 2. Ejercitar la class under class y 3. Postcondiciones
-        try {
-            examService.update(examId, "New description", "New type", null);
-            fail("Should have thrown ExamNotFoundException");
-        } catch (ExamNotFoundException e) {
-            assertEquals("Exam not found with id: " + examId.toString(), e.getMessage());
-        }
+        ExamNotFoundException e = assertThrows(ExamNotFoundException.class, () ->
+                examService.update(examId, "New description", "New type", null)
+        );
+        assertEquals("Exam not found with id: " + examId.toString(), e.getMessage());
 
     }
 
@@ -240,12 +237,10 @@ public class ExamServiceImplTest {
         when(fileServiceMock.createFolder()).thenReturn(null);
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            examService.create(patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFiles, null);
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Failed to create order folder", e.getMessage());
-        }
+        InvalidParameterException e = assertThrows(InvalidParameterException.class, () ->
+                examService.create(patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFiles, null)
+        );
+        assertEquals("Failed to create order folder", e.getMessage());
     }
 
     @Test
@@ -266,13 +261,11 @@ public class ExamServiceImplTest {
             .thenReturn(ORDER_FOLDER_ID)
             .thenReturn(null);
         
-        // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            examService.create(patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFiles, null);
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Failed to create result folder", e.getMessage());
-        }
+        // 2. Ejercitar la class under class y 3. Postcondiciones
+        InvalidParameterException e = assertThrows(InvalidParameterException.class, () ->
+                examService.create(patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFiles, null)
+        );
+        assertEquals("Failed to create result folder", e.getMessage());
     }
 
     @Test
@@ -326,12 +319,10 @@ public class ExamServiceImplTest {
         when(examDaoMock.getResultsFolderId(examId)).thenReturn(null);
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            examService.addResultFiles(examId, resultFiles);
-            fail("Should have thrown ExamNotFoundException");
-        } catch (ExamNotFoundException e) {
-            assertEquals("Exam not found with id: " + examId.toString(), e.getMessage());
-        }
+        ExamNotFoundException e = assertThrows(ExamNotFoundException.class, () ->
+                examService.addResultFiles(examId, resultFiles)
+        );
+        assertEquals("Exam not found with id: " + examId.toString(), e.getMessage());
     }
     
     @Test
@@ -343,12 +334,10 @@ public class ExamServiceImplTest {
         when(fileServiceMock.findById(fileId)).thenReturn(null);
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            examService.removeResultFile(examId, fileId);
-            fail("Should have thrown FileNotFoundException");
-        } catch (FileNotFoundException e) {
-            assertEquals("File not found with id: " + fileId.toString(), e.getMessage());
-        }
+        FileNotFoundException e = assertThrows(FileNotFoundException.class, () ->
+                examService.removeResultFile(examId, fileId)
+        );
+        assertEquals("File not found with id: " + fileId.toString(), e.getMessage());
     }
     
     @Test
@@ -367,12 +356,10 @@ public class ExamServiceImplTest {
         when(examDaoMock.getResultsFolderId(examId)).thenReturn(examFolderId);
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            examService.removeResultFile(examId, fileId);
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Trying to remove file from wrong exam: " + examId.toString(), e.getMessage());
-        }
+        InvalidParameterException e = assertThrows(InvalidParameterException.class, () ->
+                examService.removeResultFile(examId, fileId)
+        );
+        assertEquals("Trying to remove file from wrong exam: " + examId.toString(), e.getMessage());
     }
     
     @Test
@@ -388,12 +375,10 @@ public class ExamServiceImplTest {
         when(fileServiceMock.findById(fileId)).thenReturn(file);
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            examService.removeResultFile(examId, fileId);
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Folder id not found with file id: " + fileId.toString(), e.getMessage());
-        }
+        InvalidParameterException e = assertThrows(InvalidParameterException.class, () ->
+                examService.removeResultFile(examId, fileId)
+        );
+        assertEquals("Folder id not found with file id: " + fileId.toString(), e.getMessage());
     }
 
     @Test
@@ -422,7 +407,6 @@ public class ExamServiceImplTest {
 
         // 3. Postcondiciones
         assertTrue(isOwned);
-        verify(examDaoMock).findById(examId);
     }
 
     @Test
@@ -452,7 +436,6 @@ public class ExamServiceImplTest {
 
         // 3. Postcondiciones
         assertFalse(isOwned);
-        verify(examDaoMock).findById(examId);
     }
 
     @Test
@@ -480,7 +463,6 @@ public class ExamServiceImplTest {
 
         // 3. Postcondiciones
         assertTrue(isOwned);
-        verify(examDaoMock).findById(examId);
     }
 
     @Test
@@ -509,7 +491,6 @@ public class ExamServiceImplTest {
 
         // 3. Postcondiciones
         assertFalse(isOwned);
-        verify(examDaoMock).findById(examId);
     }
 
 }

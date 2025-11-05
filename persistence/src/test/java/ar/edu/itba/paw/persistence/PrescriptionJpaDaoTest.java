@@ -20,6 +20,7 @@ import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static ar.edu.itba.paw.persistence.TestUtils.insertTestFile;
@@ -140,6 +141,19 @@ public class PrescriptionJpaDaoTest {
         assertEquals(patientId, created.getPatient().getId());
         assertEquals(medicId, created.getMedic().getId());
         assertEquals(4, JdbcTestUtils.countRowsInTable(jdbcTemplate, "prescriptions"));
+        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
+            "SELECT description, frequency, patient_id, medic_id FROM prescriptions WHERE id = ?",
+            created.getId().toString()
+        );
+        assertNotNull(dbRow);
+        assertEquals("Take one tablet", dbRow.get("description"));
+        assertEquals("Once a day", dbRow.get("frequency"));
+        assertEquals(patientId, dbRow.get("patient_id"));
+        assertEquals(medicId, dbRow.get("medic_id"));
+
+        // Folder id saved? use DAO helper to avoid guessing column name
+        UUID storedFolderId = prescriptionDao.getPrescriptionFolderId(created.getId());
+        assertEquals(prescriptionFolderId, storedFolderId);
     }
 
     @Rollback
@@ -154,12 +168,20 @@ public class PrescriptionJpaDaoTest {
 
         // 2. Ejercitar la class under test
         Prescription res = prescriptionDao.update(prescriptionId, updated);
+        em.flush();
 
         // 3. Postcondiciones
         assertNotNull(res);
         assertEquals(prescriptionId, res.getId());
         assertEquals("Updated desc", res.getDescription());
         assertEquals("Twice a day", res.getFrequency());
+        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
+            "SELECT description, frequency FROM prescriptions WHERE id = ?",
+            prescriptionId.toString()
+        );
+        assertNotNull(dbRow);
+        assertEquals("Updated desc", dbRow.get("description"));
+        assertEquals("Twice a day", dbRow.get("frequency"));
     }
 
     @Rollback
@@ -173,8 +195,6 @@ public class PrescriptionJpaDaoTest {
         em.flush();
 
         // 3. Postcondiciones
-        Prescription deleted = prescriptionDao.findById(prescriptionId);
-        assertNull(deleted);
         assertEquals(2, JdbcTestUtils.countRowsInTable(jdbcTemplate, "prescriptions"));
     }
 

@@ -90,12 +90,9 @@ public class AppointmentServiceImplTest {
         // 1. Precondiciones - medicId es null
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            appointmentService.create(null, PATIENT_ID, FUTURE_APPOINTMENT, REASON);
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Medic and medic ID cannot be null", e.getMessage());
-        }
+        InvalidParameterException ex = assertThrows(InvalidParameterException.class,
+                () -> appointmentService.create(null, PATIENT_ID, FUTURE_APPOINTMENT, REASON));
+        assertEquals("Medic and medic ID cannot be null", ex.getMessage());
     }
     
     @Test
@@ -103,12 +100,9 @@ public class AppointmentServiceImplTest {
         // 1. Precondiciones
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            appointmentService.create(MEDIC_ID, PATIENT_ID, PAST_APPOINTMENT, REASON);
-            fail("Should have thrown InvalidAppointmentTimeException");
-        } catch (InvalidAppointmentTimeException e) {
-            assertEquals("Cannot schedule appointments in the past", e.getMessage());
-        }
+        InvalidAppointmentTimeException ex = assertThrows(InvalidAppointmentTimeException.class,
+                () -> appointmentService.create(MEDIC_ID, PATIENT_ID, PAST_APPOINTMENT, REASON));
+        assertEquals("Cannot schedule appointments in the past", ex.getMessage());
     }
     
     @Test
@@ -118,12 +112,9 @@ public class AppointmentServiceImplTest {
                 .thenReturn(false);
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            appointmentService.create(MEDIC_ID, PATIENT_ID, FUTURE_APPOINTMENT, REASON);
-            fail("Should have thrown InvalidAppointmentTimeException");
-        } catch (InvalidAppointmentTimeException e) {
-            assertEquals("Medic is not available at the requested time according to their schedule", e.getMessage());
-        }
+        InvalidAppointmentTimeException ex = assertThrows(InvalidAppointmentTimeException.class,
+                () -> appointmentService.create(MEDIC_ID, PATIENT_ID, FUTURE_APPOINTMENT, REASON));
+        assertEquals("Medic is not available at the requested time according to their schedule", ex.getMessage());
     }
     
     @Test
@@ -135,12 +126,9 @@ public class AppointmentServiceImplTest {
                 .thenReturn(true);
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            appointmentService.create(MEDIC_ID, PATIENT_ID, FUTURE_APPOINTMENT, REASON);
-            fail("Should have thrown AppointmentConflictException");
-        } catch (AppointmentConflictException e) {
-            assertEquals("Medic already has an appointment at this time", e.getMessage());
-        }
+        AppointmentConflictException ex = assertThrows(AppointmentConflictException.class,
+                () -> appointmentService.create(MEDIC_ID, PATIENT_ID, FUTURE_APPOINTMENT, REASON));
+        assertEquals("Medic already has an appointment at this time", ex.getMessage());
     }
     
     @Test
@@ -148,12 +136,9 @@ public class AppointmentServiceImplTest {
         // 1. Precondiciones
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            appointmentService.create(MEDIC_ID, PATIENT_ID, FUTURE_APPOINTMENT, "");
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Appointment reason cannot be null or empty", e.getMessage());
-        }
+        InvalidParameterException ex = assertThrows(InvalidParameterException.class,
+                () -> appointmentService.create(MEDIC_ID, PATIENT_ID, FUTURE_APPOINTMENT, ""));
+        assertEquals("Appointment reason cannot be null or empty", ex.getMessage());
     }
 
     @Test
@@ -209,12 +194,9 @@ public class AppointmentServiceImplTest {
         when(appointmentDaoMock.findById(appointmentId)).thenReturn(null);
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            appointmentService.update(appointment);
-            fail("Should have thrown AppointmentNotFoundException");
-        } catch (AppointmentNotFoundException e) {
-            assertEquals("Appointment with ID " + appointmentId + " does not exist", e.getMessage());
-        }
+        AppointmentNotFoundException ex = assertThrows(AppointmentNotFoundException.class,
+                () -> appointmentService.update(appointment));
+        assertEquals("Appointment with ID " + appointmentId + " does not exist", ex.getMessage());
     }
     
     @Test
@@ -222,12 +204,9 @@ public class AppointmentServiceImplTest {
         // 1. Precondiciones - appointment es null
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            appointmentService.update(null);
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Appointment and appointment ID cannot be null", e.getMessage());
-        }
+        InvalidParameterException ex = assertThrows(InvalidParameterException.class,
+                () -> appointmentService.update(null));
+        assertEquals("Appointment and appointment ID cannot be null", ex.getMessage());
     }
 
     @Test
@@ -272,12 +251,9 @@ public class AppointmentServiceImplTest {
         // 1. Precondiciones - medicId es null
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            appointmentService.getMedicAppointmentsByDate(null, APPOINTMENT_DATE);
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Medic ID cannot be null", e.getMessage());
-        }
+        InvalidParameterException ex = assertThrows(InvalidParameterException.class,
+                () -> appointmentService.getMedicAppointmentsByDate(null, APPOINTMENT_DATE));
+        assertEquals("Medic ID cannot be null", ex.getMessage());
     }
     
     @Test
@@ -285,12 +261,9 @@ public class AppointmentServiceImplTest {
         // 1. Precondiciones - date es null
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            appointmentService.getMedicAppointmentsByDate(MEDIC_ID, null);
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Date cannot be null", e.getMessage());
-        }
+        InvalidParameterException ex = assertThrows(InvalidParameterException.class,
+                () -> appointmentService.getMedicAppointmentsByDate(MEDIC_ID, null));
+        assertEquals("Date cannot be null", ex.getMessage());
     }
     
     @Test
@@ -312,12 +285,9 @@ public class AppointmentServiceImplTest {
         // 1. Precondiciones - medicId es null
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            appointmentService.getTimeSlotsAvailableByDate(null, PATIENT_ID, APPOINTMENT_DATE);
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Medic ID cannot be null", e.getMessage());
-        }
+        InvalidParameterException ex = assertThrows(InvalidParameterException.class,
+                () -> appointmentService.getTimeSlotsAvailableByDate(null, PATIENT_ID, APPOINTMENT_DATE));
+        assertEquals("Medic ID cannot be null", ex.getMessage());
     }
     
     @Test
@@ -325,12 +295,9 @@ public class AppointmentServiceImplTest {
         // 1. Precondiciones - patientId es null
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            appointmentService.getTimeSlotsAvailableByDate(MEDIC_ID, null, APPOINTMENT_DATE);
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Patient ID cannot be null", e.getMessage());
-        }
+        InvalidParameterException ex = assertThrows(InvalidParameterException.class,
+                () -> appointmentService.getTimeSlotsAvailableByDate(MEDIC_ID, null, APPOINTMENT_DATE));
+        assertEquals("Patient ID cannot be null", ex.getMessage());
     }
     
     @Test
@@ -338,12 +305,9 @@ public class AppointmentServiceImplTest {
         // 1. Precondiciones - date es null
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            appointmentService.getTimeSlotsAvailableByDate(MEDIC_ID, PATIENT_ID, null);
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Date cannot be null", e.getMessage());
-        }
+        InvalidParameterException ex = assertThrows(InvalidParameterException.class,
+                () -> appointmentService.getTimeSlotsAvailableByDate(MEDIC_ID, PATIENT_ID, null));
+        assertEquals("Date cannot be null", ex.getMessage());
     }
 
     @Test

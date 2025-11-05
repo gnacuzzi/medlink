@@ -103,8 +103,13 @@ public class ScheduleJpaDaoTest {
         em.flush();
 
         // 3. Postcondiciones
-        Schedule deletedSchedule = scheduleDao.findById(scheduleId);
-        assertNull(deletedSchedule);
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM schedules WHERE id = ?",
+                Integer.class,
+                scheduleId.toString()
+        );
+        assertNotNull(count);
+        assertEquals(Integer.valueOf(0), count);
     }
 
     @Rollback
@@ -117,10 +122,16 @@ public class ScheduleJpaDaoTest {
 
         // 2. Ejercitar la class under test
         scheduleDao.deleteByMedicId(medicId);
+        em.flush();
 
         // 3. Postcondiciones
-        List<Schedule> afterDelete = scheduleDao.findByMedicId(medicId);
-        assertEquals(0, afterDelete.size());
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM schedules WHERE medic_id = ?",
+                Integer.class,
+                medicId.toString()
+        );
+        assertNotNull(count);
+        assertEquals(Integer.valueOf(0), count);
     }
 
     @Rollback

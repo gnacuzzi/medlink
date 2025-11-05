@@ -21,6 +21,7 @@ import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.util.UUID;
+import java.util.Map;
 
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertEquals;
@@ -130,6 +131,15 @@ public class PatientJpaDaoTest {
         assertEquals("AFF999999", patient.getAffiliateNumber());
         assertEquals(COVERAGE_NAME, patient.getCoverageName());
         assertEquals(COVERAGE_PLAN, patient.getCoveragePlan());
+        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
+            "SELECT user_id, affiliate_number, coverage_name, coverage_plan FROM patients WHERE id = ?",
+            patient.getId().toString()
+        );
+        assertNotNull(dbRow);
+        assertEquals(patient.getUser().getId(), dbRow.get("user_id"));
+        assertEquals("AFF999999", dbRow.get("affiliate_number"));
+        assertEquals(COVERAGE_NAME, dbRow.get("coverage_name"));
+        assertEquals(COVERAGE_PLAN, dbRow.get("coverage_plan"));
     }
 
     @Rollback
@@ -313,7 +323,7 @@ public class PatientJpaDaoTest {
     public void testUpdate(){
         // 1. Precondiciones
         String patientId = getPatientId1().toString();
-        Patient patient = patientDao.findById(java.util.UUID.fromString(patientId));
+        Patient patient = em.find(Patient.class, java.util.UUID.fromString(patientId));
 
         // 2. Ejercitar la class under test
         patient.setCoverageName(NEW_COVERAGE_NAME);
@@ -321,6 +331,7 @@ public class PatientJpaDaoTest {
         patient.setAffiliateNumber(NEW_AFFILIATE_NUMBER);
 
         Patient updatedPatient = patientDao.update(patient);
+        em.flush();
 
         // 3. Postcondiciones
         assertNotNull(updatedPatient);
@@ -328,6 +339,14 @@ public class PatientJpaDaoTest {
         assertEquals(NEW_COVERAGE_NAME, updatedPatient.getCoverageName());
         assertEquals(NEW_COVERAGE_PLAN, updatedPatient.getCoveragePlan());
         assertEquals(NEW_AFFILIATE_NUMBER, updatedPatient.getAffiliateNumber());
+        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
+            "SELECT coverage_name, coverage_plan, affiliate_number FROM patients WHERE id = ?",
+            patient.getId().toString()
+        );
+        assertNotNull(dbRow);
+        assertEquals(NEW_COVERAGE_NAME, dbRow.get("coverage_name"));
+        assertEquals(NEW_COVERAGE_PLAN, dbRow.get("coverage_plan"));
+        assertEquals(NEW_AFFILIATE_NUMBER, dbRow.get("affiliate_number"));
     }
 
     @Rollback
