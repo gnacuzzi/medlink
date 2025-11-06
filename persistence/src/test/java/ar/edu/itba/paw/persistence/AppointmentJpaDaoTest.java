@@ -15,6 +15,7 @@ import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.jdbc.JdbcTestUtils;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
@@ -130,6 +131,8 @@ public class AppointmentJpaDaoTest {
 
         //3. Postcondiciones
         assertNotNull(appointment);
+        int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "appointments", "id = '" + appointment.getId().toString() + "'");
+        assertEquals(1, createdCount);
         assertEquals(medicId, appointment.getMedic().getId());
         assertEquals(patientId, appointment.getPatient().getId());
         assertEquals(appointmentAt, appointment.getAppointmentAt());
@@ -158,12 +161,14 @@ public class AppointmentJpaDaoTest {
 
         // 3. Postcondiciones
         Integer count = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM appointments WHERE id = ?",
-                Integer.class,
-                appointmentId.toString()
+            "SELECT COUNT(*) FROM appointments WHERE id = ?",
+            Integer.class,
+            appointmentId.toString()
         );
         assertNotNull(count);
         assertEquals(Integer.valueOf(0), count);
+        int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "appointments", "id = '" + appointmentId.toString() + "'");
+        assertEquals(0, deletedCount);
     }
 
     @Rollback
@@ -195,6 +200,8 @@ public class AppointmentJpaDaoTest {
         Timestamp ts = (Timestamp) dbRow.get("appointment_at");
         assertEquals(newAppointmentAt.truncatedTo(ChronoUnit.MILLIS), ts.toLocalDateTime().truncatedTo(ChronoUnit.MILLIS));
         assertEquals(UPDATED_REASON, dbRow.get("reason"));
+        int updatedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "appointments", "id = '" + appointmentId.toString() + "' AND reason = '" + UPDATED_REASON + "'");
+        assertEquals(1, updatedCount);
     }
 
     @Rollback

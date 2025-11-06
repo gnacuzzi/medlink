@@ -127,6 +127,8 @@ public class PatientJpaDaoTest {
         //3. Postcondiciones
         assertNotNull(patient);
         assertEquals(4, JdbcTestUtils.countRowsInTable(jdbcTemplate, "patients"));
+        int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "patients", "id = '" + patient.getId().toString() + "'");
+        assertEquals(1, createdCount);
         assertEquals(user.getId(), patient.getUser().getId());
         assertEquals("AFF999999", patient.getAffiliateNumber());
         assertEquals(COVERAGE_NAME, patient.getCoverageName());
@@ -157,6 +159,8 @@ public class PatientJpaDaoTest {
 
         //3. Postcondiciones
         assertEquals(2, JdbcTestUtils.countRowsInTable(jdbcTemplate, "patients"));
+        int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "patients", "id = '" + patientId.toString() + "'");
+        assertEquals(0, deletedCount);
     }
 
     @Rollback
@@ -347,6 +351,12 @@ public class PatientJpaDaoTest {
         assertEquals(NEW_COVERAGE_NAME, dbRow.get("coverage_name"));
         assertEquals(NEW_COVERAGE_PLAN, dbRow.get("coverage_plan"));
         assertEquals(NEW_AFFILIATE_NUMBER, dbRow.get("affiliate_number"));
+        int updatedCount = JdbcTestUtils.countRowsInTableWhere(
+            jdbcTemplate,
+            "patients",
+            "id = '" + patient.getId().toString() + "' AND coverage_name = '" + NEW_COVERAGE_NAME.replace("'", "''") + "' AND coverage_plan = '" + NEW_COVERAGE_PLAN.replace("'", "''") + "' AND affiliate_number = '" + NEW_AFFILIATE_NUMBER.replace("'", "''") + "'"
+        );
+        assertEquals(1, updatedCount);
     }
 
     @Rollback

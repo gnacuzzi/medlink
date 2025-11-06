@@ -152,6 +152,8 @@ public class ExamJpaDaoTest {
 
         //3. Postcondiciones
         assertEquals(4, JdbcTestUtils.countRowsInTable(jdbcTemplate, "exams"));
+        int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "exams", "id = '" + createdExam.getId().toString() + "'");
+        assertEquals(1, createdCount);
         assertNotNull(createdExam);
         assertNotNull(createdExam.getId());
         assertEquals(EXAM_DESCRIPTION, createdExam.getDescription());
@@ -198,6 +200,12 @@ public class ExamJpaDaoTest {
         assertEquals(UPDATED_DESCRIPTION, dbRow.get("description"));
         assertEquals(UPDATED_TYPE, dbRow.get("type"));
         assertEquals(RESULT_RESPONSE, dbRow.get("result_response"));
+        int updatedCount = JdbcTestUtils.countRowsInTableWhere(
+            jdbcTemplate,
+            "exams",
+            "id = '" + examId.toString() + "' AND description = '" + UPDATED_DESCRIPTION.replace("'", "''") + "' AND type = '" + UPDATED_TYPE.replace("'", "''") + "' AND result_response = '" + RESULT_RESPONSE.replace("'", "''") + "'"
+        );
+        assertEquals(1, updatedCount);
     }
 
     @Rollback
@@ -212,6 +220,8 @@ public class ExamJpaDaoTest {
 
         //3. Postcondiciones
         assertEquals(2, JdbcTestUtils.countRowsInTable(jdbcTemplate, "exams"));
+        int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "exams", "id = '" + examId.toString() + "'");
+        assertEquals(0, deletedCount);
     }
 
     @Rollback
@@ -465,6 +475,8 @@ public class ExamJpaDaoTest {
 
         //3. Postcondiciones
         assertEquals(4, JdbcTestUtils.countRowsInTable(jdbcTemplate, "exams"));
+        int createdWithApptCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "exams", "id = '" + createdExam.getId().toString() + "'");
+        assertEquals(1, createdWithApptCount);
         assertNotNull(createdExam);
         assertNotNull(createdExam.getId());
         assertEquals(EXAM_DESCRIPTION, createdExam.getDescription());
@@ -621,6 +633,8 @@ public class ExamJpaDaoTest {
         );
         assertNotNull(status);
         assertEquals("COMPLETED", status);
+        int statusCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "exams", "id = '" + examId.toString() + "' AND status = 'COMPLETED'");
+        assertEquals(1, statusCount);
     }
 
 

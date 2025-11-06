@@ -12,11 +12,13 @@ import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.jdbc.JdbcTestUtils;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.time.DayOfWeek;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
@@ -82,6 +84,7 @@ public class ScheduleJpaDaoTest {
 
         // 2. Ejercitar la class under test
         Schedule schedule = scheduleDao.create(medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
+        em.flush();
 
         //3. Postcondiciones
         assertNotNull(schedule);
@@ -89,6 +92,8 @@ public class ScheduleJpaDaoTest {
         assertEquals(TEST_WEEKDAY, schedule.getWeekday());
         assertEquals(TEST_START_TIME_9, schedule.getStartTime());
         assertEquals(TEST_END_TIME_17, schedule.getEndTime());
+        int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "schedules", "id = '" + schedule.getId().toString() + "'");
+        assertEquals(1, createdCount);
     }
 
     @Rollback
@@ -110,6 +115,8 @@ public class ScheduleJpaDaoTest {
         );
         assertNotNull(count);
         assertEquals(Integer.valueOf(0), count);
+        int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "schedules", "id = '" + scheduleId.toString() + "'");
+        assertEquals(0, deletedCount);
     }
 
     @Rollback
@@ -132,6 +139,8 @@ public class ScheduleJpaDaoTest {
         );
         assertNotNull(count);
         assertEquals(Integer.valueOf(0), count);
+        int deletedByMedicCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "schedules", "medic_id = '" + medicId.toString() + "'");
+        assertEquals(0, deletedByMedicCount);
     }
 
     @Rollback
@@ -243,9 +252,11 @@ public class ScheduleJpaDaoTest {
         schedule.setWeekday(TEST_TUESDAY);
         schedule.setStartTime(TEST_START_TIME_10);
         schedule.setEndTime(TEST_END_TIME_18);
+        schedule.setCreatedAt(LocalDateTime.now().minusDays(1));
 
         // 2. Ejercitar la class under test
         Schedule updatedSchedule = scheduleDao.update(schedule);
+        em.flush();
 
         // 3. Postcondiciones
         assertNotNull(updatedSchedule);
@@ -253,6 +264,8 @@ public class ScheduleJpaDaoTest {
         assertEquals(TEST_TUESDAY, updatedSchedule.getWeekday());
         assertEquals(TEST_START_TIME_10, updatedSchedule.getStartTime());
         assertEquals(TEST_END_TIME_18, updatedSchedule.getEndTime());
+        int updatedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "schedules", "id = '" + scheduleId.toString() + "' AND weekday = '" + TEST_TUESDAY.toString() + "'");
+        assertEquals(1, updatedCount);
     }
 
     @Rollback

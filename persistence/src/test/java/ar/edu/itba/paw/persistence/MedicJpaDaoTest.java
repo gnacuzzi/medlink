@@ -144,6 +144,8 @@ public class MedicJpaDaoTest {
         //3. Postcondiciones
         assertNotNull(medic);
         assertEquals(4, JdbcTestUtils.countRowsInTable(jdbcTemplate, "medics"));
+        int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "medics", "id = '" + medic.getId().toString() + "'");
+        assertEquals(1, createdCount);
         assertEquals(user.getId(), medic.getUser().getId());
         assertEquals("MED999999", medic.getLicenseNumber());
         assertEquals(SPECIALTY, medic.getSpecialty());
@@ -169,6 +171,8 @@ public class MedicJpaDaoTest {
 
         // 3. Postcondiciones
         assertEquals(2, JdbcTestUtils.countRowsInTable(jdbcTemplate, "medics"));
+        int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "medics", "id = '" + medicId + "'");
+        assertEquals(0, deletedCount);
     }
 
     @Rollback
@@ -332,6 +336,12 @@ public class MedicJpaDaoTest {
         Time t = (Time) row.get("appointment_duration");
         assertNotNull(t);
         assertEquals(newAppointmentDuration, t.toLocalTime());
+        int officeUpdatedCount = JdbcTestUtils.countRowsInTableWhere(
+            jdbcTemplate,
+            "medics",
+            "id = '" + medicId + "' AND name = '" + NEW_OFFICE_NAME.replace("'", "''") + "' AND address = '" + NEW_OFFICE_ADDRESS.replace("'", "''") + "' AND city = '" + NEW_OFFICE_CITY.replace("'", "''") + "' AND postal_code = '" + NEW_OFFICE_POSTAL_CODE.replace("'", "''") + "' AND country = '" + NEW_OFFICE_COUNTRY.replace("'", "''") + "'"
+        );
+        assertEquals(1, officeUpdatedCount);
     }
 
 
@@ -391,10 +401,13 @@ public class MedicJpaDaoTest {
 
         // 2. Ejercitar la class under test
         Medic updatedMedic = medicDao.update(medic);
+        em.flush();
 
         // 3. Postcondiciones
         assertNotNull(updatedMedic);
         assertEquals(NEW_SPECIALTY, updatedMedic.getSpecialty());
+        int updatedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "medics", "id = '" + medicId + "' AND specialty = '" + NEW_SPECIALTY.replace("'", "''") + "'");
+        assertEquals(1, updatedCount);
     }
 
 

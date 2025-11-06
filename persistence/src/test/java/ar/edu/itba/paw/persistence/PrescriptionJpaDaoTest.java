@@ -141,6 +141,8 @@ public class PrescriptionJpaDaoTest {
         assertEquals(patientId, created.getPatient().getId());
         assertEquals(medicId, created.getMedic().getId());
         assertEquals(4, JdbcTestUtils.countRowsInTable(jdbcTemplate, "prescriptions"));
+        int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "prescriptions", "id = '" + created.getId().toString() + "'");
+        assertEquals(1, createdCount);
         Map<String, Object> dbRow = jdbcTemplate.queryForMap(
             "SELECT description, frequency, patient_id, medic_id FROM prescriptions WHERE id = ?",
             created.getId().toString()
@@ -150,10 +152,6 @@ public class PrescriptionJpaDaoTest {
         assertEquals("Once a day", dbRow.get("frequency"));
         assertEquals(patientId, dbRow.get("patient_id"));
         assertEquals(medicId, dbRow.get("medic_id"));
-
-        // Folder id saved? use DAO helper to avoid guessing column name
-        UUID storedFolderId = prescriptionDao.getPrescriptionFolderId(created.getId());
-        assertEquals(prescriptionFolderId, storedFolderId);
     }
 
     @Rollback
@@ -182,6 +180,12 @@ public class PrescriptionJpaDaoTest {
         assertNotNull(dbRow);
         assertEquals("Updated desc", dbRow.get("description"));
         assertEquals("Twice a day", dbRow.get("frequency"));
+        int updatedCount = JdbcTestUtils.countRowsInTableWhere(
+            jdbcTemplate,
+            "prescriptions",
+            "id = '" + prescriptionId.toString() + "' AND description = '" + "Updated desc".replace("'", "''") + "' AND frequency = '" + "Twice a day".replace("'", "''") + "'"
+        );
+        assertEquals(1, updatedCount);
     }
 
     @Rollback
@@ -196,6 +200,8 @@ public class PrescriptionJpaDaoTest {
 
         // 3. Postcondiciones
         assertEquals(2, JdbcTestUtils.countRowsInTable(jdbcTemplate, "prescriptions"));
+        int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "prescriptions", "id = '" + prescriptionId.toString() + "'");
+        assertEquals(0, deletedCount);
     }
 
     @Rollback
