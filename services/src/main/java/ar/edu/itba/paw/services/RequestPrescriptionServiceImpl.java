@@ -150,4 +150,19 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
         return count;
     }
 
+    @Transactional(readOnly = true)
+    @Override
+    public boolean hasPendingRequestForPrescription(UUID oldPrescriptionId, UUID patientId) {
+        if (oldPrescriptionId == null || patientId == null) {
+            LOGGER.warn("Checking pending request with null parameters - oldPrescriptionId: {}, patientId: {}", 
+                    oldPrescriptionId, patientId);
+            return false;
+        }
+        
+        boolean hasPending = requestPrescriptionDao.existsPendingForPrescription(oldPrescriptionId, patientId);
+        LOGGER.debug("Checked pending request for prescription {} by patient {}: {}", 
+                oldPrescriptionId, patientId, hasPending);
+        return hasPending;
+    }
+
 }

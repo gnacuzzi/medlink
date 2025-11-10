@@ -7,6 +7,7 @@ import ar.edu.itba.paw.interfaces.RequestPrescriptionService;
 import ar.edu.itba.paw.model.*;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import ar.edu.itba.paw.webapp.form.ApproveRequestPrescriptionForm;
+import ar.edu.itba.paw.webapp.form.CreateRequestPrescriptionForm;
 import ar.edu.itba.paw.webapp.form.RejectRequestPrescriptionForm;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -335,4 +336,49 @@ public class RequestPrescriptionController {
 
         return new ModelAndView("redirect:/prescriptions-request/" + requestId.toString());
     }
+
+    @GetMapping("/create/{oldPrescriptionId}")
+    public ModelAndView createRequestForm(
+        @PathVariable("oldPrescriptionId") final UUID oldPrescriptionId,
+        @ModelAttribute("Patient") final Patient currentPatient,
+        final CreateRequestPrescriptionForm form
+    ) {
+        if (currentPatient != null) {
+            form.setPatientId(currentPatient.getId());
+        } else {
+            LOGGER.warn("Non-authenticated user attempted to access create request prescription form");
+            return new ModelAndView("redirect:/login");
+        }
+
+        form.setOldPrescriptionId(oldPrescriptionId);
+        Prescription oldPrescription = prescriptionService.findById(oldPrescriptionId);
+        ModelAndView mav = new ModelAndView("create-request-form", "createRequestForm", form);
+        mav.addObject("oldPrescription", oldPrescription);
+        return mav;
+    }
+
+    @PostMapping("/create/{oldPrescriptionId}")
+    public ModelAndView createRequest(
+        @PathVariable("oldPrescriptionId") final UUID oldPrescriptionId,
+        @Valid @ModelAttribute("createRequestForm") final CreateRequestPrescriptionForm form,
+        final BindingResult errors,
+        final RedirectAttributes redirectAttributes,
+        @ModelAttribute("Patient") final Patient currentPatient
+    ) {
+        if (currentPatient == null) {
+            LOGGER.warn("Non-authenticated user attempted to submit create request prescription form");
+            return new ModelAndView("redirect:/login");
+        }
+        if (errors.hasErrors()) {
+            LOGGER.warn("Validation errors creating request prescription for patient {}: {}", currentPatient.getId(), errors.getFieldErrors().size());
+            return createRequestForm(oldPrescriptionId, currentPatient, form);
+        }
+
+        RequestPrescription request = requestPrescriptionService.requestRefill(oldPrescriptionId, form.getPatientId(), form.getPatientReason());
+
+        redirectAttributes.addFlashAttribute("successMessageCode", "request.create.success");
+
+        return new ModelAndView("redirect:/prescriptions/" + request.getId().toString());
+    }
+
 }

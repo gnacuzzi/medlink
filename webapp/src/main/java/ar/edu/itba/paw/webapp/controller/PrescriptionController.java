@@ -140,7 +140,7 @@ public class PrescriptionController {
                                             @RequestParam(value = "page", defaultValue = "1") final int page,
                                             @RequestParam(value = "size", defaultValue = "10") final int size,
                                             @ModelAttribute("isPatient") final Boolean isPatient,
-                                            @ModelAttribute("Patient") final Patient currentPatient) {
+                                            @ModelAttribute(value = "Patient", binding = false) final Patient currentPatient) {
         LOGGER.info("Prescription detail request for ID: {}", id);
         final ModelAndView mav = new ModelAndView("prescription");
         final Prescription prescription = prescriptionService.findById(id);
@@ -188,6 +188,13 @@ public class PrescriptionController {
                 safePage,
                 safeSize);
 
+        // Check if there's a pending request for this specific prescription (for patients only)
+        boolean hasPendingRequest = false;
+        if (Boolean.TRUE.equals(isPatient)) {
+            hasPendingRequest = requestPrescriptionService.hasPendingRequestForPrescription(id, effectivePatientId);
+            LOGGER.info("Checked for pending requests for prescription {}: hasPendingRequest={}", id, hasPendingRequest);
+        }
+
         LOGGER.info("Successfully retrieved {} requestPrescriptions (total: {}, page: {} of {}) for patient: {}",
                 pageResult.getItems().size(), pageResult.getTotalItems(), pageResult.getCurrentPage(),
                 pageResult.getTotalPages(), effectivePatientId);
@@ -206,6 +213,7 @@ public class PrescriptionController {
 
         mav.addObject("requestPrescriptions", pageResult.getItems());
         mav.addObject("paginatedResult", pageResult);
+        mav.addObject("hasPendingRequest", hasPendingRequest);
 
         mav.addObject("currentPage", pageResult.getCurrentPage());
         mav.addObject("totalPages", pageResult.getTotalPages());

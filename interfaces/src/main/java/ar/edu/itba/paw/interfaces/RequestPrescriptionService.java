@@ -32,4 +32,6 @@ public interface RequestPrescriptionService {
                       UUID medicId,
                       RequestPrescriptionStatus status);
 
+    boolean hasPendingRequestForPrescription(UUID oldPrescriptionId, UUID patientId);
+
 }
