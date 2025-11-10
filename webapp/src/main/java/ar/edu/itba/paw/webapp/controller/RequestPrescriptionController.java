@@ -415,7 +415,7 @@ public class RequestPrescriptionController {
 
         redirectAttributes.addFlashAttribute("successMessageCode", "request.create.success");
 
-        return new ModelAndView("redirect:/prescriptions/" + request.getId().toString());
+        return new ModelAndView("redirect:/prescriptions-request/" + request.getId().toString());
     }
 
 }
