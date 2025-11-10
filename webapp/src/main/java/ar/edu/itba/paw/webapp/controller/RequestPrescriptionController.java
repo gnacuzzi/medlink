@@ -60,9 +60,10 @@ public class RequestPrescriptionController {
             @RequestParam(value = "page", defaultValue = "1") final int page,
             @RequestParam(value = "size", defaultValue = "10") final int size,
             @ModelAttribute("isPatient") final Boolean isPatient,
-            @ModelAttribute("Patient") final Patient currentPatient) {
+            @ModelAttribute("Patient") final Patient currentPatient,
+            @ModelAttribute("Medic") final Medic currentMedic) {
 
-        return getRequestPrescriptionsInternal(patientId, medicId, completed, page, size, isPatient, currentPatient);
+        return getRequestPrescriptionsInternal(patientId, medicId, completed, page, size, isPatient, currentPatient, currentMedic);
     }
 
     private ModelAndView getRequestPrescriptionsInternal(final UUID patientId,
@@ -71,12 +72,14 @@ public class RequestPrescriptionController {
                                                          final int page,
                                                          final int size,
                                                          final Boolean isPatient,
-                                                         final Patient currentPatient) {
+                                                         final Patient currentPatient,
+                                                         final Medic currentMedic) {
 
         LOGGER.info("RequestPrescription list request - isPatient: {}, patientId param: {}, medicId param: {}, completed: {}, page: {}, size: {}",
                 isPatient, patientId, medicId, completed, page, size);
 
-        UUID effectivePatientId;
+        UUID effectivePatientId = null;
+        UUID effectiveMedicId = null;
 
         if (Boolean.TRUE.equals(isPatient)) {
             if (currentPatient == null) {
@@ -84,12 +87,24 @@ public class RequestPrescriptionController {
                 return new ModelAndView("redirect:/");
             }
             effectivePatientId = currentPatient.getId();
+            LOGGER.info("Patient user accessing their own requests: {}", effectivePatientId);
         } else {
-            if (patientId == null) {
-                LOGGER.warn("Medic user attempted to access requestprescriptions without specifying patientId");
-                return new ModelAndView("redirect:/patients");
+            // Medic accessing requests
+            if (currentMedic == null) {
+                LOGGER.error("Medic record not found for authenticated user");
+                return new ModelAndView("redirect:/");
             }
-            effectivePatientId = patientId;
+            
+            if (patientId != null) {
+                // Medic viewing requests for specific patient
+                effectivePatientId = patientId;
+                effectiveMedicId = currentMedic.getId();
+                LOGGER.info("Medic {} accessing requests for patient: {}", currentMedic.getId(), patientId);
+            } else {
+                // Medic viewing all their requests from all patients
+                effectiveMedicId = currentMedic.getId();
+                LOGGER.info("Medic {} accessing all their requests", currentMedic.getId());
+            }
         }
 
         // Validate and sanitize pagination parameters
@@ -106,15 +121,15 @@ public class RequestPrescriptionController {
         if (!completed) {
             final PaginatedResult<RequestPrescription> pageResult = requestPrescriptionService.findAllPaginated(
                     effectivePatientId,
-                    medicId,
+                    effectiveMedicId,
                     null,
                     RequestPrescriptionStatus.PENDING,
                     safePage,
                     safeSize);
 
-            LOGGER.info("Successfully retrieved {} pending requestPrescriptions (total: {}, page: {} of {}) for patient: {}",
+            LOGGER.info("Successfully retrieved {} pending requestPrescriptions (total: {}, page: {} of {}) for patient: {}, medic: {}",
                     pageResult.getItems().size(), pageResult.getTotalItems(), pageResult.getCurrentPage(),
-                    pageResult.getTotalPages(), effectivePatientId);
+                    pageResult.getTotalPages(), effectivePatientId, effectiveMedicId);
 
             mav.addObject("requestPrescriptions", pageResult.getItems());
             mav.addObject("paginatedResult", pageResult);
@@ -125,16 +140,16 @@ public class RequestPrescriptionController {
             mav.addObject("hasNext", pageResult.hasNext());
             mav.addObject("hasPrevious", pageResult.hasPrevious());
         } else {
-            PaginatedResult<RequestPrescription> approvedCountRes = requestPrescriptionService.findAllPaginated(effectivePatientId, medicId, null, RequestPrescriptionStatus.APPROVED, 1, 1);
+            PaginatedResult<RequestPrescription> approvedCountRes = requestPrescriptionService.findAllPaginated(effectivePatientId, effectiveMedicId, null, RequestPrescriptionStatus.APPROVED, 1, 1);
             int totalApproved = approvedCountRes.getTotalItems();
             PaginatedResult<RequestPrescription> approvedAll = totalApproved > 0
-                    ? requestPrescriptionService.findAllPaginated(effectivePatientId, medicId, null, RequestPrescriptionStatus.APPROVED, 1, totalApproved)
+                    ? requestPrescriptionService.findAllPaginated(effectivePatientId, effectiveMedicId, null, RequestPrescriptionStatus.APPROVED, 1, totalApproved)
                     : new PaginatedResult<>(Collections.emptyList(), 0, safeSize, 1, 0);
 
-            PaginatedResult<RequestPrescription> rejectedCountRes = requestPrescriptionService.findAllPaginated(effectivePatientId, medicId, null, RequestPrescriptionStatus.REJECTED, 1, 1);
+            PaginatedResult<RequestPrescription> rejectedCountRes = requestPrescriptionService.findAllPaginated(effectivePatientId, effectiveMedicId, null, RequestPrescriptionStatus.REJECTED, 1, 1);
             int totalRejected = rejectedCountRes.getTotalItems();
             PaginatedResult<RequestPrescription> rejectedAll = totalRejected > 0
-                    ? requestPrescriptionService.findAllPaginated(effectivePatientId, medicId, null, RequestPrescriptionStatus.REJECTED, 1, totalRejected)
+                    ? requestPrescriptionService.findAllPaginated(effectivePatientId, effectiveMedicId, null, RequestPrescriptionStatus.REJECTED, 1, totalRejected)
                     : new PaginatedResult<>(Collections.emptyList(), 0, safeSize, 1, 0);
 
             List<RequestPrescription> combined = new ArrayList<>();
@@ -161,13 +176,15 @@ public class RequestPrescriptionController {
         }
 
         mav.addObject("activeNav", "request-prescriptions");
-        if (medicId != null) {
-            mav.addObject("medicId", medicId);
+        if (effectiveMedicId != null) {
+            mav.addObject("medicId", effectiveMedicId);
         }
 
         if (!Boolean.TRUE.equals(isPatient)) {
-            mav.addObject("patientId", effectivePatientId);
-            LOGGER.info("Added patientId to model for medic user");
+            if (effectivePatientId != null) {
+                mav.addObject("patientId", effectivePatientId);
+                LOGGER.info("Added patientId to model for medic user");
+            }
         }
 
         mav.addObject("completed", completed);
