@@ -204,6 +204,26 @@ public class RequestPrescriptionController {
             throw new PageNotFoundException();
         }
 
+        // Cargar los archivos de la prescripción original usando PrescriptionService
+        Prescription oldPrescriptionWithFiles = prescriptionService.findById(requestPrescription.getOldPrescription().getId());
+        if (oldPrescriptionWithFiles != null) {
+            requestPrescription.setOldPrescription(oldPrescriptionWithFiles);
+            LOGGER.debug("Loaded {} files for old prescription {}", 
+                oldPrescriptionWithFiles.getPrescriptionFiles().size(), 
+                oldPrescriptionWithFiles.getId());
+        }
+
+        // Si hay nueva prescripción (approved), también cargar sus archivos
+        if (requestPrescription.getNewPrescription() != null) {
+            Prescription newPrescriptionWithFiles = prescriptionService.findById(requestPrescription.getNewPrescription().getId());
+            if (newPrescriptionWithFiles != null) {
+                requestPrescription.setNewPrescription(newPrescriptionWithFiles);
+                LOGGER.debug("Loaded {} files for new prescription {}", 
+                    newPrescriptionWithFiles.getPrescriptionFiles().size(), 
+                    newPrescriptionWithFiles.getId());
+            }
+        }
+
         LOGGER.info("Successfully retrieved requestPrescription - ID: {}, patient: {} {}, medic: {} {}",
                 id, requestPrescription.getPatient().getFirstName(), requestPrescription.getPatient().getLastName(),
                 requestPrescription.getMedic().getFirstName(), requestPrescription.getMedic().getLastName());
