@@ -253,4 +253,42 @@ public class ScheduleServiceImpl implements ScheduleService {
     private boolean timesOverlap(LocalTime start1, LocalTime end1, LocalTime start2, LocalTime end2) {
         return start1.isBefore(end2) && start2.isBefore(end1);
     }
+
+    @Transactional(readOnly = true)
+    @Override
+    public boolean hasScheduleOverlaps(UUID medicId, List<DayOfWeek> weekdays, LocalTime startTime, LocalTime endTime) {
+        if (medicId == null) {
+            LOGGER.error("Medic ID cannot be null for overlap validation");
+            throw new InvalidParameterException("Medic ID cannot be null");
+        }
+        
+        if (weekdays == null || weekdays.isEmpty()) {
+            LOGGER.debug("No weekdays provided for overlap validation - medicId: {}", medicId);
+            return false;
+        }
+        
+        if (startTime == null || endTime == null) {
+            LOGGER.error("Start time and end time cannot be null for overlap validation - medicId: {}", medicId);
+            throw new InvalidParameterException("Start time and end time cannot be null");
+        }
+
+        LOGGER.debug("Checking schedule overlaps for medic {} with {} weekdays", medicId, weekdays.size());
+        
+        List<Schedule> existingSchedules = scheduleDao.findByMedicId(medicId);
+        
+        for (DayOfWeek day : weekdays) {
+            for (Schedule existingSchedule : existingSchedules) {
+                if (existingSchedule.getWeekday() == day) {
+                    if (timesOverlap(startTime, endTime, existingSchedule.getStartTime(), existingSchedule.getEndTime())) {
+                        LOGGER.debug("Schedule overlap detected for medic {} on day {} - new: {}-{}, existing: {}-{}", 
+                                   medicId, day, startTime, endTime, existingSchedule.getStartTime(), existingSchedule.getEndTime());
+                        return true;
+                    }
+                }
+            }
+        }
+        
+        LOGGER.debug("No schedule overlaps found for medic {} with {} weekdays", medicId, weekdays.size());
+        return false;
+    }
 }

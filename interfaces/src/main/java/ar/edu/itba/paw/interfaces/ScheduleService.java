@@ -26,4 +26,6 @@ public interface ScheduleService {
     boolean isMedicAvailable(UUID medicId, DayOfWeek weekday, LocalTime time);
     
     void validateSchedules(UUID medicId, List<Schedule> schedules);
+    
+    boolean hasScheduleOverlaps(UUID medicId, List<DayOfWeek> weekdays, LocalTime startTime, LocalTime endTime);
 }

@@ -66,6 +66,8 @@
                                         <form:form modelAttribute="scheduleForm" method="post"
                                             class="space-y-6" id="scheduleForm">
                                         
+                                        <form:hidden path="medicId" />
+                                        
                                         <!-- Weekday Selection -->
                                         <div>
                                             <label class="block text-sm font-medium text-ink mb-3">

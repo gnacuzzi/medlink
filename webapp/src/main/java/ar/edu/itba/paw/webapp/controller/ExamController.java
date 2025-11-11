@@ -292,18 +292,6 @@ public class ExamController {
                     request);
         }
 
-        // Validate file uploads
-        boolean hasAnyFile = form.getOrderFiles() != null && form.getOrderFiles().stream()
-                .anyMatch(f -> f != null && !f.isEmpty());
-
-        if (!hasAnyFile) {
-            LOGGER.warn("Exam creation failed - no order files provided by medic: {}, patientId: {}",
-                    medicEmail, patientId);
-            errors.rejectValue("orderFiles", "examForm.orderFiles.required");
-            return requestExamForm(form.getPatientId(), form.getAppointmentId(), form, isPatient, currentMedic,
-                    request);
-        }
-
         // Process uploaded files
         List<File> orderFiles = new ArrayList<>();
         int fileCount = 0;
@@ -440,13 +428,6 @@ public class ExamController {
                 LOGGER.info("Processing result file - name: '{}', size: {} bytes",
                         mf.getOriginalFilename(), mf.getSize());
             }
-        }
-
-        if (fileCount == 0) {
-            LOGGER.warn("Result upload failed - no files provided by user: {}, examId: {}",
-                    username, examId);
-            errors.rejectValue("resultFiles", "examResultForm.resultFiles.required");
-            return uploadExamResultForm(examId, form, isPatient, currentUser, currentPatient, request);
         }
 
         LOGGER.info("Uploading {} result files (total size: {} bytes) for exam: {} by patient: {}",

@@ -369,18 +369,6 @@ public class PrescriptionController {
                     currentMedic, request);
         }
 
-        // Validate file uploads
-        boolean hasAnyFile = form.getPrescriptionFiles() != null && form.getPrescriptionFiles().stream()
-                .anyMatch(f -> f != null && !f.isEmpty());
-
-        if (!hasAnyFile) {
-            LOGGER.warn("Prescription creation failed - no prescriptions files provided by medic: {}, patientId: {}",
-                    medicEmail, patientId);
-            errors.rejectValue("prescriptionFiles", "prescriptionFiles.required");
-            return requestPrescriptionForm(form.getPatientId(), form.getAppointmentId(), form, isPatient,
-                    currentMedic, request);
-        }
-
         // Process uploaded files
         List<File> orderFiles = new ArrayList<>();
         int fileCount = 0;

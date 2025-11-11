@@ -66,6 +66,8 @@ public class ScheduleController {
         List<Schedule> schedules = scheduleService.getMedicSchedules(currentMedic.getId());
         LOGGER.info("Loaded {} existing schedules for medic ID: {}", schedules.size(), currentMedic.getId());
 
+        form.setMedicId(currentMedic.getId());
+
         ModelAndView mav = new ModelAndView("create-schedule-form");
         mav.addObject("schedules", schedules);
 
@@ -78,6 +80,8 @@ public class ScheduleController {
             final RedirectAttributes redirectAttributes,
             @ModelAttribute("Medic") Medic currentMedic) {
 
+        form.setMedicId(currentMedic.getId());
+
         if (errors.hasErrors()) {
             LOGGER.warn("Schedule creation form has validation errors: {}", errors.getAllErrors());
             return requestScheduleForm(form, currentMedic);
@@ -85,16 +89,6 @@ public class ScheduleController {
 
         LOGGER.info("Creating schedule for medic ID: {} with {} weekdays", currentMedic.getId(),
                 form.getWeekdays() != null ? form.getWeekdays().size() : 0);
-
-        // Check for schedule overlaps with existing schedules
-        String validationError = validateScheduleOverlaps(currentMedic.getId(), form);
-        if (validationError != null) {
-            LOGGER.warn("Schedule overlap detected for medic ID: {}", currentMedic.getId());
-            final ModelAndView mav = requestScheduleForm(form, currentMedic);
-            String errorMessage = messageSource.getMessage(validationError, null, LocaleContextHolder.getLocale());
-            mav.addObject("error", errorMessage);
-            return mav;
-        }//todo: sacar esto es logica de negocios
 
         // Create schedule for each selected weekday
         for (DayOfWeek day : form.getWeekdays()) {
@@ -133,27 +127,5 @@ public class ScheduleController {
         } else {
             return new ModelAndView("redirect:/schedules");
         }
-    }
-
-    private String validateScheduleOverlaps(UUID medicId, ScheduleForm form) {
-        List<Schedule> existingSchedules = scheduleService.getMedicSchedules(medicId);
-
-        for (DayOfWeek day : form.getWeekdays()) {
-            for (Schedule existingSchedule : existingSchedules) {
-                if (existingSchedule.getWeekday() == day) {
-                    if (isTimeOverlap(form.getStartTime(), form.getEndTime(),
-                            existingSchedule.getStartTime(), existingSchedule.getEndTime())) {
-                        return "schedule.validation.overlap";
-                    }
-                }
-            }
-        }
-
-        return null;
-    }//todo: esto es logica de negocio, deberia ir en services
-
-    private boolean isTimeOverlap(java.time.LocalTime start1, java.time.LocalTime end1,
-            java.time.LocalTime start2, java.time.LocalTime end2) {
-        return start1.isBefore(end2) && start2.isBefore(end1);
     }
 }
