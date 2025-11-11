@@ -27,4 +27,6 @@ public interface ScheduleDao {
                            LocalTime endTime, UUID excludeScheduleId);
 
     boolean isMedicAvailableAt(UUID medicId, DayOfWeek weekday, LocalTime time);
+    
+    boolean canMedicAccessScheduleByUsername(String username, UUID scheduleId);
 }

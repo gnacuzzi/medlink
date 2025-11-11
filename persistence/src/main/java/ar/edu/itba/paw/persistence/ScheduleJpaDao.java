@@ -137,4 +137,22 @@ public class ScheduleJpaDao implements ScheduleDao {
         
         return query.getSingleResult() > 0;
     }
+    
+    @Override
+    public boolean canMedicAccessScheduleByUsername(String username, UUID scheduleId) {
+        if (username == null || scheduleId == null) {
+            return false;
+        }
+        
+        TypedQuery<Long> query = em.createQuery(
+            "SELECT COUNT(s) FROM Schedule s " +
+            "JOIN Medic m ON s.medicId = m.id " +
+            "JOIN User u ON m.user.id = u.id " +
+            "WHERE s.id = :scheduleId AND u.email = :username", 
+            Long.class);
+        query.setParameter("scheduleId", scheduleId);
+        query.setParameter("username", username);
+        
+        return query.getSingleResult() > 0;
+    }
 }

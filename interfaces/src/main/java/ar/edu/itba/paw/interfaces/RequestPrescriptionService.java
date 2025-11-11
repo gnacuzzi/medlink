@@ -34,4 +34,8 @@ public interface RequestPrescriptionService {
 
     boolean hasPendingRequestForPrescription(UUID oldPrescriptionId, UUID patientId);
 
+    boolean canMedicAccessByUsername(UUID requestId, String username);
+
+    boolean canPatientAccessByUsername(UUID requestId, String username);
+
 }

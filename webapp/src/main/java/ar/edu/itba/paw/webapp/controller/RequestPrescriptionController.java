@@ -235,11 +235,6 @@ public class RequestPrescriptionController {
             throw new PageNotFoundException();
         }
 
-        if (!req.getMedic().getId().equals(currentMedic.getId())) {
-            LOGGER.warn("Medic {} attempted to approve request {} owned by {}", currentMedic.getId(), requestId, req.getMedic().getId());
-            throw new PageNotFoundException();
-        }
-
         final Prescription oldPresc = req.getOldPrescription();
         form.setRequestId(req.getId());
         if (oldPresc != null) {
@@ -263,11 +258,6 @@ public class RequestPrescriptionController {
         final RequestPrescription req = requestPrescriptionService.findById(requestId);
         if (req == null) {
             LOGGER.warn("RequestPrescription not found for id {} on approve submit", requestId);
-            throw new PageNotFoundException();
-        }
-
-        if (!req.getMedic().getId().equals(currentMedic.getId())) {
-            LOGGER.warn("Medic {} attempted to approve request {} owned by {}", currentMedic.getId(), requestId, req.getMedic().getId());
             throw new PageNotFoundException();
         }
 
@@ -303,11 +293,6 @@ public class RequestPrescriptionController {
             throw new PageNotFoundException();
         }
 
-        if (!req.getMedic().getId().equals(currentMedic.getId())) {
-            LOGGER.warn("Medic {} attempted to reject request {} owned by {}", currentMedic.getId(), requestId, req.getMedic().getId());
-            throw new PageNotFoundException();
-        }
-
         form.setRequestId(req.getId());
 
         final ModelAndView mav = new ModelAndView("reject-request-form");
@@ -326,11 +311,6 @@ public class RequestPrescriptionController {
         final RequestPrescription req = requestPrescriptionService.findById(requestId);
         if (req == null) {
             LOGGER.warn("RequestPrescription not found for id {} on reject submit", requestId);
-            throw new PageNotFoundException();
-        }
-
-        if (!req.getMedic().getId().equals(currentMedic.getId())) {
-            LOGGER.warn("Medic {} attempted to reject request {} owned by {}", currentMedic.getId(), requestId, req.getMedic().getId());
             throw new PageNotFoundException();
         }
 

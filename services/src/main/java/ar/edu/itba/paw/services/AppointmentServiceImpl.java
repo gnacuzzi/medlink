@@ -539,6 +539,58 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Transactional(readOnly = true)
     @Override
+    public boolean canCancelByPatientUsername(UUID appointmentId, String username) {
+        if (appointmentId == null || username == null || username.isBlank()) {
+            LOGGER.warn("Invalid parameters when checking patient cancellation permission for appointment {}", appointmentId);
+            return false;
+        }
+
+        // First check if patient owns the appointment
+        if (!appointmentDao.isOwnedByPatientUsername(appointmentId, username)) {
+            LOGGER.debug("Patient {} does not own appointment {}", username, appointmentId);
+            return false;
+        }
+
+        // Check if appointment is not in the past
+        Appointment appointment = appointmentDao.findById(appointmentId);
+        if (appointment == null) {
+            LOGGER.warn("Appointment {} not found for cancellation permission check", appointmentId);
+            return false;
+        }
+
+        boolean canCancel = appointment.getAppointmentAt().isAfter(LocalDateTime.now());
+        LOGGER.debug("Patient {} can cancel appointment {}: {}", username, appointmentId, canCancel);
+        return canCancel;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public boolean canCancelByMedicUsername(UUID appointmentId, String username) {
+        if (appointmentId == null || username == null || username.isBlank()) {
+            LOGGER.warn("Invalid parameters when checking medic cancellation permission for appointment {}", appointmentId);
+            return false;
+        }
+
+        // First check if medic owns the appointment
+        if (!appointmentDao.isOwnedByMedicUsername(appointmentId, username)) {
+            LOGGER.debug("Medic {} does not own appointment {}", username, appointmentId);
+            return false;
+        }
+
+        // Check if appointment is not in the past
+        Appointment appointment = appointmentDao.findById(appointmentId);
+        if (appointment == null) {
+            LOGGER.warn("Appointment {} not found for cancellation permission check", appointmentId);
+            return false;
+        }
+
+        boolean canCancel = appointment.getAppointmentAt().isAfter(LocalDateTime.now());
+        LOGGER.debug("Medic {} can cancel appointment {}: {}", username, appointmentId, canCancel);
+        return canCancel;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
     public boolean hasAppointmentWithMedic(UUID patientId, String medicUsername) {
         if (patientId == null || medicUsername == null || medicUsername.isBlank()) {
             LOGGER.warn("Invalid parameters when checking medic access to patient {}", patientId);

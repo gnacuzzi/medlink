@@ -10,6 +10,8 @@ import org.slf4j.LoggerFactory;
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.PrescriptionService;
+import ar.edu.itba.paw.interfaces.RequestPrescriptionService;
+import ar.edu.itba.paw.interfaces.ScheduleService;
 
 @Component("accessChecks")
 public class AccessChecks {
@@ -18,11 +20,15 @@ public class AccessChecks {
     private final ExamService examService;
     private final AppointmentService appointmentService;
     private final PrescriptionService prescriptionService;
+    private final RequestPrescriptionService requestPrescriptionService;
+    private final ScheduleService scheduleService;
 
-    public AccessChecks(ExamService examService, AppointmentService appointmentService, PrescriptionService prescriptionService) {
+    public AccessChecks(ExamService examService, AppointmentService appointmentService, PrescriptionService prescriptionService, RequestPrescriptionService requestPrescriptionService, ScheduleService scheduleService) {
         this.examService = examService;
         this.appointmentService = appointmentService;
         this.prescriptionService = prescriptionService;
+        this.requestPrescriptionService = requestPrescriptionService;
+        this.scheduleService = scheduleService;
     }
 
     public boolean canSeeExam(Authentication auth, UUID examId) {
@@ -106,6 +112,49 @@ public class AccessChecks {
             return false;
         } catch (Exception e) {
             LOGGER.warn("Unexpected error in canSeeAppointmentByIdString for '{}' : {}", appointmentIdStr,
+                    e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean canCancelAppointment(Authentication auth, UUID appointmentId) {
+        try {
+            if (auth == null || !auth.isAuthenticated())
+                return false;
+
+            String username = auth.getName();
+
+            boolean isMedic = auth.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_MEDIC"));
+            if (isMedic) {
+                return appointmentService.canCancelByMedicUsername(appointmentId, username);
+            }
+
+            boolean isPatient = auth.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_PATIENT"));
+            if (!isPatient)
+                return false;
+
+            return appointmentService.canCancelByPatientUsername(appointmentId, username);
+        } catch (Exception e) {
+            LOGGER.warn("Error while evaluating canCancelAppointment for appointmentId {}: {}", appointmentId,
+                    e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean canCancelAppointmentByIdString(Authentication auth, String appointmentIdStr) {
+        if (appointmentIdStr == null)
+            return false;
+        try {
+            LOGGER.debug("canCancelAppointmentByIdString called with appointmentIdStr={}", appointmentIdStr);
+            UUID appointmentId = UUID.fromString(appointmentIdStr);
+            return canCancelAppointment(auth, appointmentId);
+        } catch (IllegalArgumentException e) {
+            LOGGER.debug("Invalid UUID format for appointment id '{}': {}", appointmentIdStr, e.getMessage());
+            return false;
+        } catch (Exception e) {
+            LOGGER.warn("Unexpected error in canCancelAppointmentByIdString for '{}' : {}", appointmentIdStr,
                     e.getMessage());
             return false;
         }
@@ -288,6 +337,91 @@ public class AccessChecks {
             return prescriptionService.isOwnedByPatientUsername(prescriptionId, username);
         } catch (Exception e) {
             LOGGER.warn("Error while evaluating canAccessPrescription for prescriptionId {}: {}", prescriptionId, e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean canAccessRequestPrescription(Authentication auth, UUID requestId) {
+        try {
+            if (auth == null || !auth.isAuthenticated())
+                return false;
+
+            String username = auth.getName();
+
+            boolean isMedic = auth.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_MEDIC"));
+            if (isMedic) {
+                return requestPrescriptionService.canMedicAccessByUsername(requestId, username);
+            }
+
+            boolean isPatient = auth.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_PATIENT"));
+            if (!isPatient)
+                return false;
+
+            return requestPrescriptionService.canPatientAccessByUsername(requestId, username);
+        } catch (Exception e) {
+            LOGGER.warn("Error while evaluating canAccessRequestPrescription for requestId {}: {}", requestId, e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean canAccessRequestPrescriptionByIdString(Authentication auth, String requestIdStr) {
+        if (requestIdStr == null)
+            return false;
+        try {
+            LOGGER.debug("canAccessRequestPrescriptionByIdString called with requestIdStr={}", requestIdStr);
+            UUID requestId = UUID.fromString(requestIdStr);
+            return canAccessRequestPrescription(auth, requestId);
+        } catch (IllegalArgumentException e) {
+            LOGGER.debug("Invalid UUID format for request id '{}': {}", requestIdStr, e.getMessage());
+            return false;
+        } catch (Exception e) {
+            LOGGER.warn("Unexpected error in canAccessRequestPrescriptionByIdString for '{}' : {}", requestIdStr,
+                    e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean canAccessSchedule(Authentication auth, UUID scheduleId) {
+        try {
+            LOGGER.debug("canAccessSchedule called with scheduleId={}", scheduleId);
+            
+            if (auth == null || !auth.isAuthenticated()) {
+                LOGGER.debug("Authentication is null or not authenticated - denying access");
+                return false;
+            }
+            
+            boolean isMedic = auth.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_MEDIC"));
+            if (!isMedic) {
+                LOGGER.debug("User is not a medic - denying access to schedule");
+                return false;
+            }
+            
+            String username = auth.getName();
+            boolean canAccess = scheduleService.canMedicAccessByUsername(username, scheduleId);
+            LOGGER.debug("Schedule access check result for user '{}' and schedule {}: {}", username, scheduleId, canAccess);
+            
+            return canAccess;
+        } catch (Exception e) {
+            LOGGER.warn("Error while evaluating canAccessSchedule for scheduleId {}: {}", scheduleId, e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean canAccessScheduleByIdString(Authentication auth, String scheduleIdStr) {
+        if (scheduleIdStr == null)
+            return false;
+        try {
+            LOGGER.debug("canAccessScheduleByIdString called with scheduleIdStr={}", scheduleIdStr);
+            UUID scheduleId = UUID.fromString(scheduleIdStr);
+            return canAccessSchedule(auth, scheduleId);
+        } catch (IllegalArgumentException e) {
+            LOGGER.debug("Invalid UUID format for schedule id '{}': {}", scheduleIdStr, e.getMessage());
+            return false;
+        } catch (Exception e) {
+            LOGGER.warn("Unexpected error in canAccessScheduleByIdString for '{}' : {}", scheduleIdStr, e.getMessage());
             return false;
         }
     }

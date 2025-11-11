@@ -28,4 +28,6 @@ public interface ScheduleService {
     void validateSchedules(UUID medicId, List<Schedule> schedules);
     
     boolean hasScheduleOverlaps(UUID medicId, List<DayOfWeek> weekdays, LocalTime startTime, LocalTime endTime);
+    
+    boolean canMedicAccessByUsername(String username, UUID scheduleId);
 }

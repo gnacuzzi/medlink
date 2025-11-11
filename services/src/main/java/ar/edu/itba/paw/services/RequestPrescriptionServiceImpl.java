@@ -165,4 +165,42 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
         return hasPending;
     }
 
+    @Transactional(readOnly = true)
+    @Override
+    public boolean canMedicAccessByUsername(UUID requestId, String username) {
+        if (requestId == null || username == null || username.isBlank()) {
+            LOGGER.warn("Invalid parameters when checking medic access to request {}", requestId);
+            return false;
+        }
+
+        RequestPrescription request = requestPrescriptionDao.findById(requestId);
+        if (request == null) {
+            LOGGER.debug("Request {} not found for medic access check", requestId);
+            return false;
+        }
+
+        boolean canAccess = request.getMedic().getEmail().equals(username);
+        LOGGER.debug("Medic {} can access request {}: {}", username, requestId, canAccess);
+        return canAccess;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public boolean canPatientAccessByUsername(UUID requestId, String username) {
+        if (requestId == null || username == null || username.isBlank()) {
+            LOGGER.warn("Invalid parameters when checking patient access to request {}", requestId);
+            return false;
+        }
+
+        RequestPrescription request = requestPrescriptionDao.findById(requestId);
+        if (request == null) {
+            LOGGER.debug("Request {} not found for patient access check", requestId);
+            return false;
+        }
+
+        boolean canAccess = request.getPatient().getEmail().equals(username);
+        LOGGER.debug("Patient {} can access request {}: {}", username, requestId, canAccess);
+        return canAccess;
+    }
+
 }

@@ -291,4 +291,26 @@ public class ScheduleServiceImpl implements ScheduleService {
         LOGGER.debug("No schedule overlaps found for medic {} with {} weekdays", medicId, weekdays.size());
         return false;
     }
+    
+    @Transactional(readOnly = true)
+    @Override
+    public boolean canMedicAccessByUsername(String username, UUID scheduleId) {
+        LOGGER.debug("Checking if medic with username '{}' can access schedule: {}", username, scheduleId);
+        
+        if (username == null || scheduleId == null) {
+            LOGGER.warn("Username or scheduleId is null - denying access");
+            return false;
+        }
+        
+        Schedule schedule = scheduleDao.findById(scheduleId);
+        if (schedule == null) {
+            LOGGER.warn("Schedule not found: {} - denying access", scheduleId);
+            return false;
+        }
+        
+        boolean canAccess = scheduleDao.canMedicAccessScheduleByUsername(username, scheduleId);
+        
+        LOGGER.debug("Access check result for medic '{}' accessing schedule {}: {}", username, scheduleId, canAccess);
+        return canAccess;
+    }
 }

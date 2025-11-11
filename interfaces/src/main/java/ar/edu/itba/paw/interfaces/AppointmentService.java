@@ -43,6 +43,10 @@ public interface AppointmentService {
 
     boolean isOwnedByMedicUsername(UUID appointmentId, String username);
 
+    boolean canCancelByPatientUsername(UUID appointmentId, String username);
+
+    boolean canCancelByMedicUsername(UUID appointmentId, String username);
+
     long countPendingAppointmentsByMedic(UUID medicId);
 
     long countPendingAppointmentsByPatient(UUID patientId);

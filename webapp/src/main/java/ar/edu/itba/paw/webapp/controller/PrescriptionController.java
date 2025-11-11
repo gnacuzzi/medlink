@@ -5,7 +5,6 @@ import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.interfaces.PrescriptionService;
 import ar.edu.itba.paw.interfaces.RequestPrescriptionService;
 import ar.edu.itba.paw.model.*;
-import ar.edu.itba.paw.model.exceptions.InvalidStateException;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import ar.edu.itba.paw.webapp.form.PrescriptionForm;
 import ar.edu.itba.paw.webapp.form.RequestRefillPrescriptionForm;
@@ -244,24 +243,11 @@ public class PrescriptionController {
         Appointment appointment = null;
 
         if (appointmentId != null) {
-            // Get appointment and validate ownership
+            // Get appointment
             appointment = appointmentService.findById(appointmentId);
             if (appointment == null) {
                 LOGGER.warn("Appointment not found for ID: {} (requested by medic)", appointmentId);
                 throw new PageNotFoundException();
-            }
-
-            // Verify the medic owns this appointment
-            if (!appointment.getMedic().getId().equals(currentMedic.getId())) {
-                LOGGER.warn("Medic {} attempted to create prescription for appointment {} owned by medic {}",
-                        currentMedic.getId(), appointmentId, appointment.getMedic().getId());
-                throw new PageNotFoundException();
-            }
-
-            if (!appointment.getPatient().getId().equals(patientId)) {
-                LOGGER.warn("Invalid state reached: appointment {} owned by patient {} is not owned by patient {}",
-                        appointmentId, appointment.getPatient().getId(), patientId);
-                throw new InvalidStateException();
             }
 
             patient = appointment.getPatient();
@@ -412,11 +398,6 @@ public class PrescriptionController {
         final Prescription prescription = prescriptionService.findById(prescriptionId);
         if (prescription == null) {
             LOGGER.warn("Prescription not found for id {} when requesting refill", prescriptionId);
-            throw new PageNotFoundException();
-        }
-
-        if (!prescription.getPatient().getId().equals(currentPatient.getId())) {
-            LOGGER.warn("Patient {} attempted to request refill for prescription {} owned by {}", currentPatient.getId(), prescriptionId, prescription.getPatient().getId());
             throw new PageNotFoundException();
         }
 

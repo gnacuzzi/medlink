@@ -4,7 +4,6 @@ import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.model.*;
-import ar.edu.itba.paw.model.exceptions.InvalidStateException;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import ar.edu.itba.paw.webapp.form.ExamForm;
 import ar.edu.itba.paw.webapp.form.ExamResultForm;
@@ -173,24 +172,11 @@ public class ExamController {
         Appointment appointment = null;
 
         if (appointmentId != null) {
-            // Get appointment and validate ownership
+            // Get appointment
             appointment = appointmentService.findById(appointmentId);
             if (appointment == null) {
                 LOGGER.warn("Appointment not found for ID: {} (requested by medic)", appointmentId);
                 throw new PageNotFoundException();
-            }
-
-            // Verify the medic owns this appointment
-            if (!appointment.getMedic().getId().equals(currentMedic.getId())) {
-                LOGGER.warn("Medic {} attempted to create exam for appointment {} owned by medic {}",
-                        currentMedic.getId(), appointmentId, appointment.getMedic().getId());
-                throw new PageNotFoundException();
-            }
-
-            if (!appointment.getPatient().getId().equals(patientId)) {
-                LOGGER.warn("Invalid state reached: appointment {} owned by patient {} is not owned by patient {}",
-                        appointmentId, appointment.getPatient().getId(), patientId);
-                throw new InvalidStateException();
             }
 
             patient = appointment.getPatient();
