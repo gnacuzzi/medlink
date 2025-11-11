@@ -393,12 +393,6 @@ public class AppointmentController {
             @ModelAttribute("RoleId") final UUID roleId) {
         LOGGER.info("Appointment cancellation request for ID: {}", id);
 
-        if (roleId == null) {
-            LOGGER.error("User role ID is null when cancelling appointment");
-            redirectAttributes.addFlashAttribute("error", "User role not found. Please log in again.");
-            return new ModelAndView("redirect:/appointments");
-        }
-
         Appointment appointment = appointmentService.findById(id);
         if (appointment == null) {
             LOGGER.warn("Appointment not found for cancellation - ID: {}", id);

@@ -82,18 +82,10 @@ public class RequestPrescriptionController {
         UUID effectiveMedicId = null;
 
         if (Boolean.TRUE.equals(isPatient)) {
-            if (currentPatient == null) {
-                LOGGER.error("Patient record not found for authenticated user");
-                return new ModelAndView("redirect:/");
-            }
             effectivePatientId = currentPatient.getId();
             LOGGER.info("Patient user accessing their own requests: {}", effectivePatientId);
         } else {
             // Medic accessing requests
-            if (currentMedic == null) {
-                LOGGER.error("Medic record not found for authenticated user");
-                return new ModelAndView("redirect:/");
-            }
             
             if (patientId != null) {
                 // Medic viewing requests for specific patient
@@ -237,11 +229,6 @@ public class RequestPrescriptionController {
                                            @ModelAttribute("Medic") final Medic currentMedic,
                                            final ApproveRequestPrescriptionForm form) {
 
-        if (currentMedic == null) {
-            LOGGER.warn("Unauthenticated medic attempted to access approve form for request {}", requestId);
-            return new ModelAndView("redirect:/");
-        }
-
         final RequestPrescription req = requestPrescriptionService.findById(requestId);
         if (req == null) {
             LOGGER.warn("RequestPrescription not found for id {}", requestId);
@@ -272,11 +259,6 @@ public class RequestPrescriptionController {
                                        final BindingResult errors,
                                        final RedirectAttributes redirectAttributes,
                                        @ModelAttribute("Medic") final Medic currentMedic) throws java.io.IOException {
-
-        if (currentMedic == null) {
-            LOGGER.warn("Unauthenticated medic attempted to submit approve for request {}", requestId);
-            return new ModelAndView("redirect:/");
-        }
 
         final RequestPrescription req = requestPrescriptionService.findById(requestId);
         if (req == null) {
@@ -315,11 +297,6 @@ public class RequestPrescriptionController {
                                           @ModelAttribute("Medic") final Medic currentMedic,
                                           final RejectRequestPrescriptionForm form) {
 
-        if (currentMedic == null) {
-            LOGGER.warn("Unauthenticated medic attempted to access reject form for request {}", requestId);
-            return new ModelAndView("redirect:/");
-        }
-
         final RequestPrescription req = requestPrescriptionService.findById(requestId);
         if (req == null) {
             LOGGER.warn("RequestPrescription not found for id {}", requestId);
@@ -345,11 +322,6 @@ public class RequestPrescriptionController {
                                       final BindingResult errors,
                                       final RedirectAttributes redirectAttributes,
                                       @ModelAttribute("Medic") final Medic currentMedic) {
-
-        if (currentMedic == null) {
-            LOGGER.warn("Unauthenticated medic attempted to submit reject for request {}", requestId);
-            return new ModelAndView("redirect:/");
-        }
 
         final RequestPrescription req = requestPrescriptionService.findById(requestId);
         if (req == null) {
@@ -380,12 +352,7 @@ public class RequestPrescriptionController {
         @ModelAttribute("Patient") final Patient currentPatient,
         final CreateRequestPrescriptionForm form
     ) {
-        if (currentPatient != null) {
-            form.setPatientId(currentPatient.getId());
-        } else {
-            LOGGER.warn("Non-authenticated user attempted to access create request prescription form");
-            return new ModelAndView("redirect:/login");
-        }
+        form.setPatientId(currentPatient.getId());
 
         form.setOldPrescriptionId(oldPrescriptionId);
         Prescription oldPrescription = prescriptionService.findById(oldPrescriptionId);
@@ -402,10 +369,6 @@ public class RequestPrescriptionController {
         final RedirectAttributes redirectAttributes,
         @ModelAttribute("Patient") final Patient currentPatient
     ) {
-        if (currentPatient == null) {
-            LOGGER.warn("Non-authenticated user attempted to submit create request prescription form");
-            return new ModelAndView("redirect:/login");
-        }
         if (errors.hasErrors()) {
             LOGGER.warn("Validation errors creating request prescription for patient {}: {}", currentPatient.getId(), errors.getFieldErrors().size());
             return createRequestForm(oldPrescriptionId, currentPatient, form);

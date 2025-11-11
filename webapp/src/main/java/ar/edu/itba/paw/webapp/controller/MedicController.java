@@ -67,13 +67,6 @@ public class MedicController {
             LOGGER.info("Empty licenseNumber parameter normalized to null");
         }
 
-        if (currentPatient == null) {
-            LOGGER.error("Patient profile not found for authenticated user");
-            mav.addObject("error", "Patient profile not found for current user");
-            mav.addObject("medicsbypatient", java.util.Collections.emptyList());
-            return mav;
-        }
-
         LOGGER.info("Found patient profile for user {}, patient ID: {} - fetching associated medics",
                 currentPatient.getEmail(), currentPatient.getId());
 

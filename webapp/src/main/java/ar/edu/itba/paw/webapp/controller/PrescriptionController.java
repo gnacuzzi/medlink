@@ -66,11 +66,6 @@ public class PrescriptionController {
         if (Boolean.TRUE.equals(isPatient)) {
             LOGGER.info("Authenticated patient requesting own exams");
 
-            if (currentPatient == null) {
-                LOGGER.error("Patient record not found for authenticated user");
-                return new ModelAndView("redirect:/");
-            }
-
             effectivePatientId = currentPatient.getId();
             LOGGER.info("Patient access granted - patientId: {}, name: {} {}",
                     effectivePatientId, currentPatient.getFirstName(), currentPatient.getLastName());
@@ -149,11 +144,6 @@ public class PrescriptionController {
 
         if (Boolean.TRUE.equals(isPatient)) {
             LOGGER.info("Authenticated patient requesting own exams");
-
-            if (currentPatient == null) {
-                LOGGER.error("Patient record not found for authenticated user");
-                return new ModelAndView("redirect:/");
-            }
 
             effectivePatientId = currentPatient.getId();
             LOGGER.info("Patient access granted - patientId: {}, name: {} {}",
@@ -247,11 +237,6 @@ public class PrescriptionController {
 
         if (Boolean.TRUE.equals(isPatient)) {
             LOGGER.warn("Patient attempted to access prescription creation form for patient {}", patientId);
-            throw new PageNotFoundException();
-        }
-
-        if (currentMedic == null) {
-            LOGGER.error("Medic record not found for authenticated user");
             throw new PageNotFoundException();
         }
 
@@ -419,8 +404,8 @@ public class PrescriptionController {
                                           @ModelAttribute("Patient") final Patient currentPatient,
                                           final HttpServletRequest request) {
 
-        if (!Boolean.TRUE.equals(isPatient) || currentPatient == null) {
-            LOGGER.warn("Non-patient or anonymous user attempted to request a refill: prescription {}", prescriptionId);
+        if (!Boolean.TRUE.equals(isPatient)) {
+            LOGGER.warn("Non-patient user attempted to request a refill: prescription {}", prescriptionId);
             throw new PageNotFoundException();
         }
 
@@ -458,8 +443,8 @@ public class PrescriptionController {
                                       @ModelAttribute("Patient") final Patient currentPatient,
                                       final HttpServletRequest request) {
 
-        if (!Boolean.TRUE.equals(isPatient) || currentPatient == null) {
-            LOGGER.warn("Non-patient or anonymous user attempted to submit a refill: prescription {}", prescriptionId);
+        if (!Boolean.TRUE.equals(isPatient)) {
+            LOGGER.warn("Non-patient user attempted to submit a refill: prescription {}", prescriptionId);
             throw new PageNotFoundException();
         }
 

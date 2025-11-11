@@ -72,11 +72,6 @@ public class ExamController {
         if (Boolean.TRUE.equals(isPatient)) {
             LOGGER.info("Authenticated patient requesting own exams");
 
-            if (currentPatient == null) {
-                LOGGER.error("Patient record not found for authenticated user");
-                return new ModelAndView("redirect:/");
-            }
-
             effectivePatientId = currentPatient.getId();
             LOGGER.info("Patient access granted - patientId: {}, name: {} {}",
                     effectivePatientId, currentPatient.getFirstName(), currentPatient.getLastName());
@@ -171,11 +166,6 @@ public class ExamController {
 
         if (Boolean.TRUE.equals(isPatient)) {
             LOGGER.warn("Patient attempted to access exam creation form for patient {}", patientId);
-            throw new PageNotFoundException();
-        }
-
-        if (currentMedic == null) {
-            LOGGER.error("Medic record not found for authenticated user");
             throw new PageNotFoundException();
         }
 

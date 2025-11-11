@@ -45,7 +45,7 @@ public class HomeController {
         // Set active navigation based on current page
         mav.addObject("activeNav", "home");
 
-        if (Boolean.TRUE.equals(isMedic) && currentMedic != null) {
+        if (Boolean.TRUE.equals(isMedic)) {
             final UUID currentMedicId = currentMedic.getId();
             
             LOGGER.info("Loading medic dashboard for {} (ID: {})", currentMedic.getFirstName(), currentMedicId);
@@ -76,7 +76,7 @@ public class HomeController {
             mav.addObject("pendingAppointments", pendingAppointmentsResult.getItems());
             mav.addObject("pendingAppointmentsCount", pendingAppointmentsResult.getTotalItems());
 
-        } else if (Boolean.TRUE.equals(isPatient) && currentPatient != null) {
+        } else if (Boolean.TRUE.equals(isPatient)) {
             final UUID currentPatientId = currentPatient.getId();
 
             LOGGER.info("Patient authenticated: ID={}, User ID={}", currentPatientId,
