@@ -35,6 +35,7 @@ public class PasswordsMatchValidator implements ConstraintValidator<PasswordsMat
             password = form.getPassword();
             confirmPassword = form.getConfirmPassword();
         }
+        //todo: dos caminos, usar reflection para obtener los campos (mandarle la clase correcta)
 
         if (password == null || confirmPassword == null) {
             return true;
