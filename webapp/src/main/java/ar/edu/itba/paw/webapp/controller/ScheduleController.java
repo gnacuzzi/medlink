@@ -4,8 +4,6 @@ import java.time.DayOfWeek;
 import java.util.List;
 import java.util.UUID;
 
-import javax.validation.Valid;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import javax.validation.Valid;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 
@@ -74,13 +74,11 @@ public class ScheduleController {
         return mav;
     }
 
-    @PostMapping("/create")
+        @PostMapping("/create")
     public ModelAndView createSchedule(@Valid @ModelAttribute("scheduleForm") final ScheduleForm form,
             final BindingResult errors,
             final RedirectAttributes redirectAttributes,
             @ModelAttribute("Medic") Medic currentMedic) {
-
-        form.setMedicId(currentMedic.getId());
 
         if (errors.hasErrors()) {
             LOGGER.warn("Schedule creation form has validation errors: {}", errors.getAllErrors());
