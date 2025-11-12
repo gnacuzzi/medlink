@@ -407,6 +407,7 @@ public class AppointmentController {
         }
 
         // Check if user can cancel this appointment
+        //todo: deberia ser spring security, moverlo a access checks
         if (!appointmentService.canUserCancelAppointment(id, roleId, Boolean.TRUE.equals(isPatient))) {
             LOGGER.warn("User {} does not have permission to cancel appointment {}", roleId, id);
             redirectAttributes.addFlashAttribute("error", "You don't have permission to cancel this appointment.");

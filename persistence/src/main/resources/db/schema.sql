@@ -102,6 +102,24 @@ CREATE TABLE IF NOT EXISTS prescriptions (
      foreign key (prescription_folder_id) references folders(id) on delete restrict
 );
 
+CREATE TABLE IF NOT EXISTS request_prescriptions (
+    id                        UUID default uuid_generate_v4(),
+    old_prescription_id       UUID not null,
+    new_prescription_id       UUID,
+    medic_id                  UUID not null,
+    patient_id                UUID not null,
+    patient_reason            text not null,
+    doctor_notes              text,
+    status                    varchar(20) not null default 'PENDING',
+    created_at                timestamp default now(),
+    updated_at                timestamp default now(),
+    primary key (id),
+    foreign key (old_prescription_id) references prescriptions(id) on delete restrict,
+    foreign key (new_prescription_id) references prescriptions(id) on delete set null,
+    foreign key (medic_id) references medics(id) on delete restrict,
+    foreign key (patient_id) references patients(id) on delete restrict
+);
+
 CREATE TABLE IF NOT EXISTS exams (
      id                        UUID default uuid_generate_v4(),
      appointment_id            UUID,

@@ -94,7 +94,7 @@ public class ScheduleController {
             String errorMessage = messageSource.getMessage(validationError, null, LocaleContextHolder.getLocale());
             mav.addObject("error", errorMessage);
             return mav;
-        }
+        }//todo: sacar esto es logica de negocios
 
         // Create schedule for each selected weekday
         for (DayOfWeek day : form.getWeekdays()) {
@@ -150,7 +150,7 @@ public class ScheduleController {
         }
 
         return null;
-    }
+    }//todo: esto es logica de negocio, deberia ir en services
 
     private boolean isTimeOverlap(java.time.LocalTime start1, java.time.LocalTime end1,
             java.time.LocalTime start2, java.time.LocalTime end2) {
