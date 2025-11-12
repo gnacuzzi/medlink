@@ -73,16 +73,6 @@ public class ExamJpaDaoTest {
         );
     }
 
-    private UUID getMedicId2() {
-        return UUID.fromString(
-                jdbcTemplate.queryForObject(
-                        "SELECT m.id FROM medics m JOIN users u ON m.user_id = u.id WHERE u.email = ?",
-                        String.class,
-                        "carlos@example.com"
-                )
-        );
-    }
-
     private UUID getPatientId1() {
         return UUID.fromString(
                 jdbcTemplate.queryForObject(

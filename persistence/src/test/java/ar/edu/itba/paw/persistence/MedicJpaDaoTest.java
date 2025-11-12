@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.MedicDao;
-import ar.edu.itba.paw.interfaces.UserDao;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.User;
@@ -23,12 +22,10 @@ import javax.sql.DataSource;
 import java.sql.PreparedStatement;
 import java.sql.Timestamp;
 import java.sql.Time;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.UUID;
 
-import static ar.edu.itba.paw.persistence.TestUtils.*;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -162,6 +159,7 @@ public class MedicJpaDaoTest {
         );
         jdbcTemplate.update("DELETE FROM appointments WHERE medic_id = ?", medicId);
         jdbcTemplate.update("DELETE FROM exams WHERE medic_id = ?", medicId);
+        jdbcTemplate.update("DELETE FROM request_prescriptions WHERE medic_id = ?", medicId);
         jdbcTemplate.update("DELETE FROM prescriptions WHERE medic_id = ?", medicId);
 
 

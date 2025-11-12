@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.PrescriptionDao;
-import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Prescription;
 import ar.edu.itba.paw.persistence.config.TestConfig;
@@ -59,32 +58,12 @@ public class PrescriptionJpaDaoTest {
         );
     }
 
-    private UUID getMedicId2() {
-        return UUID.fromString(
-                jdbcTemplate.queryForObject(
-                        "SELECT m.id FROM medics m JOIN users u ON m.user_id = u.id WHERE u.email = ?",
-                        String.class,
-                        "carlos@example.com"
-                )
-        );
-    }
-
     private UUID getPatientId1() {
         return UUID.fromString(
                 jdbcTemplate.queryForObject(
                         "SELECT p.id FROM patients p JOIN users u ON p.user_id = u.id WHERE u.email = ?",
                         String.class,
                         "marie@example.com"
-                )
-        );
-    }
-
-    private UUID getPatientId2() {
-        return UUID.fromString(
-                jdbcTemplate.queryForObject(
-                        "SELECT p.id FROM patients p JOIN users u ON p.user_id = u.id WHERE u.email = ?",
-                        String.class,
-                        "luis@example.com"
                 )
         );
     }
@@ -193,6 +172,8 @@ public class PrescriptionJpaDaoTest {
     public void testDelete(){
         // 1. Precondiciones
         UUID prescriptionId = getPrescriptionId();
+        UUID patientId = getPatientId1();
+        jdbcTemplate.update("DELETE FROM request_prescriptions WHERE patient_id = ?", patientId);
 
         // 2. Ejercitar la class under test
         prescriptionDao.delete(prescriptionId);

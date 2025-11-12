@@ -143,3 +143,24 @@ JOIN users mu ON m.user_id = mu.id
 JOIN appointments a ON a.medic_id = m.id AND a.patient_id = p.id AND a.appointment_at = TIMESTAMP '2025-10-27 11:30:00'
 WHERE pu.email = 'luis@example.com' AND mu.email = 'carlos@example.com';
 
+
+INSERT INTO request_prescriptions (id, old_prescription_id, new_prescription_id, medic_id, patient_id, patient_reason, doctor_notes, status, created_at, updated_at)
+SELECT uuid_generate_v4(), pr.id, NULL, m.id, p.id, 'Patient requests refill', NULL, 'PENDING', NOW(), NOW()
+FROM prescriptions pr
+JOIN patients p ON pr.patient_id = p.id
+JOIN users pu ON p.user_id = pu.id
+JOIN medics m ON pr.medic_id = m.id
+JOIN users mu ON m.user_id = mu.id
+WHERE mu.email = 'albert@example.com' AND pu.email = 'marie@example.com';
+
+INSERT INTO request_prescriptions (id, old_prescription_id, new_prescription_id, medic_id, patient_id, patient_reason, doctor_notes, status, created_at, updated_at)
+SELECT uuid_generate_v4(), oldpr.id, newpr.id, m.id, p.id, 'Need modification', 'Approved with slight change', 'APPROVED', NOW(), NOW()
+FROM prescriptions oldpr
+JOIN patients p ON oldpr.patient_id = p.id
+JOIN users pu ON p.user_id = pu.id
+JOIN medics m ON oldpr.medic_id = m.id
+JOIN users mu ON m.user_id = mu.id
+JOIN prescriptions newpr ON newpr.patient_id = p.id AND newpr.description <> oldpr.description
+WHERE mu.email = 'albert@example.com' AND pu.email = 'marie@example.com'
+LIMIT 1;
+
