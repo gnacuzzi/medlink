@@ -1,15 +1,12 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.interfaces.AppointmentDao;
-import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.ScheduleService;
 import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.PaginatedResult;
-import ar.edu.itba.paw.model.Schedule;
 import ar.edu.itba.paw.model.TimeSlotDto;
-import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.model.exceptions.AppointmentConflictException;
 import ar.edu.itba.paw.model.exceptions.AppointmentNotFoundException;
 import ar.edu.itba.paw.model.exceptions.InvalidAppointmentTimeException;
@@ -41,9 +38,6 @@ public class AppointmentServiceImplTest {
     private static final LocalDateTime FUTURE_APPOINTMENT = LocalDateTime.now().plusDays(1).withHour(10).withMinute(0).withSecond(0).withNano(0);
     private static final LocalDateTime PAST_APPOINTMENT = LocalDateTime.now().minusHours(1);
     private static final LocalDate APPOINTMENT_DATE = LocalDate.now().plusDays(1);
-    private static final DayOfWeek MONDAY = DayOfWeek.MONDAY;
-    private static final LocalTime MORNING_TIME = LocalTime.of(10, 0);
-    private static final LocalTime APPOINTMENT_DURATION = LocalTime.of(0, 30); // 30 minutos
 
     @InjectMocks
     private AppointmentServiceImpl appointmentService;
@@ -54,9 +48,6 @@ public class AppointmentServiceImplTest {
     @Mock
     private ScheduleService scheduleServiceMock;
     
-    @Mock
-    private MedicService medicServiceMock;
-
     @Test
     public void testCreateAppointmentSuccess(){
         // 1. Precondiciones

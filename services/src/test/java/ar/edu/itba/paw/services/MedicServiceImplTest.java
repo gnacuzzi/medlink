@@ -27,9 +27,6 @@ import java.time.LocalTime;
 @RunWith(MockitoJUnitRunner.class)
 public class MedicServiceImplTest {
 
-    private static final UUID NON_EXISTENT_MEDIC_ID = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
-    private static final UUID INVALID_MEDIC_ID = null;
-    
     private static final String ID_NUMBER = "DNI1234567";
     private static final String FIRST = "Dr. María";
     private static final String LAST = "González";

@@ -24,15 +24,12 @@ import static org.mockito.Mockito.when;
 public class PasswordResetServiceImplTest {
 
     // Test constants
-    private static final String EMAIL = "test@example.com";
-    private static final String NON_EXISTENT_EMAIL = "nonexistent@example.com";
     private static final String VALID_TOKEN = "valid-token-123";
     private static final String INVALID_TOKEN = "invalid-token-456";
     private static final String EXPIRED_TOKEN = "expired-token-789";
     private static final String NEW_PASSWORD = "newPassword123";
     private static final String HASHED_PASSWORD = "$2a$10$hashedPassword";
     private static final UUID USER_ID = UUID.randomUUID();
-    private static final String BASE_URL = "http://localhost:8080";
 
     @InjectMocks
     private PasswordResetServiceImpl passwordResetService;
