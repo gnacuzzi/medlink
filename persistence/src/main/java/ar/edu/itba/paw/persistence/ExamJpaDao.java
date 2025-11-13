@@ -4,6 +4,7 @@ import ar.edu.itba.paw.interfaces.ExamDao;
 import ar.edu.itba.paw.interfaces.FileDao;
 import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.PaginatedResult;
+import ar.edu.itba.paw.model.ExamStatus;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
@@ -364,6 +365,23 @@ public class ExamJpaDao implements ExamDao {
         if (exam != null) {
             em.remove(exam);
         }
+    }
+
+    @Override
+    public List<Exam> findPendingExamsByPatient(UUID patientId, int limit) {
+        if (patientId == null) return List.of();
+        if (limit <= 0) return List.of();
+
+        TypedQuery<Exam> query = em.createQuery(
+                "SELECT e FROM Exam e WHERE e.patient.id = :patientId AND (e.status = :s1 OR e.status = :s2) ORDER BY e.createdAt DESC",
+                Exam.class
+        );
+        query.setParameter("patientId", patientId);
+        query.setParameter("s1", ExamStatus.PENDING_PATIENT);
+        query.setParameter("s2", ExamStatus.PENDING_DOCTOR);
+        query.setMaxResults(limit);
+
+        return query.getResultList();
     }
 
     private static String containsParam(final String raw) {

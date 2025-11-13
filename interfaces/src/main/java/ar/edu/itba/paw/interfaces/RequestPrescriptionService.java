@@ -18,6 +18,10 @@ public interface RequestPrescriptionService {
                                                           int page,
                                                           int pageSize);
 
+    PaginatedResult<RequestPrescription> findApprovedAndRejectedPaginated(UUID patientId,
+                                                          UUID medicId,
+                                                          int page,
+                                                          int pageSize);
     RequestPrescription findById(UUID id);
 
     RequestPrescription approve(UUID requestId,

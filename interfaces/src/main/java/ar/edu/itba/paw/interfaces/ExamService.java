@@ -15,8 +15,6 @@ public interface ExamService {
         PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, int page, int pageSize,
                         UUID medicId);
 
-        List<Exam> findPendingExamsByMedic(UUID medicId, int limit);
-
         long countPendingExamsByMedic(UUID medicId);
 
         List<Exam> findPendingExamsByPatient(UUID patientId, int limit);

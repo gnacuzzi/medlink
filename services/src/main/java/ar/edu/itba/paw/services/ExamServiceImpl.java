@@ -110,26 +110,6 @@ public class ExamServiceImpl implements ExamService {
 
     @Transactional(readOnly = true)
     @Override
-    public List<Exam> findPendingExamsByMedic(UUID medicId, int limit) {
-        LOGGER.info("Finding pending exams for medic: {} with limit: {}", medicId, limit);
-        if (medicId == null) {
-            LOGGER.error("Attempted to find pending exams with null medic ID");
-            throw new InvalidParameterException("Medic ID cannot be null");
-        }
-
-        // Get all exams for this medic and filter pending ones
-        var examResult = examDao.findAllPaginated(null, null, null, 1, 1000, medicId);
-        List<Exam> pendingExams = examResult.getItems().stream()
-                .filter(e -> e.getResultFiles() == null || e.getResultFiles().isEmpty())
-                .limit(limit)
-                .toList();
-        LOGGER.info("Found {} pending exams for medic: {} out of {} total exams",
-                pendingExams.size(), medicId, examResult.getItems().size());
-        return pendingExams;
-    }
-
-    @Transactional(readOnly = true)
-    @Override
     public long countPendingExamsByMedic(UUID medicId) {
         LOGGER.info("Counting pending exams for medic: {}", medicId);
         if (medicId == null) {
@@ -149,14 +129,9 @@ public class ExamServiceImpl implements ExamService {
             throw new InvalidParameterException("Patient ID cannot be null");
         }
 
-        // Get all exams for this patient and filter pending ones
-        var examResult = examDao.findAllPaginated(null, patientId, null, 1, 1000, null);
-        List<Exam> pendingExams = examResult.getItems().stream()
-                .filter(e -> e.getResultFiles() == null || e.getResultFiles().isEmpty())
-                .limit(limit)
-                .toList();
-        LOGGER.info("Found {} pending exams for patient: {} out of {} total exams",
-                pendingExams.size(), patientId, examResult.getItems().size());
+        var pendingExams = examDao.findPendingExamsByPatient(patientId, limit);
+        LOGGER.info("Found {} pending exams for patient: {} ",
+                pendingExams.size(), patientId);
         return pendingExams;
     }
 

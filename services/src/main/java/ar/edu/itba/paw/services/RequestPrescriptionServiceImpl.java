@@ -81,6 +81,26 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
         return result;
     }
 
+    @Override
+    public PaginatedResult<RequestPrescription> findApprovedAndRejectedPaginated(UUID patientId, UUID medicId, int page, int pageSize) {
+        LOGGER.info(
+                "Finding paginated pending requestPrescriptions -  patientId: {}, medicId: {},  page: {}, pageSize: {}",
+                patientId, medicId, page, pageSize);
+
+        if (page < 1) {
+            LOGGER.warn("Invalid page number {} provided, defaulting to 1", page);
+            page = 1;
+        }
+        if (pageSize < 1 || pageSize > 100) {
+            LOGGER.warn("Invalid page size {} provided, defaulting to 10", pageSize);
+            pageSize = 10;
+        }
+
+        PaginatedResult<RequestPrescription> result = requestPrescriptionDao.findApprovedAndRejectedPaginated(patientId, medicId, page, pageSize);
+        LOGGER.info("Found {} requestPrescriptions", result.getItems().size());
+        return result;
+    }
+
     @Transactional(readOnly = true)
     @Override
     public RequestPrescription findById(UUID id) {

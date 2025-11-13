@@ -116,6 +116,76 @@ public class RequestPrescriptionJpaDao implements RequestPrescriptionDao {
         return new PaginatedResult<>(pageItems, totalItems, ps, p, totalPages);
     }
 
+    @Override
+    public PaginatedResult<RequestPrescription> findApprovedAndRejectedPaginated(UUID patientId, UUID medicId, int page, int pageSize) {
+        final int ps = Math.max(1, pageSize);
+        final int p  = Math.max(1, page);
+        final int offset = (p - 1) * ps;
+
+        StringBuilder where = new StringBuilder(" WHERE 1=1");
+        Map<String, Object> params = new HashMap<>();
+
+        if (patientId != null) {
+            where.append(" AND rp.patient_id = :patientId");
+            params.put("patientId", patientId);
+        }
+        if (medicId != null) {
+            where.append(" AND rp.medic_id = :medicId");
+            params.put("medicId", medicId);
+        }
+
+        where.append(" AND rp.status IN ('APPROVED','REJECTED')");
+
+        String countSql = "SELECT COUNT(*) FROM request_prescriptions rp" + where;
+        Query countQ = em.createNativeQuery(countSql);
+        params.forEach(countQ::setParameter);
+        int totalItems = ((Number) countQ.getSingleResult()).intValue();
+        if (totalItems == 0) {
+            return new PaginatedResult<>(List.of(), 0, ps, p, 0);
+        }
+
+        int totalPages = (int) Math.ceil((double) totalItems / ps);
+        if (p > totalPages) {
+            return new PaginatedResult<>(List.of(), totalItems, ps, p, totalPages);
+        }
+
+        String idSql =
+                "SELECT CAST(rp.id AS VARCHAR(36)) AS id " +
+                        "FROM request_prescriptions rp" +
+                        where +
+                        " ORDER BY rp.created_at DESC, rp.id DESC";
+
+        Query idQ = em.createNativeQuery(idSql);
+        params.forEach(idQ::setParameter);
+        idQ.setFirstResult(offset);
+        idQ.setMaxResults(ps);
+
+        @SuppressWarnings("unchecked")
+        List<String> rawIds = (List<String>) idQ.getResultList();
+        List<UUID> ids = rawIds.stream().map(UUID::fromString).toList();
+        if (ids.isEmpty()) {
+            return new PaginatedResult<>(List.of(), totalItems, ps, p, totalPages);
+        }
+
+        TypedQuery<RequestPrescription> dataQ = em.createQuery(
+                "SELECT rp FROM RequestPrescription rp WHERE rp.id IN :ids",
+                RequestPrescription.class
+        );
+        dataQ.setParameter("ids", ids);
+        List<RequestPrescription> fetched = dataQ.getResultList();
+
+        Map<UUID, RequestPrescription> byId = fetched.stream()
+                .collect(java.util.stream.Collectors.toMap(RequestPrescription::getId, x -> x));
+        List<RequestPrescription> pageItems = new ArrayList<>(ids.size());
+        for (UUID id : ids) {
+            RequestPrescription rp = byId.get(id);
+            if (rp != null) {
+                pageItems.add(rp);
+            }
+        }
+
+        return new PaginatedResult<>(pageItems, totalItems, ps, p, totalPages);
+    }
 
     @Override
     public RequestPrescription create(RequestPrescription requestPrescription) {
