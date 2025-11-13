@@ -13,6 +13,7 @@
 <spring:message code="sidebar.appname" var="i18nappname"/>
 <spring:message code="sidebar.exams" var="i18nexams" text="Exams"/>
 <spring:message code="sidebar.prescriptions" var="i18nprescriptions" text="Prescriptions"/>
+<spring:message code="sidebar.request.prescriptions" var="i18nrequestprescriptions" text="Prescription Requests"/>
 <spring:message code="sidebar.profile" var="i18nprofile"/>
 <spring:message code="logout.button" var="i18nlogout"/>
 
@@ -184,6 +185,26 @@
             <c:out value="${i18nprescriptions}"/>
         </a>
         </sec:authorize>
+
+        <!-- Request Prescriptions - Visible for both patients and medics -->
+        <a href="<c:url value='/prescriptions-request'/>"
+           class="group flex items-center gap-2 px-3 py-2 rounded-lg transition-colors
+            no-underline
+            <c:out value='${active eq "request-prescriptions"
+              ? "bg-primary text-white"
+              : "text-ink hover:bg-chip visited:text-ink focus-visible:bg-chip"}'/>"
+           <c:if test="${active eq 'request-prescriptions'}">aria-current="page"</c:if>>
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 class="h-5 w-5 shrink-0
+                <c:out value='${active eq "request-prescriptions"
+                  ? "text-white"
+                  : "text-muted group-hover:text-ink"}'/>"
+                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M12 4v16m8-8H4"/>
+            </svg>
+            <c:out value="${i18nrequestprescriptions}"/>
+        </a>
     </nav>
 
     <!-- Sección inferior -->
