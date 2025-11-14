@@ -48,9 +48,13 @@ public class UserLocaleInterceptor implements HandlerInterceptor {
 
                 User user = null;
                 if (userDetails.isPatient()) {
-                    user = patientService.findById(userDetails.getRoleId()).getUser();
+                    user = patientService.findById(userDetails.getRoleId())
+                            .map(ar.edu.itba.paw.model.Patient::getUser)
+                            .orElse(null);
                 } else if (userDetails.isMedic()) {
-                    user = medicService.findById(userDetails.getRoleId()).getUser();
+                    user = medicService.findById(userDetails.getRoleId())
+                            .map(ar.edu.itba.paw.model.Medic::getUser)
+                            .orElse(null);
                 } else {
                     throw new InvalidStateException();
                 }

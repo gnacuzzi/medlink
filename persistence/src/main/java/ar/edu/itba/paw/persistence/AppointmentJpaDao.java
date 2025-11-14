@@ -22,11 +22,11 @@ public class AppointmentJpaDao implements AppointmentDao {
     private EntityManager em;
 
     @Override
-    public Appointment findById(UUID id) {
+    public Optional<Appointment> findById(UUID id) {
         if (id == null) {
-            return null;
+            return Optional.empty();
         }
-        return em.find(Appointment.class, id);
+        return Optional.ofNullable(em.find(Appointment.class, id));
     }
 
     @Override

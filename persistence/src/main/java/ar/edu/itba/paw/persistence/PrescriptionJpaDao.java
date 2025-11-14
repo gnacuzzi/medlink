@@ -27,9 +27,9 @@ public class PrescriptionJpaDao implements PrescriptionDao {
     }
 
     @Override
-    public Prescription findById(UUID id) {
+    public Optional<Prescription> findById(UUID id) {
         if(id == null) {
-            return null;
+            return Optional.empty();
         }
 
         Prescription prescription = em.find(Prescription.class, id);
@@ -37,7 +37,7 @@ public class PrescriptionJpaDao implements PrescriptionDao {
             prescription.setPrescriptionFiles(fileDao.findByFolderId(prescription.getPrescriptionFolderId()));
         }
 
-        return prescription;
+        return Optional.ofNullable(prescription);
     }
 
     @Override

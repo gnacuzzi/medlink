@@ -6,10 +6,11 @@ import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface AppointmentDao {
-    Appointment findById(UUID id);
+    Optional<Appointment> findById(UUID id);
 
     PaginatedResult<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate, LocalDateTime endDate, boolean isDescending,
             int page, int pageSize);

@@ -24,6 +24,7 @@ import java.util.UUID;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Optional;
 
 @Controller
 @RequestMapping("/prescriptions-request")
@@ -189,16 +190,18 @@ public class RequestPrescriptionController {
     public ModelAndView getRequestPrescriptionById(@PathVariable final UUID id) {
         LOGGER.info("RequestPrescription detail request for ID: {}", id);
         final ModelAndView mav = new ModelAndView("request-prescription");
-        final RequestPrescription requestPrescription = requestPrescriptionService.findById(id);
+        final Optional<RequestPrescription> requestPrescriptionOpt = requestPrescriptionService.findById(id);
 
-        if (requestPrescription == null) {
+        if (!requestPrescriptionOpt.isPresent()) {
             LOGGER.warn("RequestPrescription not found for ID: {}", id);
             throw new PageNotFoundException();
         }
+        final RequestPrescription requestPrescription = requestPrescriptionOpt.get();
 
         // Cargar los archivos de la prescripción original usando PrescriptionService
-        Prescription oldPrescriptionWithFiles = prescriptionService.findById(requestPrescription.getOldPrescription().getId());
-        if (oldPrescriptionWithFiles != null) {
+        final Optional<Prescription> oldPrescriptionWithFilesOpt = prescriptionService.findById(requestPrescription.getOldPrescription().getId());
+        if (oldPrescriptionWithFilesOpt.isPresent()) {
+            final Prescription oldPrescriptionWithFiles = oldPrescriptionWithFilesOpt.get();
             requestPrescription.setOldPrescription(oldPrescriptionWithFiles);
             LOGGER.debug("Loaded {} files for old prescription {}", 
                 oldPrescriptionWithFiles.getPrescriptionFiles().size(), 
@@ -207,8 +210,9 @@ public class RequestPrescriptionController {
 
         // Si hay nueva prescripción (approved), también cargar sus archivos
         if (requestPrescription.getNewPrescription() != null) {
-            Prescription newPrescriptionWithFiles = prescriptionService.findById(requestPrescription.getNewPrescription().getId());
-            if (newPrescriptionWithFiles != null) {
+            final Optional<Prescription> newPrescriptionWithFilesOpt = prescriptionService.findById(requestPrescription.getNewPrescription().getId());
+            if (newPrescriptionWithFilesOpt.isPresent()) {
+                final Prescription newPrescriptionWithFiles = newPrescriptionWithFilesOpt.get();
                 requestPrescription.setNewPrescription(newPrescriptionWithFiles);
                 LOGGER.debug("Loaded {} files for new prescription {}", 
                     newPrescriptionWithFiles.getPrescriptionFiles().size(), 
@@ -229,11 +233,12 @@ public class RequestPrescriptionController {
                                            @ModelAttribute("Medic") final Medic currentMedic,
                                            final ApproveRequestPrescriptionForm form) {
 
-        final RequestPrescription req = requestPrescriptionService.findById(requestId);
-        if (req == null) {
+        final Optional<RequestPrescription> reqOpt = requestPrescriptionService.findById(requestId);
+        if (!reqOpt.isPresent()) {
             LOGGER.warn("RequestPrescription not found for id {}", requestId);
             throw new PageNotFoundException();
         }
+        final RequestPrescription req = reqOpt.get();
 
         final Prescription oldPresc = req.getOldPrescription();
         form.setRequestId(req.getId());
@@ -255,8 +260,8 @@ public class RequestPrescriptionController {
                                        final RedirectAttributes redirectAttributes,
                                        @ModelAttribute("Medic") final Medic currentMedic) throws java.io.IOException {
 
-        final RequestPrescription req = requestPrescriptionService.findById(requestId);
-        if (req == null) {
+        final Optional<RequestPrescription> reqOpt = requestPrescriptionService.findById(requestId);
+        if (!reqOpt.isPresent()) {
             LOGGER.warn("RequestPrescription not found for id {} on approve submit", requestId);
             throw new PageNotFoundException();
         }
@@ -287,11 +292,12 @@ public class RequestPrescriptionController {
                                           @ModelAttribute("Medic") final Medic currentMedic,
                                           final RejectRequestPrescriptionForm form) {
 
-        final RequestPrescription req = requestPrescriptionService.findById(requestId);
-        if (req == null) {
+        final Optional<RequestPrescription> reqOpt = requestPrescriptionService.findById(requestId);
+        if (!reqOpt.isPresent()) {
             LOGGER.warn("RequestPrescription not found for id {}", requestId);
             throw new PageNotFoundException();
         }
+        final RequestPrescription req = reqOpt.get();
 
         form.setRequestId(req.getId());
 
@@ -308,8 +314,8 @@ public class RequestPrescriptionController {
                                       final RedirectAttributes redirectAttributes,
                                       @ModelAttribute("Medic") final Medic currentMedic) {
 
-        final RequestPrescription req = requestPrescriptionService.findById(requestId);
-        if (req == null) {
+        final Optional<RequestPrescription> reqOpt = requestPrescriptionService.findById(requestId);
+        if (!reqOpt.isPresent()) {
             LOGGER.warn("RequestPrescription not found for id {} on reject submit", requestId);
             throw new PageNotFoundException();
         }
@@ -335,7 +341,12 @@ public class RequestPrescriptionController {
         form.setPatientId(currentPatient.getId());
 
         form.setOldPrescriptionId(oldPrescriptionId);
-        Prescription oldPrescription = prescriptionService.findById(oldPrescriptionId);
+        final Optional<Prescription> oldPrescriptionOpt = prescriptionService.findById(oldPrescriptionId);
+        if (!oldPrescriptionOpt.isPresent()) {
+            LOGGER.warn("Prescription not found for ID: {} when creating request form", oldPrescriptionId);
+            throw new PageNotFoundException();
+        }
+        final Prescription oldPrescription = oldPrescriptionOpt.get();
         ModelAndView mav = new ModelAndView("create-request-form", "createRequestForm", form);
         mav.addObject("oldPrescription", oldPrescription);
         return mav;

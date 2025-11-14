@@ -14,6 +14,7 @@ import org.mockito.junit.MockitoJUnitRunner;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.Assert.*;
@@ -58,7 +59,7 @@ public class PatientServiceImplTest {
 
         Patient expectedPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
 
-        when(userServiceMock.findById(userId)).thenReturn(user);
+        when(userServiceMock.findById(userId)).thenReturn(Optional.of(user));
         when(patientDaoMock.create(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(expectedPatient);
         
         // 2. Ejercitar la class under test
@@ -77,7 +78,7 @@ public class PatientServiceImplTest {
         // 1. Precondiciones
         UUID userId = UUID.randomUUID();
         
-        when(userServiceMock.findById(userId)).thenReturn(null);
+        when(userServiceMock.findById(userId)).thenReturn(Optional.empty());
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
         try {
@@ -97,7 +98,7 @@ public class PatientServiceImplTest {
         
         Patient existingPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
         
-        when(userServiceMock.findById(userId)).thenReturn(user);
+        when(userServiceMock.findById(userId)).thenReturn(Optional.of(user));
         when(patientDaoMock.findAll(userId, null, null, null)).thenReturn(List.of(existingPatient));
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
@@ -119,7 +120,7 @@ public class PatientServiceImplTest {
         
         Patient expectedPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
         
-        when(userServiceMock.findById(userId)).thenReturn(user);
+        when(userServiceMock.findById(userId)).thenReturn(Optional.of(user));
         when(patientDaoMock.findAll(userId, null, null, null)).thenReturn(List.of());
         when(patientDaoMock.create(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(expectedPatient);
         
@@ -149,7 +150,7 @@ public class PatientServiceImplTest {
         Patient updatedPatient = new Patient(user, newCoverageName, newCoveragePlan, newAffiliateNumber);
         updatedPatient.setId(patientId);
         
-        when(patientDaoMock.findById(patientId)).thenReturn(existingPatient);
+        when(patientDaoMock.findById(patientId)).thenReturn(Optional.of(existingPatient));
         when(patientDaoMock.update(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(updatedPatient);
         
         // 2. Ejercitar la class under test
@@ -168,7 +169,7 @@ public class PatientServiceImplTest {
         // 1. Precondiciones
         UUID patientId = UUID.randomUUID();
         
-        when(patientDaoMock.findById(patientId)).thenReturn(null);
+        when(patientDaoMock.findById(patientId)).thenReturn(Optional.empty());
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
         try {
@@ -196,7 +197,7 @@ public class PatientServiceImplTest {
         Patient updatedPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, expectedTrimmed);
         updatedPatient.setId(patientId);
         
-        when(patientDaoMock.findById(patientId)).thenReturn(existingPatient);
+        when(patientDaoMock.findById(patientId)).thenReturn(Optional.of(existingPatient));
         when(patientDaoMock.update(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(updatedPatient);
         
         // 2. Ejercitar la class under test

@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -33,12 +34,12 @@ public class UserServiceImpl implements UserService {
 
     @Transactional(readOnly = true)
     @Override
-    public User findById(UUID id) {
+    public Optional<User> findById(UUID id) {
         LOGGER.info("Finding user by ID: {}", id);
-        User user = userDao.findById(id);
-        if (user != null) {
-            LOGGER.info("Found user with ID: {}, email: {}, name: {} {}", id, user.getEmail(), user.getFirstName(),
-                    user.getLastName());
+        Optional<User> user = userDao.findById(id);
+        if (user.isPresent()) {
+            LOGGER.info("Found user with ID: {}, email: {}, name: {} {}", id, user.get().getEmail(), user.get().getFirstName(),
+                    user.get().getLastName());
         } else {
             LOGGER.warn("User not found with ID: {}", id);
         }
@@ -83,11 +84,12 @@ public class UserServiceImpl implements UserService {
         final String trimmedEmail = email != null ? email.trim() : null;
         final String trimmedMobile = mobile != null ? mobile.trim() : null;
 
-        User user = userDao.findById(id);
-        if (user == null) {
+        Optional<User> userOpt = userDao.findById(id);
+        if (!userOpt.isPresent()) {
             LOGGER.error("User with id {} does not exist", id);
             throw new UserNotFoundException("User with id " + id + " does not exist");
         }
+        User user = userOpt.get();
         user.setFirstName(firstName);
         user.setLastName(lastName);
         user.setDateOfBirth(dateOfBirth);
@@ -112,8 +114,8 @@ public class UserServiceImpl implements UserService {
     @Override
     public boolean isPatient(UUID id) {
         LOGGER.info("Checking if user with ID: {} is a patient", id);
-        User user = userDao.findById(id);
-        if (user == null) {
+        Optional<User> userOpt = userDao.findById(id);
+        if (!userOpt.isPresent()) {
             LOGGER.error("User with id {} does not exist", id);
             throw new UserNotFoundException("User with id " + id + " does not exist");
         }
@@ -126,8 +128,8 @@ public class UserServiceImpl implements UserService {
     @Override
     public boolean isMedic(UUID id) {
         LOGGER.info("Checking if user with ID: {} is a medic", id);
-        User user = userDao.findById(id);
-        if (user == null) {
+        Optional<User> userOpt = userDao.findById(id);
+        if (!userOpt.isPresent()) {
             LOGGER.error("User with id {} does not exist", id);
             throw new UserNotFoundException("User with id " + id + " does not exist");
         }

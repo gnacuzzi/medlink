@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -37,11 +38,12 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
     @Transactional
     @Override
     public RequestPrescription requestRefill(UUID oldPrescriptionId, UUID patientId, String patientReason) {
-        Prescription oldPrescription = prescriptionService.findById(oldPrescriptionId);
-        if (oldPrescription == null) {
+        Optional<Prescription> oldPrescriptionOpt = prescriptionService.findById(oldPrescriptionId);
+        if (!oldPrescriptionOpt.isPresent()) {
             LOGGER.warn("Old prescription with id {} not found", oldPrescriptionId);
             throw new InvalidParameterException("Prescription not found");
         }
+        Prescription oldPrescription = oldPrescriptionOpt.get();
 
         if (requestPrescriptionDao.existsPendingForPrescription(oldPrescriptionId, patientId)) {
             LOGGER.warn("There is already a pending request for prescription id {} by patient id {}", oldPrescriptionId, patientId);
@@ -50,7 +52,11 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
 
         RequestPrescription req = new RequestPrescription();
         req.setOldPrescription(oldPrescription);
-        req.setPatient(patientService.findById(patientId));
+        Optional<Patient> patientOpt = patientService.findById(patientId);
+        if (!patientOpt.isPresent()) {
+            throw new InvalidParameterException("Patient not found");
+        }
+        req.setPatient(patientOpt.get());
         req.setMedic(oldPrescription.getMedic());
         req.setPatientReason(patientReason);
         req.setStatus(RequestPrescriptionStatus.PENDING);
@@ -83,10 +89,10 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
 
     @Transactional(readOnly = true)
     @Override
-    public RequestPrescription findById(UUID id) {
-        RequestPrescription req = requestPrescriptionDao.findById(id);
-        if(req != null){
-            LOGGER.info("RequestPrescription found: {}", req.getId());
+    public Optional<RequestPrescription> findById(UUID id) {
+        Optional<RequestPrescription> req = requestPrescriptionDao.findById(id);
+        if(req.isPresent()){
+            LOGGER.info("RequestPrescription found: {}", req.get().getId());
         } else {
             LOGGER.warn("RequestPrescription with id {} not found", id);
         }
@@ -96,11 +102,12 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
     @Transactional
     @Override
     public RequestPrescription approve(UUID requestId, String description, String frequency, String doctorNotes, List<File> prescriptionFiles) {
-        RequestPrescription req = requestPrescriptionDao.findById(requestId);
-        if (req == null) {
+        Optional<RequestPrescription> reqOpt = requestPrescriptionDao.findById(requestId);
+        if (!reqOpt.isPresent()) {
             LOGGER.warn("RequestPrescription with id {} not found for approval", requestId);
             throw new RequestPrescriptionNotFoundException("Request not found");
         }
+        RequestPrescription req = reqOpt.get();
 
         Prescription newPrescription = prescriptionService.create(
                 req.getPatient().getId(),
@@ -115,17 +122,19 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
 
         LOGGER.info("Request {} approved and new prescription {} created", requestId, newPrescription.getId());
 
-        return requestPrescriptionDao.findById(requestId);
+        Optional<RequestPrescription> result = requestPrescriptionDao.findById(requestId);
+        return result.orElse(null);
     }
 
     @Transactional
     @Override
     public void reject(UUID requestId, String doctorNotes) {
-        RequestPrescription req = requestPrescriptionDao.findById(requestId);
-        if (req == null) {
+        Optional<RequestPrescription> reqOpt = requestPrescriptionDao.findById(requestId);
+        if (!reqOpt.isPresent()) {
             LOGGER.warn("RequestPrescription with id {} not found for rejection", requestId);
             throw new RequestPrescriptionNotFoundException("RequestPrescription not found");
         }
+        RequestPrescription req = reqOpt.get();
 
         if (req.getStatus() != RequestPrescriptionStatus.PENDING) {
             LOGGER.warn("Attempted to reject a non-pending request with id {}", requestId);
@@ -173,11 +182,12 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
             return false;
         }
 
-        RequestPrescription request = requestPrescriptionDao.findById(requestId);
-        if (request == null) {
+        Optional<RequestPrescription> requestOpt = requestPrescriptionDao.findById(requestId);
+        if (!requestOpt.isPresent()) {
             LOGGER.debug("Request {} not found for medic access check", requestId);
             return false;
         }
+        RequestPrescription request = requestOpt.get();
 
         boolean canAccess = request.getMedic().getEmail().equals(username);
         LOGGER.debug("Medic {} can access request {}: {}", username, requestId, canAccess);
@@ -192,11 +202,12 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
             return false;
         }
 
-        RequestPrescription request = requestPrescriptionDao.findById(requestId);
-        if (request == null) {
+        Optional<RequestPrescription> requestOpt = requestPrescriptionDao.findById(requestId);
+        if (!requestOpt.isPresent()) {
             LOGGER.debug("Request {} not found for patient access check", requestId);
             return false;
         }
+        RequestPrescription request = requestOpt.get();
 
         boolean canAccess = request.getPatient().getEmail().equals(username);
         LOGGER.debug("Patient {} can access request {}: {}", username, requestId, canAccess);

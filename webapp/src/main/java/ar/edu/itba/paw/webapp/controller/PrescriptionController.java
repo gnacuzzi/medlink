@@ -22,6 +22,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Controller
@@ -137,7 +138,7 @@ public class PrescriptionController {
                                             @ModelAttribute(value = "Patient", binding = false) final Patient currentPatient) {
         LOGGER.info("Prescription detail request for ID: {}", id);
         final ModelAndView mav = new ModelAndView("prescription");
-        final Prescription prescription = prescriptionService.findById(id);
+        final Optional<Prescription> prescriptionOpt = prescriptionService.findById(id);
 
         UUID effectivePatientId;
 
@@ -188,10 +189,11 @@ public class PrescriptionController {
                 pageResult.getItems().size(), pageResult.getTotalItems(), pageResult.getCurrentPage(),
                 pageResult.getTotalPages(), effectivePatientId);
 
-        if (prescription == null) {
+        if (!prescriptionOpt.isPresent()) {
             LOGGER.warn("Prescription not found for ID: {}", id);
             throw new PageNotFoundException();
         }
+        final Prescription prescription = prescriptionOpt.get();
 
         LOGGER.info("Successfully retrieved prescription - ID: {}, patient: {} {}, medic: {} {}, frequency: {}",
                 id, prescription.getPatient().getFirstName(), prescription.getPatient().getLastName(),
@@ -244,11 +246,12 @@ public class PrescriptionController {
 
         if (appointmentId != null) {
             // Get appointment
-            appointment = appointmentService.findById(appointmentId);
-            if (appointment == null) {
+            final Optional<Appointment> appointmentOpt = appointmentService.findById(appointmentId);
+            if (!appointmentOpt.isPresent()) {
                 LOGGER.warn("Appointment not found for ID: {} (requested by medic)", appointmentId);
                 throw new PageNotFoundException();
             }
+            appointment = appointmentOpt.get();
 
             patient = appointment.getPatient();
             LOGGER.info(
@@ -256,11 +259,12 @@ public class PrescriptionController {
                     currentMedic.getFirstName(), currentMedic.getLastName(), currentMedic.getId(),
                     appointmentId, patient.getFirstName(), patient.getLastName(), patient.getId());
         } else {
-            patient = patientService.findById(patientId);
-            if (patient == null) {
+            final Optional<Patient> patientOpt = patientService.findById(patientId);
+            if (!patientOpt.isPresent()) {
                 LOGGER.warn("Patient not found for ID: {} (requested by medic)", patientId);
                 throw new PageNotFoundException();
             }
+            patient = patientOpt.get();
 
             LOGGER.info("Prescription creation form authorized - medic: {} {} (ID: {}), patient: {} {} (ID: {})",
                     currentMedic.getFirstName(), currentMedic.getLastName(), currentMedic.getId(),
@@ -395,11 +399,12 @@ public class PrescriptionController {
             throw new PageNotFoundException();
         }
 
-        final Prescription prescription = prescriptionService.findById(prescriptionId);
-        if (prescription == null) {
+        final Optional<Prescription> prescriptionOpt = prescriptionService.findById(prescriptionId);
+        if (!prescriptionOpt.isPresent()) {
             LOGGER.warn("Prescription not found for id {} when requesting refill", prescriptionId);
             throw new PageNotFoundException();
         }
+        final Prescription prescription = prescriptionOpt.get();
 
         form.setOldPrescriptionId(prescriptionId);
         form.setPatientId(currentPatient.getId());

@@ -4,14 +4,15 @@ import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.PaginatedResult;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface PatientDao {
-    Patient findByUserId(UUID userId);
+    Optional<Patient> findByUserId(UUID userId);
 
-    Patient findById(UUID id);
+    Optional<Patient> findById(UUID id);
 
-    Patient findByEmail(String email);
+    Optional<Patient> findByEmail(String email);
 
     List<Patient> findAll(UUID userId, String affiliateNumber, String idNumber, String coverageName);
 

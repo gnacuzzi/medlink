@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -45,11 +46,12 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     @Override
     public void requestReset(String email) {
         LOGGER.info("Password reset requested for email: {}", email);
-        User user = userDao.findByEmail(email);
-        if (user == null) {
+        Optional<User> userOpt = userDao.findByEmail(email);
+        if (!userOpt.isPresent()) {
             LOGGER.warn("Password reset requested for non-existent email: {}", email);
             return;
         }
+        User user = userOpt.get();
         LOGGER.info("Found user with ID: {} for password reset request", user.getId());
 
         passwordResetTokenDao.deleteExpired(LocalDateTime.now());
@@ -80,14 +82,15 @@ public class PasswordResetServiceImpl implements PasswordResetService {
             return null;
         }
 
-        PasswordResetToken resetToken = passwordResetTokenDao.findValidByToken(token, LocalDateTime.now());
+        Optional<PasswordResetToken> resetTokenOpt = passwordResetTokenDao.findValidByToken(token, LocalDateTime.now());
 
-        if (resetToken == null) {
+        if (!resetTokenOpt.isPresent()) {
             LOGGER.warn("No valid token found for provided token: {}...",
                     token.length() > 8 ? token.substring(0, 8) : "invalid");
             return null;
         }
 
+        PasswordResetToken resetToken = resetTokenOpt.get();
         LOGGER.info("Successfully validated token for user ID: {}", resetToken.getUserId());
         return resetToken.getUserId();
     }

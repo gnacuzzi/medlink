@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
 @Controller
@@ -121,11 +122,12 @@ public class MedicController {
 
         mav.addObject("showPastAppointments", showPastAppointments);
 
-        final Medic medic = medicService.findById(id);
-        if (medic == null) {
+        final Optional<Medic> medicOpt = medicService.findById(id);
+        if (!medicOpt.isPresent()) {
             LOGGER.warn("Medic not found for ID: {} (requested by user: {})", id, currentPatient.getEmail());
             throw new PageNotFoundException();
         }
+        final Medic medic = medicOpt.get();
 
         LOGGER.info("Successfully found medic: {} {} (ID: {}, license: {})",
                 medic.getFirstName(), medic.getLastName(), id, medic.getLicenseNumber());

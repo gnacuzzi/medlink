@@ -24,12 +24,12 @@ public class RequestPrescriptionJpaDao implements RequestPrescriptionDao {
     }
 
     @Override
-    public RequestPrescription findById(UUID id) {
+    public Optional<RequestPrescription> findById(UUID id) {
         if (id == null) {
-            return null;
+            return Optional.empty();
         }
         RequestPrescription requestPrescription = em.find(RequestPrescription.class, id);
-        return requestPrescription;
+        return Optional.ofNullable(requestPrescription);
     }
 
     @Override

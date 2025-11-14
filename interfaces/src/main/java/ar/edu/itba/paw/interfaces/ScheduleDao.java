@@ -5,11 +5,12 @@ import ar.edu.itba.paw.model.Schedule;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface ScheduleDao {
     
-    Schedule findById(UUID id);
+    Optional<Schedule> findById(UUID id);
     
     List<Schedule> findByMedicId(UUID medicId);
     

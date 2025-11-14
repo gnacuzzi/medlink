@@ -5,10 +5,11 @@ import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.PaginatedResult;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface ExamService {
-        Exam findById(UUID id);
+        Optional<Exam> findById(UUID id);
 
         List<Exam> findAll(UUID appointmentId, UUID patientId, String type);
 

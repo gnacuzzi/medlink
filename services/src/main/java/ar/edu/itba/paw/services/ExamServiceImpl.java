@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -53,16 +54,17 @@ public class ExamServiceImpl implements ExamService {
 
     @Transactional(readOnly = true)
     @Override
-    public Exam findById(UUID id) {
+    public Optional<Exam> findById(UUID id) {
         LOGGER.info("Finding exam by ID: {}", id);
-        Exam exam = examDao.findById(id);
-        if (exam != null) {
+        Optional<Exam> examOpt = examDao.findById(id);
+        if (examOpt.isPresent()) {
+            Exam exam = examOpt.get();
             LOGGER.info("Found exam with ID: {} of type: {} for patient: {}", id, exam.getType(),
                     exam.getPatient().getId());
         } else {
             LOGGER.warn("Exam not found with ID: {}", id);
         }
-        return exam;
+        return examOpt;
     }
 
     @Transactional(readOnly = true)
@@ -248,12 +250,12 @@ public class ExamServiceImpl implements ExamService {
             throw new InvalidParameterException("Exam ID and username cannot be null");
         }
 
-        Exam exam = examDao.findById(examId);
-        if (exam == null || exam.getPatient() == null || exam.getPatient().getEmail() == null) {
+        Optional<Exam> examOpt = examDao.findById(examId);
+        if (!examOpt.isPresent() || examOpt.get().getPatient() == null || examOpt.get().getPatient().getEmail() == null) {
             return false;
         }
 
-        return exam.getPatient().getEmail().equalsIgnoreCase(username);
+        return examOpt.get().getPatient().getEmail().equalsIgnoreCase(username);
     }
 
     @Transactional(readOnly = true)
@@ -263,12 +265,12 @@ public class ExamServiceImpl implements ExamService {
             throw new InvalidParameterException("Exam ID and username cannot be null");
         }
 
-        Exam exam = examDao.findById(examId);
-        if (exam == null || exam.getMedic() == null || exam.getMedic().getEmail() == null) {
+        Optional<Exam> examOpt = examDao.findById(examId);
+        if (!examOpt.isPresent() || examOpt.get().getMedic() == null || examOpt.get().getMedic().getEmail() == null) {
             return false;
         }
 
-        return exam.getMedic().getEmail().equalsIgnoreCase(username);
+        return examOpt.get().getMedic().getEmail().equalsIgnoreCase(username);
     }
 
     @Transactional(readOnly = true)
@@ -302,28 +304,31 @@ public class ExamServiceImpl implements ExamService {
 
         if (appointmentId != null) {
             // Get the appointment to extract patient and medic info
-            ar.edu.itba.paw.model.Appointment appointment = appointmentService.findById(appointmentId);
-            if (appointment == null) {
+            Optional<ar.edu.itba.paw.model.Appointment> appointmentOpt = appointmentService.findById(appointmentId);
+            if (!appointmentOpt.isPresent()) {
                 LOGGER.error("Appointment not found with ID: {}", appointmentId);
                 throw new InvalidParameterException("Appointment not found with ID: " + appointmentId.toString());
             }
+            ar.edu.itba.paw.model.Appointment appointment = appointmentOpt.get();
             exam.setAppointment(appointment);
             exam.setPatient(appointment.getPatient());
             exam.setMedic(appointment.getMedic());
             LOGGER.info("Exam created from appointment: {} for patient: {} and medic: {}",
                     appointmentId, appointment.getPatient().getId(), appointment.getMedic().getId());
         } else {
-            Patient patient = patientDao.findById(patientId);
-            if (patient == null) {
+            Optional<Patient> patientOpt = patientDao.findById(patientId);
+            if (!patientOpt.isPresent()) {
                 LOGGER.error("Patient not found with ID: {}", patientId);
                 throw new PatientNotFoundException("Patient not found with ID: " + patientId);
             }
+            Patient patient = patientOpt.get();
 
-            Medic medic = medicDao.findById(medicId);
-            if (medic == null) {
+            Optional<Medic> medicOpt = medicDao.findById(medicId);
+            if (!medicOpt.isPresent()) {
                 LOGGER.error("Medic not found with ID: {}", medicId);
                 throw new MedicNotFoundException("Medic not found with ID: " + medicId);
             }
+            Medic medic = medicOpt.get();
 
             exam.setPatient(patient);
             exam.setMedic(medic);
@@ -364,28 +369,29 @@ public class ExamServiceImpl implements ExamService {
 
         examDao.updateStatus(createdExam.getId(), ExamStatus.PENDING_PATIENT);
 
-        Exam examWithFiles = examDao.findById(createdExam.getId());
+        Optional<Exam> examWithFilesOpt = examDao.findById(createdExam.getId());
 
         String patientEmail = null;
         String patientLocale = null;
-        if (examWithFiles != null && examWithFiles.getPatient() != null
-                && examWithFiles.getPatient().getUser() != null) {
+        if (examWithFilesOpt.isPresent() && examWithFilesOpt.get().getPatient() != null
+                && examWithFilesOpt.get().getPatient().getUser() != null) {
+            Exam examWithFiles = examWithFilesOpt.get();
             patientEmail = examWithFiles.getPatient().getEmail();
             patientLocale = examWithFiles.getPatient().getUser().getLocale();
             LOGGER.info("EXAM SERVICE: Patient locale from DB: '{}'", patientLocale);
         } else {
             LOGGER.warn("Could not get patient locale - patient or user is null for exam: {}",
-                    examWithFiles != null ? examWithFiles.getId() : "null");
+                    examWithFilesOpt.isPresent() ? examWithFilesOpt.get().getId() : "null");
         }
         if (patientEmail != null) {
             LOGGER.info("Sending exam request email to patient: {}", patientEmail);
-            emailService.sendExamRequestEmail(patientEmail, examWithFiles, patientLocale);
+            emailService.sendExamRequestEmail(patientEmail, examWithFilesOpt.get(), patientLocale);
         } else {
             LOGGER.warn("Could not send exam request email - patient email not available for exam: {}",
-                    examWithFiles != null ? examWithFiles.getId() : "null");
+                    examWithFilesOpt.isPresent() ? examWithFilesOpt.get().getId() : "null");
         }
 
-        return examWithFiles != null ? examWithFiles : createdExam;
+        return examWithFilesOpt.isPresent() ? examWithFilesOpt.get() : createdExam;
     }
 
     @Transactional
@@ -393,11 +399,12 @@ public class ExamServiceImpl implements ExamService {
     public Exam update(UUID id, String description, String type, String resultResponse) {
         LOGGER.info("Updating exam with ID: {}, description: {}, type: {}, resultResponse provided: {}",
                 id, description != null, type != null, resultResponse != null);
-        Exam exam = examDao.findById(id);
-        if (exam == null) {
+        Optional<Exam> examOpt = examDao.findById(id);
+        if (!examOpt.isPresent()) {
             LOGGER.error("Exam not found with id: {}", id);
             throw new ExamNotFoundException("Exam not found with id: " + id.toString());
         }
+        Exam exam = examOpt.get();
         if (description != null) {
             exam.setDescription(description);
             LOGGER.info("Updated description for exam: {}", id);
@@ -466,9 +473,10 @@ public class ExamServiceImpl implements ExamService {
 
         examDao.updateStatus(examId, ExamStatus.PENDING_DOCTOR);
 
-        Exam exam = examDao.findById(examId);
+        Optional<Exam> examOpt = examDao.findById(examId);
         String doctorEmail = null;
-        if (exam != null && exam.getMedic() != null && exam.getMedic().getUser() != null) {
+        if (examOpt.isPresent() && examOpt.get().getMedic() != null && examOpt.get().getMedic().getUser() != null) {
+            Exam exam = examOpt.get();
             doctorEmail = exam.getMedic().getEmail();
             String doctorLocale = exam.getMedic().getUser().getLocale();
             LOGGER.info("EXAM SERVICE: Medic locale from DB: '{}'", doctorLocale);
@@ -488,11 +496,12 @@ public class ExamServiceImpl implements ExamService {
     @Override
     public void removeResultFile(UUID examId, UUID fileId) {
         LOGGER.info("Removing result file: {} from exam: {}", fileId, examId);
-        File file = fileService.findById(fileId);
-        if (file == null) {
+        Optional<File> fileOpt = fileService.findById(fileId);
+        if (!fileOpt.isPresent()) {
             LOGGER.error("File not found with id: {}", fileId);
             throw new FileNotFoundException("File not found with id: " + fileId.toString());
         }
+        File file = fileOpt.get();
         UUID folderId = file.getFolderId();
         if (folderId == null) {
             LOGGER.error("Folder id not found with file id: {}", fileId);

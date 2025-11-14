@@ -10,6 +10,7 @@ import javax.persistence.TypedQuery;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -19,11 +20,11 @@ public class ScheduleJpaDao implements ScheduleDao {
     private EntityManager em;
 
     @Override
-    public Schedule findById(UUID id) {
+    public Optional<Schedule> findById(UUID id) {
         if (id == null) {
-            return null;
+            return Optional.empty();
         }
-        return em.find(Schedule.class, id);
+        return Optional.ofNullable(em.find(Schedule.class, id));
     }
 
     @Override

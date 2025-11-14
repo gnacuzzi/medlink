@@ -21,26 +21,26 @@ public class MedicJpaDao implements MedicDao {
     private EntityManager em;
 
     @Override
-    public Medic findByUserId(UUID userId) {
+    public Optional<Medic> findByUserId(UUID userId) {
         final List<Medic> medics = em.createQuery(
                 "SELECT m FROM Medic m WHERE m.user.id = :userId", Medic.class)
                 .setParameter("userId", userId)
                 .getResultList();
-        return medics.stream().findFirst().orElse(null);
+        return medics.stream().findFirst();
     }
 
     @Override
-    public Medic findById(UUID id) {
-        return em.find(Medic.class, id);
+    public Optional<Medic> findById(UUID id) {
+        return Optional.ofNullable(em.find(Medic.class, id));
     }
 
     @Override
-    public Medic findByEmail(String email) {
+    public Optional<Medic> findByEmail(String email) {
         final List<Medic> medics = em.createQuery(
                 "SELECT m FROM Medic m WHERE m.user.email = :email", Medic.class)
                 .setParameter("email", email)
                 .getResultList();
-        return medics.stream().findFirst().orElse(null);
+        return medics.stream().findFirst();
     }
 
     @Override

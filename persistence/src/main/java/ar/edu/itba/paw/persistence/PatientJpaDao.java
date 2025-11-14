@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -24,28 +25,28 @@ public class PatientJpaDao implements PatientDao {
     private EntityManager em;
 
     @Override
-    public Patient findByUserId(UUID userId) {
+    public Optional<Patient> findByUserId(UUID userId) {
         TypedQuery<Patient> query = em.createQuery(
             "SELECT p FROM Patient p WHERE p.user.id = :userId", Patient.class);
         query.setParameter("userId", userId);
         
         List<Patient> results = query.getResultList();
-        return results.isEmpty() ? null : results.get(0);
+        return results.isEmpty() ? Optional.empty() : Optional.of(results.get(0));
     }
 
     @Override
-    public Patient findById(UUID id) {
-        return em.find(Patient.class, id);
+    public Optional<Patient> findById(UUID id) {
+        return Optional.ofNullable(em.find(Patient.class, id));
     }
 
     @Override
-    public Patient findByEmail(String email) {
+    public Optional<Patient> findByEmail(String email) {
         TypedQuery<Patient> query = em.createQuery(
             "SELECT p FROM Patient p WHERE p.user.email = :email", Patient.class);
         query.setParameter("email", email);
         
         List<Patient> results = query.getResultList();
-        return results.isEmpty() ? null : results.get(0);
+        return results.isEmpty() ? Optional.empty() : Optional.of(results.get(0));
     }
 
     @Override

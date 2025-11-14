@@ -8,6 +8,7 @@ import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.persistence.TypedQuery;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -30,11 +31,11 @@ public class FileJpaDao implements FileDao {
     }
 
     @Override
-    public File findById(UUID id) {
+    public Optional<File> findById(UUID id) {
         if (id == null) {
-            return null;
+            return Optional.empty();
         }
-        return em.find(File.class, id);
+        return Optional.ofNullable(em.find(File.class, id));
     }
 
     @Override

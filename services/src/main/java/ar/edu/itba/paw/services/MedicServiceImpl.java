@@ -13,6 +13,8 @@ import ar.edu.itba.paw.model.exceptions.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,41 +40,41 @@ public class MedicServiceImpl implements MedicService {
 
     @Transactional(readOnly = true)
     @Override
-    public Medic findByUserId(final UUID userId) {
+    public Optional<Medic> findByUserId(final UUID userId) {
         LOGGER.info("Finding medic by user ID: {}", userId);
-        Medic medic = medicDao.findByUserId(userId);
-        if (medic != null) {
-            LOGGER.info("Found medic with ID: {} for user: {}, specialty: {}", medic.getId(), userId, medic.getSpecialty());
+        Optional<Medic> medicOpt = medicDao.findByUserId(userId);
+        if (medicOpt.isPresent()) {
+            LOGGER.info("Found medic with ID: {} for user: {}, specialty: {}", medicOpt.get().getId(), userId, medicOpt.get().getSpecialty());
         } else {
             LOGGER.warn("No medic found for user ID: {}", userId);
         }
-        return medic;
+        return medicOpt;
     }
 
     @Transactional(readOnly = true)
     @Override
-    public Medic findById(final UUID id) {
+    public Optional<Medic> findById(final UUID id) {
         LOGGER.info("Finding medic by ID: {}", id);
-        Medic medic = medicDao.findById(id);
-        if (medic != null) {
-            LOGGER.info("Found medic with ID: {}, license: {}, specialty: {}", id, medic.getLicenseNumber(), medic.getSpecialty());
+        Optional<Medic> medicOpt = medicDao.findById(id);
+        if (medicOpt.isPresent()) {
+            LOGGER.info("Found medic with ID: {}, license: {}, specialty: {}", id, medicOpt.get().getLicenseNumber(), medicOpt.get().getSpecialty());
         } else {
             LOGGER.warn("Medic not found with ID: {}", id);
         }
-        return medic;
+        return medicOpt;
     }
 
     @Transactional(readOnly = true)
     @Override
-    public Medic findByEmail(String email) {
+    public Optional<Medic> findByEmail(String email) {
         LOGGER.info("Finding medic by email: {}", email);
-        Medic medic = medicDao.findByEmail(email);
-        if (medic != null) {
-            LOGGER.info("Found medic with ID: {} for email: {}, specialty: {}", medic.getId(), email, medic.getSpecialty());
+        Optional<Medic> medicOpt = medicDao.findByEmail(email);
+        if (medicOpt.isPresent()) {
+            LOGGER.info("Found medic with ID: {} for email: {}, specialty: {}", medicOpt.get().getId(), email, medicOpt.get().getSpecialty());
         } else {
             LOGGER.warn("No medic found for email: {}", email);
         }
-        return medic;
+        return medicOpt;
     }
 
     @Transactional(readOnly = true)
@@ -111,12 +113,13 @@ public class MedicServiceImpl implements MedicService {
         final String trimmedLicenseNumber = licenseNumber != null ? licenseNumber.trim() : null;
         final String trimmedSpecialty = specialty != null ? specialty.trim() : null;
 
-        User user = userService.findById(userId);
-        if (user == null) {
+        Optional<User> userOpt = userService.findById(userId);
+        if (!userOpt.isPresent()) {
             LOGGER.error("User with id {} does not exist", userId.toString());
             throw new UserNotFoundException(
                     "User with id " + userId.toString() + " does not exist");
         }
+        User user = userOpt.get();
 
         if (!medicDao.findAll(user.getId(), null, null).isEmpty()) {
             LOGGER.error("Medic with user id {} already exists", userId.toString());
@@ -139,11 +142,12 @@ public class MedicServiceImpl implements MedicService {
         final String trimmedLicenseNumber = licenseNumber != null ? licenseNumber.trim() : null;
         final String trimmedSpecialty = specialty != null ? specialty.trim() : null;
 
-        Medic medic = medicDao.findById(id);
-        if (medic == null) {
+        Optional<Medic> medicOpt = medicDao.findById(id);
+        if (!medicOpt.isPresent()) {
             LOGGER.error("Medic with id {} does not exist", id.toString());
             throw new MedicNotFoundException("Medic with id " + id.toString() + " does not exist");
         }
+        Medic medic = medicOpt.get();
         if (trimmedLicenseNumber != null) {
             medic.setLicenseNumber(trimmedLicenseNumber);
             LOGGER.info("Updated license number for medic: {}", id);
@@ -178,11 +182,12 @@ public class MedicServiceImpl implements MedicService {
     @Override
     public LocalTime getAppointmentDuration(final UUID id) {
         LOGGER.info("Getting appointment duration for medic: {}", id);
-        Medic medic = medicDao.findById(id);
-        if (medic == null) {
+        Optional<Medic> medicOpt = medicDao.findById(id);
+        if (!medicOpt.isPresent()) {
             LOGGER.error("Medic with id {} does not exist", id.toString());
             throw new MedicNotFoundException("Medic with id " + id.toString() + " does not exist");
         }
+        Medic medic = medicOpt.get();
         LocalTime duration = medic.getAppointmentDuration();
         LOGGER.info("Appointment duration for medic {}: {}", id, duration);
         return duration;
@@ -192,11 +197,12 @@ public class MedicServiceImpl implements MedicService {
     @Override
     public Medic updateAppointmentDuration(final UUID id, final LocalTime appointmentDuration) {
         LOGGER.info("Updating appointment duration for medic: {} to: {}", id, appointmentDuration);
-        Medic medic = medicDao.findById(id);
-        if (medic == null) {
+        Optional<Medic> medicOpt = medicDao.findById(id);
+        if (!medicOpt.isPresent()) {
             LOGGER.error("Medic with id {} does not exist", id.toString());
             throw new MedicNotFoundException("Medic with id " + id.toString() + " does not exist");
         }
+        Medic medic = medicOpt.get();
 
         medic.setAppointmentDuration(appointmentDuration);
         Medic updatedMedic = medicDao.update(medic);
@@ -325,11 +331,12 @@ public class MedicServiceImpl implements MedicService {
             throw new InvalidParameterException("Medic ID cannot be null");
         }
 
-        Medic existingMedic = medicDao.findById(medicId);
-        if (existingMedic == null) {
+        Optional<Medic> existingMedicOpt = medicDao.findById(medicId);
+        if (!existingMedicOpt.isPresent()) {
             LOGGER.error("Medic with ID {} not found for office data update", medicId);
             throw new MedicNotFoundException("Medic with ID " + medicId + " not found");
         }
+        Medic existingMedic = existingMedicOpt.get();
 
         if (name != null && name.trim().length() > 64) {
             LOGGER.error("Name exceeds 64 characters for medic: {}", medicId);
@@ -372,11 +379,12 @@ public class MedicServiceImpl implements MedicService {
             throw new InvalidParameterException("Medic ID cannot be null");
         }
 
-        Medic existingMedic = medicDao.findById(medicId);
-        if (existingMedic == null) {
+        Optional<Medic> existingMedicOpt = medicDao.findById(medicId);
+        if (!existingMedicOpt.isPresent()) {
             LOGGER.error("Medic with ID {} not found for schedule retrieval", medicId);
             throw new MedicNotFoundException("Medic with ID " + medicId + " not found");
         }
+        Medic existingMedic = existingMedicOpt.get();
 
         List<Schedule> schedules = medicDao.getMedicSchedules(medicId);
         LOGGER.info("Found {} schedules for medic: {}", schedules.size(), medicId);

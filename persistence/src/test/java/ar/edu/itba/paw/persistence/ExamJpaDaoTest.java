@@ -23,6 +23,7 @@ import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static ar.edu.itba.paw.persistence.TestUtils.*;
@@ -192,8 +193,8 @@ public class ExamJpaDaoTest {
         em.flush();
 
         //3. Postcondiciones
-        Exam deletedExam = examDao.findById(examId);
-        assertNull(deletedExam);
+        Optional<Exam> deletedExam = examDao.findById(examId);
+        assertFalse(deletedExam.isPresent());
         assertEquals(2, JdbcTestUtils.countRowsInTable(jdbcTemplate, "exams"));
     }
 
@@ -206,10 +207,11 @@ public class ExamJpaDaoTest {
         UUID medicId = getMedicId1();
 
         // 2. Ejercitar la class under test
-        Exam foundExam = examDao.findById(examId);
+        Optional<Exam> foundExamOpt = examDao.findById(examId);
 
         //3. Postcondiciones
-        assertNotNull(foundExam);
+        assertTrue(foundExamOpt.isPresent());
+        Exam foundExam = foundExamOpt.get();
         assertEquals(examId, foundExam.getId());
         assertEquals(EXAM_DESCRIPTION, foundExam.getDescription());
         assertEquals(EXAM_TYPE, foundExam.getType());
@@ -224,10 +226,10 @@ public class ExamJpaDaoTest {
         UUID invalidId = UUID.randomUUID();
 
         // 2. Ejercitar la class under test
-        Exam foundExam = examDao.findById(invalidId);
+        Optional<Exam> foundExam = examDao.findById(invalidId);
 
         //3. Postcondiciones
-        assertNull(foundExam);
+        assertFalse(foundExam.isPresent());
     }
 
     @Rollback
@@ -597,8 +599,9 @@ public class ExamJpaDaoTest {
         em.flush();
 
         // 3. Postcondiciones
-        Exam updatedExam = examDao.findById(examId);
-        assertNotNull(updatedExam);
+        Optional<Exam> updatedExamOpt = examDao.findById(examId);
+        assertTrue(updatedExamOpt.isPresent());
+        Exam updatedExam = updatedExamOpt.get();
         assertEquals(ar.edu.itba.paw.model.ExamStatus.COMPLETED, updatedExam.getStatus());
     }
 

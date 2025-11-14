@@ -21,6 +21,7 @@ import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static ar.edu.itba.paw.persistence.TestUtils.*;
@@ -144,8 +145,8 @@ public class AppointmentJpaDaoTest {
         em.flush();
 
         // 3. Postcondiciones
-        Appointment deletedAppointment = appointmentDao.findById(appointmentId);
-        assertNull(deletedAppointment);
+        Optional<Appointment> deletedAppointment = appointmentDao.findById(appointmentId);
+        assertFalse(deletedAppointment.isPresent());
     }
 
     @Rollback
@@ -154,7 +155,7 @@ public class AppointmentJpaDaoTest {
         // 1. Precondiciones
         UUID appointmentId = getAppointmentId();
 
-        Appointment appointment = appointmentDao.findById(appointmentId);
+        Appointment appointment = appointmentDao.findById(appointmentId).get();
         LocalDateTime newAppointmentAt = LocalDateTime.now().plusDays(2);
         appointment.setAppointmentAt(newAppointmentAt);
         appointment.setReason(UPDATED_REASON);
@@ -210,10 +211,11 @@ public class AppointmentJpaDaoTest {
        UUID patientId = getPatientId1();
 
         // 2. Ejercitar la class under test
-        Appointment foundAppointment = appointmentDao.findById(appointmentId);
+        Optional<Appointment> foundAppointmentOpt = appointmentDao.findById(appointmentId);
 
         // 3. Postcondiciones
-        assertNotNull(foundAppointment);
+        assertTrue(foundAppointmentOpt.isPresent());
+        Appointment foundAppointment = foundAppointmentOpt.get();
         assertEquals(appointmentId, foundAppointment.getId());
         assertEquals(medicId, foundAppointment.getMedic().getId());
         assertEquals(patientId, foundAppointment.getPatient().getId());

@@ -23,6 +23,7 @@ import javax.mail.internet.MimeMessage;
 import javax.mail.util.ByteArrayDataSource;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.Optional;
 
 @Service
 public class EmailServiceImpl implements EmailService {
@@ -138,8 +139,9 @@ public class EmailServiceImpl implements EmailService {
             for (File file : orderFiles) {
 
                 if (file.getFile() == null && file.getId() != null) {
-                    File completeFile = fileService.findById(file.getId());
-                    if (completeFile != null && completeFile.getFile() != null) {
+                    Optional<File> completeFileOpt = fileService.findById(file.getId());
+                    if (completeFileOpt.isPresent() && completeFileOpt.get().getFile() != null) {
+                        File completeFile = completeFileOpt.get();
                         completeOrderFiles.add(completeFile);
                         LOGGER.info("Added complete file {} to attachments", completeFile.getFilename());
                     } else {
@@ -444,8 +446,9 @@ public class EmailServiceImpl implements EmailService {
             for (File file : prescriptionFiles) {
 
                 if (file.getFile() == null && file.getId() != null) {
-                    File completeFile = fileService.findById(file.getId());
-                    if (completeFile != null && completeFile.getFile() != null) {
+                    Optional<File> completeFileOpt = fileService.findById(file.getId());
+                    if (completeFileOpt.isPresent() && completeFileOpt.get().getFile() != null) {
+                        File completeFile = completeFileOpt.get();
                         completePrescriptionFiles.add(completeFile);
                         LOGGER.info("Added complete file {} to attachments", completeFile.getFilename());
                     } else {

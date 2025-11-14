@@ -6,15 +6,16 @@ import ar.edu.itba.paw.model.Schedule;
 
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface MedicDao {
 
-        Medic findByUserId(UUID userId);
+        Optional<Medic> findByUserId(UUID userId);
 
-        Medic findById(UUID id);
+        Optional<Medic> findById(UUID id);
 
-        Medic findByEmail(String email);
+        Optional<Medic> findByEmail(String email);
 
         List<Medic> findAll(UUID userId, String specialty, String licenseNumber);
 

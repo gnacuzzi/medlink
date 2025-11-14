@@ -6,6 +6,7 @@ import ar.edu.itba.paw.model.RequestPrescription;
 import ar.edu.itba.paw.model.RequestPrescriptionStatus;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface RequestPrescriptionService {
@@ -18,7 +19,7 @@ public interface RequestPrescriptionService {
                                                           int page,
                                                           int pageSize);
 
-    RequestPrescription findById(UUID id);
+    Optional<RequestPrescription> findById(UUID id);
 
     RequestPrescription approve(UUID requestId,
                                 String description,

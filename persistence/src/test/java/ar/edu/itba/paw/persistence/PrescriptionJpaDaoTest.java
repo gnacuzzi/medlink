@@ -20,6 +20,7 @@ import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static ar.edu.itba.paw.persistence.TestUtils.insertTestFile;
@@ -173,8 +174,8 @@ public class PrescriptionJpaDaoTest {
         em.flush();
 
         // 3. Postcondiciones
-        Prescription deleted = prescriptionDao.findById(prescriptionId);
-        assertNull(deleted);
+        Optional<Prescription> deleted = prescriptionDao.findById(prescriptionId);
+        assertFalse(deleted.isPresent());
         assertEquals(2, JdbcTestUtils.countRowsInTable(jdbcTemplate, "prescriptions"));
     }
 
@@ -185,10 +186,11 @@ public class PrescriptionJpaDaoTest {
         UUID prescriptionId = getPrescriptionId();
 
         // 2. Ejercitar la class under test
-        Prescription found = prescriptionDao.findById(prescriptionId);
+        Optional<Prescription> foundOpt = prescriptionDao.findById(prescriptionId);
 
         // 3. Postcondiciones
-        assertNotNull(found);
+        assertTrue(foundOpt.isPresent());
+        Prescription found = foundOpt.get();
         assertEquals(prescriptionId, found.getId());
     }
 
@@ -199,10 +201,10 @@ public class PrescriptionJpaDaoTest {
         UUID invalidId = UUID.randomUUID();
 
         // 2. Ejercitar la class under test
-        Prescription prescription = prescriptionDao.findById(invalidId);
+        Optional<Prescription> prescription = prescriptionDao.findById(invalidId);
 
         //3. Postcondiciones
-        assertNull(prescription);
+        assertFalse(prescription.isPresent());
     }
 
     @Rollback

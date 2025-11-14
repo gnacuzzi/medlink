@@ -25,6 +25,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.Assert.*;
@@ -176,7 +177,7 @@ public class AppointmentServiceImplTest {
         updatedAppointment.setAppointmentAt(newAppointmentTime);
         updatedAppointment.setReason("Updated reason");
         
-        when(appointmentDaoMock.findById(appointmentId)).thenReturn(existingAppointment);
+        when(appointmentDaoMock.findById(appointmentId)).thenReturn(Optional.of(existingAppointment));
         when(scheduleServiceMock.isMedicAvailable(MEDIC_ID, newAppointmentTime.getDayOfWeek(), newAppointmentTime.toLocalTime()))
                 .thenReturn(true);
         when(appointmentDaoMock.hasConflictingAppointment(MEDIC_ID, newAppointmentTime, appointmentId))
@@ -206,7 +207,7 @@ public class AppointmentServiceImplTest {
         appointment.setAppointmentAt(FUTURE_APPOINTMENT);
         appointment.setReason(REASON);
         
-        when(appointmentDaoMock.findById(appointmentId)).thenReturn(null);
+        when(appointmentDaoMock.findById(appointmentId)).thenReturn(Optional.empty());
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
         try {
@@ -357,7 +358,7 @@ public class AppointmentServiceImplTest {
         appointment.setAppointmentAt(FUTURE_APPOINTMENT);
         
         when(appointmentDaoMock.findById(appointmentId))
-                .thenReturn(appointment);
+                .thenReturn(Optional.of(appointment));
         
         // 2. Ejercitar la class under test
         boolean result = appointmentService.canUserCancelAppointment(appointmentId, USER_ID, true);
@@ -388,7 +389,7 @@ public class AppointmentServiceImplTest {
         appointment.setAppointmentAt(FUTURE_APPOINTMENT);
         
         when(appointmentDaoMock.findById(appointmentId))
-                .thenReturn(appointment);
+                .thenReturn(Optional.of(appointment));
         
         // 2. Ejercitar la class under test
         boolean result = appointmentService.canUserAccessAppointment(appointmentId, USER_ID, false);
@@ -418,7 +419,7 @@ public class AppointmentServiceImplTest {
         appointment.setAppointmentAt(PAST_APPOINTMENT);
         
         when(appointmentDaoMock.findById(appointmentId))
-                .thenReturn(appointment);
+                .thenReturn(Optional.of(appointment));
         
         // 2. Ejercitar la class under test
         boolean result = appointmentService.isAppointmentInPast(appointmentId);

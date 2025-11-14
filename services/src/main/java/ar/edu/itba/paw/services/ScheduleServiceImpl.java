@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -32,19 +33,19 @@ public class ScheduleServiceImpl implements ScheduleService {
 
     @Transactional
     @Override
-    public Schedule findById(UUID id) {
+    public Optional<Schedule> findById(UUID id) {
         LOGGER.info("Finding schedule by ID: {}", id);
         if (id == null) {
             LOGGER.error("Attempted to find schedule with null ID");
-            throw new InvalidParameterException("Schedule ID cannot be null");
+            return Optional.empty();
         }
-        Schedule schedule = scheduleDao.findById(id);
-        if (schedule == null) {
+        Optional<Schedule> schedule = scheduleDao.findById(id);
+        if (schedule.isPresent()) {
+            LOGGER.info("Found schedule with ID: {}, medic: {}, day: {}, time: {}-{}", 
+                       id, schedule.get().getMedicId(), schedule.get().getWeekday(), schedule.get().getStartTime(), schedule.get().getEndTime());
+        } else {
             LOGGER.warn("Schedule not found with ID: {}", id);
-            throw new ScheduleNotFoundException("Schedule with ID " + id + " not found");
         }
-        LOGGER.info("Found schedule with ID: {}, medic: {}, day: {}, time: {}-{}", 
-                   id, schedule.getMedicId(), schedule.getWeekday(), schedule.getStartTime(), schedule.getEndTime());
         return schedule;
     }
 
@@ -105,7 +106,13 @@ public class ScheduleServiceImpl implements ScheduleService {
             throw new InvalidParameterException("Schedule ID cannot be null");
         }
         
-        Schedule existingSchedule = findById(scheduleId);
+        Optional<Schedule> existingScheduleOpt = findById(scheduleId);
+        if (!existingScheduleOpt.isPresent()) {
+            LOGGER.warn("Schedule not found with ID: {}", scheduleId);
+            throw new ScheduleNotFoundException("Schedule with ID " + scheduleId + " not found");
+        }
+        
+        Schedule existingSchedule = existingScheduleOpt.get();
         
         validateScheduleParameters(existingSchedule.getMedicId(), weekday, startTime, endTime);
         
@@ -134,7 +141,11 @@ public class ScheduleServiceImpl implements ScheduleService {
             throw new InvalidParameterException("Schedule ID cannot be null");
         }
         
-        findById(scheduleId);
+        Optional<Schedule> existingSchedule = findById(scheduleId);
+        if (!existingSchedule.isPresent()) {
+            LOGGER.warn("Schedule not found with ID: {}", scheduleId);
+            throw new ScheduleNotFoundException("Schedule with ID " + scheduleId + " not found");
+        }
         
         scheduleDao.delete(scheduleId);
         LOGGER.info("Successfully deleted schedule with ID: {}", scheduleId);
@@ -302,8 +313,8 @@ public class ScheduleServiceImpl implements ScheduleService {
             return false;
         }
         
-        Schedule schedule = scheduleDao.findById(scheduleId);
-        if (schedule == null) {
+        Optional<Schedule> schedule = scheduleDao.findById(scheduleId);
+        if (!schedule.isPresent()) {
             LOGGER.warn("Schedule not found: {} - denying access", scheduleId);
             return false;
         }

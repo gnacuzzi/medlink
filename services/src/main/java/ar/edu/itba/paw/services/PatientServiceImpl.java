@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -38,12 +39,12 @@ public class PatientServiceImpl implements PatientService {
 
         @Transactional(readOnly = true)
         @Override
-        public Patient findByUserId(final UUID userId) {
+        public Optional<Patient> findByUserId(final UUID userId) {
                 LOGGER.info("Finding patient by user ID: {}", userId);
-                Patient patient = patientDao.findByUserId(userId);
-                if (patient != null) {
-                        LOGGER.info("Found patient with ID: {} for user: {}, coverage: {}", patient.getId(), userId,
-                                        patient.getCoverageName());
+                Optional<Patient> patient = patientDao.findByUserId(userId);
+                if (patient.isPresent()) {
+                        LOGGER.info("Found patient with ID: {} for user: {}, coverage: {}", patient.get().getId(), userId,
+                                        patient.get().getCoverageName());
                 } else {
                         LOGGER.warn("No patient found for user ID: {}", userId);
                 }
@@ -52,12 +53,12 @@ public class PatientServiceImpl implements PatientService {
 
         @Transactional(readOnly = true)
         @Override
-        public Patient findById(final UUID id) {
+        public Optional<Patient> findById(final UUID id) {
                 LOGGER.info("Finding patient by ID: {}", id);
-                Patient patient = patientDao.findById(id);
-                if (patient != null) {
+                Optional<Patient> patient = patientDao.findById(id);
+                if (patient.isPresent()) {
                         LOGGER.info("Found patient with ID: {}, affiliate: {}, coverage: {}", id,
-                                        patient.getAffiliateNumber(), patient.getCoverageName());
+                                        patient.get().getAffiliateNumber(), patient.get().getCoverageName());
                 } else {
                         LOGGER.warn("Patient not found with ID: {}", id);
                 }
@@ -66,12 +67,12 @@ public class PatientServiceImpl implements PatientService {
 
         @Transactional(readOnly = true)
         @Override
-        public Patient findByEmail(String email) {
+        public Optional<Patient> findByEmail(String email) {
                 LOGGER.info("Finding patient by email: {}", email);
-                Patient patient = patientDao.findByEmail(email);
-                if (patient != null) {
-                        LOGGER.info("Found patient with ID: {} for email: {}, coverage: {}", patient.getId(), email,
-                                        patient.getCoverageName());
+                Optional<Patient> patient = patientDao.findByEmail(email);
+                if (patient.isPresent()) {
+                        LOGGER.info("Found patient with ID: {} for email: {}, coverage: {}", patient.get().getId(), email,
+                                        patient.get().getCoverageName());
                 } else {
                         LOGGER.warn("No patient found for email: {}", email);
                 }
@@ -116,12 +117,13 @@ public class PatientServiceImpl implements PatientService {
                 LOGGER.info("Creating patient for user: {}, coverage: {}, affiliate: {}", userId, coverageName,
                                 affiliateNumber);
 
-                User user = userService.findById(userId);
-                if (user == null) {
+                Optional<User> userOpt = userService.findById(userId);
+                if (!userOpt.isPresent()) {
                         LOGGER.error("User with id {} does not exist", userId);
                         throw new UserNotFoundException(
                                         "User with id " + userId + " does not exist");
                 }
+                User user = userOpt.get();
                 if (!patientDao.findAll(user.getId(), null, null, null).isEmpty()) {
                         LOGGER.error("Patient with user id {} already exists", userId);
                         throw new DuplicateEntityException(
@@ -143,11 +145,12 @@ public class PatientServiceImpl implements PatientService {
         public Patient update(UUID id, String coverageName, String coveragePlan, String affiliateNumber) {
                 LOGGER.info("Updating patient with ID: {}, coverage: {}, affiliate: {}", id, coverageName,
                                 affiliateNumber);
-                Patient existingPatient = patientDao.findById(id);
-                if (existingPatient == null) {
+                Optional<Patient> existingPatientOpt = patientDao.findById(id);
+                if (!existingPatientOpt.isPresent()) {
                         LOGGER.error("Patient with id {} does not exist", id);
                         throw new PatientNotFoundException("Patient with id " + id + " does not exist");
                 }
+                Patient existingPatient = existingPatientOpt.get();
 
                 // Trim affiliate number if not null
                 String trimmedAffiliateNumber = affiliateNumber != null ? affiliateNumber.trim() : null;

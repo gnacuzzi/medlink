@@ -10,6 +10,7 @@ import org.mockito.junit.MockitoJUnitRunner;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.Assert.*;
@@ -66,8 +67,8 @@ public class PrescriptionServiceImplTest {
 				LocalDate.of(1985,5,15), "maria@example.com", "+54-11-5555-0001", PWD_HASH, "es");
 		Medic medic = new Medic(medicUser, LICENSE_NUMBER, SPECIALTY);
 
-		when(patientDaoMock.findById(patientId)).thenReturn(patient);
-		when(medicDaoMock.findById(medicId)).thenReturn(medic);
+		when(patientDaoMock.findById(patientId)).thenReturn(Optional.of(patient));
+		when(medicDaoMock.findById(medicId)).thenReturn(Optional.of(medic));
 
 		Prescription created = new Prescription();
 		created.setId(UUID.randomUUID());
@@ -78,7 +79,7 @@ public class PrescriptionServiceImplTest {
 
 		when(prescriptionDaoMock.create(org.mockito.ArgumentMatchers.any(Prescription.class), eq(PRESC_FOLDER_ID)))
 				.thenReturn(created);
-		when(prescriptionDaoMock.findById(created.getId())).thenReturn(created);
+		when(prescriptionDaoMock.findById(created.getId())).thenReturn(Optional.of(created));
 
         // 2. Ejercitar la class under test
 		Prescription result = prescriptionService.create(patientId, medicId, "Desc", "2x/day", files, null);
@@ -103,7 +104,7 @@ public class PrescriptionServiceImplTest {
 		updated.setDescription("New");
 		updated.setFrequency("3x/day");
 
-		when(prescriptionDaoMock.findById(prescId)).thenReturn(existing);
+		when(prescriptionDaoMock.findById(prescId)).thenReturn(Optional.of(existing));
 		when(prescriptionDaoMock.update(eq(prescId), org.mockito.ArgumentMatchers.any(Prescription.class))).thenReturn(updated);
 
         // 2. Ejercitar la class under test

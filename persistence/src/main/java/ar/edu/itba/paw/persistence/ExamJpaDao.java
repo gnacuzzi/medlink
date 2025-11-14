@@ -27,9 +27,9 @@ public class ExamJpaDao implements ExamDao {
     }
 
     @Override
-    public Exam findById(UUID id) {
+    public Optional<Exam> findById(UUID id) {
         if (id == null) {
-            return null;
+            return Optional.empty();
         }
 
         Exam exam = em.find(Exam.class, id);
@@ -42,7 +42,7 @@ public class ExamJpaDao implements ExamDao {
             }
         }
 
-        return exam;
+        return Optional.ofNullable(exam);
     }
 
     @Override

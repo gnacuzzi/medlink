@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
+import java.util.Optional;
 import java.util.UUID;
 
 import static ar.edu.itba.paw.persistence.TestUtils.insertTestFile;
@@ -118,10 +119,11 @@ public class FileJpaDaoTest {
         UUID fileId = insertTestFile(jdbcTemplate, folderId, FILENAME, FILE_CONTENT);
 
         // 2. Ejercitar la class under test
-        File foundFile = fileDao.findById(fileId);
+        Optional<File> foundFileOpt = fileDao.findById(fileId);
 
         //3. Postcondiciones
-        assertNotNull(foundFile);
+        assertTrue(foundFileOpt.isPresent());
+        File foundFile = foundFileOpt.get();
         assertEquals(fileId, foundFile.getId());
         assertEquals(folderId, foundFile.getFolderId());
         assertEquals(FILENAME, foundFile.getFilename());

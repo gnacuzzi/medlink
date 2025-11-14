@@ -137,12 +137,14 @@ public class ExamController {
     public ModelAndView getExamById(@PathVariable final UUID id) {
         LOGGER.info("Exam detail request for ID: {}", id);
         final ModelAndView mav = new ModelAndView("exam");
-        final Exam exam = examService.findById(id);
+        final Optional<Exam> examOpt = examService.findById(id);
 
-        if (exam == null) {
+        if (!examOpt.isPresent()) {
             LOGGER.warn("Exam not found for ID: {}", id);
             throw new PageNotFoundException();
         }
+
+        final Exam exam = examOpt.get();
 
         LOGGER.info("Successfully retrieved exam - ID: {}, patient: {} {}, medic: {} {}, type: {}",
                 id, exam.getPatient().getFirstName(), exam.getPatient().getLastName(),
@@ -173,11 +175,12 @@ public class ExamController {
 
         if (appointmentId != null) {
             // Get appointment
-            appointment = appointmentService.findById(appointmentId);
-            if (appointment == null) {
+            Optional<Appointment> appointmentOpt = appointmentService.findById(appointmentId);
+            if (!appointmentOpt.isPresent()) {
                 LOGGER.warn("Appointment not found for ID: {} (requested by medic)", appointmentId);
                 throw new PageNotFoundException();
             }
+            appointment = appointmentOpt.get();
 
             patient = appointment.getPatient();
             LOGGER.info(
@@ -185,11 +188,12 @@ public class ExamController {
                     currentMedic.getFirstName(), currentMedic.getLastName(), currentMedic.getId(),
                     appointmentId, patient.getFirstName(), patient.getLastName(), patient.getId());
         } else {
-            patient = patientService.findById(patientId);
-            if (patient == null) {
+            Optional<Patient> patientOpt = patientService.findById(patientId);
+            if (!patientOpt.isPresent()) {
                 LOGGER.warn("Patient not found for ID: {} (requested by medic)", patientId);
                 throw new PageNotFoundException();
             }
+            patient = patientOpt.get();
 
             LOGGER.info("Exam creation form authorized - medic: {} {} (ID: {}), patient: {} {} (ID: {})",
                     currentMedic.getFirstName(), currentMedic.getLastName(), currentMedic.getId(),
@@ -322,10 +326,11 @@ public class ExamController {
 
         final String username = currentUser != null && currentUser.isPresent() ? currentUser.get().getEmail() : null;
 
-        final Exam exam = examService.findById(examId);
-        if (exam == null) {
+        final Optional<Exam> examOpt = examService.findById(examId);
+        if (!examOpt.isPresent()) {
             throw new PageNotFoundException();
         }
+        final Exam exam = examOpt.get();
 
         if (exam.getResultFiles() != null && !exam.getResultFiles().isEmpty()) {
             LOGGER.warn("User {} tried to access upload form for exam {} that already has result files",
@@ -372,11 +377,12 @@ public class ExamController {
 
         form.setExamId(examId);
 
-        final Exam exam = examService.findById(examId);
-        if (exam == null) {
+        final Optional<Exam> examOpt = examService.findById(examId);
+        if (!examOpt.isPresent()) {
             LOGGER.warn("Result upload failed - exam not found: {}", examId);
             throw new PageNotFoundException();
         }
+        final Exam exam = examOpt.get();
 
         if (exam.getResultFiles() != null && !exam.getResultFiles().isEmpty()) {
             LOGGER.warn("Result upload denied - exam {} already has results (user: {})", examId, username);
@@ -426,10 +432,11 @@ public class ExamController {
 
         final ModelAndView mav = new ModelAndView("exam-comment-form");
 
-        final Exam exam = examService.findById(examId);
-        if (exam == null) {
+        final Optional<Exam> examOpt = examService.findById(examId);
+        if (!examOpt.isPresent()) {
             throw new PageNotFoundException();
         }
+        final Exam exam = examOpt.get();
 
         // Aseguramos que el form tenga el ID del path y el comentario existente si lo
         // hay
@@ -471,11 +478,12 @@ public class ExamController {
         }
 
         // Obtenemos el examen actual para preservar los valores existentes
-        final Exam currentExam = examService.findById(examId);
-        if (currentExam == null) {
+        final Optional<Exam> currentExamOpt = examService.findById(examId);
+        if (!currentExamOpt.isPresent()) {
             LOGGER.warn("Comment submission failed - exam not found: {}", examId);
             throw new PageNotFoundException();
         }
+        final Exam currentExam = currentExamOpt.get();
 
         String previousComment = currentExam.getResultResponse();
         boolean isUpdate = previousComment != null && !previousComment.trim().isEmpty();

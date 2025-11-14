@@ -17,8 +17,8 @@ public class UserJpaDao implements UserDao {
     private EntityManager em;
 
     @Override
-    public User findById(UUID id) {
-        return em.find(User.class, id);
+    public Optional<User> findById(UUID id) {
+        return Optional.ofNullable(em.find(User.class, id));
     }
 
     //todo: revisar si esto anda bien
@@ -106,11 +106,11 @@ public class UserJpaDao implements UserDao {
     }
 
     @Override
-    public User findByEmail(String email) {
+    public Optional<User> findByEmail(String email) {
         final List<User> users = em.createQuery("FROM User u WHERE u.email = :email", User.class)
                 .setParameter("email", email)
                 .getResultList();
-        return users.stream().findAny().orElse(null);
+        return users.stream().findAny();
     }
 
     @Override

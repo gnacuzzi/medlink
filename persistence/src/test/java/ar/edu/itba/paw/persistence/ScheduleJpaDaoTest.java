@@ -19,10 +19,12 @@ import javax.sql.DataSource;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static ar.edu.itba.paw.persistence.TestUtils.insertTestSchedule;
 import static org.junit.Assert.*;
+import static org.junit.Assert.assertFalse;
 
 @RunWith(SpringJUnit4ClassRunner.class)
 @ContextConfiguration(classes = {TestConfig.class})
@@ -103,8 +105,8 @@ public class ScheduleJpaDaoTest {
         em.flush();
 
         // 3. Postcondiciones
-        Schedule deletedSchedule = scheduleDao.findById(scheduleId);
-        assertNull(deletedSchedule);
+        Optional<Schedule> deletedSchedule = scheduleDao.findById(scheduleId);
+        assertFalse(deletedSchedule.isPresent());
     }
 
     @Rollback
@@ -131,10 +133,11 @@ public class ScheduleJpaDaoTest {
         UUID scheduleId = insertTestSchedule(jdbcTemplate,medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
 
         // 2. Ejercitar la class under test
-        Schedule foundSchedule = scheduleDao.findById(scheduleId);
+        Optional<Schedule> foundScheduleOpt = scheduleDao.findById(scheduleId);
 
         //3. Postcondiciones
-        assertNotNull(foundSchedule);
+        assertTrue(foundScheduleOpt.isPresent());
+        Schedule foundSchedule = foundScheduleOpt.get();
         assertEquals(scheduleId, foundSchedule.getId());
         assertEquals(medicId, foundSchedule.getMedicId());
         assertEquals(TEST_WEEKDAY, foundSchedule.getWeekday());
