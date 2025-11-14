@@ -186,7 +186,7 @@ public class AppointmentController {
     public ModelAndView selectAppointmentUser(
             @RequestParam(value = "page", defaultValue = "1") final int page,
             @RequestParam(value = "size", defaultValue = "10") final int size,
-            @RequestParam(value = "showAll", defaultValue = "false") final boolean showAll,
+            @RequestParam(value = "showAll", defaultValue = "true") final boolean showAll,
             // Patient filters
             @RequestParam(value = "affiliateNumber", required = false) final String affiliateNumber,
             @RequestParam(value = "idNumber", required = false) final String idNumber,
