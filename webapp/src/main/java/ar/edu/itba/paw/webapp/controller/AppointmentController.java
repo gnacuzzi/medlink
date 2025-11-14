@@ -184,7 +184,7 @@ public class AppointmentController {
     public ModelAndView selectAppointmentUser(
             @RequestParam(value = "page", defaultValue = "1") final int page,
             @RequestParam(value = "size", defaultValue = "10") final int size,
-            @RequestParam(value = "showAll", defaultValue = "false") final boolean showAll,
+            @RequestParam(value = "showAll", defaultValue = "true") final boolean showAll,
             // Patient filters
             @RequestParam(value = "affiliateNumber", required = false) final String affiliateNumber,
             @RequestParam(value = "idNumber", required = false) final String idNumber,
@@ -407,7 +407,7 @@ public class AppointmentController {
         }
 
         // Check if user can cancel this appointment
-        //todo: deberia ser spring security, moverlo a access checks
+        // todo: deberia ser spring security, moverlo a access checks
         if (!appointmentService.canUserCancelAppointment(id, roleId, Boolean.TRUE.equals(isPatient))) {
             LOGGER.warn("User {} does not have permission to cancel appointment {}", roleId, id);
             redirectAttributes.addFlashAttribute("error", "You don't have permission to cancel this appointment.");
