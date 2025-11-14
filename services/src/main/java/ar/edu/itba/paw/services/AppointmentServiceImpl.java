@@ -42,8 +42,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     private final EmailService emailService;
 
     @Autowired
-    public AppointmentServiceImpl(final AppointmentDao appointmentDao, final ScheduleService scheduleService,
-            final MedicService medicService, final EmailService emailService) {
+    public AppointmentServiceImpl(final AppointmentDao appointmentDao, final ScheduleService scheduleService, final MedicService medicService, final EmailService emailService) {
         this.medicService = medicService;
         this.appointmentDao = appointmentDao;
         this.scheduleService = scheduleService;
@@ -71,9 +70,8 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Override
     public PaginatedResult<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate,
             LocalDateTime endDate, boolean isDescending, int page, int pageSize) {
-        LOGGER.info(
-                "Finding appointments - medicId: {}, patientId: {}, startDate: {}, endDate: {}, page: {}, pageSize: {}",
-                medicId, patientId, startDate, endDate, page, pageSize);
+        LOGGER.info("Finding appointments - medicId: {}, patientId: {}, startDate: {}, endDate: {}, page: {}, pageSize: {}", 
+                   medicId, patientId, startDate, endDate, page, pageSize);
         if (page < 1) {
             LOGGER.warn("Invalid page number {} provided, defaulting to 1", page);
             page = 1;
@@ -82,8 +80,7 @@ public class AppointmentServiceImpl implements AppointmentService {
             LOGGER.warn("Invalid page size {} provided, defaulting to 10", pageSize);
             pageSize = 10;
         }
-        PaginatedResult<Appointment> result = appointmentDao.findAll(medicId, patientId, startDate, endDate,
-                isDescending, page, pageSize);
+        PaginatedResult<Appointment> result = appointmentDao.findAll(medicId, patientId, startDate, endDate, isDescending, page, pageSize);
         LOGGER.info("Found {} appointments", result.getItems().size());
         return result;
     }
@@ -91,7 +88,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Transactional(readOnly = true)
     @Override
     public PaginatedResult<Medic> findMedicsByPatient(UUID patientId, String specialty, String licenseNumber,
-            int page, int pageSize) {
+                                                      int page, int pageSize) {
         if (page < 1) {
             page = 1;
         }
@@ -103,25 +100,22 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Transactional(readOnly = true)
     @Override
-    public PaginatedResult<Patient> findPatientsByMedic(UUID medicId, String affiliateNumber, String idNumber,
-            String coverageName, String medicEmail,
-            int page, int pageSize) {
+    public PaginatedResult<Patient> findPatientsByMedic(UUID medicId, String affiliateNumber, String idNumber, String coverageName, String medicEmail,
+                                                        int page, int pageSize) {
         if (page < 1) {
             page = 1;
         }
         if (pageSize < 1 || pageSize > 100) {
             pageSize = 10;
         }
-        return appointmentDao.findPatientsByMedic(medicId, affiliateNumber, idNumber, coverageName, medicEmail, page,
-                pageSize);
+        return appointmentDao.findPatientsByMedic(medicId, affiliateNumber, idNumber, coverageName, medicEmail, page, pageSize);
     }
 
     @Transactional
     @Override
     public Appointment create(UUID medicId, UUID patientId, LocalDateTime appointmentAt, String reason) {
         LOGGER.info("=== APPOINTMENT SERVICE CREATE METHOD CALLED ===");
-        LOGGER.info("Creating appointment - medicId: {}, patientId: {}, appointmentAt: {}", medicId, patientId,
-                appointmentAt);
+        LOGGER.info("Creating appointment - medicId: {}, patientId: {}, appointmentAt: {}", medicId, patientId, appointmentAt);
         validateAppointmentParameters(medicId, patientId, appointmentAt, reason);
 
         if (appointmentAt.isBefore(LocalDateTime.now())) {
@@ -144,15 +138,15 @@ public class AppointmentServiceImpl implements AppointmentService {
         }
 
         Appointment appointment = appointmentDao.create(medicId, patientId, appointmentAt, reason);
-        LOGGER.info("Successfully created appointment with ID: {} for medic: {} and patient: {}",
-                appointment.getId(), medicId, patientId);
-
+        LOGGER.info("Successfully created appointment with ID: {} for medic: {} and patient: {}", 
+                   appointment.getId(), medicId, patientId);
+        
         LOGGER.info("=== STARTING EMAIL PROCESS ===");
-        LOGGER.info("Appointment details - ID: {}, Patient: {}, Medic: {}",
-                appointment.getId(),
-                appointment.getPatient() != null ? appointment.getPatient().getId() : "null",
-                appointment.getMedic() != null ? appointment.getMedic().getId() : "null");
-
+        LOGGER.info("Appointment details - ID: {}, Patient: {}, Medic: {}", 
+                   appointment.getId(), 
+                   appointment.getPatient() != null ? appointment.getPatient().getId() : "null",
+                   appointment.getMedic() != null ? appointment.getMedic().getId() : "null");
+        
         // Send email notification to both patient and medic
         String patientEmail = null;
         String patientLocale = null;
@@ -172,8 +166,7 @@ public class AppointmentServiceImpl implements AppointmentService {
                 LOGGER.error("Error sending email to patient: {}", e.getMessage(), e);
             }
         } else {
-            LOGGER.warn("Could not send appointment created email - patient email not available for appointment: {}",
-                    appointment.getId());
+            LOGGER.warn("Could not send appointment created email - patient email not available for appointment: {}", appointment.getId());
         }
 
         String medicEmail = null;
@@ -194,12 +187,11 @@ public class AppointmentServiceImpl implements AppointmentService {
                 LOGGER.error("Error sending email to medic: {}", e.getMessage(), e);
             }
         } else {
-            LOGGER.warn("Could not send appointment created email - medic email not available for appointment: {}",
-                    appointment.getId());
+            LOGGER.warn("Could not send appointment created email - medic email not available for appointment: {}", appointment.getId());
         }
-
+        
         LOGGER.info("=== EMAIL PROCESS COMPLETED ===");
-
+        
         return appointment;
     }
 
@@ -222,8 +214,7 @@ public class AppointmentServiceImpl implements AppointmentService {
                 appointment.getAppointmentAt(), appointment.getReason());
 
         if (appointment.getAppointmentAt().isBefore(LocalDateTime.now())) {
-            LOGGER.error("Attempted to update appointment {} to past time: {}", appointment.getId(),
-                    appointment.getAppointmentAt());
+            LOGGER.error("Attempted to update appointment {} to past time: {}", appointment.getId(), appointment.getAppointmentAt());
             throw new InvalidAppointmentTimeException("Cannot schedule appointments in the past");
         }
 
@@ -231,8 +222,8 @@ public class AppointmentServiceImpl implements AppointmentService {
         LocalTime timeOfDay = appointment.getAppointmentAt().toLocalTime();
 
         if (!scheduleService.isMedicAvailable(appointment.getMedic().getId(), dayOfWeek, timeOfDay)) {
-            LOGGER.warn("Medic {} not available for appointment update at: {} {}",
-                    appointment.getMedic().getId(), dayOfWeek, timeOfDay);
+            LOGGER.warn("Medic {} not available for appointment update at: {} {}", 
+                       appointment.getMedic().getId(), dayOfWeek, timeOfDay);
             throw new InvalidAppointmentTimeException(
                     "Medic is not available at the requested time according to their schedule");
         }
@@ -240,8 +231,8 @@ public class AppointmentServiceImpl implements AppointmentService {
         if (appointmentDao.hasConflictingAppointment(appointment.getMedic().getId(),
                 appointment.getAppointmentAt(),
                 appointment.getId())) {
-            LOGGER.warn("Update conflict detected for appointment {} at time {}",
-                    appointment.getId(), appointment.getAppointmentAt());
+            LOGGER.warn("Update conflict detected for appointment {} at time {}", 
+                       appointment.getId(), appointment.getAppointmentAt());
             throw new AppointmentConflictException("Medic already has an appointment at this time");
         }
 
@@ -273,7 +264,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Override
     public boolean canUserCancelAppointment(UUID appointmentId, UUID userId, boolean isPatient) {
         LOGGER.info("Checking if user {} can cancel appointment {}", userId, appointmentId);
-
+        
         if (appointmentId == null || userId == null) {
             LOGGER.error("Appointment ID or User ID cannot be null");
             return false;
@@ -305,7 +296,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Override
     public boolean canUserAccessAppointment(UUID appointmentId, UUID userId, boolean isPatient) {
         LOGGER.info("Checking if user {} can access appointment {}", userId, appointmentId);
-
+        
         if (appointmentId == null || userId == null) {
             LOGGER.error("Appointment ID or User ID cannot be null");
             return false;
@@ -363,8 +354,7 @@ public class AppointmentServiceImpl implements AppointmentService {
         LocalDateTime startOfDay = date.atStartOfDay();
         LocalDateTime endOfDay = date.atTime(23, 59, 59);
 
-        PaginatedResult<Appointment> result = appointmentDao.findAll(medicId, null, startOfDay, endOfDay, false, 1,
-                1000);
+        PaginatedResult<Appointment> result = appointmentDao.findAll(medicId, null, startOfDay, endOfDay, false, 1, 1000);
         LOGGER.info("Found {} appointments for medic {} on date {}", result.getItems().size(), medicId, date);
         return result.getItems();
     }
@@ -377,13 +367,13 @@ public class AppointmentServiceImpl implements AppointmentService {
             LOGGER.error("Appointment ID cannot be null");
             return false;
         }
-
+        
         Appointment appointment = appointmentDao.findById(appointmentId);
         if (appointment == null) {
             LOGGER.warn("Appointment {} not found for past check", appointmentId);
             return false;
         }
-
+        
         boolean isPast = appointment.getAppointmentAt().isBefore(LocalDateTime.now());
         LOGGER.info("Appointment {} is in the past: {}", appointmentId, isPast);
         return isPast;
@@ -463,9 +453,9 @@ public class AppointmentServiceImpl implements AppointmentService {
             return List.of();
         }
 
-        ZoneId appZone = ZoneId.systemDefault();
-        LocalDateTime now = LocalDateTime.now(appZone);
-        LOGGER.info("Current time ({}): {}", appZone, now);
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("UTC"));
+        LocalDateTime algo = LocalDateTime.now();
+        LOGGER.info("Current time (UTC): {} - Local time: {}", now, algo);
         if (date.isEqual(now.toLocalDate())) {
             LocalDateTime floor = roundUpToGrid(now.withSecond(0).withNano(0), durationMinutes);
             List<Interval> clipped = new ArrayList<>();
@@ -611,7 +601,6 @@ public class AppointmentServiceImpl implements AppointmentService {
     private static class Interval {
         final LocalDateTime start;
         final LocalDateTime end;
-
         Interval(LocalDateTime start, LocalDateTime end) {
             this.start = start;
             this.end = end;
@@ -624,8 +613,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     }
 
     private static java.util.List<Interval> mergeIntervals(java.util.List<Interval> intervals) {
-        if (intervals.isEmpty())
-            return intervals;
+        if (intervals.isEmpty()) return intervals;
         intervals.sort(java.util.Comparator.comparing(i -> i.start));
         java.util.List<Interval> out = new java.util.ArrayList<>();
         Interval cur = intervals.get(0);
