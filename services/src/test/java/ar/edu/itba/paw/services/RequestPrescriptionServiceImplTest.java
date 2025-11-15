@@ -17,6 +17,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.Assert.*;
@@ -38,6 +39,7 @@ public class RequestPrescriptionServiceImplTest {
     @Mock
     private PrescriptionService prescriptionServiceMock;
 
+
     @Test
     public void testRequestRefillSuccess() {
         // 1. Precondiciones
@@ -49,14 +51,14 @@ public class RequestPrescriptionServiceImplTest {
         Medic medic = new Medic(); medic.setId(UUID.randomUUID());
         old.setMedic(medic);
 
-        when(prescriptionServiceMock.findById(oldId)).thenReturn(old);
+        when(prescriptionServiceMock.findById(oldId)).thenReturn(Optional.of(old));
         when(requestPrescriptionDaoMock.existsPendingForPrescription(oldId, patientId)).thenReturn(false);
         Patient patient = new Patient(); patient.setId(patientId);
-        when(patientServiceMock.findById(patientId)).thenReturn(patient);
+        when(patientServiceMock.findById(patientId)).thenReturn(Optional.of(patient));
 
         RequestPrescription created = new RequestPrescription();
         created.setId(UUID.randomUUID());
-        when(requestPrescriptionDaoMock.create(any(RequestPrescription.class))).thenReturn(created);
+        when(requestPrescriptionDaoMock.create(oldId, patientId, medic.getId(), "Need refill")).thenReturn(created);
 
         // 2. Ejecución
         RequestPrescription res = requestPrescriptionService.requestRefill(oldId, patientId, "Need refill");
@@ -71,11 +73,11 @@ public class RequestPrescriptionServiceImplTest {
         UUID oldId = UUID.randomUUID();
         UUID patientId = UUID.randomUUID();
 
-        when(prescriptionServiceMock.findById(oldId)).thenReturn(null);
+        when(prescriptionServiceMock.findById(oldId)).thenReturn(Optional.empty());
         assertThrows(InvalidParameterException.class, () -> requestPrescriptionService.requestRefill(oldId, patientId, "r"));
 
         Prescription old = new Prescription(); old.setId(oldId);
-        when(prescriptionServiceMock.findById(oldId)).thenReturn(old);
+        when(prescriptionServiceMock.findById(oldId)).thenReturn(Optional.of(old));
         when(requestPrescriptionDaoMock.existsPendingForPrescription(oldId, patientId)).thenReturn(true);
 
         // 2. Ejecución y 3. PostCondiciones
@@ -96,7 +98,7 @@ public class RequestPrescriptionServiceImplTest {
         req.setPatient(patient);
         req.setMedic(medic);
 
-        when(requestPrescriptionDaoMock.findById(requestId)).thenReturn(req).thenReturn(req);
+        when(requestPrescriptionDaoMock.findById(requestId)).thenReturn(Optional.of(req)).thenReturn(Optional.of(req));
 
         Prescription created = new Prescription(); created.setId(newPrescId);
         when(prescriptionServiceMock.create(eq(patient.getId()), eq(medic.getId()), anyString(), anyString(), anyList(), isNull()))
@@ -113,7 +115,7 @@ public class RequestPrescriptionServiceImplTest {
     public void testApproveFail() {
         // 1. Precondiciones
         UUID requestId = UUID.randomUUID();
-        when(requestPrescriptionDaoMock.findById(requestId)).thenReturn(null);
+        when(requestPrescriptionDaoMock.findById(requestId)).thenReturn(Optional.empty());
 
         // 2. Ejecución y 3. PostCondiciones
         assertThrows(RequestPrescriptionNotFoundException.class, () -> requestPrescriptionService.approve(requestId, "d", "f", "notes", java.util.List.of()));
@@ -124,14 +126,15 @@ public class RequestPrescriptionServiceImplTest {
         // 1. Precondiciones
         UUID requestId = UUID.randomUUID();
 
-        when(requestPrescriptionDaoMock.findById(requestId)).thenReturn(null);
+        when(requestPrescriptionDaoMock.findById(requestId)).thenReturn(Optional.empty());
         assertThrows(RequestPrescriptionNotFoundException.class, () -> requestPrescriptionService.reject(requestId, "x"));
 
         RequestPrescription req = new RequestPrescription(); req.setId(requestId); req.setStatus(RequestPrescriptionStatus.APPROVED);
-        when(requestPrescriptionDaoMock.findById(requestId)).thenReturn(req);
+        when(requestPrescriptionDaoMock.findById(requestId)).thenReturn(Optional.of(req));
 
         // 2. Ejecución y 3. PostCondiciones
         assertThrows(IllegalStateException.class, () -> requestPrescriptionService.reject(requestId, "x"));
     }
+
 
 }

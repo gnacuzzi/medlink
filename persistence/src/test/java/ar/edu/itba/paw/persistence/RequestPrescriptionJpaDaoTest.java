@@ -105,7 +105,7 @@ public class RequestPrescriptionJpaDaoTest {
         UUID patientId = getPatientId1();
 
         // 2. Ejercitar la class under test
-        RequestPrescription created = requestPrescriptionDao.create(oldPrescriptionId, medicId, patientId, "Need refill");
+        RequestPrescription created = requestPrescriptionDao.create(oldPrescriptionId, patientId, medicId, "Need refill");
         em.flush();
 
         // 3. Postcondiciones
@@ -207,7 +207,7 @@ public class RequestPrescriptionJpaDaoTest {
         Optional<RequestPrescription> rp = requestPrescriptionDao.findById(invalidId);
 
         // 3. Postcondiciones
-        assertNull(rp);
+        assertFalse(rp.isPresent());
     }
 
     @Rollback

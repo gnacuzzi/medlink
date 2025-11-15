@@ -17,6 +17,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.Assert.*;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 import ar.edu.itba.paw.model.exceptions.MedicNotFoundException;
@@ -219,7 +220,8 @@ public class MedicServiceImplTest {
         
         when(medicDaoMock.findAll(null, null, LICENSE_NUMBER)).thenReturn(List.of(existingMedic));
         when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of(user));
-        when(medicDaoMock.update(eq(existingMedic.getId()), eq(LICENSE_NUMBER), eq(newSpecialty), eq("Av. Example 123"), eq("City"), eq("12345"), eq("Country"))).thenReturn(updatedMedic);
+        when(medicDaoMock.update(eq(existingMedic.getId()), eq(LICENSE_NUMBER), eq(newSpecialty), eq((String) null), eq((String) null), eq((String) null), eq((String) null))).thenReturn(updatedMedic);
+        when(medicDaoMock.updateOfficeData(eq(existingMedic.getId()), eq("medicoffice"), eq("Av. Example 123"), eq("City"), eq("12345"), eq("Country"), eq(java.time.LocalTime.of(0,30)))).thenReturn(updatedMedic);
         
         // 2. Ejercitar la class under test
         Medic result = medicService.createOrUpdateMedic(ID_NUMBER, "Updated Name", "Updated Last",

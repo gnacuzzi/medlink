@@ -95,7 +95,7 @@ public class MedicJpaDao implements MedicDao {
             params.put("specialty", SqlLikeUtils.escapeLikePattern(specialty));
         }
         if (licenseNumber != null && !licenseNumber.trim().isEmpty()) {
-            where.append(" AND m.license_number LIKE :license ESCAPE '\\'");
+            where.append(" AND LOWER(m.license_number) LIKE LOWER(:license) ESCAPE '\\'");
             params.put("license", SqlLikeUtils.escapeLikePattern(licenseNumber));
         }
 
