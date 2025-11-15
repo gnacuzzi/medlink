@@ -2,6 +2,7 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PatientService;
+import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.PrescriptionService;
 import ar.edu.itba.paw.interfaces.RequestPrescriptionService;
 import ar.edu.itba.paw.model.*;
@@ -24,6 +25,7 @@ import java.util.UUID;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Optional;
 
 @Controller
 @RequestMapping("/prescriptions-request")
@@ -82,18 +84,10 @@ public class RequestPrescriptionController {
         UUID effectiveMedicId = null;
 
         if (Boolean.TRUE.equals(isPatient)) {
-            if (currentPatient == null) {
-                LOGGER.error("Patient record not found for authenticated user");
-                return new ModelAndView("redirect:/");
-            }
             effectivePatientId = currentPatient.getId();
             LOGGER.info("Patient user accessing their own requests: {}", effectivePatientId);
         } else {
             // Medic accessing requests
-            if (currentMedic == null) {
-                LOGGER.error("Medic record not found for authenticated user");
-                return new ModelAndView("redirect:/");
-            }
             
             if (patientId != null) {
                 // Medic viewing requests for specific patient
@@ -108,8 +102,8 @@ public class RequestPrescriptionController {
         }
 
         // Validate and sanitize pagination parameters
-        int safePage = page < 1 ? 1 : page;
-        int safeSize = size < 1 ? 10 : (size > 100 ? 100 : size);
+        int safePage = PaginationConstants.safePage(page);
+        int safeSize = PaginationConstants.safePageSize(size);
 
         if (page != safePage || size != safeSize) {
             LOGGER.info("Pagination parameters adjusted - original: page={}, size={}, adjusted: page={}, size={}",
@@ -140,30 +134,15 @@ public class RequestPrescriptionController {
             mav.addObject("hasNext", pageResult.hasNext());
             mav.addObject("hasPrevious", pageResult.hasPrevious());
         } else {
-            PaginatedResult<RequestPrescription> approvedCountRes = requestPrescriptionService.findAllPaginated(effectivePatientId, effectiveMedicId, null, RequestPrescriptionStatus.APPROVED, 1, 1);
-            int totalApproved = approvedCountRes.getTotalItems();
-            PaginatedResult<RequestPrescription> approvedAll = totalApproved > 0
-                    ? requestPrescriptionService.findAllPaginated(effectivePatientId, effectiveMedicId, null, RequestPrescriptionStatus.APPROVED, 1, totalApproved)
-                    : new PaginatedResult<>(Collections.emptyList(), 0, safeSize, 1, 0);
+            final PaginatedResult<RequestPrescription> pageResult = requestPrescriptionService.findApprovedAndRejectedPaginated(
+                    effectivePatientId,
+                    effectiveMedicId,
+                    safePage,
+                    safeSize);
 
-            PaginatedResult<RequestPrescription> rejectedCountRes = requestPrescriptionService.findAllPaginated(effectivePatientId, effectiveMedicId, null, RequestPrescriptionStatus.REJECTED, 1, 1);
-            int totalRejected = rejectedCountRes.getTotalItems();
-            PaginatedResult<RequestPrescription> rejectedAll = totalRejected > 0
-                    ? requestPrescriptionService.findAllPaginated(effectivePatientId, effectiveMedicId, null, RequestPrescriptionStatus.REJECTED, 1, totalRejected)
-                    : new PaginatedResult<>(Collections.emptyList(), 0, safeSize, 1, 0);
-
-            List<RequestPrescription> combined = new ArrayList<>();
-            combined.addAll(approvedAll.getItems());
-            combined.addAll(rejectedAll.getItems());
-
-            int totalCombined = totalApproved + totalRejected;
-
-            int fromIndex = (safePage - 1) * safeSize;
-            int toIndex = Math.min(fromIndex + safeSize, combined.size());
-            List<RequestPrescription> pageItems = fromIndex >= combined.size() ? Collections.emptyList() : combined.subList(fromIndex, toIndex);
-
-            int totalPages = (int) Math.ceil((double) totalCombined / safeSize);
-            PaginatedResult<RequestPrescription> pageResult = new PaginatedResult<>(pageItems, totalCombined, safeSize, safePage, totalPages);
+            LOGGER.info("Successfully retrieved {} completed requestPrescriptions (total: {}, page: {} of {}) for patient: {}, medic: {}",
+                    pageResult.getItems().size(), pageResult.getTotalItems(), pageResult.getCurrentPage(),
+                    pageResult.getTotalPages(), effectivePatientId, effectiveMedicId);
 
             mav.addObject("requestPrescriptions", pageResult.getItems());
             mav.addObject("paginatedResult", pageResult);
@@ -197,16 +176,18 @@ public class RequestPrescriptionController {
     public ModelAndView getRequestPrescriptionById(@PathVariable final UUID id) {
         LOGGER.info("RequestPrescription detail request for ID: {}", id);
         final ModelAndView mav = new ModelAndView("request-prescription");
-        final RequestPrescription requestPrescription = requestPrescriptionService.findById(id);
+        final Optional<RequestPrescription> requestPrescriptionOpt = requestPrescriptionService.findById(id);
 
-        if (requestPrescription == null) {
+        if (!requestPrescriptionOpt.isPresent()) {
             LOGGER.warn("RequestPrescription not found for ID: {}", id);
             throw new PageNotFoundException();
         }
+        final RequestPrescription requestPrescription = requestPrescriptionOpt.get();
 
         // Cargar los archivos de la prescripción original usando PrescriptionService
-        Prescription oldPrescriptionWithFiles = prescriptionService.findById(requestPrescription.getOldPrescription().getId());
-        if (oldPrescriptionWithFiles != null) {
+        final Optional<Prescription> oldPrescriptionWithFilesOpt = prescriptionService.findById(requestPrescription.getOldPrescription().getId());
+        if (oldPrescriptionWithFilesOpt.isPresent()) {
+            final Prescription oldPrescriptionWithFiles = oldPrescriptionWithFilesOpt.get();
             requestPrescription.setOldPrescription(oldPrescriptionWithFiles);
             LOGGER.debug("Loaded {} files for old prescription {}", 
                 oldPrescriptionWithFiles.getPrescriptionFiles().size(), 
@@ -215,8 +196,9 @@ public class RequestPrescriptionController {
 
         // Si hay nueva prescripción (approved), también cargar sus archivos
         if (requestPrescription.getNewPrescription() != null) {
-            Prescription newPrescriptionWithFiles = prescriptionService.findById(requestPrescription.getNewPrescription().getId());
-            if (newPrescriptionWithFiles != null) {
+            final Optional<Prescription> newPrescriptionWithFilesOpt = prescriptionService.findById(requestPrescription.getNewPrescription().getId());
+            if (newPrescriptionWithFilesOpt.isPresent()) {
+                final Prescription newPrescriptionWithFiles = newPrescriptionWithFilesOpt.get();
                 requestPrescription.setNewPrescription(newPrescriptionWithFiles);
                 LOGGER.debug("Loaded {} files for new prescription {}", 
                     newPrescriptionWithFiles.getPrescriptionFiles().size(), 
@@ -237,21 +219,12 @@ public class RequestPrescriptionController {
                                            @ModelAttribute("Medic") final Medic currentMedic,
                                            final ApproveRequestPrescriptionForm form) {
 
-        if (currentMedic == null) {
-            LOGGER.warn("Unauthenticated medic attempted to access approve form for request {}", requestId);
-            return new ModelAndView("redirect:/");
-        }
-
-        final RequestPrescription req = requestPrescriptionService.findById(requestId);
-        if (req == null) {
+        final Optional<RequestPrescription> reqOpt = requestPrescriptionService.findById(requestId);
+        if (!reqOpt.isPresent()) {
             LOGGER.warn("RequestPrescription not found for id {}", requestId);
             throw new PageNotFoundException();
         }
-
-        if (!req.getMedic().getId().equals(currentMedic.getId())) {
-            LOGGER.warn("Medic {} attempted to approve request {} owned by {}", currentMedic.getId(), requestId, req.getMedic().getId());
-            throw new PageNotFoundException();
-        }
+        final RequestPrescription req = reqOpt.get();
 
         final Prescription oldPresc = req.getOldPrescription();
         form.setRequestId(req.getId());
@@ -273,19 +246,9 @@ public class RequestPrescriptionController {
                                        final RedirectAttributes redirectAttributes,
                                        @ModelAttribute("Medic") final Medic currentMedic) throws java.io.IOException {
 
-        if (currentMedic == null) {
-            LOGGER.warn("Unauthenticated medic attempted to submit approve for request {}", requestId);
-            return new ModelAndView("redirect:/");
-        }
-
-        final RequestPrescription req = requestPrescriptionService.findById(requestId);
-        if (req == null) {
+        final Optional<RequestPrescription> reqOpt = requestPrescriptionService.findById(requestId);
+        if (!reqOpt.isPresent()) {
             LOGGER.warn("RequestPrescription not found for id {} on approve submit", requestId);
-            throw new PageNotFoundException();
-        }
-
-        if (!req.getMedic().getId().equals(currentMedic.getId())) {
-            LOGGER.warn("Medic {} attempted to approve request {} owned by {}", currentMedic.getId(), requestId, req.getMedic().getId());
             throw new PageNotFoundException();
         }
 
@@ -315,21 +278,12 @@ public class RequestPrescriptionController {
                                           @ModelAttribute("Medic") final Medic currentMedic,
                                           final RejectRequestPrescriptionForm form) {
 
-        if (currentMedic == null) {
-            LOGGER.warn("Unauthenticated medic attempted to access reject form for request {}", requestId);
-            return new ModelAndView("redirect:/");
-        }
-
-        final RequestPrescription req = requestPrescriptionService.findById(requestId);
-        if (req == null) {
+        final Optional<RequestPrescription> reqOpt = requestPrescriptionService.findById(requestId);
+        if (!reqOpt.isPresent()) {
             LOGGER.warn("RequestPrescription not found for id {}", requestId);
             throw new PageNotFoundException();
         }
-
-        if (!req.getMedic().getId().equals(currentMedic.getId())) {
-            LOGGER.warn("Medic {} attempted to reject request {} owned by {}", currentMedic.getId(), requestId, req.getMedic().getId());
-            throw new PageNotFoundException();
-        }
+        final RequestPrescription req = reqOpt.get();
 
         form.setRequestId(req.getId());
 
@@ -346,19 +300,9 @@ public class RequestPrescriptionController {
                                       final RedirectAttributes redirectAttributes,
                                       @ModelAttribute("Medic") final Medic currentMedic) {
 
-        if (currentMedic == null) {
-            LOGGER.warn("Unauthenticated medic attempted to submit reject for request {}", requestId);
-            return new ModelAndView("redirect:/");
-        }
-
-        final RequestPrescription req = requestPrescriptionService.findById(requestId);
-        if (req == null) {
+        final Optional<RequestPrescription> reqOpt = requestPrescriptionService.findById(requestId);
+        if (!reqOpt.isPresent()) {
             LOGGER.warn("RequestPrescription not found for id {} on reject submit", requestId);
-            throw new PageNotFoundException();
-        }
-
-        if (!req.getMedic().getId().equals(currentMedic.getId())) {
-            LOGGER.warn("Medic {} attempted to reject request {} owned by {}", currentMedic.getId(), requestId, req.getMedic().getId());
             throw new PageNotFoundException();
         }
 
@@ -380,15 +324,15 @@ public class RequestPrescriptionController {
         @ModelAttribute("Patient") final Patient currentPatient,
         final CreateRequestPrescriptionForm form
     ) {
-        if (currentPatient != null) {
-            form.setPatientId(currentPatient.getId());
-        } else {
-            LOGGER.warn("Non-authenticated user attempted to access create request prescription form");
-            return new ModelAndView("redirect:/login");
-        }
+        form.setPatientId(currentPatient.getId());
 
         form.setOldPrescriptionId(oldPrescriptionId);
-        Prescription oldPrescription = prescriptionService.findById(oldPrescriptionId);
+        final Optional<Prescription> oldPrescriptionOpt = prescriptionService.findById(oldPrescriptionId);
+        if (!oldPrescriptionOpt.isPresent()) {
+            LOGGER.warn("Prescription not found for ID: {} when creating request form", oldPrescriptionId);
+            throw new PageNotFoundException();
+        }
+        final Prescription oldPrescription = oldPrescriptionOpt.get();
         ModelAndView mav = new ModelAndView("create-request-form", "createRequestForm", form);
         mav.addObject("oldPrescription", oldPrescription);
         return mav;
@@ -402,10 +346,6 @@ public class RequestPrescriptionController {
         final RedirectAttributes redirectAttributes,
         @ModelAttribute("Patient") final Patient currentPatient
     ) {
-        if (currentPatient == null) {
-            LOGGER.warn("Non-authenticated user attempted to submit create request prescription form");
-            return new ModelAndView("redirect:/login");
-        }
         if (errors.hasErrors()) {
             LOGGER.warn("Validation errors creating request prescription for patient {}: {}", currentPatient.getId(), errors.getFieldErrors().size());
             return createRequestForm(oldPrescriptionId, currentPatient, form);

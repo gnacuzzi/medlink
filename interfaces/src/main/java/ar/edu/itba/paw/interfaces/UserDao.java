@@ -3,10 +3,11 @@ package ar.edu.itba.paw.interfaces;
 import ar.edu.itba.paw.model.User;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface UserDao {
-    User findById(UUID id);
+    Optional<User> findById(UUID id);
 
     List<User> findAll(String email, String idNumber, String mobile);
 
@@ -22,7 +23,7 @@ public interface UserDao {
 
     void updatePasswordHash(UUID userId, String newHash);
 
-    User findByEmail(String email);
+    Optional<User> findByEmail(String email);
 
     boolean isEmailTaken(String email, UUID excludeUserId);
 

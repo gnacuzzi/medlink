@@ -24,12 +24,14 @@ import java.sql.Timestamp;
 import java.sql.Time;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertFalse;
 
 @RunWith(SpringJUnit4ClassRunner.class)
 @ContextConfiguration(classes = {TestConfig.class})
@@ -135,7 +137,7 @@ public class MedicJpaDaoTest {
         User user = getUser();
 
         // 2. Ejercitar la class under test
-        Medic medic = medicDao.create(new Medic(user, "MED999999", SPECIALTY));
+        Medic medic = medicDao.create(user.getId(), "MED999999", SPECIALTY);
         em.flush();
 
         //3. Postcondiciones
@@ -180,10 +182,11 @@ public class MedicJpaDaoTest {
         String medicId = getMedicIdByLicenseNumber(LICENSE_NUMBER);
 
         // 2. Ejercitar la class under test
-        Medic medic = medicDao.findById(UUID.fromString(medicId));
+        Optional<Medic> medicOpt = medicDao.findById(UUID.fromString(medicId));
 
         // 3. Postcondiciones
-        assertNotNull(medic);
+        assertTrue(medicOpt.isPresent());
+        Medic medic = medicOpt.get();
         assertEquals(UUID.fromString(medicId), medic.getId());
         assertEquals(LICENSE_NUMBER, medic.getLicenseNumber());
         assertEquals(SPECIALTY, medic.getSpecialty());
@@ -196,10 +199,10 @@ public class MedicJpaDaoTest {
         UUID invalidId = UUID.randomUUID();
 
         // 2. Ejercitar la class under test
-        Medic medic = medicDao.findById(invalidId);
+        Optional<Medic> medic = medicDao.findById(invalidId);
 
         // 3. Postcondiciones
-        assertNull(medic);
+        assertFalse(medic.isPresent());
     }
 
     @Rollback
@@ -209,10 +212,11 @@ public class MedicJpaDaoTest {
         String userId = getUserIdByEmail(EMAIL);
 
         // 2. Ejercitar la class under test
-        Medic medic = medicDao.findByUserId(UUID.fromString(userId));
+        Optional<Medic> medicOpt = medicDao.findByUserId(UUID.fromString(userId));
 
         // 3. Postcondiciones
-        assertNotNull(medic);
+        assertTrue(medicOpt.isPresent());
+        Medic medic = medicOpt.get();
         assertEquals(UUID.fromString(userId), medic.getUser().getId());
         assertEquals(LICENSE_NUMBER, medic.getLicenseNumber());
         assertEquals(SPECIALTY, medic.getSpecialty());
@@ -225,10 +229,10 @@ public class MedicJpaDaoTest {
         UUID invalidUserId = UUID.randomUUID();
 
         // 2. Ejercitar la class under test
-        Medic medic = medicDao.findByUserId(invalidUserId);
+        Optional<Medic> medic = medicDao.findByUserId(invalidUserId);
 
         // 3. Postcondiciones
-        assertNull(medic);
+        assertFalse(medic.isPresent());
     }
 
     @Rollback
@@ -237,10 +241,11 @@ public class MedicJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        Medic medic = medicDao.findByEmail(EMAIL);
+        Optional<Medic> medicOpt = medicDao.findByEmail(EMAIL);
 
         // 3. Postcondiciones
-        assertNotNull(medic);
+        assertTrue(medicOpt.isPresent());
+        Medic medic = medicOpt.get();
         assertEquals(EMAIL, medic.getUser().getEmail());
         assertEquals(LICENSE_NUMBER, medic.getLicenseNumber());
         assertEquals(SPECIALTY, medic.getSpecialty());
@@ -252,10 +257,10 @@ public class MedicJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        Medic medic = medicDao.findByEmail(INVALID_EMAIL);
+        Optional<Medic> medic = medicDao.findByEmail(INVALID_EMAIL);
 
         // 3. Postcondiciones
-        assertNull(medic);
+        assertFalse(medic.isPresent());
     }
 
     @Rollback
@@ -395,10 +400,10 @@ public class MedicJpaDaoTest {
         String medicId = getMedicIdByLicenseNumber(LICENSE_NUMBER);
 
         Medic medic = em.find(Medic.class, UUID.fromString(medicId));
-        medic.setSpecialty(NEW_SPECIALTY);
 
         // 2. Ejercitar la class under test
-        Medic updatedMedic = medicDao.update(medic);
+        Medic updatedMedic = medicDao.update(UUID.fromString(medicId), medic.getLicenseNumber(), NEW_SPECIALTY, 
+                NEW_OFFICE_ADDRESS, NEW_OFFICE_CITY, NEW_OFFICE_POSTAL_CODE, NEW_OFFICE_COUNTRY);
         em.flush();
 
         // 3. Postcondiciones

@@ -6,6 +6,7 @@ import ar.edu.itba.paw.model.RequestPrescription;
 import ar.edu.itba.paw.model.RequestPrescriptionStatus;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface RequestPrescriptionService {
@@ -18,7 +19,11 @@ public interface RequestPrescriptionService {
                                                           int page,
                                                           int pageSize);
 
-    RequestPrescription findById(UUID id);
+    PaginatedResult<RequestPrescription> findApprovedAndRejectedPaginated(UUID patientId,
+                                                          UUID medicId,
+                                                          int page,
+                                                          int pageSize);
+    Optional<RequestPrescription> findById(UUID id);
 
     RequestPrescription approve(UUID requestId,
                                 String description,
@@ -33,5 +38,9 @@ public interface RequestPrescriptionService {
                       RequestPrescriptionStatus status);
 
     boolean hasPendingRequestForPrescription(UUID oldPrescriptionId, UUID patientId);
+
+    boolean canMedicAccessByUsername(UUID requestId, String username);
+
+    boolean canPatientAccessByUsername(UUID requestId, String username);
 
 }

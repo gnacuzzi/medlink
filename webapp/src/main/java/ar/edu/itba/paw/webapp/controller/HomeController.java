@@ -45,7 +45,7 @@ public class HomeController {
         // Set active navigation based on current page
         mav.addObject("activeNav", "home");
 
-        if (Boolean.TRUE.equals(isMedic) && currentMedic != null) {
+        if (Boolean.TRUE.equals(isMedic)) {
             final UUID currentMedicId = currentMedic.getId();
             
             LOGGER.info("Loading medic dashboard for {} (ID: {})", currentMedic.getFirstName(), currentMedicId);
@@ -76,7 +76,7 @@ public class HomeController {
             mav.addObject("pendingAppointments", pendingAppointmentsResult.getItems());
             mav.addObject("pendingAppointmentsCount", pendingAppointmentsResult.getTotalItems());
 
-        } else if (Boolean.TRUE.equals(isPatient) && currentPatient != null) {
+        } else if (Boolean.TRUE.equals(isPatient)) {
             final UUID currentPatientId = currentPatient.getId();
 
             LOGGER.info("Patient authenticated: ID={}, User ID={}", currentPatientId,
@@ -88,9 +88,10 @@ public class HomeController {
 
             LOGGER.info("Patient medics count: {}", patientMedicsCount);
 
-            // Get first 5 pending exams for this patient
-            List<Exam> pendingPatientExams = examService.findPendingExamsByPatient(currentPatientId, 3);
-            long totalPendingPatientExams = examService.countPendingExamsByPatient(currentPatientId);
+            // Get first 3 pending exams for this patient
+            PaginatedResult<Exam> pendingPatientExamsResult = examService.findPendingExamsByPatient(currentPatientId, 1, 3);
+            List<Exam> pendingPatientExams = pendingPatientExamsResult.getItems();
+            long totalPendingPatientExams = pendingPatientExamsResult.getTotalItems();
 
             LOGGER.info("Found {} pending exams for patient {} (showing 3)", totalPendingPatientExams, currentPatientId);
 
@@ -120,25 +121,6 @@ public class HomeController {
             mav.addObject("pendingPatientExams", Collections.emptyList());
         }
         return mav;
-    }
-
-    @GetMapping("/{path:[^.]*}")
-    public ModelAndView handleInvalidPath(@PathVariable String path) {
-        LOGGER.warn("Invalid path accessed: /{}", path);
-        throw new PageNotFoundException();
-    }
-
-    @GetMapping("/{section:[a-zA-Z]+}/{path:[^.]*}")
-    public ModelAndView handleInvalidTwoLevelPath(@PathVariable String section, @PathVariable String path) {
-        LOGGER.warn("Invalid two-level path accessed: /{}/{}", section, path);
-        throw new PageNotFoundException();
-    }
-
-    @GetMapping("/{level1:[a-zA-Z]+}/{level2:[a-zA-Z]+}/{path:[^.]*}")
-    public ModelAndView handleInvalidThreeLevelPath(@PathVariable String level1, @PathVariable String level2,
-            @PathVariable String path) {
-        LOGGER.warn("Invalid three-level path accessed: /{}/{}/{}", level1, level2, path);
-        throw new PageNotFoundException();
     }
 
 }

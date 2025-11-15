@@ -5,6 +5,9 @@
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
 
+<%-- Pagination constants - mirroring PaginationConstants.java --%>
+<c:set var="SMALL_PAGE_SIZE" value="5" />
+
 <spring:message code="medic.details" var="i18nMedicDetails" />
 <spring:message code="medic.idnumber" var="i18nMedicIdNumber" />
 <spring:message code="appointment.create.new" var="createAppointment" />
@@ -60,7 +63,7 @@
       <c:if test="${not empty paginatedExams}">
         <c:url value="/medics/${medic.id}" var="medicExamsBaseUrl" />
         <paw:pagination paginatedResult="${paginatedExams}" baseUrl="${medicExamsBaseUrl}"
-          defaultSize="5" pageParam="examPage" sizeParam="examSize" />
+          defaultSize="${SMALL_PAGE_SIZE}" pageParam="examPage" sizeParam="examSize" />
       </c:if>
     </paw:studiesSection>
 
@@ -95,7 +98,7 @@
                   <c:if test="${not empty paginatedPrescriptions}">
                     <c:url value="/medics/${medic.id}" var="medicPrescriptionsBaseUrl" />
                     <paw:pagination paginatedResult="${paginatedPrescriptions}" baseUrl="${medicPrescriptionsBaseUrl}"
-                      defaultSize="5" pageParam="prescriptionPage" sizeParam="prescriptionSize" />
+                      defaultSize="${SMALL_PAGE_SIZE}" pageParam="prescriptionPage" sizeParam="prescriptionSize" />
                   </c:if>
                 </paw:prescriptionsSection>
 
@@ -136,7 +139,7 @@
       <c:if test="${not empty paginatedAppointments}">
         <c:url value="/medics/${medic.id}" var="medicAppointmentsBaseUrl" />
         <paw:pagination paginatedResult="${paginatedAppointments}" baseUrl="${medicAppointmentsBaseUrl}"
-          defaultSize="5" pageParam="page" sizeParam="size" />
+          defaultSize="${SMALL_PAGE_SIZE}" pageParam="page" sizeParam="size" />
       </c:if>
     </paw:appointmentsSection>
   </div>

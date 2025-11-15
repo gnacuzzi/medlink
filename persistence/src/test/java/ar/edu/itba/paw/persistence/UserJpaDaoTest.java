@@ -19,6 +19,7 @@ import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.time.LocalDate;
+import java.util.Optional;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -275,10 +276,11 @@ public class UserJpaDaoTest {
 		// 1. Precondiciones
 
 		// 2. Ejercitar la class under test
-		User user = userDao.findByEmail(EMAIL);
+		Optional<User> userOpt = userDao.findByEmail(EMAIL);
 
 		//3. Postcondiciones
-		assertNotNull(user);
+		assertTrue(userOpt.isPresent());
+		User user = userOpt.get();
 		assertEquals(EMAIL, user.getEmail());
 		assertEquals(FIRST, user.getFirstName());
 		assertEquals(LAST, user.getLastName());

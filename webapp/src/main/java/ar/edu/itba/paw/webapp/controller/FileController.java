@@ -40,12 +40,14 @@ public class FileController {
     @GetMapping("/{id}")
     public ResponseEntity<byte[]> getFileById(@PathVariable final UUID id, 
                                               HttpServletRequest request) {
-        final File file = fileService.findById(id);
+        final Optional<File> fileOpt = fileService.findById(id);
 
-        if (file == null) {
+        if (!fileOpt.isPresent()) {
             LOGGER.warn("File not found for id: {}", id);
             return ResponseEntity.notFound().build();
         }
+
+        final File file = fileOpt.get();
 
         String download = request.getParameter("download");
         boolean forceDownload = "true".equals(download);

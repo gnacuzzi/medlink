@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.Assert.assertEquals;
@@ -103,20 +104,8 @@ public class RequestPrescriptionJpaDaoTest {
         UUID medicId = getMedicId1();
         UUID patientId = getPatientId1();
 
-        Prescription oldPresc = new Prescription();
-        oldPresc.setId(oldPrescriptionId);
-
-        Medic medic = new Medic(); medic.setId(medicId);
-        Patient patient = new Patient(); patient.setId(patientId);
-
-        RequestPrescription rp = new RequestPrescription();
-        rp.setOldPrescription(oldPresc);
-        rp.setMedic(medic);
-        rp.setPatient(patient);
-        rp.setPatientReason("Need refill");
-
         // 2. Ejercitar la class under test
-        RequestPrescription created = requestPrescriptionDao.create(rp);
+        RequestPrescription created = requestPrescriptionDao.create(oldPrescriptionId, medicId, patientId, "Need refill");
         em.flush();
 
         // 3. Postcondiciones
@@ -142,11 +131,11 @@ public class RequestPrescriptionJpaDaoTest {
         UUID requestId = getPendingRequestId();
 
         // 2. Ejercitar la class under test
-        RequestPrescription found = requestPrescriptionDao.findById(requestId);
+        Optional<RequestPrescription> found = requestPrescriptionDao.findById(requestId);
 
         // 3. Postcondiciones
         assertNotNull(found);
-        assertEquals(requestId, found.getId());
+        assertEquals(requestId, found.get().getId());
     }
 
     @Rollback
@@ -215,7 +204,7 @@ public class RequestPrescriptionJpaDaoTest {
         UUID invalidId = UUID.randomUUID();
 
         // 2. Ejercitar la class under test
-        RequestPrescription rp = requestPrescriptionDao.findById(invalidId);
+        Optional<RequestPrescription> rp = requestPrescriptionDao.findById(invalidId);
 
         // 3. Postcondiciones
         assertNull(rp);

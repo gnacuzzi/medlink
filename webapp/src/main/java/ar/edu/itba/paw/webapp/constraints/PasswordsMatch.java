@@ -18,6 +18,10 @@ public @interface PasswordsMatch {
 
     String message() default "{validation.passwordsMatch}";
 
+    String passwordField() default "password";
+
+    String passwordConfirmField() default "confirmPassword";
+
     Class<?>[] groups() default {};
 
     Class<? extends Payload>[] payload() default {};

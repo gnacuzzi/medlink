@@ -1,11 +1,11 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.interfaces.PrescriptionService;
 import ar.edu.itba.paw.interfaces.RequestPrescriptionService;
 import ar.edu.itba.paw.model.*;
-import ar.edu.itba.paw.model.exceptions.InvalidStateException;
 import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import ar.edu.itba.paw.webapp.form.PrescriptionForm;
 import ar.edu.itba.paw.webapp.form.RequestRefillPrescriptionForm;
@@ -23,6 +23,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Controller
@@ -66,11 +67,6 @@ public class PrescriptionController {
         if (Boolean.TRUE.equals(isPatient)) {
             LOGGER.info("Authenticated patient requesting own exams");
 
-            if (currentPatient == null) {
-                LOGGER.error("Patient record not found for authenticated user");
-                return new ModelAndView("redirect:/");
-            }
-
             effectivePatientId = currentPatient.getId();
             LOGGER.info("Patient access granted - patientId: {}, name: {} {}",
                     effectivePatientId, currentPatient.getFirstName(), currentPatient.getLastName());
@@ -85,8 +81,8 @@ public class PrescriptionController {
         }
 
         // Validate and sanitize pagination parameters
-        int safePage = page < 1 ? 1 : page;
-        int safeSize = size < 1 ? 10 : (size > 100 ? 100 : size);
+        int safePage = PaginationConstants.safePage(page);
+        int safeSize = PaginationConstants.safePageSize(size);
 
         if (page != safePage || size != safeSize) {
             LOGGER.info("Pagination parameters adjusted - original: page={}, size={}, adjusted: page={}, size={}",
@@ -143,17 +139,12 @@ public class PrescriptionController {
                                             @ModelAttribute(value = "Patient", binding = false) final Patient currentPatient) {
         LOGGER.info("Prescription detail request for ID: {}", id);
         final ModelAndView mav = new ModelAndView("prescription");
-        final Prescription prescription = prescriptionService.findById(id);
+        final Optional<Prescription> prescriptionOpt = prescriptionService.findById(id);
 
         UUID effectivePatientId;
 
         if (Boolean.TRUE.equals(isPatient)) {
             LOGGER.info("Authenticated patient requesting own exams");
-
-            if (currentPatient == null) {
-                LOGGER.error("Patient record not found for authenticated user");
-                return new ModelAndView("redirect:/");
-            }
 
             effectivePatientId = currentPatient.getId();
             LOGGER.info("Patient access granted - patientId: {}, name: {} {}",
@@ -169,8 +160,8 @@ public class PrescriptionController {
         }
 
         // Validate and sanitize pagination parameters
-        int safePage = page < 1 ? 1 : page;
-        int safeSize = size < 1 ? 10 : (size > 100 ? 100 : size);
+        int safePage = PaginationConstants.safePage(page);
+        int safeSize = PaginationConstants.safePageSize(size);
 
         if (page != safePage || size != safeSize) {
             LOGGER.info("Pagination parameters adjusted - original: page={}, size={}, adjusted: page={}, size={}",
@@ -199,10 +190,11 @@ public class PrescriptionController {
                 pageResult.getItems().size(), pageResult.getTotalItems(), pageResult.getCurrentPage(),
                 pageResult.getTotalPages(), effectivePatientId);
 
-        if (prescription == null) {
+        if (!prescriptionOpt.isPresent()) {
             LOGGER.warn("Prescription not found for ID: {}", id);
             throw new PageNotFoundException();
         }
+        final Prescription prescription = prescriptionOpt.get();
 
         LOGGER.info("Successfully retrieved prescription - ID: {}, patient: {} {}, medic: {} {}, frequency: {}",
                 id, prescription.getPatient().getFirstName(), prescription.getPatient().getLastName(),
@@ -250,34 +242,17 @@ public class PrescriptionController {
             throw new PageNotFoundException();
         }
 
-        if (currentMedic == null) {
-            LOGGER.error("Medic record not found for authenticated user");
-            throw new PageNotFoundException();
-        }
-
         Patient patient;
         Appointment appointment = null;
 
         if (appointmentId != null) {
-            // Get appointment and validate ownership
-            appointment = appointmentService.findById(appointmentId);
-            if (appointment == null) {
+            // Get appointment
+            final Optional<Appointment> appointmentOpt = appointmentService.findById(appointmentId);
+            if (!appointmentOpt.isPresent()) {
                 LOGGER.warn("Appointment not found for ID: {} (requested by medic)", appointmentId);
                 throw new PageNotFoundException();
             }
-
-            // Verify the medic owns this appointment
-            if (!appointment.getMedic().getId().equals(currentMedic.getId())) {
-                LOGGER.warn("Medic {} attempted to create prescription for appointment {} owned by medic {}",
-                        currentMedic.getId(), appointmentId, appointment.getMedic().getId());
-                throw new PageNotFoundException();
-            }
-
-            if (!appointment.getPatient().getId().equals(patientId)) {
-                LOGGER.warn("Invalid state reached: appointment {} owned by patient {} is not owned by patient {}",
-                        appointmentId, appointment.getPatient().getId(), patientId);
-                throw new InvalidStateException();
-            }
+            appointment = appointmentOpt.get();
 
             patient = appointment.getPatient();
             LOGGER.info(
@@ -285,11 +260,12 @@ public class PrescriptionController {
                     currentMedic.getFirstName(), currentMedic.getLastName(), currentMedic.getId(),
                     appointmentId, patient.getFirstName(), patient.getLastName(), patient.getId());
         } else {
-            patient = patientService.findById(patientId);
-            if (patient == null) {
+            final Optional<Patient> patientOpt = patientService.findById(patientId);
+            if (!patientOpt.isPresent()) {
                 LOGGER.warn("Patient not found for ID: {} (requested by medic)", patientId);
                 throw new PageNotFoundException();
             }
+            patient = patientOpt.get();
 
             LOGGER.info("Prescription creation form authorized - medic: {} {} (ID: {}), patient: {} {} (ID: {})",
                     currentMedic.getFirstName(), currentMedic.getLastName(), currentMedic.getId(),
@@ -369,18 +345,6 @@ public class PrescriptionController {
                     currentMedic, request);
         }
 
-        // Validate file uploads
-        boolean hasAnyFile = form.getPrescriptionFiles() != null && form.getPrescriptionFiles().stream()
-                .anyMatch(f -> f != null && !f.isEmpty());
-
-        if (!hasAnyFile) {
-            LOGGER.warn("Prescription creation failed - no prescriptions files provided by medic: {}, patientId: {}",
-                    medicEmail, patientId);
-            errors.rejectValue("prescriptionFiles", "prescriptionFiles.required");
-            return requestPrescriptionForm(form.getPatientId(), form.getAppointmentId(), form, isPatient,
-                    currentMedic, request);
-        }
-
         // Process uploaded files
         List<File> orderFiles = new ArrayList<>();
         int fileCount = 0;
@@ -431,21 +395,17 @@ public class PrescriptionController {
                                           @ModelAttribute("Patient") final Patient currentPatient,
                                           final HttpServletRequest request) {
 
-        if (!Boolean.TRUE.equals(isPatient) || currentPatient == null) {
-            LOGGER.warn("Non-patient or anonymous user attempted to request a refill: prescription {}", prescriptionId);
+        if (!Boolean.TRUE.equals(isPatient)) {
+            LOGGER.warn("Non-patient user attempted to request a refill: prescription {}", prescriptionId);
             throw new PageNotFoundException();
         }
 
-        final Prescription prescription = prescriptionService.findById(prescriptionId);
-        if (prescription == null) {
+        final Optional<Prescription> prescriptionOpt = prescriptionService.findById(prescriptionId);
+        if (!prescriptionOpt.isPresent()) {
             LOGGER.warn("Prescription not found for id {} when requesting refill", prescriptionId);
             throw new PageNotFoundException();
         }
-
-        if (!prescription.getPatient().getId().equals(currentPatient.getId())) {
-            LOGGER.warn("Patient {} attempted to request refill for prescription {} owned by {}", currentPatient.getId(), prescriptionId, prescription.getPatient().getId());
-            throw new PageNotFoundException();
-        }
+        final Prescription prescription = prescriptionOpt.get();
 
         form.setOldPrescriptionId(prescriptionId);
         form.setPatientId(currentPatient.getId());
@@ -470,8 +430,8 @@ public class PrescriptionController {
                                       @ModelAttribute("Patient") final Patient currentPatient,
                                       final HttpServletRequest request) {
 
-        if (!Boolean.TRUE.equals(isPatient) || currentPatient == null) {
-            LOGGER.warn("Non-patient or anonymous user attempted to submit a refill: prescription {}", prescriptionId);
+        if (!Boolean.TRUE.equals(isPatient)) {
+            LOGGER.warn("Non-patient user attempted to submit a refill: prescription {}", prescriptionId);
             throw new PageNotFoundException();
         }
 

@@ -17,6 +17,7 @@ import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
 import static ar.edu.itba.paw.persistence.TestUtils.insertTestPasswordResetToken;
@@ -128,10 +129,11 @@ public class PasswordResetTokenJpaDaoTest {
         insertTestPasswordResetToken(jdbcTemplate, userId, token, expiresAt, null);
 
         // 2. Ejercitar la class under test
-        PasswordResetToken foundToken = passwordResetTokenDao.findValidByToken(token, LocalDateTime.now());
+        Optional<PasswordResetToken> foundTokenOpt = passwordResetTokenDao.findValidByToken(token, LocalDateTime.now());
 
         //3. Postcondiciones
-        assertNotNull(foundToken);
+        assertTrue(foundTokenOpt.isPresent());
+        PasswordResetToken foundToken = foundTokenOpt.get();
         assertEquals(token, foundToken.getToken());
         assertEquals(userId, foundToken.getUserId());
         assertNotNull(foundToken.getExpiresAt());
@@ -148,10 +150,10 @@ public class PasswordResetTokenJpaDaoTest {
         insertTestPasswordResetToken(jdbcTemplate, userId, expiredToken, expiredAt, null);
 
         // 2. Ejercitar la class under test
-        PasswordResetToken expiredResult = passwordResetTokenDao.findValidByToken(expiredToken, LocalDateTime.now());
+        Optional<PasswordResetToken> expiredResult = passwordResetTokenDao.findValidByToken(expiredToken, LocalDateTime.now());
 
         //3. Postcondiciones
-        assertNull(expiredResult);
+        assertFalse(expiredResult.isPresent());
     }
 
     @Test
@@ -161,10 +163,10 @@ public class PasswordResetTokenJpaDaoTest {
         String nonExistentToken = NONEXISTENT_PREFIX + UUID.randomUUID().toString().substring(0, 8);
 
         // 2. Ejercitar la class under test
-        PasswordResetToken nonExistentResult = passwordResetTokenDao.findValidByToken(nonExistentToken, LocalDateTime.now());
+        Optional<PasswordResetToken> nonExistentResult = passwordResetTokenDao.findValidByToken(nonExistentToken, LocalDateTime.now());
 
         //3. Postcondiciones
-        assertNull(nonExistentResult);
+        assertFalse(nonExistentResult.isPresent());
     }
 
     @Test

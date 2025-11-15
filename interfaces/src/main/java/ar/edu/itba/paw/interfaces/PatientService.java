@@ -5,17 +5,18 @@ import ar.edu.itba.paw.model.PaginatedResult;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface PatientService {
 
-        Patient findByUserId(UUID userId);
+        Optional<Patient> findByUserId(UUID userId);
 
-        Patient findById(UUID id);
+        Optional<Patient> findById(UUID id);
 
         List<Patient> findAll(String affiliateNumber, String idNumber, String coverageName);
 
-        Patient findByEmail(String email);
+        Optional<Patient> findByEmail(String email);
 
         PaginatedResult<Patient> findAllPaginated(String affiliateNumber, String idNumber, String coverageName,
                         int page, int pageSize);
