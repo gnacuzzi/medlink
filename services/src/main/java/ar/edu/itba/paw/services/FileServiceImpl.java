@@ -5,7 +5,9 @@ import ar.edu.itba.paw.interfaces.FileService;
 import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -43,45 +45,44 @@ public class FileServiceImpl implements FileService {
 
     @Transactional(readOnly = true)
     @Override
-    public File findById(UUID id) {
+    public Optional<File> findById(UUID id) {
         LOGGER.info("Finding file by ID: {}", id);
-        File file = fileDao.findById(id);
-        if (file != null) {
+        Optional<File> fileOpt = fileDao.findById(id);
+        if (fileOpt.isPresent()) {
+            File file = fileOpt.get();
             LOGGER.info("Found file with ID: {}, filename: {}, size: {} bytes", 
                        id, file.getFilename(), file.getFile() != null ? file.getFile().length : 0);
         } else {
             LOGGER.warn("File not found with ID: {}", id);
         }
-        return file;
+        return fileOpt;
     }
 
     @Transactional
     @Override
-    public File create(UUID folderId, File file) {
+    public File create(UUID folderId, String filename, byte[] fileContent) {
         LOGGER.info("Creating file in folder: {}, filename: {}, size: {} bytes", 
-                   folderId, file != null ? file.getFilename() : null, 
-                   file != null && file.getFile() != null ? file.getFile().length : 0);
+                   folderId, filename, fileContent != null ? fileContent.length : 0);
         if (folderId == null) {
             LOGGER.error("Attempted to create file with null folder ID");
             throw new InvalidParameterException("Folder id is required");
         }
 
-        if (file.getFilename() == null || file.getFilename().isEmpty()) {
+        if (filename == null || filename.isEmpty()) {
             LOGGER.error("Attempted to create file with null or empty filename");
             throw new InvalidParameterException("Filename is required");
         }
 
-        if (file.getFile() == null) {
+        if (fileContent == null) {
             LOGGER.error("Attempted to create file with null file content");
             throw new InvalidParameterException("File is required");
         }
 
-        file.setFolderId(folderId);
-        File createdFile = fileDao.create(file);
+        File createdFile = fileDao.create(folderId, filename, fileContent);
         if (createdFile != null) {
             LOGGER.info("Successfully created file with ID: {} in folder: {}", createdFile.getId(), folderId);
         } else {
-            LOGGER.warn("File creation returned null for filename: {} in folder: {}", file.getFilename(), folderId);
+            LOGGER.warn("File creation returned null for filename: {} in folder: {}", filename, folderId);
         }
         return createdFile;
     }
@@ -90,7 +91,12 @@ public class FileServiceImpl implements FileService {
     @Override
     public List<File> create(UUID folderId, List<File> files) {
         LOGGER.info("Creating {} files in folder: {}", files != null ? files.size() : 0, folderId);
-        List<File> createdFiles = files.stream().map(file -> create(folderId, file)).collect(Collectors.toList());
+        if (files == null) {
+            return new ArrayList<>();
+        }
+        List<File> createdFiles = files.stream()
+                .map(file -> create(folderId, file.getFilename(), file.getFile()))
+                .collect(Collectors.toList());
         long successfulCreations = createdFiles.stream().filter(f -> f != null).count();
         LOGGER.info("Successfully created {} out of {} files in folder: {}", 
                    successfulCreations, files.size(), folderId);

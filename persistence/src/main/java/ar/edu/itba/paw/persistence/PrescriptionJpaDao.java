@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.FileDao;
+import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.PrescriptionDao;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Prescription;
@@ -27,9 +28,9 @@ public class PrescriptionJpaDao implements PrescriptionDao {
     }
 
     @Override
-    public Prescription findById(UUID id) {
+    public Optional<Prescription> findById(UUID id) {
         if(id == null) {
-            return null;
+            return Optional.empty();
         }
 
         Prescription prescription = em.find(Prescription.class, id);
@@ -37,7 +38,7 @@ public class PrescriptionJpaDao implements PrescriptionDao {
             prescription.setPrescriptionFiles(fileDao.findByFolderId(prescription.getPrescriptionFolderId()));
         }
 
-        return prescription;
+        return Optional.ofNullable(prescription);
     }
 
     @Override
@@ -74,9 +75,9 @@ public class PrescriptionJpaDao implements PrescriptionDao {
             int pageSize,
             UUID medicId
     ) {
-        final int ps = Math.max(1, pageSize);
-        final int p  = Math.max(1, page);
-        final int offset = (p - 1) * ps;
+        final int ps = PaginationConstants.safePageSize(pageSize);
+        final int p  = PaginationConstants.safePage(page);
+        final int offset = PaginationConstants.calculateOffset(p, ps);
 
         StringBuilder where = new StringBuilder(" WHERE 1=1");
         Map<String, Object> params = new HashMap<>();
@@ -146,11 +147,23 @@ public class PrescriptionJpaDao implements PrescriptionDao {
 
 
     @Override
-    public Prescription create(Prescription prescription, UUID prescriptionFolderId) {
-        if(prescription == null) {
-            throw new IllegalArgumentException("Prescription cannot be null");
+    public Prescription create(UUID patientId, UUID medicId, UUID appointmentId,
+                              String description, String frequency, UUID prescriptionFolderId) {
+        if(patientId == null || medicId == null || description == null) {
+            throw new IllegalArgumentException("PatientId, MedicId and Description cannot be null");
         }
 
+        Prescription prescription = new Prescription();
+        
+        prescription.setPatient(em.getReference(ar.edu.itba.paw.model.Patient.class, patientId));
+        prescription.setMedic(em.getReference(ar.edu.itba.paw.model.Medic.class, medicId));
+        
+        if (appointmentId != null) {
+            prescription.setAppointment(em.getReference(ar.edu.itba.paw.model.Appointment.class, appointmentId));
+        }
+        
+        prescription.setDescription(description);
+        prescription.setFrequency(frequency);
         prescription.setPrescriptionFolderId(prescriptionFolderId);
 
         em.persist(prescription);
@@ -217,9 +230,9 @@ public class PrescriptionJpaDao implements PrescriptionDao {
     }
 
     @Override
-    public Prescription update(UUID id, Prescription prescription) {
-        if(id == null || prescription == null) {
-            throw new IllegalArgumentException("ID and Prescription cannot be null");
+    public Prescription update(UUID id, String description, String frequency) {
+        if(id == null) {
+            throw new IllegalArgumentException("ID cannot be null");
         }
 
         Prescription existingPrescription = em.find(Prescription.class, id);
@@ -227,9 +240,12 @@ public class PrescriptionJpaDao implements PrescriptionDao {
             return null;
         }
 
-        existingPrescription.setFrequency(prescription.getFrequency());
-        existingPrescription.setDescription(prescription.getDescription());
-        existingPrescription.setBought(prescription.isBought());
+        if (description != null) {
+            existingPrescription.setDescription(description);
+        }
+        if (frequency != null) {
+            existingPrescription.setFrequency(frequency);
+        }
 
         return em.merge(existingPrescription);
     }

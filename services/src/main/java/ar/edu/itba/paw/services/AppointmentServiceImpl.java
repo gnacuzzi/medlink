@@ -4,6 +4,7 @@ import ar.edu.itba.paw.interfaces.AppointmentDao;
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.EmailService;
 import ar.edu.itba.paw.interfaces.MedicService;
+import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.ScheduleService;
 import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.Medic;
@@ -18,6 +19,8 @@ import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,19 +54,19 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Transactional(readOnly = true)
     @Override
-    public Appointment findById(UUID id) {
+    public Optional<Appointment> findById(UUID id) {
         LOGGER.info("Finding appointment by ID: {}", id);
         if (id == null) {
             LOGGER.error("Attempted to find appointment with null ID");
             throw new InvalidParameterException("Appointment ID cannot be null");
         }
-        Appointment appointment = appointmentDao.findById(id);
-        if (appointment == null) {
+        Optional<Appointment> appointmentOpt = appointmentDao.findById(id);
+        if (appointmentOpt.isPresent()) {
+            LOGGER.info("Successfully found appointment with ID: {} for patient: {}", id, appointmentOpt.get().getPatient().getId());
+        } else {
             LOGGER.warn("Appointment not found with ID: {}", id);
-            throw new AppointmentNotFoundException("Appointment with ID " + id + " not found");
         }
-        LOGGER.info("Successfully found appointment with ID: {} for patient: {}", id, appointment.getPatient().getId());
-        return appointment;
+        return appointmentOpt;
     }
 
     @Transactional(readOnly = true)
@@ -72,13 +75,13 @@ public class AppointmentServiceImpl implements AppointmentService {
             LocalDateTime endDate, boolean isDescending, int page, int pageSize) {
         LOGGER.info("Finding appointments - medicId: {}, patientId: {}, startDate: {}, endDate: {}, page: {}, pageSize: {}", 
                    medicId, patientId, startDate, endDate, page, pageSize);
-        if (page < 1) {
-            LOGGER.warn("Invalid page number {} provided, defaulting to 1", page);
-            page = 1;
+        if (page < PaginationConstants.MIN_PAGE) {
+            LOGGER.warn("Invalid page number {} provided, defaulting to {}", page, PaginationConstants.DEFAULT_PAGE);
+            page = PaginationConstants.DEFAULT_PAGE;
         }
-        if (pageSize < 1 || pageSize > 100) {
-            LOGGER.warn("Invalid page size {} provided, defaulting to 10", pageSize);
-            pageSize = 10;
+        if (pageSize < PaginationConstants.MIN_PAGE_SIZE || pageSize > PaginationConstants.MAX_PAGE_SIZE) {
+            LOGGER.warn("Invalid page size {} provided, defaulting to {}", pageSize, PaginationConstants.DEFAULT_PAGE_SIZE);
+            pageSize = PaginationConstants.DEFAULT_PAGE_SIZE;
         }
         PaginatedResult<Appointment> result = appointmentDao.findAll(medicId, patientId, startDate, endDate, isDescending, page, pageSize);
         LOGGER.info("Found {} appointments", result.getItems().size());
@@ -89,11 +92,11 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Override
     public PaginatedResult<Medic> findMedicsByPatient(UUID patientId, String specialty, String licenseNumber,
                                                       int page, int pageSize) {
-        if (page < 1) {
-            page = 1;
+        if (page < PaginationConstants.MIN_PAGE) {
+            page = PaginationConstants.DEFAULT_PAGE;
         }
-        if (pageSize < 1 || pageSize > 100) {
-            pageSize = 10;
+        if (pageSize < PaginationConstants.MIN_PAGE_SIZE || pageSize > PaginationConstants.MAX_PAGE_SIZE) {
+            pageSize = PaginationConstants.DEFAULT_PAGE_SIZE;
         }
         return appointmentDao.findMedicsByPatient(patientId, specialty, licenseNumber, page, pageSize);
     }
@@ -102,11 +105,11 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Override
     public PaginatedResult<Patient> findPatientsByMedic(UUID medicId, String affiliateNumber, String idNumber, String coverageName, String medicEmail,
                                                         int page, int pageSize) {
-        if (page < 1) {
-            page = 1;
+        if (page < PaginationConstants.MIN_PAGE) {
+            page = PaginationConstants.DEFAULT_PAGE;
         }
-        if (pageSize < 1 || pageSize > 100) {
-            pageSize = 10;
+        if (pageSize < PaginationConstants.MIN_PAGE_SIZE || pageSize > PaginationConstants.MAX_PAGE_SIZE) {
+            pageSize = PaginationConstants.DEFAULT_PAGE_SIZE;
         }
         return appointmentDao.findPatientsByMedic(medicId, affiliateNumber, idNumber, coverageName, medicEmail, page, pageSize);
     }
@@ -204,40 +207,41 @@ public class AppointmentServiceImpl implements AppointmentService {
             throw new InvalidParameterException("Appointment and appointment ID cannot be null");
         }
 
-        Appointment existingAppointment = appointmentDao.findById(appointment.getId());
-        if (existingAppointment == null) {
-            LOGGER.warn("Attempted to update non-existent appointment with ID: {}", appointment.getId());
-            throw new AppointmentNotFoundException("Appointment with ID " + appointment.getId() + " does not exist");
+        UUID id = appointment.getId();
+        UUID medicId = appointment.getMedic().getId();
+        UUID patientId = appointment.getPatient().getId();
+        LocalDateTime appointmentAt = appointment.getAppointmentAt();
+        String reason = appointment.getReason();
+
+        Optional<Appointment> existingAppointmentOpt = appointmentDao.findById(id);
+        if (!existingAppointmentOpt.isPresent()) {
+            LOGGER.warn("Attempted to update non-existent appointment with ID: {}", id);
+            throw new AppointmentNotFoundException("Appointment with ID " + id + " does not exist");
         }
 
-        validateAppointmentParameters(appointment.getMedic().getId(), appointment.getPatient().getId(),
-                appointment.getAppointmentAt(), appointment.getReason());
+        validateAppointmentParameters(medicId, patientId, appointmentAt, reason);
 
-        if (appointment.getAppointmentAt().isBefore(LocalDateTime.now())) {
-            LOGGER.error("Attempted to update appointment {} to past time: {}", appointment.getId(), appointment.getAppointmentAt());
+        if (appointmentAt.isBefore(LocalDateTime.now())) {
+            LOGGER.error("Attempted to update appointment {} to past time: {}", id, appointmentAt);
             throw new InvalidAppointmentTimeException("Cannot schedule appointments in the past");
         }
 
-        DayOfWeek dayOfWeek = appointment.getAppointmentAt().getDayOfWeek();
-        LocalTime timeOfDay = appointment.getAppointmentAt().toLocalTime();
+        DayOfWeek dayOfWeek = appointmentAt.getDayOfWeek();
+        LocalTime timeOfDay = appointmentAt.toLocalTime();
 
-        if (!scheduleService.isMedicAvailable(appointment.getMedic().getId(), dayOfWeek, timeOfDay)) {
-            LOGGER.warn("Medic {} not available for appointment update at: {} {}", 
-                       appointment.getMedic().getId(), dayOfWeek, timeOfDay);
+        if (!scheduleService.isMedicAvailable(medicId, dayOfWeek, timeOfDay)) {
+            LOGGER.warn("Medic {} not available for appointment update at: {} {}", medicId, dayOfWeek, timeOfDay);
             throw new InvalidAppointmentTimeException(
                     "Medic is not available at the requested time according to their schedule");
         }
 
-        if (appointmentDao.hasConflictingAppointment(appointment.getMedic().getId(),
-                appointment.getAppointmentAt(),
-                appointment.getId())) {
-            LOGGER.warn("Update conflict detected for appointment {} at time {}", 
-                       appointment.getId(), appointment.getAppointmentAt());
+        if (appointmentDao.hasConflictingAppointment(medicId, appointmentAt, id)) {
+            LOGGER.warn("Update conflict detected for appointment {} at time {}", id, appointmentAt);
             throw new AppointmentConflictException("Medic already has an appointment at this time");
         }
 
-        Appointment updatedAppointment = appointmentDao.update(appointment);
-        LOGGER.info("Successfully updated appointment with ID: {}", appointment.getId());
+        Appointment updatedAppointment = appointmentDao.update(id, medicId, patientId, appointmentAt, reason);
+        LOGGER.info("Successfully updated appointment with ID: {}", id);
         return updatedAppointment;
     }
 
@@ -250,8 +254,8 @@ public class AppointmentServiceImpl implements AppointmentService {
             throw new InvalidParameterException("Appointment ID cannot be null");
         }
 
-        Appointment existingAppointment = appointmentDao.findById(id);
-        if (existingAppointment == null) {
+        Optional<Appointment> existingAppointmentOpt = appointmentDao.findById(id);
+        if (!existingAppointmentOpt.isPresent()) {
             LOGGER.warn("Attempted to delete non-existent appointment with ID: {}", id);
             throw new AppointmentNotFoundException("Appointment with ID " + id + " does not exist");
         }
@@ -270,11 +274,12 @@ public class AppointmentServiceImpl implements AppointmentService {
             return false;
         }
 
-        Appointment appointment = appointmentDao.findById(appointmentId);
-        if (appointment == null) {
+        Optional<Appointment> appointmentOpt = appointmentDao.findById(appointmentId);
+        if (!appointmentOpt.isPresent()) {
             LOGGER.warn("Appointment {} not found for permission check", appointmentId);
             return false;
         }
+        Appointment appointment = appointmentOpt.get();
 
         if (appointment.getAppointmentAt().isBefore(LocalDateTime.now())) {
             LOGGER.info("Appointment {} has already passed, cannot be cancelled", appointmentId);
@@ -302,11 +307,12 @@ public class AppointmentServiceImpl implements AppointmentService {
             return false;
         }
 
-        Appointment appointment = appointmentDao.findById(appointmentId);
-        if (appointment == null) {
+        Optional<Appointment> appointmentOpt = appointmentDao.findById(appointmentId);
+        if (!appointmentOpt.isPresent()) {
             LOGGER.warn("Appointment {} not found for access check", appointmentId);
             return false;
         }
+        Appointment appointment = appointmentOpt.get();
 
         boolean canAccess = false;
         if (isPatient && appointment.getPatient().getId().equals(userId)) {
@@ -340,27 +346,6 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Transactional(readOnly = true)
     @Override
-    public List<Appointment> getMedicAppointmentsByDate(UUID medicId, LocalDate date) {
-        LOGGER.info("Getting medic appointments for medicId: {} on date: {}", medicId, date);
-        if (medicId == null) {
-            LOGGER.error("Attempted to get medic appointments with null medic ID");
-            throw new InvalidParameterException("Medic ID cannot be null");
-        }
-        if (date == null) {
-            LOGGER.error("Attempted to get medic appointments with null date");
-            throw new InvalidParameterException("Date cannot be null");
-        }
-
-        LocalDateTime startOfDay = date.atStartOfDay();
-        LocalDateTime endOfDay = date.atTime(23, 59, 59);
-
-        PaginatedResult<Appointment> result = appointmentDao.findAll(medicId, null, startOfDay, endOfDay, false, 1, 1000);
-        LOGGER.info("Found {} appointments for medic {} on date {}", result.getItems().size(), medicId, date);
-        return result.getItems();
-    }
-
-    @Transactional(readOnly = true)
-    @Override
     public boolean isAppointmentInPast(UUID appointmentId) {
         LOGGER.info("Checking if appointment {} is in the past", appointmentId);
         if (appointmentId == null) {
@@ -368,11 +353,12 @@ public class AppointmentServiceImpl implements AppointmentService {
             return false;
         }
         
-        Appointment appointment = appointmentDao.findById(appointmentId);
-        if (appointment == null) {
+        Optional<Appointment> appointmentOpt = appointmentDao.findById(appointmentId);
+        if (!appointmentOpt.isPresent()) {
             LOGGER.warn("Appointment {} not found for past check", appointmentId);
             return false;
         }
+        Appointment appointment = appointmentOpt.get();
         
         boolean isPast = appointment.getAppointmentAt().isBefore(LocalDateTime.now());
         LOGGER.info("Appointment {} is in the past: {}", appointmentId, isPast);
@@ -430,9 +416,10 @@ public class AppointmentServiceImpl implements AppointmentService {
         LocalDateTime patientFrom = date.atTime(bounds[0]);
         LocalDateTime patientTo = date.atTime(bounds[1]);
 
-        List<Appointment> medicsAppointments = getMedicAppointmentsByDate(medicId, date);
-        List<Appointment> patientsAppointments = findAll(
-                null, patientId, patientFrom, patientTo, false, 1, 1000).getItems();
+        LocalDateTime startOfDay = date.atStartOfDay();
+        LocalDateTime endOfDay = date.atTime(23, 59, 59);
+        List<Appointment> medicsAppointments = appointmentDao.findAll(medicId, null, startOfDay, endOfDay, false);
+        List<Appointment> patientsAppointments = appointmentDao.findAll(null, patientId, patientFrom, patientTo, false);
 
         long durationMinutes = toMinutes(medicService.getAppointmentDuration(medicId));
         if (durationMinutes <= 0) {
@@ -535,6 +522,60 @@ public class AppointmentServiceImpl implements AppointmentService {
         boolean owned = appointmentDao.isOwnedByMedicUsername(appointmentId, username);
         LOGGER.debug("Ownership check (medic) for appointment {} and user {}: {}", appointmentId, username, owned);
         return owned;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public boolean canCancelByPatientUsername(UUID appointmentId, String username) {
+        if (appointmentId == null || username == null || username.isBlank()) {
+            LOGGER.warn("Invalid parameters when checking patient cancellation permission for appointment {}", appointmentId);
+            return false;
+        }
+
+        // First check if patient owns the appointment
+        if (!appointmentDao.isOwnedByPatientUsername(appointmentId, username)) {
+            LOGGER.debug("Patient {} does not own appointment {}", username, appointmentId);
+            return false;
+        }
+
+        // Check if appointment is not in the past
+        Optional<Appointment> appointmentOpt = appointmentDao.findById(appointmentId);
+        if (!appointmentOpt.isPresent()) {
+            LOGGER.warn("Appointment {} not found for cancellation permission check", appointmentId);
+            return false;
+        }
+        Appointment appointment = appointmentOpt.get();
+
+        boolean canCancel = appointment.getAppointmentAt().isAfter(LocalDateTime.now());
+        LOGGER.debug("Patient {} can cancel appointment {}: {}", username, appointmentId, canCancel);
+        return canCancel;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public boolean canCancelByMedicUsername(UUID appointmentId, String username) {
+        if (appointmentId == null || username == null || username.isBlank()) {
+            LOGGER.warn("Invalid parameters when checking medic cancellation permission for appointment {}", appointmentId);
+            return false;
+        }
+
+        // First check if medic owns the appointment
+        if (!appointmentDao.isOwnedByMedicUsername(appointmentId, username)) {
+            LOGGER.debug("Medic {} does not own appointment {}", username, appointmentId);
+            return false;
+        }
+
+        // Check if appointment is not in the past
+        Optional<Appointment> appointmentOpt = appointmentDao.findById(appointmentId);
+        if (!appointmentOpt.isPresent()) {
+            LOGGER.warn("Appointment {} not found for cancellation permission check", appointmentId);
+            return false;
+        }
+        Appointment appointment = appointmentOpt.get();
+
+        boolean canCancel = appointment.getAppointmentAt().isAfter(LocalDateTime.now());
+        LOGGER.debug("Medic {} can cancel appointment {}: {}", username, appointmentId, canCancel);
+        return canCancel;
     }
 
     @Transactional(readOnly = true)

@@ -66,6 +66,11 @@
                                         <form:form modelAttribute="scheduleForm" method="post"
                                             class="space-y-6" id="scheduleForm">
                                         
+                                        <form:hidden path="medicId" />
+                                        
+                                        <!-- Global form errors (e.g., schedule overlap) -->
+                                        <form:errors path="*" element="div" cssClass="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3 mb-6" />
+                                        
                                         <!-- Weekday Selection -->
                                         <div>
                                             <label class="block text-sm font-medium text-ink mb-3">

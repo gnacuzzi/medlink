@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
+import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.RequestPrescriptionDao;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.RequestPrescription;
@@ -24,12 +25,12 @@ public class RequestPrescriptionJpaDao implements RequestPrescriptionDao {
     }
 
     @Override
-    public RequestPrescription findById(UUID id) {
+    public Optional<RequestPrescription> findById(UUID id) {
         if (id == null) {
-            return null;
+            return Optional.empty();
         }
         RequestPrescription requestPrescription = em.find(RequestPrescription.class, id);
-        return requestPrescription;
+        return Optional.ofNullable(requestPrescription);
     }
 
     @Override
@@ -41,9 +42,9 @@ public class RequestPrescriptionJpaDao implements RequestPrescriptionDao {
             int page,
             int pageSize
     ) {
-        final int ps = Math.max(1, pageSize);
-        final int p  = Math.max(1, page);
-        final int offset = (p - 1) * ps;
+        final int ps = PaginationConstants.safePageSize(pageSize);
+        final int p  = PaginationConstants.safePage(page);
+        final int offset = PaginationConstants.calculateOffset(p, ps);
 
         StringBuilder where = new StringBuilder(" WHERE 1=1");
         Map<String, Object> params = new HashMap<>();
@@ -188,10 +189,19 @@ public class RequestPrescriptionJpaDao implements RequestPrescriptionDao {
     }
 
     @Override
-    public RequestPrescription create(RequestPrescription requestPrescription) {
-        if (requestPrescription == null) {
-            throw new IllegalArgumentException("RequestPrescription cannot be null");
+    public RequestPrescription create(UUID oldPrescriptionId, UUID patientId, UUID medicId, String patientReason) {
+        if (oldPrescriptionId == null || patientId == null || medicId == null) {
+            throw new IllegalArgumentException("OldPrescriptionId, PatientId and MedicId cannot be null");
         }
+        
+        RequestPrescription requestPrescription = new RequestPrescription();
+        
+        requestPrescription.setOldPrescription(em.getReference(ar.edu.itba.paw.model.Prescription.class, oldPrescriptionId));
+        requestPrescription.setPatient(em.getReference(ar.edu.itba.paw.model.Patient.class, patientId));
+        requestPrescription.setMedic(em.getReference(ar.edu.itba.paw.model.Medic.class, medicId));
+        requestPrescription.setPatientReason(patientReason);
+        requestPrescription.setStatus(RequestPrescriptionStatus.PENDING);
+        
         em.persist(requestPrescription);
         return requestPrescription;
     }

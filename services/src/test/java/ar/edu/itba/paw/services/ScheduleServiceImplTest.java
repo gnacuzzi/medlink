@@ -14,6 +14,7 @@ import org.mockito.junit.MockitoJUnitRunner;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.Assert.*;
@@ -124,9 +125,14 @@ public class ScheduleServiceImplTest {
         updatedSchedule.setStartTime(newStartTime);
         updatedSchedule.setEndTime(newEndTime);
         
-        when(scheduleDaoMock.findById(scheduleId)).thenReturn(existingSchedule);
+        when(scheduleDaoMock.findById(scheduleId)).thenReturn(Optional.of(existingSchedule));
         when(scheduleDaoMock.hasTimeConflict(MEDIC_ID, newWeekday, newStartTime, newEndTime, scheduleId)).thenReturn(false);
-        when(scheduleDaoMock.update(org.mockito.ArgumentMatchers.any(Schedule.class))).thenReturn(updatedSchedule);
+        when(scheduleDaoMock.update(
+                org.mockito.ArgumentMatchers.eq(scheduleId),
+                org.mockito.ArgumentMatchers.eq(newWeekday),
+                org.mockito.ArgumentMatchers.eq(newStartTime),
+                org.mockito.ArgumentMatchers.eq(newEndTime)))
+                .thenReturn(updatedSchedule);
         
         // 2. Ejercitar la class under test
         Schedule result = scheduleService.updateSchedule(scheduleId, newWeekday, newStartTime, newEndTime);
@@ -145,7 +151,7 @@ public class ScheduleServiceImplTest {
         // 1. Precondiciones
         UUID scheduleId = UUID.randomUUID();
         
-        when(scheduleDaoMock.findById(scheduleId)).thenReturn(null);
+        when(scheduleDaoMock.findById(scheduleId)).thenReturn(Optional.empty());
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
         try {

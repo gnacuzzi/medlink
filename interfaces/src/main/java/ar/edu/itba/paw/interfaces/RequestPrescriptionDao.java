@@ -4,11 +4,12 @@ import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.RequestPrescription;
 import ar.edu.itba.paw.model.RequestPrescriptionStatus;
 
+import java.util.Optional;
 import java.util.UUID;
 
 public interface RequestPrescriptionDao {
 
-    RequestPrescription findById(UUID id);
+    Optional<RequestPrescription> findById(UUID id);
 
     PaginatedResult<RequestPrescription> findAllPaginated(UUID patientId, UUID medicId, UUID oldPrescriptionId, RequestPrescriptionStatus status, int page, int pageSize);
 
@@ -16,7 +17,7 @@ public interface RequestPrescriptionDao {
                                                                           UUID medicId,
                                                                           int page,
                                                                           int pageSize);
-    RequestPrescription create(RequestPrescription requestPrescription);
+    RequestPrescription create(UUID oldPrescriptionId, UUID patientId, UUID medicId, String patientReason);
 
     int count(UUID patientId, UUID medicId, RequestPrescriptionStatus status);
 

@@ -3,10 +3,11 @@ package ar.edu.itba.paw.webapp.form;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotNull;
 import javax.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
+
+import ar.edu.itba.paw.webapp.constraints.NotEmptyFiles;
 
 public class ApproveRequestPrescriptionForm {
 
@@ -21,7 +22,7 @@ public class ApproveRequestPrescriptionForm {
 
     private String doctorNotes;
 
-    @NotNull(message = "{prescriptionFiles.required}")
+    @NotEmptyFiles(message = "{prescriptionFiles.required}")
     private List<MultipartFile> prescriptionFiles;
 
     public UUID getRequestId() {

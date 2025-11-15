@@ -2,9 +2,11 @@ package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.ExamDao;
 import ar.edu.itba.paw.interfaces.FileDao;
+import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.model.Exam;
-import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.ExamStatus;
+import ar.edu.itba.paw.model.PaginatedResult;
+import ar.edu.itba.paw.persistence.utils.SqlLikeUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
@@ -28,9 +30,9 @@ public class ExamJpaDao implements ExamDao {
     }
 
     @Override
-    public Exam findById(UUID id) {
+    public Optional<Exam> findById(UUID id) {
         if (id == null) {
-            return null;
+            return Optional.empty();
         }
 
         Exam exam = em.find(Exam.class, id);
@@ -43,11 +45,11 @@ public class ExamJpaDao implements ExamDao {
             }
         }
 
-        return exam;
+        return Optional.ofNullable(exam);
     }
 
     @Override
-    public List<Exam> findAll(UUID appointmentId, UUID patientId, String type) {
+    public List<Exam> findAll(UUID appointmentId, UUID patientId, String type, ExamStatus status) {
         final StringBuilder jpql = new StringBuilder("SELECT e FROM Exam e WHERE 1=1");
         final Map<String, Object> params = new HashMap<>();
 
@@ -60,8 +62,12 @@ public class ExamJpaDao implements ExamDao {
             params.put("patientId", patientId);
         }
         if (type != null && !type.trim().isEmpty()) {
-            jpql.append(" AND LOWER(e.type) LIKE :type");
-            params.put("type", containsParam(type));
+            jpql.append(" AND LOWER(e.type) LIKE :type ESCAPE '\\'");
+            params.put("type", SqlLikeUtils.escapeLikePattern(type));
+        }
+        if (status != null) {
+            jpql.append(" AND e.status = :status");
+            params.put("status", status);
         }
 
         jpql.append(" ORDER BY e.createdAt DESC");
@@ -76,13 +82,14 @@ public class ExamJpaDao implements ExamDao {
             UUID appointmentId,
             UUID patientId,
             String type,
+            UUID medicId,
+            ExamStatus status,
             int page,
-            int pageSize,
-            UUID medicId
+            int pageSize
     ) {
-        final int safePage = Math.max(1, page);
-        final int safeSize = Math.max(1, pageSize);
-        final int offset   = (safePage - 1) * safeSize;
+        final int safePage = PaginationConstants.safePage(page);
+        final int safeSize = PaginationConstants.safePageSize(pageSize);
+        final int offset   = PaginationConstants.calculateOffset(page, pageSize);
 
         StringBuilder where = new StringBuilder(" WHERE 1=1");
         Map<String, Object> params = new HashMap<>();
@@ -100,8 +107,12 @@ public class ExamJpaDao implements ExamDao {
             params.put("medicId", medicId);
         }
         if (type != null && !type.trim().isEmpty()) {
-            where.append(" AND LOWER(e.type) LIKE LOWER(:type)");
-            params.put("type", "%" + type.trim() + "%");
+            where.append(" AND LOWER(e.type) LIKE LOWER(:type) ESCAPE '\\'");
+            params.put("type", SqlLikeUtils.escapeLikePattern(type));
+        }
+        if (status != null) {
+            where.append(" AND e.status = :status");
+            params.put("status", status.name());
         }
 
         String countSql = "SELECT COUNT(*) FROM exams e" + where;
@@ -143,11 +154,24 @@ public class ExamJpaDao implements ExamDao {
 
 
     @Override
-    public Exam create(Exam exam, UUID orderFolderId, UUID resultFolderId) {
-        if (exam == null) {
-            throw new IllegalArgumentException("Exam cannot be null");
+    public Exam create(UUID patientId, UUID medicId, UUID appointmentId, 
+                       String description, String type, 
+                       UUID orderFolderId, UUID resultFolderId) {
+        if (patientId == null || medicId == null || description == null) {
+            throw new IllegalArgumentException("PatientId, MedicId and Description cannot be null");
         }
 
+        Exam exam = new Exam();
+        
+        exam.setPatient(em.getReference(ar.edu.itba.paw.model.Patient.class, patientId));
+        exam.setMedic(em.getReference(ar.edu.itba.paw.model.Medic.class, medicId));
+        
+        if (appointmentId != null) {
+            exam.setAppointment(em.getReference(ar.edu.itba.paw.model.Appointment.class, appointmentId));
+        }
+        
+        exam.setDescription(description);
+        exam.setType(type);
         exam.setOrderFolderId(orderFolderId);
         exam.setResultFolderId(resultFolderId);
 
@@ -219,6 +243,19 @@ public class ExamJpaDao implements ExamDao {
     }
 
     @Override
+    public long countUniqueMedicsByPatient(UUID patientId) {
+        if (patientId == null) {
+            return 0;
+        }
+
+        TypedQuery<Long> query = em.createQuery(
+                "SELECT COUNT(DISTINCT e.medic.id) FROM Exam e WHERE e.patient.id = :patientId", Long.class);
+        query.setParameter("patientId", patientId);
+
+        return query.getSingleResult();
+    }
+
+    @Override
     public long countPendingExamsByMedic(UUID medicId) {
         if (medicId == null) {
             return 0;
@@ -248,9 +285,9 @@ public class ExamJpaDao implements ExamDao {
     public PaginatedResult<Exam> findPendingObservationsExamsByMedic(UUID medicId, int page, int pageSize) {
         if (medicId == null) throw new IllegalArgumentException("Medic ID cannot be null");
 
-        final int ps = Math.max(1, pageSize);
-        final int p  = Math.max(1, page);
-        final int offset = (p - 1) * ps;
+        final int ps = PaginationConstants.safePageSize(pageSize);
+        final int p  = PaginationConstants.safePage(page);
+        final int offset = PaginationConstants.calculateOffset(page, pageSize);
 
         final String countSql =
                 "SELECT COUNT(*) " +
@@ -325,9 +362,9 @@ public class ExamJpaDao implements ExamDao {
     }
 
     @Override
-    public Exam update(UUID id, Exam exam) {
-        if (id == null || exam == null) {
-            throw new IllegalArgumentException("ID and Exam cannot be null");
+    public Exam update(UUID id, String description, String type, String resultResponse) {
+        if (id == null) {
+            throw new IllegalArgumentException("ID cannot be null");
         }
 
         Exam existingExam = em.find(Exam.class, id);
@@ -336,9 +373,15 @@ public class ExamJpaDao implements ExamDao {
         }
 
         // Actualizar campos del examen existente
-        existingExam.setDescription(exam.getDescription());
-        existingExam.setType(exam.getType());
-        existingExam.setResultResponse(exam.getResultResponse());
+        if (description != null) {
+            existingExam.setDescription(description);
+        }
+        if (type != null) {
+            existingExam.setType(type);
+        }
+        if (resultResponse != null) {
+            existingExam.setResultResponse(resultResponse);
+        }
 
         return em.merge(existingExam);
     }

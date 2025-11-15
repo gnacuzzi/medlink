@@ -13,6 +13,7 @@ import org.mockito.junit.MockitoJUnitRunner;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.Assert.*;
@@ -57,8 +58,8 @@ public class MedicServiceImplTest {
         UUID userId = UUID.randomUUID();
         User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "en");
 
-        when(userServiceMock.findById(userId)).thenReturn(user);
-        when(medicDaoMock.create(org.mockito.ArgumentMatchers.any(Medic.class)))
+        when(userServiceMock.findById(userId)).thenReturn(Optional.of(user));
+        when(medicDaoMock.create(eq(userId), eq(LICENSE_NUMBER), eq(SPECIALTY)))
                 .thenReturn(new Medic(user, LICENSE_NUMBER, SPECIALTY));
 
         // 2. Ejercitar la class under test
@@ -75,7 +76,7 @@ public class MedicServiceImplTest {
         // 1. Precondiciones
         UUID userId = UUID.randomUUID();
         
-        when(userServiceMock.findById(userId)).thenReturn(null);
+        when(userServiceMock.findById(userId)).thenReturn(Optional.empty());
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
         try {
@@ -95,7 +96,7 @@ public class MedicServiceImplTest {
         
         Medic existingMedic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
         
-        when(userServiceMock.findById(userId)).thenReturn(user);
+        when(userServiceMock.findById(userId)).thenReturn(Optional.of(user));
         when(medicDaoMock.findAll(userId, null, null)).thenReturn(List.of(existingMedic));
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
@@ -119,9 +120,9 @@ public class MedicServiceImplTest {
         
         Medic expectedMedic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
         
-        when(userServiceMock.findById(userId)).thenReturn(user);
+        when(userServiceMock.findById(userId)).thenReturn(Optional.of(user));
         when(medicDaoMock.findAll(userId, null, null)).thenReturn(List.of());
-        when(medicDaoMock.create(org.mockito.ArgumentMatchers.any(Medic.class))).thenReturn(expectedMedic);
+        when(medicDaoMock.create(eq(userId), eq(LICENSE_NUMBER), eq(SPECIALTY))).thenReturn(expectedMedic);
         
         // 2. Ejercitar la class under test
         Medic result = medicService.create(userId, licenseWithSpaces, specialtyWithSpaces);
@@ -154,8 +155,8 @@ public class MedicServiceImplTest {
         updatedMedic.setPostalCode(newPostalCode);
         updatedMedic.setCountry(newCountry);
 
-        when(medicDaoMock.findById(medicId)).thenReturn(existingMedic);
-        when(medicDaoMock.update(org.mockito.ArgumentMatchers.any(Medic.class))).thenReturn(updatedMedic);
+        when(medicDaoMock.findById(medicId)).thenReturn(Optional.of(existingMedic));
+        when(medicDaoMock.update(eq(medicId), eq(newLicense), eq(newSpecialty), eq(newAddress), eq(newCity), eq(newPostalCode), eq(newCountry))).thenReturn(updatedMedic);
 
         // 2. Ejercitar la class under test
         Medic result = medicService.update(medicId, newLicense, newSpecialty, newAddress, newCity, newPostalCode, newCountry);
@@ -175,7 +176,7 @@ public class MedicServiceImplTest {
         // 1. Precondiciones
         UUID medicId = UUID.randomUUID();
         
-        when(medicDaoMock.findById(medicId)).thenReturn(null);
+        when(medicDaoMock.findById(medicId)).thenReturn(Optional.empty());
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
         try {
@@ -200,8 +201,8 @@ public class MedicServiceImplTest {
         Medic updatedMedic = new Medic(user, "MP999888", "Neurología");
         updatedMedic.setId(medicId);
         
-        when(medicDaoMock.findById(medicId)).thenReturn(existingMedic);
-        when(medicDaoMock.update(org.mockito.ArgumentMatchers.any(Medic.class))).thenReturn(updatedMedic);
+        when(medicDaoMock.findById(medicId)).thenReturn(Optional.of(existingMedic));
+        when(medicDaoMock.update(eq(medicId), eq("MP999888"), eq("Neurología"), eq(null), eq(null), eq(null), eq(null))).thenReturn(updatedMedic);
         
         // 2. Ejercitar la class under test
         Medic result = medicService.update(medicId, licenseWithSpaces, specialtyWithSpaces, null, null, null, null);
@@ -229,7 +230,7 @@ public class MedicServiceImplTest {
         
         when(medicDaoMock.findAll(null, null, LICENSE_NUMBER)).thenReturn(List.of(existingMedic));
         when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of(user));
-        when(medicDaoMock.update(org.mockito.ArgumentMatchers.any(Medic.class))).thenReturn(updatedMedic);
+        when(medicDaoMock.update(eq(existingMedic.getId()), eq(LICENSE_NUMBER), eq(newSpecialty), eq("Av. Example 123"), eq("City"), eq("12345"), eq("Country"))).thenReturn(updatedMedic);
         
         // 2. Ejercitar la class under test
         Medic result = medicService.createOrUpdateMedic(ID_NUMBER, "Updated Name", "Updated Last",
@@ -255,7 +256,7 @@ public class MedicServiceImplTest {
         when(medicDaoMock.findAll(null, null, LICENSE_NUMBER)).thenReturn(List.of());
         when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of());
         when(userServiceMock.create(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, "password", "en")).thenReturn(newUser);
-        when(medicDaoMock.create(org.mockito.ArgumentMatchers.any(Medic.class))).thenReturn(newMedic);
+        when(medicDaoMock.create(eq(newUser.getId()), eq(LICENSE_NUMBER), eq(SPECIALTY))).thenReturn(newMedic);
         
         // 2. Ejercitar la class under test
         Medic result = medicService.createOrUpdateMedic(ID_NUMBER, FIRST, LAST,
@@ -281,7 +282,7 @@ public class MedicServiceImplTest {
         
         when(medicDaoMock.findAll(null, null, LICENSE_NUMBER)).thenReturn(List.of());
         when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of(existingUser));
-        when(medicDaoMock.create(org.mockito.ArgumentMatchers.any(Medic.class))).thenReturn(newMedic);
+        when(medicDaoMock.create(eq(userId), eq(LICENSE_NUMBER), eq(SPECIALTY))).thenReturn(newMedic);
         
         // 2. Ejercitar la class under test
         Medic result = medicService.createOrUpdateMedic(ID_NUMBER, "Updated Name", "Updated Last",
@@ -342,7 +343,7 @@ public class MedicServiceImplTest {
         updatedMedic.setCountry(country);
         updatedMedic.setAppointmentDuration(duration);
         
-        when(medicDaoMock.findById(medicId)).thenReturn(existingMedic);
+        when(medicDaoMock.findById(medicId)).thenReturn(Optional.of(existingMedic));
         when(medicDaoMock.updateOfficeData(medicId, officeName, address, city, postalCode, country, duration))
                 .thenReturn(updatedMedic);
         
@@ -363,7 +364,7 @@ public class MedicServiceImplTest {
         // 1. Precondiciones
         UUID medicId = UUID.randomUUID();
         
-        when(medicDaoMock.findById(medicId)).thenReturn(null);
+        when(medicDaoMock.findById(medicId)).thenReturn(Optional.empty());
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
         try {
@@ -397,7 +398,7 @@ public class MedicServiceImplTest {
         Medic existingMedic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
         existingMedic.setId(medicId);
         
-        when(medicDaoMock.findById(medicId)).thenReturn(existingMedic);
+        when(medicDaoMock.findById(medicId)).thenReturn(Optional.of(existingMedic));
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
         try {
@@ -422,7 +423,7 @@ public class MedicServiceImplTest {
         Medic updatedMedic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
         updatedMedic.setId(medicId);
         
-        when(medicDaoMock.findById(medicId)).thenReturn(existingMedic);
+        when(medicDaoMock.findById(medicId)).thenReturn(Optional.of(existingMedic));
         when(medicDaoMock.updateOfficeData(medicId, "Office Name", "Av. Corrientes 1234", null, null, null, null))
                 .thenReturn(updatedMedic);
         

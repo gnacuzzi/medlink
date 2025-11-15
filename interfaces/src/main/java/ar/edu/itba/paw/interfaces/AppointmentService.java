@@ -9,10 +9,11 @@ import ar.edu.itba.paw.model.TimeSlotDto;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface AppointmentService {
-    Appointment findById(UUID id);
+    Optional<Appointment> findById(UUID id);
 
     PaginatedResult<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate, LocalDateTime endDate, boolean isDescending,
             int page, int pageSize);
@@ -35,13 +36,15 @@ public interface AppointmentService {
     
     boolean isAppointmentInPast(UUID appointmentId);
 
-    List<Appointment> getMedicAppointmentsByDate(UUID medicId, LocalDate date);
-
     List<TimeSlotDto> getTimeSlotsAvailableByDate(UUID medicId, UUID patientId, LocalDate date);
 
     boolean isOwnedByPatientUsername(UUID appointmentId, String username);
 
     boolean isOwnedByMedicUsername(UUID appointmentId, String username);
+
+    boolean canCancelByPatientUsername(UUID appointmentId, String username);
+
+    boolean canCancelByMedicUsername(UUID appointmentId, String username);
 
     long countPendingAppointmentsByMedic(UUID medicId);
 

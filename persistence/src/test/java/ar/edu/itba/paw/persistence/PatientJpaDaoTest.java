@@ -20,11 +20,13 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertFalse;
 
 @RunWith(SpringJUnit4ClassRunner.class)
 @ContextConfiguration(classes = {TestConfig.class})
@@ -120,7 +122,7 @@ public class PatientJpaDaoTest {
         User user = getUser();
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.create(new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, "AFF999999"));
+        Patient patient = patientDao.create(user.getId(), COVERAGE_NAME, COVERAGE_PLAN, "AFF999999");
         em.flush();
 
         //3. Postcondiciones
@@ -231,10 +233,11 @@ public class PatientJpaDaoTest {
         String userId = getUserIdByEmail(EMAIL);
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.findByUserId(java.util.UUID.fromString(userId));
+        Optional<Patient> patientOpt = patientDao.findByUserId(java.util.UUID.fromString(userId));
 
         // 3. Postcondiciones
-        assertNotNull(patient);
+        assertTrue(patientOpt.isPresent());
+        Patient patient = patientOpt.get();
         assertEquals(java.util.UUID.fromString(userId), patient.getUser().getId());
         assertEquals(AFFILIATE_NUMBER, patient.getAffiliateNumber());
     }
@@ -246,10 +249,10 @@ public class PatientJpaDaoTest {
         java.util.UUID invalidUserId = java.util.UUID.randomUUID();
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.findByUserId(invalidUserId);
+        Optional<Patient> patient = patientDao.findByUserId(invalidUserId);
 
         // 3. Postcondiciones
-        Assert.assertNull(patient);
+        assertFalse(patient.isPresent());
     }
 
     @Rollback
@@ -259,10 +262,11 @@ public class PatientJpaDaoTest {
         UUID patientId = getPatientId1();
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.findById(patientId);
+        Optional<Patient> patientOpt = patientDao.findById(patientId);
 
         // 3. Postcondiciones
-        assertNotNull(patient);
+        assertTrue(patientOpt.isPresent());
+        Patient patient = patientOpt.get();
         assertEquals(patientId, patient.getId());
         assertEquals(AFFILIATE_NUMBER, patient.getAffiliateNumber());
         assertEquals(COVERAGE_NAME, patient.getCoverageName());
@@ -275,10 +279,10 @@ public class PatientJpaDaoTest {
         java.util.UUID invalidId = java.util.UUID.randomUUID();
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.findById(invalidId);
+        Optional<Patient> patient = patientDao.findById(invalidId);
 
         // 3. Postcondiciones
-        Assert.assertNull(patient);
+        assertFalse(patient.isPresent());
     }
 
     @Rollback
@@ -287,10 +291,11 @@ public class PatientJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.findByEmail(EMAIL);
+        Optional<Patient> patientOpt = patientDao.findByEmail(EMAIL);
 
         // 3. Postcondiciones
-        assertNotNull(patient);
+        assertTrue(patientOpt.isPresent());
+        Patient patient = patientOpt.get();
         assertEquals(EMAIL, patient.getUser().getEmail());
         assertEquals(AFFILIATE_NUMBER, patient.getAffiliateNumber());
         assertEquals(COVERAGE_NAME, patient.getCoverageName());
@@ -302,10 +307,10 @@ public class PatientJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.findByEmail(INVALID_EMAIL);
+        Optional<Patient> patient = patientDao.findByEmail(INVALID_EMAIL);
 
         // 3. Postcondiciones
-        Assert.assertNull(patient);
+        assertFalse(patient.isPresent());
     }
 
     @Rollback
@@ -313,14 +318,13 @@ public class PatientJpaDaoTest {
     public void testUpdate(){
         // 1. Precondiciones
         String patientId = getPatientId1().toString();
-        Patient patient = patientDao.findById(java.util.UUID.fromString(patientId));
+        Optional<Patient> patientOpt = patientDao.findById(java.util.UUID.fromString(patientId));
+        assertTrue(patientOpt.isPresent());
+        Patient patient = patientOpt.get();
 
         // 2. Ejercitar la class under test
-        patient.setCoverageName(NEW_COVERAGE_NAME);
-        patient.setCoveragePlan(NEW_COVERAGE_PLAN);
-        patient.setAffiliateNumber(NEW_AFFILIATE_NUMBER);
-
-        Patient updatedPatient = patientDao.update(patient);
+        Patient updatedPatient = patientDao.update(java.util.UUID.fromString(patientId), 
+                NEW_COVERAGE_NAME, NEW_COVERAGE_PLAN, NEW_AFFILIATE_NUMBER);
 
         // 3. Postcondiciones
         assertNotNull(updatedPatient);

@@ -21,6 +21,7 @@ import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static ar.edu.itba.paw.persistence.TestUtils.*;
@@ -144,8 +145,8 @@ public class AppointmentJpaDaoTest {
         em.flush();
 
         // 3. Postcondiciones
-        Appointment deletedAppointment = appointmentDao.findById(appointmentId);
-        assertNull(deletedAppointment);
+        Optional<Appointment> deletedAppointment = appointmentDao.findById(appointmentId);
+        assertFalse(deletedAppointment.isPresent());
     }
 
     @Rollback
@@ -153,14 +154,13 @@ public class AppointmentJpaDaoTest {
     public void testUpdate(){
         // 1. Precondiciones
         UUID appointmentId = getAppointmentId();
+        UUID medicId = getMedicId1();
+        UUID patientId = getPatientId1();
 
-        Appointment appointment = appointmentDao.findById(appointmentId);
         LocalDateTime newAppointmentAt = LocalDateTime.now().plusDays(2);
-        appointment.setAppointmentAt(newAppointmentAt);
-        appointment.setReason(UPDATED_REASON);
 
         // 2. Ejercitar la class under test
-        Appointment updatedAppointment = appointmentDao.update(appointment);
+        Appointment updatedAppointment = appointmentDao.update(appointmentId, medicId, patientId, newAppointmentAt, UPDATED_REASON);
 
         // 3. Postcondiciones
         assertNotNull(updatedAppointment);
@@ -210,10 +210,11 @@ public class AppointmentJpaDaoTest {
        UUID patientId = getPatientId1();
 
         // 2. Ejercitar la class under test
-        Appointment foundAppointment = appointmentDao.findById(appointmentId);
+        Optional<Appointment> foundAppointmentOpt = appointmentDao.findById(appointmentId);
 
         // 3. Postcondiciones
-        assertNotNull(foundAppointment);
+        assertTrue(foundAppointmentOpt.isPresent());
+        Appointment foundAppointment = foundAppointmentOpt.get();
         assertEquals(appointmentId, foundAppointment.getId());
         assertEquals(medicId, foundAppointment.getMedic().getId());
         assertEquals(patientId, foundAppointment.getPatient().getId());
@@ -385,6 +386,42 @@ public class AppointmentJpaDaoTest {
         assertEquals(LICENSE_123456, license1Result.getItems().get(0).getLicenseNumber());
         assertEquals(medicId1, license1Result.getItems().get(0).getId());
 
+    }
+
+    @Rollback
+    @Test
+    public void testFindMedicsByPatientNoDuplicatesWithMultipleAppointments(){
+        // 1. Precondiciones - Bug específico: un médico con múltiples turnos
+        UUID patientId = getPatientId1();
+        UUID medicId1 = getMedicId1();
+        UUID medicId2 = getMedicId2();
+        
+        // Crear 3 turnos adicionales con el mismo médico para el mismo paciente
+        LocalDateTime futureDate1 = LocalDateTime.now().plusDays(10).withHour(10).withMinute(0);
+        LocalDateTime futureDate2 = LocalDateTime.now().plusDays(11).withHour(14).withMinute(0);
+        LocalDateTime futureDate3 = LocalDateTime.now().plusDays(12).withHour(16).withMinute(0);
+        
+        appointmentDao.create(medicId1, patientId, futureDate1, "Extra appointment 1");
+        appointmentDao.create(medicId1, patientId, futureDate2, "Extra appointment 2");
+        appointmentDao.create(medicId1, patientId, futureDate3, "Extra appointment 3");
+        em.flush();
+
+        // 2. Ejercitar la class under test - pageSize=5 (menor que el total de appointments=6)
+        PaginatedResult<Medic> page1 = appointmentDao.findMedicsByPatient(patientId, null, null, 1, 5);
+
+        // 3. Postcondiciones - debe devolver solo 2 médicos ÚNICOS (sin duplicados)
+        assertNotNull(page1);
+        assertEquals(2, page1.getTotalItems()); // Total único de médicos
+        assertEquals(2, page1.getItems().size()); // Debe mostrar los 2 médicos en página 1
+        
+        // Verificar que no hay duplicados en los IDs
+        List<UUID> foundMedicIds = page1.getItems().stream()
+                .map(Medic::getId)
+                .collect(java.util.stream.Collectors.toList());
+        
+        assertEquals(2, foundMedicIds.stream().distinct().count()); // Debe haber 2 IDs únicos
+        assertTrue(foundMedicIds.contains(medicId1));
+        assertTrue(foundMedicIds.contains(medicId2));
     }
 
     @Rollback

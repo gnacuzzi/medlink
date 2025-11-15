@@ -1,20 +1,21 @@
 package ar.edu.itba.paw.persistence;
 
+import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.PatientDao;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.User;
+import ar.edu.itba.paw.persistence.utils.SqlLikeUtils;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.persistence.Query;
 import javax.persistence.TypedQuery;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -24,28 +25,28 @@ public class PatientJpaDao implements PatientDao {
     private EntityManager em;
 
     @Override
-    public Patient findByUserId(UUID userId) {
+    public Optional<Patient> findByUserId(UUID userId) {
         TypedQuery<Patient> query = em.createQuery(
             "SELECT p FROM Patient p WHERE p.user.id = :userId", Patient.class);
         query.setParameter("userId", userId);
         
         List<Patient> results = query.getResultList();
-        return results.isEmpty() ? null : results.get(0);
+        return results.isEmpty() ? Optional.empty() : Optional.of(results.get(0));
     }
 
     @Override
-    public Patient findById(UUID id) {
-        return em.find(Patient.class, id);
+    public Optional<Patient> findById(UUID id) {
+        return Optional.ofNullable(em.find(Patient.class, id));
     }
 
     @Override
-    public Patient findByEmail(String email) {
+    public Optional<Patient> findByEmail(String email) {
         TypedQuery<Patient> query = em.createQuery(
             "SELECT p FROM Patient p WHERE p.user.email = :email", Patient.class);
         query.setParameter("email", email);
         
         List<Patient> results = query.getResultList();
-        return results.isEmpty() ? null : results.get(0);
+        return results.isEmpty() ? Optional.empty() : Optional.of(results.get(0));
     }
 
     @Override
@@ -58,16 +59,16 @@ public class PatientJpaDao implements PatientDao {
             params.put("userId", userId);
         }
         if (affiliateNumber != null && !affiliateNumber.trim().isEmpty()) {
-            jpql.append(" AND LOWER(p.affiliateNumber) LIKE :affiliateNumber");
-            params.put("affiliateNumber", containsParam(affiliateNumber));
+            jpql.append(" AND LOWER(p.affiliateNumber) LIKE :affiliateNumber ESCAPE '\\'");
+            params.put("affiliateNumber", SqlLikeUtils.escapeLikePattern(affiliateNumber));
         }
         if (idNumber != null && !idNumber.trim().isEmpty()) {
-            jpql.append(" AND LOWER(p.user.idNumber) LIKE :idNumber");
-            params.put("idNumber", containsParam(idNumber));
+            jpql.append(" AND LOWER(p.user.idNumber) LIKE :idNumber ESCAPE '\\'");
+            params.put("idNumber", SqlLikeUtils.escapeLikePattern(idNumber));
         }
         if (coverageName != null && !coverageName.trim().isEmpty()) {
-            jpql.append(" AND LOWER(p.coverageName) LIKE :coverageName");
-            params.put("coverageName", containsParam(coverageName));
+            jpql.append(" AND LOWER(p.coverageName) LIKE :coverageName ESCAPE '\\'");
+            params.put("coverageName", SqlLikeUtils.escapeLikePattern(coverageName));
         }
 
         jpql.append(" ORDER BY p.user.lastName, p.user.firstName");
@@ -86,9 +87,9 @@ public class PatientJpaDao implements PatientDao {
             int page,
             int pageSize
     ) {
-        final int safePage = Math.max(1, page);
-        final int safeSize = Math.max(1, pageSize);
-        final int offset   = (safePage - 1) * safeSize;
+        final int safePage = PaginationConstants.safePage(page);
+        final int safeSize = PaginationConstants.safePageSize(pageSize);
+        final int offset   = PaginationConstants.calculateOffset(page, pageSize);
 
         StringBuilder where = new StringBuilder(" WHERE 1=1");
         Map<String, Object> params = new HashMap<>();
@@ -98,16 +99,16 @@ public class PatientJpaDao implements PatientDao {
             params.put("userId", userId);
         }
         if (affiliateNumber != null && !affiliateNumber.trim().isEmpty()) {
-            where.append(" AND p.affiliate_number LIKE :affiliateNumber");
-            params.put("affiliateNumber", "%" + affiliateNumber.trim() + "%");
+            where.append(" AND p.affiliate_number LIKE :affiliateNumber ESCAPE '\\'");
+            params.put("affiliateNumber", SqlLikeUtils.escapeLikePattern(affiliateNumber));
         }
         if (idNumber != null && !idNumber.trim().isEmpty()) {
-            where.append(" AND u.id_number LIKE :idNumber");
-            params.put("idNumber", "%" + idNumber.trim() + "%");
+            where.append(" AND u.id_number LIKE :idNumber ESCAPE '\\'");
+            params.put("idNumber", SqlLikeUtils.escapeLikePattern(idNumber));
         }
         if (coverageName != null && !coverageName.trim().isEmpty()) {
-            where.append(" AND LOWER(p.coverage_name) LIKE LOWER(:coverageName)");
-            params.put("coverageName", "%" + coverageName.trim() + "%");
+            where.append(" AND LOWER(p.coverage_name) LIKE LOWER(:coverageName) ESCAPE '\\'");
+            params.put("coverageName", SqlLikeUtils.escapeLikePattern(coverageName));
         }
 
         String countSql =
@@ -151,13 +152,34 @@ public class PatientJpaDao implements PatientDao {
     }
 
     @Override
-    public Patient create(Patient patient) {
+    public Patient create(UUID userId, String coverageName, String coveragePlan, String affiliateNumber) {
+        if (userId == null) {
+            throw new IllegalArgumentException("User ID cannot be null");
+        }
+        User user = em.getReference(User.class, userId);
+        Patient patient = new Patient(user, coverageName, coveragePlan, affiliateNumber);
         em.persist(patient);
         return patient;
     }
 
     @Override
-    public Patient update(Patient patient) {
+    public Patient update(UUID id, String coverageName, String coveragePlan, String affiliateNumber) {
+        if (id == null) {
+            throw new IllegalArgumentException("Patient ID cannot be null");
+        }
+        Patient patient = em.find(Patient.class, id);
+        if (patient == null) {
+            throw new IllegalArgumentException("Patient not found with ID: " + id);
+        }
+        if (coverageName != null) {
+            patient.setCoverageName(coverageName);
+        }
+        if (coveragePlan != null) {
+            patient.setCoveragePlan(coveragePlan);
+        }
+        if (affiliateNumber != null) {
+            patient.setAffiliateNumber(affiliateNumber);
+        }
         return em.merge(patient);
     }
 
@@ -167,11 +189,5 @@ public class PatientJpaDao implements PatientDao {
         if (patient != null) {
             em.remove(patient);
         }
-    }
-
-    private static String containsParam(final String raw) {
-        final String s = raw.trim().toLowerCase(java.util.Locale.ROOT);
-        final String escaped = s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-        return "%" + escaped + "%";
     }
 }

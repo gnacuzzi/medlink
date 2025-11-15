@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
 @Controller
@@ -65,13 +66,6 @@ public class MedicController {
         if (licenseNumber != null && licenseNumber.isEmpty()) {
             licenseNumber = null;
             LOGGER.info("Empty licenseNumber parameter normalized to null");
-        }
-
-        if (currentPatient == null) {
-            LOGGER.error("Patient profile not found for authenticated user");
-            mav.addObject("error", "Patient profile not found for current user");
-            mav.addObject("medicsbypatient", java.util.Collections.emptyList());
-            return mav;
         }
 
         LOGGER.info("Found patient profile for user {}, patient ID: {} - fetching associated medics",
@@ -128,17 +122,18 @@ public class MedicController {
 
         mav.addObject("showPastAppointments", showPastAppointments);
 
-        final Medic medic = medicService.findById(id);
-        if (medic == null) {
+        final Optional<Medic> medicOpt = medicService.findById(id);
+        if (!medicOpt.isPresent()) {
             LOGGER.warn("Medic not found for ID: {} (requested by user: {})", id, currentPatient.getEmail());
             throw new PageNotFoundException();
         }
+        final Medic medic = medicOpt.get();
 
         LOGGER.info("Successfully found medic: {} {} (ID: {}, license: {})",
                 medic.getFirstName(), medic.getLastName(), id, medic.getLicenseNumber());
         mav.addObject("medic", medic);
 
-        final PaginatedResult<Exam> paginatedExams = examService.findAllPaginated(null, currentRoleId, null, examPage, examSize, id);
+        final PaginatedResult<Exam> paginatedExams = examService.findAllPaginated(null, currentRoleId, null, id, null, examPage, examSize);
 
         LOGGER.info("Retrieved {} exams for medic ID: {} (page {} of {}, total: {})",
                 paginatedExams.getItems().size(), id,

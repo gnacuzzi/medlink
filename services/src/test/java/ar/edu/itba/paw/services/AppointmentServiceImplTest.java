@@ -6,10 +6,7 @@ import ar.edu.itba.paw.interfaces.ScheduleService;
 import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Patient;
-import ar.edu.itba.paw.model.PaginatedResult;
-import ar.edu.itba.paw.model.Schedule;
 import ar.edu.itba.paw.model.TimeSlotDto;
-import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.model.exceptions.AppointmentConflictException;
 import ar.edu.itba.paw.model.exceptions.AppointmentNotFoundException;
 import ar.edu.itba.paw.model.exceptions.InvalidAppointmentTimeException;
@@ -20,11 +17,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.Assert.*;
@@ -41,9 +37,6 @@ public class AppointmentServiceImplTest {
     private static final LocalDateTime FUTURE_APPOINTMENT = LocalDateTime.now().plusDays(1).withHour(10).withMinute(0).withSecond(0).withNano(0);
     private static final LocalDateTime PAST_APPOINTMENT = LocalDateTime.now().minusHours(1);
     private static final LocalDate APPOINTMENT_DATE = LocalDate.now().plusDays(1);
-    private static final DayOfWeek MONDAY = DayOfWeek.MONDAY;
-    private static final LocalTime MORNING_TIME = LocalTime.of(10, 0);
-    private static final LocalTime APPOINTMENT_DURATION = LocalTime.of(0, 30); // 30 minutos
 
     @InjectMocks
     private AppointmentServiceImpl appointmentService;
@@ -161,6 +154,7 @@ public class AppointmentServiceImplTest {
         // 1. Precondiciones
         UUID appointmentId = UUID.randomUUID();
         LocalDateTime newAppointmentTime = FUTURE_APPOINTMENT.plusHours(1);
+        String updatedReason = "Updated reason";
         
         Appointment existingAppointment = new Appointment();
         existingAppointment.setId(appointmentId);
@@ -174,15 +168,27 @@ public class AppointmentServiceImplTest {
         updatedAppointment.setMedic(new Medic(MEDIC_ID));
         updatedAppointment.setPatient(new Patient(PATIENT_ID));
         updatedAppointment.setAppointmentAt(newAppointmentTime);
-        updatedAppointment.setReason("Updated reason");
+        updatedAppointment.setReason(updatedReason);
         
-        when(appointmentDaoMock.findById(appointmentId)).thenReturn(existingAppointment);
+        Appointment returnedAppointment = new Appointment();
+        returnedAppointment.setId(appointmentId);
+        returnedAppointment.setMedic(new Medic(MEDIC_ID));
+        returnedAppointment.setPatient(new Patient(PATIENT_ID));
+        returnedAppointment.setAppointmentAt(newAppointmentTime);
+        returnedAppointment.setReason(updatedReason);
+        
+        when(appointmentDaoMock.findById(appointmentId)).thenReturn(Optional.of(existingAppointment));
         when(scheduleServiceMock.isMedicAvailable(MEDIC_ID, newAppointmentTime.getDayOfWeek(), newAppointmentTime.toLocalTime()))
                 .thenReturn(true);
         when(appointmentDaoMock.hasConflictingAppointment(MEDIC_ID, newAppointmentTime, appointmentId))
                 .thenReturn(false);
-        when(appointmentDaoMock.update(org.mockito.ArgumentMatchers.any(Appointment.class)))
-                .thenReturn(updatedAppointment);
+        when(appointmentDaoMock.update(
+                org.mockito.ArgumentMatchers.eq(appointmentId),
+                org.mockito.ArgumentMatchers.eq(MEDIC_ID),
+                org.mockito.ArgumentMatchers.eq(PATIENT_ID),
+                org.mockito.ArgumentMatchers.eq(newAppointmentTime),
+                org.mockito.ArgumentMatchers.eq(updatedReason)))
+                .thenReturn(returnedAppointment);
         
         // 2. Ejercitar la class under test
         Appointment result = appointmentService.update(updatedAppointment);
@@ -191,7 +197,7 @@ public class AppointmentServiceImplTest {
         assertNotNull(result);
         assertEquals(appointmentId, result.getId());
         assertEquals(newAppointmentTime, result.getAppointmentAt());
-        assertEquals("Updated reason", result.getReason());
+        assertEquals(updatedReason, result.getReason());
     }
     
     @Test
@@ -206,7 +212,7 @@ public class AppointmentServiceImplTest {
         appointment.setAppointmentAt(FUTURE_APPOINTMENT);
         appointment.setReason(REASON);
         
-        when(appointmentDaoMock.findById(appointmentId)).thenReturn(null);
+        when(appointmentDaoMock.findById(appointmentId)).thenReturn(Optional.empty());
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
         try {
@@ -230,69 +236,6 @@ public class AppointmentServiceImplTest {
         }
     }
 
-    @Test
-    public void testGetMedicAppointmentsByDateSuccess(){
-        // 1. Precondiciones
-        Appointment appointment1 = new Appointment();
-        appointment1.setId(UUID.randomUUID());
-        appointment1.setMedic(new Medic(MEDIC_ID));
-        appointment1.setAppointmentAt(APPOINTMENT_DATE.atTime(10, 0));
-        
-        Appointment appointment2 = new Appointment();
-        appointment2.setId(UUID.randomUUID());
-        appointment2.setMedic(new Medic(MEDIC_ID));
-        appointment2.setAppointmentAt(APPOINTMENT_DATE.atTime(15, 0));
-        
-        List<Appointment> expectedAppointments = List.of(appointment1, appointment2);
-        
-        PaginatedResult<Appointment> paginatedResult = new PaginatedResult<>(expectedAppointments, 1, 1000, 2, 1);
-        
-        when(appointmentDaoMock.findAll(
-                org.mockito.ArgumentMatchers.eq(MEDIC_ID),
-                org.mockito.ArgumentMatchers.isNull(),
-                org.mockito.ArgumentMatchers.any(LocalDateTime.class),
-                org.mockito.ArgumentMatchers.any(LocalDateTime.class),
-                org.mockito.ArgumentMatchers.eq(false),
-                org.mockito.ArgumentMatchers.eq(1),
-                org.mockito.ArgumentMatchers.eq(1000)
-        )).thenReturn(paginatedResult);
-        
-        // 2. Ejercitar la class under test
-        List<Appointment> result = appointmentService.getMedicAppointmentsByDate(MEDIC_ID, APPOINTMENT_DATE);
-        
-        // 3. Postcondiciones
-        assertNotNull(result);
-        assertEquals(2, result.size());
-        assertEquals(appointment1.getId(), result.get(0).getId());
-        assertEquals(appointment2.getId(), result.get(1).getId());
-    }
-    
-    @Test
-    public void testGetMedicAppointmentsByDateNullMedicId(){
-        // 1. Precondiciones - medicId es null
-        
-        // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            appointmentService.getMedicAppointmentsByDate(null, APPOINTMENT_DATE);
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Medic ID cannot be null", e.getMessage());
-        }
-    }
-    
-    @Test
-    public void testGetMedicAppointmentsByDateNullDate(){
-        // 1. Precondiciones - date es null
-        
-        // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            appointmentService.getMedicAppointmentsByDate(MEDIC_ID, null);
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Date cannot be null", e.getMessage());
-        }
-    }
-    
     @Test
     public void testGetTimeSlotsAvailableByDateNoSchedule(){
         // 1. Precondiciones - Médico sin horarios
@@ -357,7 +300,7 @@ public class AppointmentServiceImplTest {
         appointment.setAppointmentAt(FUTURE_APPOINTMENT);
         
         when(appointmentDaoMock.findById(appointmentId))
-                .thenReturn(appointment);
+                .thenReturn(Optional.of(appointment));
         
         // 2. Ejercitar la class under test
         boolean result = appointmentService.canUserCancelAppointment(appointmentId, USER_ID, true);
@@ -388,7 +331,7 @@ public class AppointmentServiceImplTest {
         appointment.setAppointmentAt(FUTURE_APPOINTMENT);
         
         when(appointmentDaoMock.findById(appointmentId))
-                .thenReturn(appointment);
+                .thenReturn(Optional.of(appointment));
         
         // 2. Ejercitar la class under test
         boolean result = appointmentService.canUserAccessAppointment(appointmentId, USER_ID, false);
@@ -418,7 +361,7 @@ public class AppointmentServiceImplTest {
         appointment.setAppointmentAt(PAST_APPOINTMENT);
         
         when(appointmentDaoMock.findById(appointmentId))
-                .thenReturn(appointment);
+                .thenReturn(Optional.of(appointment));
         
         // 2. Ejercitar la class under test
         boolean result = appointmentService.isAppointmentInPast(appointmentId);

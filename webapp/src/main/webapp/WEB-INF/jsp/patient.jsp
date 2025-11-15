@@ -5,6 +5,9 @@
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
 
+<%-- Pagination constants - mirroring PaginationConstants.java --%>
+<c:set var="SMALL_PAGE_SIZE" value="5" />
+
                         <spring:message code="patient.status.inprogress" var="inProgress" />
                         <spring:message code="patient.status.completed" var="completed" />
                         <spring:message code="appointment.status.pending" var="appointmentPending" />
@@ -99,7 +102,7 @@
             <c:if test="${not empty paginatedExams}">
                 <c:url value="/patients/${patient.id}" var="patientExamsBaseUrl" />
                 <paw:pagination paginatedResult="${paginatedExams}"
-                    baseUrl="${patientExamsBaseUrl}" defaultSize="5" pageParam="examPage" sizeParam="examSize" />
+                    baseUrl="${patientExamsBaseUrl}" defaultSize="${SMALL_PAGE_SIZE}" pageParam="examPage" sizeParam="examSize" />
             </c:if>
         </paw:studiesSection>
 
@@ -134,7 +137,7 @@
                                     <c:if test="${not empty paginatedPrescriptions}">
                                         <c:url value="/patients/${patient.id}" var="patientPrescriptionsBaseUrl" />
                                         <paw:pagination paginatedResult="${paginatedPrescriptions}"
-                                            baseUrl="${patientPrescriptionsBaseUrl}" defaultSize="5"  pageParam="prescriptionPage" sizeParam="prescriptionçsize"/>
+                                            baseUrl="${patientPrescriptionsBaseUrl}" defaultSize="${SMALL_PAGE_SIZE}"  pageParam="prescriptionPage" sizeParam="prescriptionçsize"/>
                                     </c:if>
                                 </paw:prescriptionsSection>
 
@@ -177,7 +180,7 @@
                                     <c:if test="${not empty paginatedAppointments}">
                                         <c:url value="/patients/${patient.id}" var="patientAppointmentsBaseUrl" />
                                         <paw:pagination paginatedResult="${paginatedAppointments}"
-                                            baseUrl="${patientAppointmentsBaseUrl}" defaultSize="5"/>
+                                            baseUrl="${patientAppointmentsBaseUrl}" defaultSize="${SMALL_PAGE_SIZE}"/>
                                     </c:if>
                                 </paw:appointmentsSection>
                             </div>

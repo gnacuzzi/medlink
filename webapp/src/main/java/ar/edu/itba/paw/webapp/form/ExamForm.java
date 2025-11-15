@@ -8,6 +8,8 @@ import javax.validation.constraints.NotNull;
 
 import org.springframework.web.multipart.MultipartFile;
 
+import ar.edu.itba.paw.webapp.constraints.NotEmptyFiles;
+
 public class ExamForm {
     private UUID appointmentId;
 
@@ -23,7 +25,7 @@ public class ExamForm {
     @NotBlank(message = "{examForm.type.required}")
     private String type;
 
-    @NotNull(message = "{examForm.orderFiles.required}")
+    @NotEmptyFiles(message = "{examForm.orderFiles.required}")
     private List<MultipartFile> orderFiles;
 
     public UUID getAppointmentId() {

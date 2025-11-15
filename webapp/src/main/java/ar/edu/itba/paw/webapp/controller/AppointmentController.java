@@ -155,12 +155,14 @@ public class AppointmentController {
             @ModelAttribute("isPatient") final Boolean isPatient,
             @ModelAttribute("User") final Optional<User> user) {
         LOGGER.info("Appointment detail request for ID: {}", id);
-        final Appointment appointment = appointmentService.findById(id);
+        final Optional<Appointment> appointmentOpt = appointmentService.findById(id);
 
-        if (appointment == null) {
+        if (!appointmentOpt.isPresent()) {
             LOGGER.warn("Appointment not found for ID: {}", id);
             return new ModelAndView("redirect:/appointments");
         }
+
+        final Appointment appointment = appointmentOpt.get();
 
         LOGGER.info("Successfully retrieved appointment {} - patient: {} {}, medic: {} {}, date: {}",
                 id,
@@ -169,7 +171,7 @@ public class AppointmentController {
                 appointment.getAppointmentAt());
 
         // Get exams associated with this appointment
-        final List<Exam> appointmentExams = examService.findAll(id, null, null);
+        final List<Exam> appointmentExams = examService.findAll(id, null, null, null);
         LOGGER.info("Found {} exams associated with appointment {}", appointmentExams.size(), id);
 
         final ModelAndView mav = new ModelAndView("appointment");
@@ -184,7 +186,7 @@ public class AppointmentController {
     public ModelAndView selectAppointmentUser(
             @RequestParam(value = "page", defaultValue = "1") final int page,
             @RequestParam(value = "size", defaultValue = "10") final int size,
-            @RequestParam(value = "showAll", defaultValue = "false") final boolean showAll,
+            @RequestParam(value = "showAll", defaultValue = "true") final boolean showAll,
             // Patient filters
             @RequestParam(value = "affiliateNumber", required = false) final String affiliateNumber,
             @RequestParam(value = "idNumber", required = false) final String idNumber,
@@ -283,16 +285,12 @@ public class AppointmentController {
 
         if (patientFlag) {
             patient = currentPatient;
-            medic = medicService.findById(otherRoleId);
-            if (medic == null) {
-                throw new MedicNotFoundException("Medic with ID " + otherRoleId + " not found");
-            }
+            Optional<Medic> medicOpt = medicService.findById(otherRoleId);
+            medic = medicOpt.orElseThrow(() -> new MedicNotFoundException("Medic with ID " + otherRoleId + " not found"));
         } else {
             medic = currentMedic;
-            patient = patientService.findById(otherRoleId);
-            if (patient == null) {
-                throw new PatientNotFoundException("Patient with ID " + otherRoleId + " not found");
-            }
+            Optional<Patient> patientOpt = patientService.findById(otherRoleId);
+            patient = patientOpt.orElseThrow(() -> new PatientNotFoundException("Patient with ID " + otherRoleId + " not found"));
         }
 
         mav.addObject("medic", medic);
@@ -393,24 +391,10 @@ public class AppointmentController {
             @ModelAttribute("RoleId") final UUID roleId) {
         LOGGER.info("Appointment cancellation request for ID: {}", id);
 
-        if (roleId == null) {
-            LOGGER.error("User role ID is null when cancelling appointment");
-            redirectAttributes.addFlashAttribute("error", "User role not found. Please log in again.");
-            return new ModelAndView("redirect:/appointments");
-        }
-
-        Appointment appointment = appointmentService.findById(id);
-        if (appointment == null) {
+        Optional<Appointment> appointmentOpt = appointmentService.findById(id);
+        if (!appointmentOpt.isPresent()) {
             LOGGER.warn("Appointment not found for cancellation - ID: {}", id);
             redirectAttributes.addFlashAttribute("error", "Appointment not found.");
-            return new ModelAndView("redirect:/appointments");
-        }
-
-        // Check if user can cancel this appointment
-        //todo: deberia ser spring security, moverlo a access checks
-        if (!appointmentService.canUserCancelAppointment(id, roleId, Boolean.TRUE.equals(isPatient))) {
-            LOGGER.warn("User {} does not have permission to cancel appointment {}", roleId, id);
-            redirectAttributes.addFlashAttribute("error", "You don't have permission to cancel this appointment.");
             return new ModelAndView("redirect:/appointments");
         }
 

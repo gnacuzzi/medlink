@@ -71,7 +71,7 @@ public class GlobalModel {
         if (userOpt.isPresent()) {
             final User user = userOpt.get();
             if (user.getId() != null) {
-                return patientService.findByUserId(user.getId());
+                return patientService.findByUserId(user.getId()).orElse(null);
             }
         }
         return null;
@@ -83,7 +83,7 @@ public class GlobalModel {
         if (userOpt.isPresent()) {
             final User user = userOpt.get();
             if (user.getId() != null) {
-                return medicService.findByUserId(user.getId());
+                return medicService.findByUserId(user.getId()).orElse(null);
             }
         }
         return null;
@@ -96,11 +96,11 @@ public class GlobalModel {
             final User user = userOpt.get();
             if (user.getId() != null) {
                 if (isPatient()) {
-                    Patient patient = patientService.findByUserId(user.getId());
-                    return patient != null ? patient.getId() : null;
+                    Optional<Patient> patientOpt = patientService.findByUserId(user.getId());
+                    return patientOpt.map(Patient::getId).orElse(null);
                 } else {
-                    Medic medic = medicService.findByUserId(user.getId());
-                    return medic != null ? medic.getId() : null;
+                    Optional<Medic> medicOpt = medicService.findByUserId(user.getId());
+                    return medicOpt.map(Medic::getId).orElse(null);
                 }
             }
         }
