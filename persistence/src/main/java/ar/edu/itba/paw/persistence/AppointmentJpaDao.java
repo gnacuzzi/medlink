@@ -6,6 +6,7 @@ import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.persistence.utils.SqlLikeUtils;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
@@ -235,13 +236,13 @@ public class AppointmentJpaDao implements AppointmentDao {
         params.put("patientId", patientId);
 
         if (specialty != null && !specialty.trim().isEmpty()) {
-            where.append(" AND LOWER(m.specialty) LIKE LOWER(:specialty)");
-            params.put("specialty", "%" + specialty.trim() + "%");
+            where.append(" AND LOWER(m.specialty) LIKE LOWER(:specialty) ESCAPE '\\'");
+            params.put("specialty", SqlLikeUtils.escapeLikePattern(specialty));
         }
 
         if (licenseNumber != null && !licenseNumber.trim().isEmpty()) {
-            where.append(" AND m.license_number LIKE :licenseNumber");
-            params.put("licenseNumber", "%" + licenseNumber.trim() + "%");
+            where.append(" AND m.license_number LIKE :licenseNumber ESCAPE '\\'");
+            params.put("licenseNumber", SqlLikeUtils.escapeLikePattern(licenseNumber));
         }
 
         String countSql = "SELECT COUNT(DISTINCT m.id) " +
@@ -309,24 +310,24 @@ public class AppointmentJpaDao implements AppointmentDao {
         params.put("medicId", medicId);
 
         if (affiliateNumber != null && !affiliateNumber.trim().isEmpty()) {
-            where.append(" AND p.affiliate_number LIKE :affiliateNumber");
-            params.put("affiliateNumber", "%" + affiliateNumber.trim() + "%");
+            where.append(" AND p.affiliate_number LIKE :affiliateNumber ESCAPE '\\'");
+            params.put("affiliateNumber", SqlLikeUtils.escapeLikePattern(affiliateNumber));
         }
         if (idNumber != null && !idNumber.trim().isEmpty()) {
-            where.append(" AND pu.id_number LIKE :idNumber");
-            params.put("idNumber", "%" + idNumber.trim() + "%");
+            where.append(" AND pu.id_number LIKE :idNumber ESCAPE '\\'");
+            params.put("idNumber", SqlLikeUtils.escapeLikePattern(idNumber));
         }
         if (coverageName != null && !coverageName.trim().isEmpty()) {
-            where.append(" AND LOWER(p.coverage_name) LIKE LOWER(:coverageName)");
-            params.put("coverageName", "%" + coverageName.trim() + "%");
+            where.append(" AND LOWER(p.coverage_name) LIKE LOWER(:coverageName) ESCAPE '\\'");
+            params.put("coverageName", SqlLikeUtils.escapeLikePattern(coverageName));
         }
         if (medicEmail != null && !medicEmail.trim().isEmpty()) {
             where.append(" AND EXISTS (")
                     .append("  SELECT 1 FROM medics m2")
                     .append("  INNER JOIN users mu2 ON m2.user_id = mu2.id")
-                    .append("  WHERE m2.id = a.medic_id AND LOWER(mu2.email) LIKE LOWER(:medicEmail)")
+                    .append("  WHERE m2.id = a.medic_id AND LOWER(mu2.email) LIKE LOWER(:medicEmail) ESCAPE '\\'")
                     .append(")");
-            params.put("medicEmail", "%" + medicEmail.trim() + "%");
+            params.put("medicEmail", SqlLikeUtils.escapeLikePattern(medicEmail));
         }
 
         String countSql =

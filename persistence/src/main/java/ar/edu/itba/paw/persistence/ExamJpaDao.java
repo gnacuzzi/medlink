@@ -6,6 +6,7 @@ import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.ExamStatus;
 import ar.edu.itba.paw.model.PaginatedResult;
+import ar.edu.itba.paw.persistence.utils.SqlLikeUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
@@ -61,8 +62,8 @@ public class ExamJpaDao implements ExamDao {
             params.put("patientId", patientId);
         }
         if (type != null && !type.trim().isEmpty()) {
-            jpql.append(" AND LOWER(e.type) LIKE :type");
-            params.put("type", containsParam(type));
+            jpql.append(" AND LOWER(e.type) LIKE :type ESCAPE '\\'");
+            params.put("type", SqlLikeUtils.escapeLikePattern(type));
         }
         if (status != null) {
             jpql.append(" AND e.status = :status");
@@ -106,8 +107,8 @@ public class ExamJpaDao implements ExamDao {
             params.put("medicId", medicId);
         }
         if (type != null && !type.trim().isEmpty()) {
-            where.append(" AND LOWER(e.type) LIKE LOWER(:type)");
-            params.put("type", "%" + type.trim() + "%");
+            where.append(" AND LOWER(e.type) LIKE LOWER(:type) ESCAPE '\\'");
+            params.put("type", SqlLikeUtils.escapeLikePattern(type));
         }
         if (status != null) {
             where.append(" AND e.status = :status");
@@ -407,14 +408,5 @@ public class ExamJpaDao implements ExamDao {
         if (exam != null) {
             em.remove(exam);
         }
-    }
-
-    private static String containsParam(final String raw) {
-        final String s = raw.trim().toLowerCase(Locale.ROOT);
-        final String escaped = s
-                .replace("\\", "\\\\")
-                .replace("%", "\\%")
-                .replace("_", "\\_");
-        return "%" + escaped + "%";
     }
 }

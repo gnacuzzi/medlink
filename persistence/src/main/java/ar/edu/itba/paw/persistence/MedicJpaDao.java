@@ -6,6 +6,7 @@ import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Schedule;
 import ar.edu.itba.paw.model.User;
+import ar.edu.itba.paw.persistence.utils.SqlLikeUtils;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
@@ -55,8 +56,8 @@ public class MedicJpaDao implements MedicDao {
             params.put("userId", userId);
         }
         if (specialty != null && !specialty.trim().isEmpty()) {
-            jpql.append(" AND LOWER(m.specialty) LIKE :specialty");
-            params.put("specialty", containsParam(specialty));
+            jpql.append(" AND LOWER(m.specialty) LIKE :specialty ESCAPE '\\'");
+            params.put("specialty", SqlLikeUtils.escapeLikePattern(specialty));
         }
         if (licenseNumber != null && !licenseNumber.trim().isEmpty()) {
             jpql.append(" AND m.licenseNumber = :licenseNumber");
@@ -90,12 +91,12 @@ public class MedicJpaDao implements MedicDao {
             params.put("userId", userId);
         }
         if (specialty != null && !specialty.trim().isEmpty()) {
-            where.append(" AND LOWER(m.specialty) LIKE LOWER(:specialty)");
-            params.put("specialty", "%" + specialty.trim() + "%");
+            where.append(" AND LOWER(m.specialty) LIKE LOWER(:specialty) ESCAPE '\\'");
+            params.put("specialty", SqlLikeUtils.escapeLikePattern(specialty));
         }
         if (licenseNumber != null && !licenseNumber.trim().isEmpty()) {
-            where.append(" AND m.license_number LIKE :license");
-            params.put("license", "%" + licenseNumber.trim() + "%");
+            where.append(" AND m.license_number LIKE :license ESCAPE '\\'");
+            params.put("license", SqlLikeUtils.escapeLikePattern(licenseNumber));
         }
 
         String countSql =
@@ -137,13 +138,6 @@ public class MedicJpaDao implements MedicDao {
         List<Medic> medics = dataQ.getResultList();
 
         return new PaginatedResult<>(medics, totalItems, safeSize, safePage, totalPages);
-    }
-
-
-    private static String containsParam(final String raw) {
-        final String s = raw.trim().toLowerCase(java.util.Locale.ROOT);
-        final String escaped = s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-        return "%" + escaped + "%";
     }
 
     @Override

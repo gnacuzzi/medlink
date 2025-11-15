@@ -2,6 +2,7 @@ package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.UserDao;
 import ar.edu.itba.paw.model.User;
+import ar.edu.itba.paw.persistence.utils.SqlLikeUtils;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
@@ -29,15 +30,15 @@ public class UserJpaDao implements UserDao {
 
         if (email != null && !email.isBlank()) {
             jpql.append(" AND LOWER(u.email) LIKE :email ESCAPE '\\'");
-            params.put("email", containsParam(email));
+            params.put("email", SqlLikeUtils.escapeLikePattern(email));
         }
         if (idNumber != null && !idNumber.isBlank()) {
             jpql.append(" AND LOWER(u.idNumber) LIKE :idNumber ESCAPE '\\'");
-            params.put("idNumber", containsParam(idNumber));
+            params.put("idNumber", SqlLikeUtils.escapeLikePattern(idNumber));
         }
         if (mobile != null && !mobile.isBlank()) {
             jpql.append(" AND LOWER(u.mobile) LIKE :mobile ESCAPE '\\'");
-            params.put("mobile", containsParam(mobile));
+            params.put("mobile", SqlLikeUtils.escapeLikePattern(mobile));
         }
 
         jpql.append(" ORDER BY u.lastName ASC, u.firstName ASC");
@@ -46,16 +47,6 @@ public class UserJpaDao implements UserDao {
         params.forEach(q::setParameter);
         return q.getResultList();
     }
-
-    private static String containsParam(final String raw) {
-        final String s = raw.trim().toLowerCase(Locale.ROOT);
-        final String escaped = s
-                .replace("\\", "\\\\")
-                .replace("%", "\\%")
-                .replace("_", "\\_");
-        return "%" + escaped + "%";
-    }
-
 
     @Override
     public boolean isPatient(UUID id) {

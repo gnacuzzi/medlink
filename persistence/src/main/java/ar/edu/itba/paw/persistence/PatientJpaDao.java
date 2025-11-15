@@ -5,17 +5,15 @@ import ar.edu.itba.paw.interfaces.PatientDao;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.User;
+import ar.edu.itba.paw.persistence.utils.SqlLikeUtils;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.persistence.Query;
 import javax.persistence.TypedQuery;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -61,16 +59,16 @@ public class PatientJpaDao implements PatientDao {
             params.put("userId", userId);
         }
         if (affiliateNumber != null && !affiliateNumber.trim().isEmpty()) {
-            jpql.append(" AND LOWER(p.affiliateNumber) LIKE :affiliateNumber");
-            params.put("affiliateNumber", containsParam(affiliateNumber));
+            jpql.append(" AND LOWER(p.affiliateNumber) LIKE :affiliateNumber ESCAPE '\\'");
+            params.put("affiliateNumber", SqlLikeUtils.escapeLikePattern(affiliateNumber));
         }
         if (idNumber != null && !idNumber.trim().isEmpty()) {
-            jpql.append(" AND LOWER(p.user.idNumber) LIKE :idNumber");
-            params.put("idNumber", containsParam(idNumber));
+            jpql.append(" AND LOWER(p.user.idNumber) LIKE :idNumber ESCAPE '\\'");
+            params.put("idNumber", SqlLikeUtils.escapeLikePattern(idNumber));
         }
         if (coverageName != null && !coverageName.trim().isEmpty()) {
-            jpql.append(" AND LOWER(p.coverageName) LIKE :coverageName");
-            params.put("coverageName", containsParam(coverageName));
+            jpql.append(" AND LOWER(p.coverageName) LIKE :coverageName ESCAPE '\\'");
+            params.put("coverageName", SqlLikeUtils.escapeLikePattern(coverageName));
         }
 
         jpql.append(" ORDER BY p.user.lastName, p.user.firstName");
@@ -101,16 +99,16 @@ public class PatientJpaDao implements PatientDao {
             params.put("userId", userId);
         }
         if (affiliateNumber != null && !affiliateNumber.trim().isEmpty()) {
-            where.append(" AND p.affiliate_number LIKE :affiliateNumber");
-            params.put("affiliateNumber", "%" + affiliateNumber.trim() + "%");
+            where.append(" AND p.affiliate_number LIKE :affiliateNumber ESCAPE '\\'");
+            params.put("affiliateNumber", SqlLikeUtils.escapeLikePattern(affiliateNumber));
         }
         if (idNumber != null && !idNumber.trim().isEmpty()) {
-            where.append(" AND u.id_number LIKE :idNumber");
-            params.put("idNumber", "%" + idNumber.trim() + "%");
+            where.append(" AND u.id_number LIKE :idNumber ESCAPE '\\'");
+            params.put("idNumber", SqlLikeUtils.escapeLikePattern(idNumber));
         }
         if (coverageName != null && !coverageName.trim().isEmpty()) {
-            where.append(" AND LOWER(p.coverage_name) LIKE LOWER(:coverageName)");
-            params.put("coverageName", "%" + coverageName.trim() + "%");
+            where.append(" AND LOWER(p.coverage_name) LIKE LOWER(:coverageName) ESCAPE '\\'");
+            params.put("coverageName", SqlLikeUtils.escapeLikePattern(coverageName));
         }
 
         String countSql =
@@ -191,11 +189,5 @@ public class PatientJpaDao implements PatientDao {
         if (patient != null) {
             em.remove(patient);
         }
-    }
-
-    private static String containsParam(final String raw) {
-        final String s = raw.trim().toLowerCase(java.util.Locale.ROOT);
-        final String escaped = s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-        return "%" + escaped + "%";
     }
 }
