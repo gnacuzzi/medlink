@@ -341,13 +341,4 @@ public class ExamJpaDao implements ExamDao {
             em.remove(exam);
         }
     }
-
-    private static String containsParam(final String raw) {
-        final String s = raw.trim().toLowerCase(Locale.ROOT);
-        final String escaped = s
-                .replace("\\", "\\\\")
-                .replace("%", "\\%")
-                .replace("_", "\\_");
-        return "%" + escaped + "%";
-    }
 }
