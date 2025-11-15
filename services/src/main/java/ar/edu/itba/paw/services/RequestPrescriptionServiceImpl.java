@@ -73,13 +73,13 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
                 "Finding paginated requestPrescriptions -  patientId: {}, medicId: {}, oldPrescriptionId: {},  page: {}, pageSize: {}",
                  patientId, medicId, oldPrescriptionId, page, pageSize);
 
-        if (page < 1) {
-            LOGGER.warn("Invalid page number {} provided, defaulting to 1", page);
-            page = 1;
+        if (page < PaginationConstants.MIN_PAGE) {
+            LOGGER.warn("Invalid page number {} provided, defaulting to {}", page, PaginationConstants.DEFAULT_PAGE);
+            page = PaginationConstants.DEFAULT_PAGE;
         }
-        if (pageSize < 1 || pageSize > 100) {
-            LOGGER.warn("Invalid page size {} provided, defaulting to 10", pageSize);
-            pageSize = 10;
+        if (pageSize < PaginationConstants.MIN_PAGE_SIZE || pageSize > PaginationConstants.MAX_PAGE_SIZE) {
+            LOGGER.warn("Invalid page size {} provided, defaulting to {}", pageSize, PaginationConstants.DEFAULT_PAGE_SIZE);
+            pageSize = PaginationConstants.DEFAULT_PAGE_SIZE;
         }
 
         PaginatedResult<RequestPrescription> result = requestPrescriptionDao.findAllPaginated(patientId, medicId, oldPrescriptionId, status, page, pageSize);

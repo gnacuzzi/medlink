@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
+import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.RequestPrescriptionDao;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.RequestPrescription;
@@ -41,9 +42,9 @@ public class RequestPrescriptionJpaDao implements RequestPrescriptionDao {
             int page,
             int pageSize
     ) {
-        final int ps = Math.max(1, pageSize);
-        final int p  = Math.max(1, page);
-        final int offset = (p - 1) * ps;
+        final int ps = PaginationConstants.safePageSize(pageSize);
+        final int p  = PaginationConstants.safePage(page);
+        final int offset = PaginationConstants.calculateOffset(p, ps);
 
         StringBuilder where = new StringBuilder(" WHERE 1=1");
         Map<String, Object> params = new HashMap<>();

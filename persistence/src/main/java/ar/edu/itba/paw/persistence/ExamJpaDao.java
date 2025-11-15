@@ -2,6 +2,7 @@ package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.ExamDao;
 import ar.edu.itba.paw.interfaces.FileDao;
+import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.PaginatedResult;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -79,9 +80,9 @@ public class ExamJpaDao implements ExamDao {
             int pageSize,
             UUID medicId
     ) {
-        final int safePage = Math.max(1, page);
-        final int safeSize = Math.max(1, pageSize);
-        final int offset   = (safePage - 1) * safeSize;
+        final int safePage = PaginationConstants.safePage(page);
+        final int safeSize = PaginationConstants.safePageSize(pageSize);
+        final int offset   = PaginationConstants.calculateOffset(page, pageSize);
 
         StringBuilder where = new StringBuilder(" WHERE 1=1");
         Map<String, Object> params = new HashMap<>();
@@ -247,9 +248,9 @@ public class ExamJpaDao implements ExamDao {
     public PaginatedResult<Exam> findPendingObservationsExamsByMedic(UUID medicId, int page, int pageSize) {
         if (medicId == null) throw new IllegalArgumentException("Medic ID cannot be null");
 
-        final int ps = Math.max(1, pageSize);
-        final int p  = Math.max(1, page);
-        final int offset = (p - 1) * ps;
+        final int ps = PaginationConstants.safePageSize(pageSize);
+        final int p  = PaginationConstants.safePage(page);
+        final int offset = PaginationConstants.calculateOffset(page, pageSize);
 
         final String countSql =
                 "SELECT COUNT(*) " +

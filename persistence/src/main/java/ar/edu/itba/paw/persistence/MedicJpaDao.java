@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.MedicDao;
+import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Schedule;
@@ -76,9 +77,9 @@ public class MedicJpaDao implements MedicDao {
             int page,
             int pageSize
     ) {
-        final int safePage = Math.max(1, page);
-        final int safeSize = Math.max(1, pageSize);
-        final int offset   = (safePage - 1) * safeSize;
+        final int safePage = PaginationConstants.safePage(page);
+        final int safeSize = PaginationConstants.safePageSize(pageSize);
+        final int offset   = PaginationConstants.calculateOffset(page, pageSize);
 
         StringBuilder where = new StringBuilder(" WHERE 1=1");
         Map<String, Object> params = new HashMap<>();

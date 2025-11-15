@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.interfaces.ExamService;
+import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.model.*;
@@ -85,8 +86,8 @@ public class ExamController {
         }
 
         // Validate and sanitize pagination parameters
-        int safePage = page < 1 ? 1 : page;
-        int safeSize = size < 1 ? 10 : (size > 100 ? 100 : size);
+        int safePage = PaginationConstants.safePage(page);
+        int safeSize = PaginationConstants.safePageSize(size);
 
         if (page != safePage || size != safeSize) {
             LOGGER.info("Pagination parameters adjusted - original: page={}, size={}, adjusted: page={}, size={}",

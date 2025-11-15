@@ -2,6 +2,7 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PatientService;
+import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.PrescriptionService;
 import ar.edu.itba.paw.interfaces.RequestPrescriptionService;
 import ar.edu.itba.paw.model.*;
@@ -101,8 +102,8 @@ public class RequestPrescriptionController {
         }
 
         // Validate and sanitize pagination parameters
-        int safePage = page < 1 ? 1 : page;
-        int safeSize = size < 1 ? 10 : (size > 100 ? 100 : size);
+        int safePage = PaginationConstants.safePage(page);
+        int safeSize = PaginationConstants.safePageSize(size);
 
         if (page != safePage || size != safeSize) {
             LOGGER.info("Pagination parameters adjusted - original: page={}, size={}, adjusted: page={}, size={}",
@@ -133,17 +134,17 @@ public class RequestPrescriptionController {
             mav.addObject("hasNext", pageResult.hasNext());
             mav.addObject("hasPrevious", pageResult.hasPrevious());
         } else {
-            PaginatedResult<RequestPrescription> approvedCountRes = requestPrescriptionService.findAllPaginated(effectivePatientId, effectiveMedicId, null, RequestPrescriptionStatus.APPROVED, 1, 1);
+            PaginatedResult<RequestPrescription> approvedCountRes = requestPrescriptionService.findAllPaginated(effectivePatientId, effectiveMedicId, null, RequestPrescriptionStatus.APPROVED, PaginationConstants.DEFAULT_PAGE, PaginationConstants.MIN_PAGE_SIZE);
             int totalApproved = approvedCountRes.getTotalItems();
             PaginatedResult<RequestPrescription> approvedAll = totalApproved > 0
-                    ? requestPrescriptionService.findAllPaginated(effectivePatientId, effectiveMedicId, null, RequestPrescriptionStatus.APPROVED, 1, totalApproved)
-                    : new PaginatedResult<>(Collections.emptyList(), 0, safeSize, 1, 0);
+                    ? requestPrescriptionService.findAllPaginated(effectivePatientId, effectiveMedicId, null, RequestPrescriptionStatus.APPROVED, PaginationConstants.DEFAULT_PAGE, totalApproved)
+                    : new PaginatedResult<>(Collections.emptyList(), 0, safeSize, PaginationConstants.DEFAULT_PAGE, 0);
 
-            PaginatedResult<RequestPrescription> rejectedCountRes = requestPrescriptionService.findAllPaginated(effectivePatientId, effectiveMedicId, null, RequestPrescriptionStatus.REJECTED, 1, 1);
+            PaginatedResult<RequestPrescription> rejectedCountRes = requestPrescriptionService.findAllPaginated(effectivePatientId, effectiveMedicId, null, RequestPrescriptionStatus.REJECTED, PaginationConstants.DEFAULT_PAGE, PaginationConstants.MIN_PAGE_SIZE);
             int totalRejected = rejectedCountRes.getTotalItems();
             PaginatedResult<RequestPrescription> rejectedAll = totalRejected > 0
-                    ? requestPrescriptionService.findAllPaginated(effectivePatientId, effectiveMedicId, null, RequestPrescriptionStatus.REJECTED, 1, totalRejected)
-                    : new PaginatedResult<>(Collections.emptyList(), 0, safeSize, 1, 0);
+                    ? requestPrescriptionService.findAllPaginated(effectivePatientId, effectiveMedicId, null, RequestPrescriptionStatus.REJECTED, PaginationConstants.DEFAULT_PAGE, totalRejected)
+                    : new PaginatedResult<>(Collections.emptyList(), 0, safeSize, PaginationConstants.DEFAULT_PAGE, 0);
 
             List<RequestPrescription> combined = new ArrayList<>();
             combined.addAll(approvedAll.getItems());
@@ -151,7 +152,7 @@ public class RequestPrescriptionController {
 
             int totalCombined = totalApproved + totalRejected;
 
-            int fromIndex = (safePage - 1) * safeSize;
+            int fromIndex = PaginationConstants.calculateOffset(safePage, safeSize);
             int toIndex = Math.min(fromIndex + safeSize, combined.size());
             List<RequestPrescription> pageItems = fromIndex >= combined.size() ? Collections.emptyList() : combined.subList(fromIndex, toIndex);
 

@@ -5,6 +5,7 @@ import ar.edu.itba.paw.interfaces.ExamDao;
 import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.FileService;
 import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.PatientDao;
 import ar.edu.itba.paw.interfaces.MedicDao;
 import ar.edu.itba.paw.model.Exam;
@@ -95,13 +96,13 @@ public class ExamServiceImpl implements ExamService {
             throw new InvalidParameterException("Appointment id and patient id cannot be provided together");
         }
 
-        if (page < 1) {
-            LOGGER.warn("Invalid page number {} provided, defaulting to 1", page);
-            page = 1;
+        if (page < PaginationConstants.MIN_PAGE) {
+            LOGGER.warn("Invalid page number {} provided, defaulting to {}", page, PaginationConstants.DEFAULT_PAGE);
+            page = PaginationConstants.DEFAULT_PAGE;
         }
-        if (pageSize < 1 || pageSize > 100) {
-            LOGGER.warn("Invalid page size {} provided, defaulting to 10", pageSize);
-            pageSize = 10;
+        if (pageSize < PaginationConstants.MIN_PAGE_SIZE || pageSize > PaginationConstants.MAX_PAGE_SIZE) {
+            LOGGER.warn("Invalid page size {} provided, defaulting to {}", pageSize, PaginationConstants.DEFAULT_PAGE_SIZE);
+            pageSize = PaginationConstants.DEFAULT_PAGE_SIZE;
         }
 
         PaginatedResult<Exam> result = examDao.findAllPaginated(appointmentId, patientId, type, page, pageSize,
@@ -120,6 +121,7 @@ public class ExamServiceImpl implements ExamService {
         }
 
         // Get all exams for this medic and filter pending ones
+        // TODO: Agregar filtro en DAO para exámenes pendientes en lugar de usar paginación masiva
         var examResult = examDao.findAllPaginated(null, null, null, 1, 1000, medicId);
         List<Exam> pendingExams = examResult.getItems().stream()
                 .filter(e -> e.getResultFiles() == null || e.getResultFiles().isEmpty())
@@ -152,6 +154,7 @@ public class ExamServiceImpl implements ExamService {
         }
 
         // Get all exams for this patient and filter pending ones
+        // TODO: Agregar filtro en DAO para exámenes pendientes en lugar de usar paginación masiva
         var examResult = examDao.findAllPaginated(null, patientId, null, 1, 1000, null);
         List<Exam> pendingExams = examResult.getItems().stream()
                 .filter(e -> e.getResultFiles() == null || e.getResultFiles().isEmpty())
@@ -184,6 +187,7 @@ public class ExamServiceImpl implements ExamService {
         }
 
         // Get all exams for this patient and count unique medics
+        // TODO: Agregar método específico en DAO para contar médicos únicos en lugar de usar paginación masiva
         var examResult = examDao.findAllPaginated(null, patientId, null, 1, 1000, null);
         long uniqueMedicCount = examResult.getItems().stream()
                 .map(e -> e.getMedic().getId())
@@ -205,12 +209,8 @@ public class ExamServiceImpl implements ExamService {
             throw new InvalidParameterException("Medic ID cannot be null");
         }
 
-        if (page < 1) {
-            page = 1;
-        }
-        if (pageSize < 1 || pageSize > 100) {
-            pageSize = 10;
-        }
+        page = PaginationConstants.safePage(page);
+        pageSize = PaginationConstants.safePageSize(pageSize);
 
         PaginatedResult<Exam> result = examDao.findPendingObservationsExamsByMedic(medicId, page, pageSize);
         LOGGER.info("Found {} exams with results but no observations for medic: {}", 
