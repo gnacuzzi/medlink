@@ -41,31 +41,6 @@ public class PrescriptionJpaDao implements PrescriptionDao {
     }
 
     @Override
-    public List<Prescription> findAll(UUID appointmentId, UUID patientId, Boolean isBought) {
-        final StringBuilder queryBuilder = new StringBuilder("FROM Prescription p WHERE 1=1 ");
-        final Map<String, Object> parameters = new HashMap<>();
-
-        if (appointmentId != null) {
-            queryBuilder.append("AND p.appointment.id = :appointmentId ");
-            parameters.put("appointmentId", appointmentId);
-        }
-        if (patientId != null) {
-            queryBuilder.append("AND p.patient.id = :patientId ");
-            parameters.put("patientId", patientId);
-        }
-        if (isBought != null) {
-            queryBuilder.append("AND p.isBought = :isBought ");
-            parameters.put("isBought", isBought);
-        }
-
-        queryBuilder.append("ORDER BY p.createdAt DESC");
-
-        final TypedQuery<Prescription> query = em.createQuery(queryBuilder.toString(), Prescription.class);
-        parameters.forEach(query::setParameter);
-        return query.getResultList();
-    }
-
-    @Override
     public PaginatedResult<Prescription> findAllPaginated(
             UUID appointmentId,
             UUID patientId,

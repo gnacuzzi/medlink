@@ -12,8 +12,6 @@ public interface PrescriptionService {
 
     Optional<Prescription> findById(UUID id);
 
-    List<Prescription> findAll(UUID appointmentId, UUID patientId, Boolean isBought);
-
     PaginatedResult<Prescription> findAllPaginated(UUID appointmentId, UUID patientId, Boolean isBought, int page, int pageSize,
                                                    UUID medicId);
 

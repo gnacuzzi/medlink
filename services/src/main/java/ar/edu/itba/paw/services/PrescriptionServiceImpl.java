@@ -60,21 +60,6 @@ public class PrescriptionServiceImpl implements PrescriptionService {
 
     @Transactional(readOnly = true)
     @Override
-    public List<Prescription> findAll(UUID appointmentId, UUID patientId, Boolean isBought) {
-        LOGGER.info("Finding prescriptions - appointmentId: {}, patientId: {}, isBought: {}", appointmentId, patientId, isBought);
-
-        if (appointmentId != null && patientId != null) {
-            LOGGER.error("Appointment id and patient id cannot be provided together");
-            throw new InvalidParameterException("Appointment id and patient id cannot be provided together");
-        }
-
-        List<Prescription> prescriptions = prescriptionDao.findAll(appointmentId, patientId, isBought);
-        LOGGER.info("Found {} prescriptions matching criteria", prescriptions.size());
-        return prescriptions;
-    }
-
-    @Transactional(readOnly = true)
-    @Override
     public PaginatedResult<Prescription> findAllPaginated(UUID appointmentId, UUID patientId, Boolean isBought, int page, int pageSize, UUID medicId) {
         LOGGER.info(
                 "Finding paginated prescriptions - appointmentId: {}, patientId: {}, isBought: {}, medicId: {}, page: {}, pageSize: {}",
