@@ -410,23 +410,6 @@ public class ExamJpaDao implements ExamDao {
         }
     }
 
-    @Override
-    public List<Exam> findPendingExamsByPatient(UUID patientId, int limit) {
-        if (patientId == null) return List.of();
-        if (limit <= 0) return List.of();
-
-        TypedQuery<Exam> query = em.createQuery(
-                "SELECT e FROM Exam e WHERE e.patient.id = :patientId AND (e.status = :s1 OR e.status = :s2) ORDER BY e.createdAt DESC",
-                Exam.class
-        );
-        query.setParameter("patientId", patientId);
-        query.setParameter("s1", ExamStatus.PENDING_PATIENT);
-        query.setParameter("s2", ExamStatus.PENDING_DOCTOR);
-        query.setMaxResults(limit);
-
-        return query.getResultList();
-    }
-
     private static String containsParam(final String raw) {
         final String s = raw.trim().toLowerCase(Locale.ROOT);
         final String escaped = s

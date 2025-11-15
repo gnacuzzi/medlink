@@ -34,8 +34,6 @@ public interface ExamDao {
 
     long countPendingExamsByPatient(UUID patientId);
 
-    List<Exam> findPendingExamsByPatient(UUID patientId, int limit);
-
     PaginatedResult<Exam> findPendingObservationsExamsByMedic(UUID medicId, int page, int pageSize);
 
     long countPendingObservationsExamsByMedic(UUID medicId);
