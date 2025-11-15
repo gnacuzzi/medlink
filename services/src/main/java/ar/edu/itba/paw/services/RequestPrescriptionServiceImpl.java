@@ -50,20 +50,16 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
             throw new ConflictException("There is already a pending request for this prescription");
         }
 
-        RequestPrescription req = new RequestPrescription();
-        req.setOldPrescription(oldPrescription);
         Optional<Patient> patientOpt = patientService.findById(patientId);
         if (!patientOpt.isPresent()) {
             throw new InvalidParameterException("Patient not found");
         }
-        req.setPatient(patientOpt.get());
-        req.setMedic(oldPrescription.getMedic());
-        req.setPatientReason(patientReason);
-        req.setStatus(RequestPrescriptionStatus.PENDING);
+        
+        UUID medicId = oldPrescription.getMedic().getId();
 
         LOGGER.info("Creating new RequestPrescription for oldPrescriptionId: {}, patientId: {}", oldPrescriptionId, patientId);
 
-        return requestPrescriptionDao.create(req);
+        return requestPrescriptionDao.create(oldPrescriptionId, patientId, medicId, patientReason);
     }
 
     @Transactional(readOnly = true)

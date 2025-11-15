@@ -153,11 +153,24 @@ public class ExamJpaDao implements ExamDao {
 
 
     @Override
-    public Exam create(Exam exam, UUID orderFolderId, UUID resultFolderId) {
-        if (exam == null) {
-            throw new IllegalArgumentException("Exam cannot be null");
+    public Exam create(UUID patientId, UUID medicId, UUID appointmentId, 
+                       String description, String type, 
+                       UUID orderFolderId, UUID resultFolderId) {
+        if (patientId == null || medicId == null || description == null) {
+            throw new IllegalArgumentException("PatientId, MedicId and Description cannot be null");
         }
 
+        Exam exam = new Exam();
+        
+        exam.setPatient(em.getReference(ar.edu.itba.paw.model.Patient.class, patientId));
+        exam.setMedic(em.getReference(ar.edu.itba.paw.model.Medic.class, medicId));
+        
+        if (appointmentId != null) {
+            exam.setAppointment(em.getReference(ar.edu.itba.paw.model.Appointment.class, appointmentId));
+        }
+        
+        exam.setDescription(description);
+        exam.setType(type);
         exam.setOrderFolderId(orderFolderId);
         exam.setResultFolderId(resultFolderId);
 
@@ -348,9 +361,9 @@ public class ExamJpaDao implements ExamDao {
     }
 
     @Override
-    public Exam update(UUID id, Exam exam) {
-        if (id == null || exam == null) {
-            throw new IllegalArgumentException("ID and Exam cannot be null");
+    public Exam update(UUID id, String description, String type, String resultResponse) {
+        if (id == null) {
+            throw new IllegalArgumentException("ID cannot be null");
         }
 
         Exam existingExam = em.find(Exam.class, id);
@@ -359,9 +372,15 @@ public class ExamJpaDao implements ExamDao {
         }
 
         // Actualizar campos del examen existente
-        existingExam.setDescription(exam.getDescription());
-        existingExam.setType(exam.getType());
-        existingExam.setResultResponse(exam.getResultResponse());
+        if (description != null) {
+            existingExam.setDescription(description);
+        }
+        if (type != null) {
+            existingExam.setType(type);
+        }
+        if (resultResponse != null) {
+            existingExam.setResultResponse(resultResponse);
+        }
 
         return em.merge(existingExam);
     }

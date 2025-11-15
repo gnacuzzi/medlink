@@ -18,7 +18,7 @@ public interface ScheduleDao {
     
     Schedule create(UUID medicId, DayOfWeek weekday, LocalTime startTime, LocalTime endTime);
     
-    Schedule update(Schedule schedule);
+    Schedule update(UUID id, DayOfWeek weekday, LocalTime startTime, LocalTime endTime);
     
     void delete(UUID id);
     

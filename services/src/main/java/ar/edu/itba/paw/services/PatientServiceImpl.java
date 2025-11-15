@@ -135,8 +135,7 @@ public class PatientServiceImpl implements PatientService {
                 // Trim affiliate number if not null
                 String trimmedAffiliateNumber = affiliateNumber != null ? affiliateNumber.trim() : null;
 
-                Patient patient = new Patient(user, coverageName, coveragePlan, trimmedAffiliateNumber);
-                Patient createdPatient = patientDao.create(patient);
+                Patient createdPatient = patientDao.create(userId, coverageName, coveragePlan, trimmedAffiliateNumber);
                 LOGGER.info("Successfully created patient with ID: {} for user: {}", createdPatient.getId(), userId);
                 return createdPatient;
         }
@@ -151,15 +150,11 @@ public class PatientServiceImpl implements PatientService {
                         LOGGER.error("Patient with id {} does not exist", id);
                         throw new PatientNotFoundException("Patient with id " + id + " does not exist");
                 }
-                Patient existingPatient = existingPatientOpt.get();
 
                 // Trim affiliate number if not null
                 String trimmedAffiliateNumber = affiliateNumber != null ? affiliateNumber.trim() : null;
 
-                existingPatient.setCoverageName(coverageName);
-                existingPatient.setCoveragePlan(coveragePlan);
-                existingPatient.setAffiliateNumber(trimmedAffiliateNumber);
-                Patient updatedPatient = patientDao.update(existingPatient);
+                Patient updatedPatient = patientDao.update(id, coverageName, coveragePlan, trimmedAffiliateNumber);
                 LOGGER.info("Successfully updated patient with ID: {}", id);
                 return updatedPatient;
         }
@@ -212,18 +207,14 @@ public class PatientServiceImpl implements PatientService {
                         userService.update(userId, firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile,
                                         locale);
 
-                        existingPatient.setCoverageName(coverageName);
-                        existingPatient.setCoveragePlan(coveragePlan);
-                        existingPatient.setAffiliateNumber(trimmedAffiliateNumber);
-                        Patient updatedPatient = patientDao.update(existingPatient);
+                        Patient updatedPatient = patientDao.update(existingPatient.getId(), coverageName, coveragePlan, trimmedAffiliateNumber);
                         LOGGER.info("Successfully updated existing patient with ID: {}", existingPatient.getId());
                         return updatedPatient;
                 } else if (userService.findAll(null, trimmedIdNumber, null).isEmpty()) {
                         LOGGER.info("Creating new user and patient for idNumber: {}", trimmedIdNumber);
                         User newUser = userService.create(trimmedIdNumber, firstName, lastName, dateOfBirth,
                                         trimmedEmail, trimmedMobile, password, locale);
-                        Patient newPatient = new Patient(newUser, coverageName, coveragePlan, trimmedAffiliateNumber);
-                        Patient createdPatient = patientDao.create(newPatient);
+                        Patient createdPatient = patientDao.create(newUser.getId(), coverageName, coveragePlan, trimmedAffiliateNumber);
                         LOGGER.info("Successfully created new patient with ID: {} for new user: {}",
                                         createdPatient.getId(), newUser.getId());
 
@@ -248,9 +239,7 @@ public class PatientServiceImpl implements PatientService {
                         User existingUser = existingUsers.get(0);
                         userService.update(existingUser.getId(), firstName, lastName, dateOfBirth, trimmedEmail,
                                         trimmedMobile, locale);
-                        Patient newPatient = new Patient(existingUser, coverageName, coveragePlan,
-                                        trimmedAffiliateNumber);
-                        Patient createdPatient = patientDao.create(newPatient);
+                        Patient createdPatient = patientDao.create(existingUser.getId(), coverageName, coveragePlan, trimmedAffiliateNumber);
                         LOGGER.info("Successfully created new patient with ID: {} for existing user: {}",
                                         createdPatient.getId(), existingUser.getId());
                         return createdPatient;

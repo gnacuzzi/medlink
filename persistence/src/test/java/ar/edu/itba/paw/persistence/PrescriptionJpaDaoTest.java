@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.PrescriptionDao;
-import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Prescription;
 import ar.edu.itba.paw.persistence.config.TestConfig;
@@ -114,28 +113,15 @@ public class PrescriptionJpaDaoTest {
     @Rollback
     @Test
     public void testCreate(){
-        // 1. Precondiciones
         UUID patientId = getPatientId1();
         UUID medicId = getMedicId1();
         UUID prescriptionFolderId = insertTestFolder(jdbcTemplate);
 
-        Prescription prescription = new Prescription();
-        prescription.setDescription("Take one tablet");
-        prescription.setFrequency("Once a day");
-
-        ar.edu.itba.paw.model.Patient patient = new ar.edu.itba.paw.model.Patient();
-        patient.setId(patientId);
-        prescription.setPatient(patient);
-
-        ar.edu.itba.paw.model.Medic medic = new ar.edu.itba.paw.model.Medic();
-        medic.setId(medicId);
-        prescription.setMedic(medic);
-
-        // 2. Ejercitar la class under test
-        Prescription created = prescriptionDao.create(prescription, prescriptionFolderId);
+        Prescription created = prescriptionDao.create(patientId, medicId, null,
+                                                     "Take one tablet", "Once a day",
+                                                     prescriptionFolderId);
         em.flush();
 
-        // 3. Postcondiciones
         assertNotNull(created);
         assertNotNull(created.getId());
         assertEquals(patientId, created.getPatient().getId());
@@ -146,17 +132,10 @@ public class PrescriptionJpaDaoTest {
     @Rollback
     @Test
     public void testUpdate(){
-        // 1. Precondiciones
         UUID prescriptionId = getPrescriptionId();
 
-        Prescription updated = new Prescription();
-        updated.setDescription("Updated desc");
-        updated.setFrequency("Twice a day");
+        Prescription res = prescriptionDao.update(prescriptionId, "Updated desc", "Twice a day");
 
-        // 2. Ejercitar la class under test
-        Prescription res = prescriptionDao.update(prescriptionId, updated);
-
-        // 3. Postcondiciones
         assertNotNull(res);
         assertEquals(prescriptionId, res.getId());
         assertEquals("Updated desc", res.getDescription());

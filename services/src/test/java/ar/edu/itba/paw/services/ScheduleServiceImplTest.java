@@ -127,7 +127,12 @@ public class ScheduleServiceImplTest {
         
         when(scheduleDaoMock.findById(scheduleId)).thenReturn(Optional.of(existingSchedule));
         when(scheduleDaoMock.hasTimeConflict(MEDIC_ID, newWeekday, newStartTime, newEndTime, scheduleId)).thenReturn(false);
-        when(scheduleDaoMock.update(org.mockito.ArgumentMatchers.any(Schedule.class))).thenReturn(updatedSchedule);
+        when(scheduleDaoMock.update(
+                org.mockito.ArgumentMatchers.eq(scheduleId),
+                org.mockito.ArgumentMatchers.eq(newWeekday),
+                org.mockito.ArgumentMatchers.eq(newStartTime),
+                org.mockito.ArgumentMatchers.eq(newEndTime)))
+                .thenReturn(updatedSchedule);
         
         // 2. Ejercitar la class under test
         Schedule result = scheduleService.updateSchedule(scheduleId, newWeekday, newStartTime, newEndTime);

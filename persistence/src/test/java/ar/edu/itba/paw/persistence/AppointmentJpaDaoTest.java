@@ -154,14 +154,13 @@ public class AppointmentJpaDaoTest {
     public void testUpdate(){
         // 1. Precondiciones
         UUID appointmentId = getAppointmentId();
+        UUID medicId = getMedicId1();
+        UUID patientId = getPatientId1();
 
-        Appointment appointment = appointmentDao.findById(appointmentId).get();
         LocalDateTime newAppointmentAt = LocalDateTime.now().plusDays(2);
-        appointment.setAppointmentAt(newAppointmentAt);
-        appointment.setReason(UPDATED_REASON);
 
         // 2. Ejercitar la class under test
-        Appointment updatedAppointment = appointmentDao.update(appointment);
+        Appointment updatedAppointment = appointmentDao.update(appointmentId, medicId, patientId, newAppointmentAt, UPDATED_REASON);
 
         // 3. Postcondiciones
         assertNotNull(updatedAppointment);

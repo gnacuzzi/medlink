@@ -22,9 +22,9 @@ public interface MedicDao {
         PaginatedResult<Medic> findAllPaginated(UUID userId, String specialty, String licenseNumber, int page,
                         int pageSize);
 
-        Medic create(Medic medic);
+        Medic create(UUID userId, String licenseNumber, String specialty);
 
-        Medic update(Medic medic);
+        Medic update(UUID id, String licenseNumber, String specialty, String address, String city, String postalCode, String country);
 
         void delete(UUID id);
 

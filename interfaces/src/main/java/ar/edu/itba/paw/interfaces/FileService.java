@@ -12,7 +12,7 @@ public interface FileService {
 
     Optional<File> findById(UUID id);
 
-    File create(UUID folderId, File file);
+    File create(UUID folderId, String filename, byte[] fileContent);
 
     List<File> create(UUID folderId, List<File> files);
 

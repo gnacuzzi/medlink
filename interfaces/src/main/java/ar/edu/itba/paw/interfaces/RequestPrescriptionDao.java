@@ -13,7 +13,7 @@ public interface RequestPrescriptionDao {
 
     PaginatedResult<RequestPrescription> findAllPaginated(UUID patientId, UUID medicId, UUID oldPrescriptionId, RequestPrescriptionStatus status, int page, int pageSize);
 
-    RequestPrescription create(RequestPrescription requestPrescription);
+    RequestPrescription create(UUID oldPrescriptionId, UUID patientId, UUID medicId, String patientReason);
 
     int count(UUID patientId, UUID medicId, RequestPrescriptionStatus status);
 

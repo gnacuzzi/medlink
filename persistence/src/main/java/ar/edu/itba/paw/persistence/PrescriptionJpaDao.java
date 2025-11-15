@@ -147,11 +147,23 @@ public class PrescriptionJpaDao implements PrescriptionDao {
 
 
     @Override
-    public Prescription create(Prescription prescription, UUID prescriptionFolderId) {
-        if(prescription == null) {
-            throw new IllegalArgumentException("Prescription cannot be null");
+    public Prescription create(UUID patientId, UUID medicId, UUID appointmentId,
+                              String description, String frequency, UUID prescriptionFolderId) {
+        if(patientId == null || medicId == null || description == null) {
+            throw new IllegalArgumentException("PatientId, MedicId and Description cannot be null");
         }
 
+        Prescription prescription = new Prescription();
+        
+        prescription.setPatient(em.getReference(ar.edu.itba.paw.model.Patient.class, patientId));
+        prescription.setMedic(em.getReference(ar.edu.itba.paw.model.Medic.class, medicId));
+        
+        if (appointmentId != null) {
+            prescription.setAppointment(em.getReference(ar.edu.itba.paw.model.Appointment.class, appointmentId));
+        }
+        
+        prescription.setDescription(description);
+        prescription.setFrequency(frequency);
         prescription.setPrescriptionFolderId(prescriptionFolderId);
 
         em.persist(prescription);
@@ -218,9 +230,9 @@ public class PrescriptionJpaDao implements PrescriptionDao {
     }
 
     @Override
-    public Prescription update(UUID id, Prescription prescription) {
-        if(id == null || prescription == null) {
-            throw new IllegalArgumentException("ID and Prescription cannot be null");
+    public Prescription update(UUID id, String description, String frequency) {
+        if(id == null) {
+            throw new IllegalArgumentException("ID cannot be null");
         }
 
         Prescription existingPrescription = em.find(Prescription.class, id);
@@ -228,9 +240,12 @@ public class PrescriptionJpaDao implements PrescriptionDao {
             return null;
         }
 
-        existingPrescription.setFrequency(prescription.getFrequency());
-        existingPrescription.setDescription(prescription.getDescription());
-        existingPrescription.setBought(prescription.isBought());
+        if (description != null) {
+            existingPrescription.setDescription(description);
+        }
+        if (frequency != null) {
+            existingPrescription.setFrequency(frequency);
+        }
 
         return em.merge(existingPrescription);
     }

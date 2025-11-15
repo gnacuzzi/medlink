@@ -1,6 +1,4 @@
 package ar.edu.itba.paw.services;
-
-import ar.edu.itba.paw.interfaces.AppointmentDao;
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.ExamDao;
 import ar.edu.itba.paw.interfaces.EmailService;
@@ -98,7 +96,9 @@ public class ExamServiceImplTest {
         createdExam.setType(EXAM_TYPE);
         createdExam.setDescription(EXAM_DESCRIPTION);
         
-        when(examDaoMock.create(org.mockito.ArgumentMatchers.any(Exam.class), eq(ORDER_FOLDER_ID), eq(RESULT_FOLDER_ID)))
+        when(examDaoMock.create(eq(patientId), eq(medicId), eq(null), 
+                               eq(EXAM_DESCRIPTION), eq(EXAM_TYPE), 
+                               eq(ORDER_FOLDER_ID), eq(RESULT_FOLDER_ID)))
                 .thenReturn(createdExam);
         when(patientDaoMock.findById(patientId)).thenReturn(Optional.of(patient));
         when(medicDaoMock.findById(medicId)).thenReturn(Optional.of(medic));
@@ -131,13 +131,14 @@ public class ExamServiceImplTest {
         Medic medic = new Medic(medicUser, LICENSE_NUMBER, SPECIALTY);
 
         Appointment expectedAppointment = new Appointment();
-        expectedAppointment.setId(UUID.randomUUID());
+        UUID appointmentId = UUID.randomUUID();
+        expectedAppointment.setId(appointmentId);
         expectedAppointment.setMedic(new Medic(medicId));
         expectedAppointment.setPatient(new Patient(patientId));
         expectedAppointment.setAppointmentAt(FUTURE_APPOINTMENT);
         expectedAppointment.setReason(REASON);
 
-        when(appointmentServiceMock.findById(expectedAppointment.getId()))
+        when(appointmentServiceMock.findById(appointmentId))
                 .thenReturn(Optional.of(expectedAppointment));
 
         Exam createdExam = new Exam();
@@ -147,13 +148,14 @@ public class ExamServiceImplTest {
         createdExam.setDescription(EXAM_DESCRIPTION);
         createdExam.setAppointment(expectedAppointment);
 
-        when(examDaoMock.create(org.mockito.ArgumentMatchers.any(Exam.class),
+        when(examDaoMock.create(eq(patientId), eq(medicId), eq(appointmentId),
+                eq(EXAM_DESCRIPTION), eq(EXAM_TYPE), 
                 eq(ORDER_FOLDER_ID), eq(RESULT_FOLDER_ID)))
                 .thenReturn(createdExam);
 
         // 2. Ejercitar
         Exam exam = examService.create(
-                patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFiles, expectedAppointment.getId()
+                patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFiles, appointmentId
         );
 
         // 3. Postcondiciones
@@ -193,7 +195,7 @@ public class ExamServiceImplTest {
         updatedExam.setDescription(newDescription);
 
         when(examDaoMock.findById(examId)).thenReturn(Optional.of(existingExam));
-        when(examDaoMock.update(eq(examId), org.mockito.ArgumentMatchers.any(Exam.class))).thenReturn(updatedExam);
+        when(examDaoMock.update(eq(examId), eq(newDescription), eq(newType), eq(null))).thenReturn(updatedExam);
 
 
         // 2. Ejercitar la class under class
@@ -306,7 +308,7 @@ public class ExamServiceImplTest {
         updatedExam.setResultResponse(resultResponse);
 
         when(examDaoMock.findById(examId)).thenReturn(Optional.of(existingExam));
-        when(examDaoMock.update(eq(examId), org.mockito.ArgumentMatchers.any(Exam.class))).thenReturn(updatedExam);
+        when(examDaoMock.update(eq(examId), eq(newDescription), eq(newType), eq(resultResponse))).thenReturn(updatedExam);
 
         // 2. Ejercitar la class under test
         Exam result = examService.update(examId, newDescription, newType, resultResponse);

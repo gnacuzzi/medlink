@@ -60,7 +60,7 @@ public class PatientServiceImplTest {
         Patient expectedPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
 
         when(userServiceMock.findById(userId)).thenReturn(Optional.of(user));
-        when(patientDaoMock.create(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(expectedPatient);
+        when(patientDaoMock.create(eq(userId), eq(COVERAGE_NAME), eq(COVERAGE_PLAN), eq(AFFILIATE_NUMBER))).thenReturn(expectedPatient);
         
         // 2. Ejercitar la class under test
         Patient result = patientService.create(userId, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
@@ -122,7 +122,7 @@ public class PatientServiceImplTest {
         
         when(userServiceMock.findById(userId)).thenReturn(Optional.of(user));
         when(patientDaoMock.findAll(userId, null, null, null)).thenReturn(List.of());
-        when(patientDaoMock.create(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(expectedPatient);
+        when(patientDaoMock.create(eq(userId), eq(COVERAGE_NAME), eq(COVERAGE_PLAN), eq(AFFILIATE_NUMBER))).thenReturn(expectedPatient);
         
         // 2. Ejercitar la class under test
         Patient result = patientService.create(userId, COVERAGE_NAME, COVERAGE_PLAN, affiliateWithSpaces);
@@ -151,7 +151,7 @@ public class PatientServiceImplTest {
         updatedPatient.setId(patientId);
         
         when(patientDaoMock.findById(patientId)).thenReturn(Optional.of(existingPatient));
-        when(patientDaoMock.update(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(updatedPatient);
+        when(patientDaoMock.update(eq(patientId), eq(newCoverageName), eq(newCoveragePlan), eq(newAffiliateNumber))).thenReturn(updatedPatient);
         
         // 2. Ejercitar la class under test
         Patient result = patientService.update(patientId, newCoverageName, newCoveragePlan, newAffiliateNumber);
@@ -198,7 +198,7 @@ public class PatientServiceImplTest {
         updatedPatient.setId(patientId);
         
         when(patientDaoMock.findById(patientId)).thenReturn(Optional.of(existingPatient));
-        when(patientDaoMock.update(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(updatedPatient);
+        when(patientDaoMock.update(eq(patientId), eq(COVERAGE_NAME), eq(COVERAGE_PLAN), eq(expectedTrimmed))).thenReturn(updatedPatient);
         
         // 2. Ejercitar la class under test
         Patient result = patientService.update(patientId, COVERAGE_NAME, COVERAGE_PLAN, affiliateWithSpaces);
@@ -223,7 +223,7 @@ public class PatientServiceImplTest {
         
         when(patientDaoMock.findAll(null, null, ID_NUMBER, null)).thenReturn(List.of(existingPatient));
         when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of(user));
-        when(patientDaoMock.update(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(updatedPatient);
+        when(patientDaoMock.update(eq(existingPatient.getId()), eq("New Coverage"), eq("New Plan"), eq("99999999"))).thenReturn(updatedPatient);
         
         // 2. Ejercitar la class under test
         Patient result = patientService.createOrUpdatePatient(ID_NUMBER, "Updated Name", "Updated Last", 
@@ -249,7 +249,7 @@ public class PatientServiceImplTest {
         when(patientDaoMock.findAll(null, null, ID_NUMBER, null)).thenReturn(List.of());
         when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of());
         when(userServiceMock.create(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, "password", "en")).thenReturn(newUser);
-        when(patientDaoMock.create(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(newPatient);
+        when(patientDaoMock.create(eq(newUser.getId()), eq(COVERAGE_NAME), eq(COVERAGE_PLAN), eq(AFFILIATE_NUMBER))).thenReturn(newPatient);
         
         // 2. Ejercitar la class under test
         Patient result = patientService.createOrUpdatePatient(ID_NUMBER, FIRST_NAME, LAST_NAME, 
@@ -275,7 +275,7 @@ public class PatientServiceImplTest {
         
         when(patientDaoMock.findAll(null, null, ID_NUMBER, null)).thenReturn(List.of());
         when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of(existingUser));
-        when(patientDaoMock.create(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(newPatient);
+        when(patientDaoMock.create(eq(userId), eq(COVERAGE_NAME), eq(COVERAGE_PLAN), eq(AFFILIATE_NUMBER))).thenReturn(newPatient);
         
         // 2. Ejercitar la class under test
         Patient result = patientService.createOrUpdatePatient(ID_NUMBER, "Updated Name", "Updated Last", 
@@ -329,7 +329,7 @@ public class PatientServiceImplTest {
         when(patientDaoMock.findAll(null, null, ID_NUMBER, null)).thenReturn(List.of());
         when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of());
         when(userServiceMock.create(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, "password", "en")).thenReturn(newUser);
-        when(patientDaoMock.create(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(newPatient);
+        when(patientDaoMock.create(eq(newUser.getId()), eq(COVERAGE_NAME), eq(COVERAGE_PLAN), eq(AFFILIATE_NUMBER))).thenReturn(newPatient);
         
         // 2. Ejercitar la class under test
         Patient result = patientService.createOrUpdatePatient(idNumberWithSpaces, FIRST_NAME, LAST_NAME, 

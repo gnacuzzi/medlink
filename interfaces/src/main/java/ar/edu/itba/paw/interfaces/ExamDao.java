@@ -18,7 +18,9 @@ public interface ExamDao {
     
     long countUniqueMedicsByPatient(UUID patientId);
 
-    Exam create(Exam exam, UUID orderFolderId, UUID resultFolderId);
+    Exam create(UUID patientId, UUID medicId, UUID appointmentId, 
+                String description, String type, 
+                UUID orderFolderId, UUID resultFolderId);
 
     UUID getResultsFolderId(UUID examId);
 
@@ -36,7 +38,7 @@ public interface ExamDao {
 
     long countPendingObservationsExamsByMedic(UUID medicId);
 
-    Exam update(UUID id, Exam exam);
+    Exam update(UUID id, String description, String type, String resultResponse);
 
     void updateStatus(UUID id, ExamStatus status);
 

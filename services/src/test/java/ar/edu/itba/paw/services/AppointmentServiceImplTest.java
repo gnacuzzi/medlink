@@ -154,6 +154,7 @@ public class AppointmentServiceImplTest {
         // 1. Precondiciones
         UUID appointmentId = UUID.randomUUID();
         LocalDateTime newAppointmentTime = FUTURE_APPOINTMENT.plusHours(1);
+        String updatedReason = "Updated reason";
         
         Appointment existingAppointment = new Appointment();
         existingAppointment.setId(appointmentId);
@@ -167,15 +168,27 @@ public class AppointmentServiceImplTest {
         updatedAppointment.setMedic(new Medic(MEDIC_ID));
         updatedAppointment.setPatient(new Patient(PATIENT_ID));
         updatedAppointment.setAppointmentAt(newAppointmentTime);
-        updatedAppointment.setReason("Updated reason");
+        updatedAppointment.setReason(updatedReason);
+        
+        Appointment returnedAppointment = new Appointment();
+        returnedAppointment.setId(appointmentId);
+        returnedAppointment.setMedic(new Medic(MEDIC_ID));
+        returnedAppointment.setPatient(new Patient(PATIENT_ID));
+        returnedAppointment.setAppointmentAt(newAppointmentTime);
+        returnedAppointment.setReason(updatedReason);
         
         when(appointmentDaoMock.findById(appointmentId)).thenReturn(Optional.of(existingAppointment));
         when(scheduleServiceMock.isMedicAvailable(MEDIC_ID, newAppointmentTime.getDayOfWeek(), newAppointmentTime.toLocalTime()))
                 .thenReturn(true);
         when(appointmentDaoMock.hasConflictingAppointment(MEDIC_ID, newAppointmentTime, appointmentId))
                 .thenReturn(false);
-        when(appointmentDaoMock.update(org.mockito.ArgumentMatchers.any(Appointment.class)))
-                .thenReturn(updatedAppointment);
+        when(appointmentDaoMock.update(
+                org.mockito.ArgumentMatchers.eq(appointmentId),
+                org.mockito.ArgumentMatchers.eq(MEDIC_ID),
+                org.mockito.ArgumentMatchers.eq(PATIENT_ID),
+                org.mockito.ArgumentMatchers.eq(newAppointmentTime),
+                org.mockito.ArgumentMatchers.eq(updatedReason)))
+                .thenReturn(returnedAppointment);
         
         // 2. Ejercitar la class under test
         Appointment result = appointmentService.update(updatedAppointment);
@@ -184,7 +197,7 @@ public class AppointmentServiceImplTest {
         assertNotNull(result);
         assertEquals(appointmentId, result.getId());
         assertEquals(newAppointmentTime, result.getAppointmentAt());
-        assertEquals("Updated reason", result.getReason());
+        assertEquals(updatedReason, result.getReason());
     }
     
     @Test

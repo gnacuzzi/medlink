@@ -63,10 +63,18 @@ public class FileJpaDao implements FileDao {
     }
 
     @Override
-    public File create(File file) {
-        if (file == null) {
-            throw new IllegalArgumentException("File cannot be null");
+    public File create(UUID folderId, String filename, byte[] fileContent) {
+        if (folderId == null) {
+            throw new IllegalArgumentException("Folder ID cannot be null");
         }
+        if (filename == null || filename.isEmpty()) {
+            throw new IllegalArgumentException("Filename cannot be null or empty");
+        }
+        if (fileContent == null) {
+            throw new IllegalArgumentException("File content cannot be null");
+        }
+        File file = new File(filename, fileContent);
+        file.setFolderId(folderId);
         em.persist(file);
         return file;
     }

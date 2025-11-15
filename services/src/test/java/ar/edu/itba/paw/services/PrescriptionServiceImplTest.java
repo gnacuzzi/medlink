@@ -77,7 +77,8 @@ public class PrescriptionServiceImplTest {
 		created.setDescription("Desc");
 		created.setFrequency("2x/day");
 
-		when(prescriptionDaoMock.create(org.mockito.ArgumentMatchers.any(Prescription.class), eq(PRESC_FOLDER_ID)))
+		when(prescriptionDaoMock.create(eq(patientId), eq(medicId), eq(null),
+		                               eq("Desc"), eq("2x/day"), eq(PRESC_FOLDER_ID)))
 				.thenReturn(created);
 		when(prescriptionDaoMock.findById(created.getId())).thenReturn(Optional.of(created));
 
@@ -105,7 +106,7 @@ public class PrescriptionServiceImplTest {
 		updated.setFrequency("3x/day");
 
 		when(prescriptionDaoMock.findById(prescId)).thenReturn(Optional.of(existing));
-		when(prescriptionDaoMock.update(eq(prescId), org.mockito.ArgumentMatchers.any(Prescription.class))).thenReturn(updated);
+		when(prescriptionDaoMock.update(eq(prescId), eq("New"), eq("3x/day"))).thenReturn(updated);
 
         // 2. Ejercitar la class under test
 		Prescription res = prescriptionService.update(prescId, "New", "3x/day");

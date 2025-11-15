@@ -128,8 +128,7 @@ public class MedicServiceImpl implements MedicService {
                     "Medic with user id " + userId.toString() + " already exists");
         }
 
-        Medic medic = new Medic(user, trimmedLicenseNumber, trimmedSpecialty);
-        Medic createdMedic = medicDao.create(medic);
+        Medic createdMedic = medicDao.create(userId, trimmedLicenseNumber, trimmedSpecialty);
         LOGGER.info("Successfully created medic with ID: {} for user: {}", createdMedic.getId(), userId);
         return createdMedic;
     }
@@ -148,33 +147,8 @@ public class MedicServiceImpl implements MedicService {
             LOGGER.error("Medic with id {} does not exist", id.toString());
             throw new MedicNotFoundException("Medic with id " + id.toString() + " does not exist");
         }
-        Medic medic = medicOpt.get();
-        if (trimmedLicenseNumber != null) {
-            medic.setLicenseNumber(trimmedLicenseNumber);
-            LOGGER.info("Updated license number for medic: {}", id);
-        }
-        if (trimmedSpecialty != null) {
-            medic.setSpecialty(trimmedSpecialty);
-            LOGGER.info("Updated specialty to '{}' for medic: {}", trimmedSpecialty, id);
-        }
-        if (address != null) {
-            medic.setAddress(address);
-            LOGGER.info("Updated address for medic: {}", id);
-        }
-        if (city != null) {
-            medic.setCity(city);
-            LOGGER.info("Updated city for medic: {}", id);
-        }
-        if (postalCode != null) {
-            medic.setPostalCode(postalCode);
-            LOGGER.info("Updated postal code for medic: {}", id);
-        }
-        if (country != null) {
-            medic.setCountry(country);
-            LOGGER.info("Updated country for medic: {}", id);
-        }
 
-        Medic updatedMedic = medicDao.update(medic);
+        Medic updatedMedic = medicDao.update(id, trimmedLicenseNumber, trimmedSpecialty, address, city, postalCode, country);
         LOGGER.info("Successfully updated medic with ID: {}", id);
         return updatedMedic;
     }
@@ -205,8 +179,8 @@ public class MedicServiceImpl implements MedicService {
         }
         Medic medic = medicOpt.get();
 
-        medic.setAppointmentDuration(appointmentDuration);
-        Medic updatedMedic = medicDao.update(medic);
+        Medic updatedMedic = medicDao.updateOfficeData(id, medic.getName(), medic.getAddress(), medic.getCity(), 
+                                                       medic.getPostalCode(), medic.getCountry(), appointmentDuration);
         LOGGER.info("Successfully updated appointment duration for medic: {} to: {}", id, appointmentDuration);
         return updatedMedic;
     }
@@ -263,8 +237,8 @@ public class MedicServiceImpl implements MedicService {
             UUID userId = users.get(0).getId();
             userService.update(userId, firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile, locale);
 
-            existingMedic.setSpecialty(trimmedSpecialty);
-            Medic updatedMedic = medicDao.update(existingMedic);
+            Medic updatedMedic = medicDao.update(existingMedic.getId(), trimmedLicenseNumber, trimmedSpecialty, 
+                                                  null, null, null, null);
             medicDao.updateOfficeData(existingMedic.getId(),
                     trimmedname,
                     trimmedAddress,
@@ -281,10 +255,9 @@ public class MedicServiceImpl implements MedicService {
                 LOGGER.info("Creating new user and medic for idNumber: {}", trimmedIdNumber);
                 User newUser = userService.create(trimmedIdNumber, firstName, lastName, dateOfBirth, trimmedEmail,
                         trimmedMobile, password, locale);
-                Medic newMedic = new Medic(newUser, trimmedLicenseNumber, trimmedSpecialty);
                 LOGGER.info("Setting office data on new medic - name: {}, address: {}, city: {}, postalCode: {}, country: {}",
                            trimmedname, trimmedAddress, trimmedCity, trimmedPostalCode, trimmedCountry);
-                Medic createdMedic = medicDao.create(newMedic);
+                Medic createdMedic = medicDao.create(newUser.getId(), trimmedLicenseNumber, trimmedSpecialty);
                 medicDao.updateOfficeData(createdMedic.getId(),
                         trimmedname,
                         trimmedAddress,
@@ -307,8 +280,7 @@ public class MedicServiceImpl implements MedicService {
                 LOGGER.info("Found existing user for idNumber: {}, creating new medic", trimmedIdNumber);
                 userService.update(existingUser.getId(), firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile,
                         locale);
-                Medic newMedic = new Medic(existingUser, trimmedLicenseNumber, trimmedSpecialty);
-                Medic createdMedic = medicDao.create(newMedic);
+                Medic createdMedic = medicDao.create(existingUser.getId(), trimmedLicenseNumber, trimmedSpecialty);
                 medicDao.updateOfficeData(createdMedic.getId(),
                         trimmedname,
                         trimmedAddress,

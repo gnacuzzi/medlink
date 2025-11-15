@@ -123,11 +123,7 @@ public class ScheduleServiceImpl implements ScheduleService {
             throw new ScheduleConflictException("Schedule conflicts with existing schedule for " + weekday);
         }
         
-        existingSchedule.setWeekday(weekday);
-        existingSchedule.setStartTime(startTime);
-        existingSchedule.setEndTime(endTime);
-        
-        Schedule updatedSchedule = scheduleDao.update(existingSchedule);
+        Schedule updatedSchedule = scheduleDao.update(scheduleId, weekday, startTime, endTime);
         LOGGER.info("Successfully updated schedule with ID: {}", scheduleId);
         return updatedSchedule;
     }

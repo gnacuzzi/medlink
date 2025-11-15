@@ -66,10 +66,17 @@ public class ScheduleJpaDao implements ScheduleDao {
     }
 
     @Override
-    public Schedule update(Schedule schedule) {
-        if (schedule == null || schedule.getId() == null) {
-            throw new IllegalArgumentException("Schedule and its ID cannot be null");
+    public Schedule update(UUID id, DayOfWeek weekday, LocalTime startTime, LocalTime endTime) {
+        if (id == null) {
+            throw new IllegalArgumentException("Schedule ID cannot be null");
         }
+        Schedule schedule = em.find(Schedule.class, id);
+        if (schedule == null) {
+            throw new IllegalArgumentException("Schedule not found with ID: " + id);
+        }
+        schedule.setWeekday(weekday);
+        schedule.setStartTime(startTime);
+        schedule.setEndTime(endTime);
         return em.merge(schedule);
     }
 

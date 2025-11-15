@@ -122,7 +122,7 @@ public class PatientJpaDaoTest {
         User user = getUser();
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.create(new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, "AFF999999"));
+        Patient patient = patientDao.create(user.getId(), COVERAGE_NAME, COVERAGE_PLAN, "AFF999999");
         em.flush();
 
         //3. Postcondiciones
@@ -323,11 +323,8 @@ public class PatientJpaDaoTest {
         Patient patient = patientOpt.get();
 
         // 2. Ejercitar la class under test
-        patient.setCoverageName(NEW_COVERAGE_NAME);
-        patient.setCoveragePlan(NEW_COVERAGE_PLAN);
-        patient.setAffiliateNumber(NEW_AFFILIATE_NUMBER);
-
-        Patient updatedPatient = patientDao.update(patient);
+        Patient updatedPatient = patientDao.update(java.util.UUID.fromString(patientId), 
+                NEW_COVERAGE_NAME, NEW_COVERAGE_PLAN, NEW_AFFILIATE_NUMBER);
 
         // 3. Postcondiciones
         assertNotNull(updatedPatient);

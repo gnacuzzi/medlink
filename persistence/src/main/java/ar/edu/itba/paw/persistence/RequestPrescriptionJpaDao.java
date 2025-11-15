@@ -119,10 +119,19 @@ public class RequestPrescriptionJpaDao implements RequestPrescriptionDao {
 
 
     @Override
-    public RequestPrescription create(RequestPrescription requestPrescription) {
-        if (requestPrescription == null) {
-            throw new IllegalArgumentException("RequestPrescription cannot be null");
+    public RequestPrescription create(UUID oldPrescriptionId, UUID patientId, UUID medicId, String patientReason) {
+        if (oldPrescriptionId == null || patientId == null || medicId == null) {
+            throw new IllegalArgumentException("OldPrescriptionId, PatientId and MedicId cannot be null");
         }
+        
+        RequestPrescription requestPrescription = new RequestPrescription();
+        
+        requestPrescription.setOldPrescription(em.getReference(ar.edu.itba.paw.model.Prescription.class, oldPrescriptionId));
+        requestPrescription.setPatient(em.getReference(ar.edu.itba.paw.model.Patient.class, patientId));
+        requestPrescription.setMedic(em.getReference(ar.edu.itba.paw.model.Medic.class, medicId));
+        requestPrescription.setPatientReason(patientReason);
+        requestPrescription.setStatus(RequestPrescriptionStatus.PENDING);
+        
         em.persist(requestPrescription);
         return requestPrescription;
     }

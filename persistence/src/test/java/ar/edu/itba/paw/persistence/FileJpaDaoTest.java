@@ -54,11 +54,9 @@ public class FileJpaDaoTest {
     public void testCreate(){
         // 1. Precondiciones
         UUID folderId = insertTestFolder(jdbcTemplate);
-        File file = new File(FILENAME, FILE_CONTENT);
-        file.setFolderId(folderId);
 
         // 2. Ejercitar la class under test
-        File createdFile = fileDao.create(file);
+        File createdFile = fileDao.create(folderId, FILENAME, FILE_CONTENT);
 
         //3. Postcondiciones
         assertNotNull(createdFile);

@@ -19,9 +19,9 @@ public interface PatientDao {
     PaginatedResult<Patient> findAllPaginated(UUID userId, String affiliateNumber, String idNumber, String coverageName,
             int page, int pageSize);
 
-    Patient create(Patient patient);
+    Patient create(UUID userId, String coverageName, String coveragePlan, String affiliateNumber);
 
-    Patient update(Patient patient);
+    Patient update(UUID id, String coverageName, String coveragePlan, String affiliateNumber);
 
     void delete(UUID id);
 }

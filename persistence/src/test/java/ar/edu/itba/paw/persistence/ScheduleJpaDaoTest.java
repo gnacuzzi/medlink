@@ -229,15 +229,8 @@ public class ScheduleJpaDaoTest {
         UUID medicId = getMedicId1();
         UUID scheduleId = insertTestSchedule(jdbcTemplate,medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
 
-        Schedule schedule = new Schedule();
-        schedule.setId(scheduleId);
-        schedule.setMedicId(medicId);
-        schedule.setWeekday(TEST_TUESDAY);
-        schedule.setStartTime(TEST_START_TIME_10);
-        schedule.setEndTime(TEST_END_TIME_18);
-
         // 2. Ejercitar la class under test
-        Schedule updatedSchedule = scheduleDao.update(schedule);
+        Schedule updatedSchedule = scheduleDao.update(scheduleId, TEST_TUESDAY, TEST_START_TIME_10, TEST_END_TIME_18);
 
         // 3. Postcondiciones
         assertNotNull(updatedSchedule);

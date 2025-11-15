@@ -207,41 +207,41 @@ public class AppointmentServiceImpl implements AppointmentService {
             throw new InvalidParameterException("Appointment and appointment ID cannot be null");
         }
 
-        Optional<Appointment> existingAppointmentOpt = appointmentDao.findById(appointment.getId());
+        UUID id = appointment.getId();
+        UUID medicId = appointment.getMedic().getId();
+        UUID patientId = appointment.getPatient().getId();
+        LocalDateTime appointmentAt = appointment.getAppointmentAt();
+        String reason = appointment.getReason();
+
+        Optional<Appointment> existingAppointmentOpt = appointmentDao.findById(id);
         if (!existingAppointmentOpt.isPresent()) {
-            LOGGER.warn("Attempted to update non-existent appointment with ID: {}", appointment.getId());
-            throw new AppointmentNotFoundException("Appointment with ID " + appointment.getId() + " does not exist");
+            LOGGER.warn("Attempted to update non-existent appointment with ID: {}", id);
+            throw new AppointmentNotFoundException("Appointment with ID " + id + " does not exist");
         }
-        Appointment existingAppointment = existingAppointmentOpt.get();
 
-        validateAppointmentParameters(appointment.getMedic().getId(), appointment.getPatient().getId(),
-                appointment.getAppointmentAt(), appointment.getReason());
+        validateAppointmentParameters(medicId, patientId, appointmentAt, reason);
 
-        if (appointment.getAppointmentAt().isBefore(LocalDateTime.now())) {
-            LOGGER.error("Attempted to update appointment {} to past time: {}", appointment.getId(), appointment.getAppointmentAt());
+        if (appointmentAt.isBefore(LocalDateTime.now())) {
+            LOGGER.error("Attempted to update appointment {} to past time: {}", id, appointmentAt);
             throw new InvalidAppointmentTimeException("Cannot schedule appointments in the past");
         }
 
-        DayOfWeek dayOfWeek = appointment.getAppointmentAt().getDayOfWeek();
-        LocalTime timeOfDay = appointment.getAppointmentAt().toLocalTime();
+        DayOfWeek dayOfWeek = appointmentAt.getDayOfWeek();
+        LocalTime timeOfDay = appointmentAt.toLocalTime();
 
-        if (!scheduleService.isMedicAvailable(appointment.getMedic().getId(), dayOfWeek, timeOfDay)) {
-            LOGGER.warn("Medic {} not available for appointment update at: {} {}", 
-                       appointment.getMedic().getId(), dayOfWeek, timeOfDay);
+        if (!scheduleService.isMedicAvailable(medicId, dayOfWeek, timeOfDay)) {
+            LOGGER.warn("Medic {} not available for appointment update at: {} {}", medicId, dayOfWeek, timeOfDay);
             throw new InvalidAppointmentTimeException(
                     "Medic is not available at the requested time according to their schedule");
         }
 
-        if (appointmentDao.hasConflictingAppointment(appointment.getMedic().getId(),
-                appointment.getAppointmentAt(),
-                appointment.getId())) {
-            LOGGER.warn("Update conflict detected for appointment {} at time {}", 
-                       appointment.getId(), appointment.getAppointmentAt());
+        if (appointmentDao.hasConflictingAppointment(medicId, appointmentAt, id)) {
+            LOGGER.warn("Update conflict detected for appointment {} at time {}", id, appointmentAt);
             throw new AppointmentConflictException("Medic already has an appointment at this time");
         }
 
-        Appointment updatedAppointment = appointmentDao.update(appointment);
-        LOGGER.info("Successfully updated appointment with ID: {}", appointment.getId());
+        Appointment updatedAppointment = appointmentDao.update(id, medicId, patientId, appointmentAt, reason);
+        LOGGER.info("Successfully updated appointment with ID: {}", id);
         return updatedAppointment;
     }
 

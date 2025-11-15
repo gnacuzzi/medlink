@@ -15,7 +15,7 @@ public interface FileDao {
 
     boolean existsAnyInFolder(UUID folderId);
 
-    File create(File file);
+    File create(UUID folderId, String filename, byte[] fileContent);
 
     void delete(UUID id);
 }

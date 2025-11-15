@@ -139,7 +139,7 @@ public class MedicJpaDaoTest {
         User user = getUser();
 
         // 2. Ejercitar la class under test
-        Medic medic = medicDao.create(new Medic(user, "MED999999", SPECIALTY));
+        Medic medic = medicDao.create(user.getId(), "MED999999", SPECIALTY);
         em.flush();
 
         //3. Postcondiciones
@@ -387,10 +387,10 @@ public class MedicJpaDaoTest {
         Optional<Medic> medicOpt = medicDao.findById(UUID.fromString(medicId));
         assertTrue(medicOpt.isPresent());
         Medic medic = medicOpt.get();
-        medic.setSpecialty(NEW_SPECIALTY);
 
         // 2. Ejercitar la class under test
-        Medic updatedMedic = medicDao.update(medic);
+        Medic updatedMedic = medicDao.update(UUID.fromString(medicId), medic.getLicenseNumber(), NEW_SPECIALTY, 
+                NEW_OFFICE_ADDRESS, NEW_OFFICE_CITY, NEW_OFFICE_POSTAL_CODE, NEW_OFFICE_COUNTRY);
 
         // 3. Postcondiciones
         assertNotNull(updatedMedic);

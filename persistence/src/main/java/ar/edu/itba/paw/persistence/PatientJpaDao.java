@@ -4,6 +4,7 @@ import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.PatientDao;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.User;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
@@ -153,13 +154,34 @@ public class PatientJpaDao implements PatientDao {
     }
 
     @Override
-    public Patient create(Patient patient) {
+    public Patient create(UUID userId, String coverageName, String coveragePlan, String affiliateNumber) {
+        if (userId == null) {
+            throw new IllegalArgumentException("User ID cannot be null");
+        }
+        User user = em.getReference(User.class, userId);
+        Patient patient = new Patient(user, coverageName, coveragePlan, affiliateNumber);
         em.persist(patient);
         return patient;
     }
 
     @Override
-    public Patient update(Patient patient) {
+    public Patient update(UUID id, String coverageName, String coveragePlan, String affiliateNumber) {
+        if (id == null) {
+            throw new IllegalArgumentException("Patient ID cannot be null");
+        }
+        Patient patient = em.find(Patient.class, id);
+        if (patient == null) {
+            throw new IllegalArgumentException("Patient not found with ID: " + id);
+        }
+        if (coverageName != null) {
+            patient.setCoverageName(coverageName);
+        }
+        if (coveragePlan != null) {
+            patient.setCoveragePlan(coveragePlan);
+        }
+        if (affiliateNumber != null) {
+            patient.setAffiliateNumber(affiliateNumber);
+        }
         return em.merge(patient);
     }
 

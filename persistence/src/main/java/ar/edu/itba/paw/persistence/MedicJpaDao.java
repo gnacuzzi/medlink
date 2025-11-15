@@ -5,6 +5,7 @@ import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Schedule;
+import ar.edu.itba.paw.model.User;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
@@ -146,13 +147,43 @@ public class MedicJpaDao implements MedicDao {
     }
 
     @Override
-    public Medic create(Medic medic) {
+    public Medic create(UUID userId, String licenseNumber, String specialty) {
+        if (userId == null) {
+            throw new IllegalArgumentException("User ID cannot be null");
+        }
+        User user = em.getReference(User.class, userId);
+        Medic medic = new Medic(user, licenseNumber, specialty);
         em.persist(medic);
         return medic;
     }
 
     @Override
-    public Medic update(Medic medic) {
+    public Medic update(UUID id, String licenseNumber, String specialty, String address, String city, String postalCode, String country) {
+        if (id == null) {
+            throw new IllegalArgumentException("Medic ID cannot be null");
+        }
+        Medic medic = em.find(Medic.class, id);
+        if (medic == null) {
+            throw new IllegalArgumentException("Medic not found with ID: " + id);
+        }
+        if (licenseNumber != null) {
+            medic.setLicenseNumber(licenseNumber);
+        }
+        if (specialty != null) {
+            medic.setSpecialty(specialty);
+        }
+        if (address != null) {
+            medic.setAddress(address);
+        }
+        if (city != null) {
+            medic.setCity(city);
+        }
+        if (postalCode != null) {
+            medic.setPostalCode(postalCode);
+        }
+        if (country != null) {
+            medic.setCountry(country);
+        }
         return em.merge(medic);
     }
 

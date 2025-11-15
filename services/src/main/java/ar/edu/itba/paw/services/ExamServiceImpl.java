@@ -285,13 +285,14 @@ public class ExamServiceImpl implements ExamService {
 
     @Transactional
     @Override
-    public Exam create(final UUID patientId, UUID medicId, String description, String type, List<File> orderFiles,
+    public Exam create(UUID patientId, UUID medicId, String description, String type, List<File> orderFiles,
             UUID appointmentId) {
         LOGGER.info("Creating exam for patient: {}, medic: {}, type: {} with {} order files, appointmentId: {}",
                 patientId, medicId, type, orderFiles != null ? orderFiles.size() : 0, appointmentId);
 
-        Exam exam = new Exam();
-
+        final UUID finalPatientId;
+        final UUID finalMedicId;
+        
         if (appointmentId != null) {
             // Get the appointment to extract patient and medic info
             Optional<ar.edu.itba.paw.model.Appointment> appointmentOpt = appointmentService.findById(appointmentId);
@@ -300,33 +301,27 @@ public class ExamServiceImpl implements ExamService {
                 throw new InvalidParameterException("Appointment not found with ID: " + appointmentId.toString());
             }
             ar.edu.itba.paw.model.Appointment appointment = appointmentOpt.get();
-            exam.setAppointment(appointment);
-            exam.setPatient(appointment.getPatient());
-            exam.setMedic(appointment.getMedic());
+            finalPatientId = appointment.getPatient().getId();
+            finalMedicId = appointment.getMedic().getId();
             LOGGER.info("Exam created from appointment: {} for patient: {} and medic: {}",
-                    appointmentId, appointment.getPatient().getId(), appointment.getMedic().getId());
+                    appointmentId, finalPatientId, finalMedicId);
         } else {
             Optional<Patient> patientOpt = patientDao.findById(patientId);
             if (!patientOpt.isPresent()) {
                 LOGGER.error("Patient not found with ID: {}", patientId);
                 throw new PatientNotFoundException("Patient not found with ID: " + patientId);
             }
-            Patient patient = patientOpt.get();
 
             Optional<Medic> medicOpt = medicDao.findById(medicId);
             if (!medicOpt.isPresent()) {
                 LOGGER.error("Medic not found with ID: {}", medicId);
                 throw new MedicNotFoundException("Medic not found with ID: " + medicId);
             }
-            Medic medic = medicOpt.get();
-
-            exam.setPatient(patient);
-            exam.setMedic(medic);
-            LOGGER.info("Exam created for patient: {} and medic: {}", patientId, medicId);
+            
+            finalPatientId = patientId;
+            finalMedicId = medicId;
+            LOGGER.info("Exam created for patient: {} and medic: {}", finalPatientId, finalMedicId);
         }
-
-        exam.setDescription(description);
-        exam.setType(type);
 
         UUID orderFolderId = fileService.createFolder();
         if (orderFolderId == null) {
@@ -344,7 +339,7 @@ public class ExamServiceImpl implements ExamService {
 
         if (orderFiles != null) {
             for (File orderFile : orderFiles) {
-                File file = fileService.create(orderFolderId, orderFile);
+                File file = fileService.create(orderFolderId, orderFile.getFilename(), orderFile.getFile());
                 if (file == null) {
                     LOGGER.error("Failed to create order file for exam creation");
                     throw new InvalidParameterException("Failed to create order file");
@@ -353,9 +348,10 @@ public class ExamServiceImpl implements ExamService {
             }
         }
 
-        Exam createdExam = examDao.create(exam, orderFolderId, resultFolderId);
+        Exam createdExam = examDao.create(finalPatientId, finalMedicId, appointmentId, 
+                                          description, type, orderFolderId, resultFolderId);
         LOGGER.info("Successfully created exam with ID: {} for patient: {} and medic: {}",
-                createdExam.getId(), patientId, medicId);
+                createdExam.getId(), finalPatientId, finalMedicId);
 
         examDao.updateStatus(createdExam.getId(), ExamStatus.PENDING_PATIENT);
 
@@ -394,20 +390,16 @@ public class ExamServiceImpl implements ExamService {
             LOGGER.error("Exam not found with id: {}", id);
             throw new ExamNotFoundException("Exam not found with id: " + id.toString());
         }
-        Exam exam = examOpt.get();
         if (description != null) {
-            exam.setDescription(description);
             LOGGER.info("Updated description for exam: {}", id);
         }
         if (type != null) {
-            exam.setType(type);
             LOGGER.info("Updated type to '{}' for exam: {}", type, id);
         }
         if (resultResponse != null) {
-            exam.setResultResponse(resultResponse);
             LOGGER.info("Updated result response for exam: {}", id);
         }
-        Exam updatedExam = examDao.update(id, exam);
+        Exam updatedExam = examDao.update(id, description, type, resultResponse);
         LOGGER.info("Successfully updated exam with ID: {}", id);
 
         if (resultResponse != null) {

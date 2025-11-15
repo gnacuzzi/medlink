@@ -2,9 +2,6 @@ package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.ExamDao;
 import ar.edu.itba.paw.model.Exam;
-import ar.edu.itba.paw.model.Patient;
-import ar.edu.itba.paw.model.Medic;
-import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.persistence.config.TestConfig;
 
@@ -124,20 +121,10 @@ public class ExamJpaDaoTest {
         UUID orderFolderId = insertTestFolder(jdbcTemplate);
         UUID resultFolderId = insertTestFolder(jdbcTemplate);
 
-        Exam exam = new Exam();
-        exam.setDescription(EXAM_DESCRIPTION);
-        exam.setType(EXAM_TYPE);
-
-        Patient patient = new Patient();
-        patient.setId(patientId);
-        exam.setPatient(patient);
-
-        Medic medic = new Medic();
-        medic.setId(medicId);
-        exam.setMedic(medic);
-
         // 2. Ejercitar la class under test
-        Exam createdExam = examDao.create(exam, orderFolderId, resultFolderId);
+        Exam createdExam = examDao.create(patientId, medicId, null, 
+                                          EXAM_DESCRIPTION, EXAM_TYPE, 
+                                          orderFolderId, resultFolderId);
         em.flush();
 
         //3. Postcondiciones
@@ -156,13 +143,8 @@ public class ExamJpaDaoTest {
         // 1. Precondiciones
         UUID examId = getExamId();
 
-        Exam updatedExam = new Exam();
-        updatedExam.setDescription(UPDATED_DESCRIPTION);
-        updatedExam.setType(UPDATED_TYPE);
-        updatedExam.setResultResponse(RESULT_RESPONSE);
-
         // 2. Ejercitar la class under test
-        Exam result = examDao.update(examId, updatedExam);
+        Exam result = examDao.update(examId, UPDATED_DESCRIPTION, UPDATED_TYPE, RESULT_RESPONSE);
 
         //3. Postcondiciones
         assertNotNull(result);
@@ -418,24 +400,10 @@ public class ExamJpaDaoTest {
         UUID orderFolderId = insertTestFolder(jdbcTemplate);
         UUID resultFolderId = insertTestFolder(jdbcTemplate);
 
-        Exam exam = new Exam();
-        exam.setDescription(EXAM_DESCRIPTION);
-        exam.setType(EXAM_TYPE);
-
-        Appointment appointment = new Appointment();
-        appointment.setId(appointmentId);
-        exam.setAppointment(appointment);
-
-        Patient patient = new Patient();
-        patient.setId(patientId);
-        exam.setPatient(patient);
-
-        Medic medic = new Medic();
-        medic.setId(medicId);
-        exam.setMedic(medic);
-
         // 2. Ejercitar la class under test
-        Exam createdExam = examDao.create(exam, orderFolderId, resultFolderId);
+        Exam createdExam = examDao.create(patientId, medicId, appointmentId, 
+                                          EXAM_DESCRIPTION, EXAM_TYPE, 
+                                          orderFolderId, resultFolderId);
         em.flush();
 
         //3. Postcondiciones
