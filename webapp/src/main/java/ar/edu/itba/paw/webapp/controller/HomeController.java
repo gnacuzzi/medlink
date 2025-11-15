@@ -123,23 +123,4 @@ public class HomeController {
         return mav;
     }
 
-    @GetMapping("/{path:[^.]*}")
-    public ModelAndView handleInvalidPath(@PathVariable String path) {
-        LOGGER.warn("Invalid path accessed: /{}", path);
-        throw new PageNotFoundException();
-    }
-
-    @GetMapping("/{section:[a-zA-Z]+}/{path:[^.]*}")
-    public ModelAndView handleInvalidTwoLevelPath(@PathVariable String section, @PathVariable String path) {
-        LOGGER.warn("Invalid two-level path accessed: /{}/{}", section, path);
-        throw new PageNotFoundException();
-    }
-
-    @GetMapping("/{level1:[a-zA-Z]+}/{level2:[a-zA-Z]+}/{path:[^.]*}")
-    public ModelAndView handleInvalidThreeLevelPath(@PathVariable String level1, @PathVariable String level2,
-            @PathVariable String path) {
-        LOGGER.warn("Invalid three-level path accessed: /{}/{}/{}", level1, level2, path);
-        throw new PageNotFoundException();
-    }
-
 }

@@ -134,30 +134,15 @@ public class RequestPrescriptionController {
             mav.addObject("hasNext", pageResult.hasNext());
             mav.addObject("hasPrevious", pageResult.hasPrevious());
         } else {
-            PaginatedResult<RequestPrescription> approvedCountRes = requestPrescriptionService.findAllPaginated(effectivePatientId, effectiveMedicId, null, RequestPrescriptionStatus.APPROVED, PaginationConstants.DEFAULT_PAGE, PaginationConstants.MIN_PAGE_SIZE);
-            int totalApproved = approvedCountRes.getTotalItems();
-            PaginatedResult<RequestPrescription> approvedAll = totalApproved > 0
-                    ? requestPrescriptionService.findAllPaginated(effectivePatientId, effectiveMedicId, null, RequestPrescriptionStatus.APPROVED, PaginationConstants.DEFAULT_PAGE, totalApproved)
-                    : new PaginatedResult<>(Collections.emptyList(), 0, safeSize, PaginationConstants.DEFAULT_PAGE, 0);
+            final PaginatedResult<RequestPrescription> pageResult = requestPrescriptionService.findApprovedAndRejectedPaginated(
+                    effectivePatientId,
+                    effectiveMedicId,
+                    safePage,
+                    safeSize);
 
-            PaginatedResult<RequestPrescription> rejectedCountRes = requestPrescriptionService.findAllPaginated(effectivePatientId, effectiveMedicId, null, RequestPrescriptionStatus.REJECTED, PaginationConstants.DEFAULT_PAGE, PaginationConstants.MIN_PAGE_SIZE);
-            int totalRejected = rejectedCountRes.getTotalItems();
-            PaginatedResult<RequestPrescription> rejectedAll = totalRejected > 0
-                    ? requestPrescriptionService.findAllPaginated(effectivePatientId, effectiveMedicId, null, RequestPrescriptionStatus.REJECTED, PaginationConstants.DEFAULT_PAGE, totalRejected)
-                    : new PaginatedResult<>(Collections.emptyList(), 0, safeSize, PaginationConstants.DEFAULT_PAGE, 0);
-
-            List<RequestPrescription> combined = new ArrayList<>();
-            combined.addAll(approvedAll.getItems());
-            combined.addAll(rejectedAll.getItems());
-
-            int totalCombined = totalApproved + totalRejected;
-
-            int fromIndex = PaginationConstants.calculateOffset(safePage, safeSize);
-            int toIndex = Math.min(fromIndex + safeSize, combined.size());
-            List<RequestPrescription> pageItems = fromIndex >= combined.size() ? Collections.emptyList() : combined.subList(fromIndex, toIndex);
-
-            int totalPages = (int) Math.ceil((double) totalCombined / safeSize);
-            PaginatedResult<RequestPrescription> pageResult = new PaginatedResult<>(pageItems, totalCombined, safeSize, safePage, totalPages);
+            LOGGER.info("Successfully retrieved {} completed requestPrescriptions (total: {}, page: {} of {}) for patient: {}, medic: {}",
+                    pageResult.getItems().size(), pageResult.getTotalItems(), pageResult.getCurrentPage(),
+                    pageResult.getTotalPages(), effectivePatientId, effectiveMedicId);
 
             mav.addObject("requestPrescriptions", pageResult.getItems());
             mav.addObject("paginatedResult", pageResult);

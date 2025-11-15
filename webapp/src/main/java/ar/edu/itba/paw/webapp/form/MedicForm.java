@@ -11,7 +11,9 @@ import ar.edu.itba.paw.webapp.constraints.UniqueMobile;
 import ar.edu.itba.paw.webapp.constraints.PasswordsMatch;
 import org.springframework.format.annotation.DateTimeFormat;
 
-@PasswordsMatch(message = "{validation.passwordsMatch}")
+@PasswordsMatch(message = "{validation.passwordsMatch}",
+        passwordField = "password",
+        passwordConfirmField = "confirmPassword")
 public class MedicForm {
     @UniqueIdNumber
     @Size(max = 8, message = "{patientForm.idNumber.tooLong}")

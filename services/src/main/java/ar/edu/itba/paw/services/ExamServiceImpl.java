@@ -114,25 +114,6 @@ public class ExamServiceImpl implements ExamService {
 
     @Transactional(readOnly = true)
     @Override
-    public PaginatedResult<Exam> findPendingExamsByMedic(UUID medicId, int page, int pageSize) {
-        LOGGER.info("Finding pending exams for medic: {}, page: {}, pageSize: {}", medicId, page, pageSize);
-        if (medicId == null) {
-            LOGGER.error("Attempted to find pending exams with null medic ID");
-            throw new InvalidParameterException("Medic ID cannot be null");
-        }
-
-        page = PaginationConstants.safePage(page);
-        pageSize = PaginationConstants.safePageSize(pageSize);
-
-        // Use status filter to get pending patient exams efficiently
-        PaginatedResult<Exam> result = examDao.findAllPaginated(null, null, null, medicId, ExamStatus.PENDING_PATIENT, page, pageSize);
-        LOGGER.info("Found {} pending exams for medic: {} (page {} of {}, total: {})", 
-                result.getItems().size(), medicId, result.getCurrentPage(), result.getTotalPages(), result.getTotalItems());
-        return result;
-    }
-
-    @Transactional(readOnly = true)
-    @Override
     public long countPendingExamsByMedic(UUID medicId) {
         LOGGER.info("Counting pending exams for medic: {}", medicId);
         if (medicId == null) {

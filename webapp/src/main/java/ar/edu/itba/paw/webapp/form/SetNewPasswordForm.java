@@ -4,7 +4,10 @@ import ar.edu.itba.paw.webapp.constraints.PasswordsMatch;
 
 import javax.validation.constraints.NotBlank;
 
-@PasswordsMatch(message = "{validation.passwordsMatch}")
+@PasswordsMatch(
+        message = "{validation.passwordsMatch}",
+        passwordField = "password",
+        passwordConfirmField = "confirmPassword")
 public class SetNewPasswordForm {
 
     @NotBlank
