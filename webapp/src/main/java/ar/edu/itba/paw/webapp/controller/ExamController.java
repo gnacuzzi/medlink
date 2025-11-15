@@ -101,9 +101,10 @@ public class ExamController {
                 null,
                 effectivePatientId,
                 null,
+                medicId,
+                null,
                 safePage,
-                safeSize,
-                medicId);
+                safeSize);
 
         LOGGER.info("Successfully retrieved {} exams (total: {}, page: {} of {}) for patient: {}",
                 pageResult.getItems().size(), pageResult.getTotalItems(), pageResult.getCurrentPage(),

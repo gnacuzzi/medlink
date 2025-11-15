@@ -73,16 +73,6 @@ public class ExamJpaDaoTest {
         );
     }
 
-    private UUID getMedicId2() {
-        return UUID.fromString(
-                jdbcTemplate.queryForObject(
-                        "SELECT m.id FROM medics m JOIN users u ON m.user_id = u.id WHERE u.email = ?",
-                        String.class,
-                        "carlos@example.com"
-                )
-        );
-    }
-
     private UUID getPatientId1() {
         return UUID.fromString(
                 jdbcTemplate.queryForObject(
@@ -239,7 +229,7 @@ public class ExamJpaDaoTest {
         UUID patientId = getPatientId2();
 
         // 2. Ejercitar la class under test
-        List<Exam> exams = examDao.findAll(null, patientId, null);
+        List<Exam> exams = examDao.findAll(null, patientId, null, null);
 
         //3. Postcondiciones
         assertNotNull(exams);
@@ -254,7 +244,7 @@ public class ExamJpaDaoTest {
         UUID invalidPatientId = UUID.randomUUID();
 
         // 2. Ejercitar la class under test
-        List<Exam> exams = examDao.findAll(null, invalidPatientId, null);
+        List<Exam> exams = examDao.findAll(null, invalidPatientId, null, null);
 
         //3. Postcondiciones
         assertNotNull(exams);
@@ -267,7 +257,7 @@ public class ExamJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        List<Exam> exams = examDao.findAll(null, null, EXAM_TYPE);
+        List<Exam> exams = examDao.findAll(null, null, EXAM_TYPE, null);
 
         //3. Postcondiciones
         assertNotNull(exams);
@@ -281,7 +271,7 @@ public class ExamJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        List<Exam> exams = examDao.findAll(null, null, INVALID_TYPE);
+        List<Exam> exams = examDao.findAll(null, null, INVALID_TYPE, null);
 
         //3. Postcondiciones
         assertNotNull(exams);
@@ -312,7 +302,7 @@ public class ExamJpaDaoTest {
         UUID targetExamId = getExamId();
 
         // 2. Ejercitar la class under test
-        List<Exam> result = examDao.findAll(appointmentId1, patientId, EXAM_TYPE);
+        List<Exam> result = examDao.findAll(appointmentId1, patientId, EXAM_TYPE, null);
 
         // 3. Postcondiciones
         assertNotNull(result);
@@ -331,7 +321,7 @@ public class ExamJpaDaoTest {
         UUID patientId = getPatientId1();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Exam> page1 = examDao.findAllPaginated(null, patientId, null, 1, 1, null);
+        PaginatedResult<Exam> page1 = examDao.findAllPaginated(null, patientId, null, null, null, 1, 1);
 
         // 3. Postcondiciones
         assertNotNull(page1);
@@ -348,7 +338,7 @@ public class ExamJpaDaoTest {
         UUID patientId = getPatientId1();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Exam> page2 = examDao.findAllPaginated(null, patientId, null, 2, 1, null);
+        PaginatedResult<Exam> page2 = examDao.findAllPaginated(null, patientId, null, null, null, 2, 1);
 
         // 3. Postcondiciones
         assertNotNull(page2);
@@ -466,7 +456,7 @@ public class ExamJpaDaoTest {
         // 1. Precondiciones
         UUID appointmentId1 = getAppointmentId();
         // 2. Ejercitar la class under test
-        List<Exam> exams = examDao.findAll(appointmentId1, null, null);
+        List<Exam> exams = examDao.findAll(appointmentId1, null, null, null);
 
         //3. Postcondiciones
         assertNotNull(exams);

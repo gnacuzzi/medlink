@@ -171,7 +171,7 @@ public class AppointmentController {
                 appointment.getAppointmentAt());
 
         // Get exams associated with this appointment
-        final List<Exam> appointmentExams = examService.findAll(id, null, null);
+        final List<Exam> appointmentExams = examService.findAll(id, null, null, null);
         LOGGER.info("Found {} exams associated with appointment {}", appointmentExams.size(), id);
 
         final ModelAndView mav = new ModelAndView("appointment");

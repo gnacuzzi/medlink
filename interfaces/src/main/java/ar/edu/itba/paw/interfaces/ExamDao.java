@@ -11,10 +11,12 @@ import java.util.UUID;
 public interface ExamDao {
     Optional<Exam> findById(UUID id);
 
-    List<Exam> findAll(UUID appointmentId, UUID patientId, String type);
+    List<Exam> findAll(UUID appointmentId, UUID patientId, String type, ExamStatus status);
 
-    PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, int page, int pageSize,
-            UUID medicId);
+    PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, UUID medicId,
+            ExamStatus status, int page, int pageSize);
+    
+    long countUniqueMedicsByPatient(UUID patientId);
 
     Exam create(Exam exam, UUID orderFolderId, UUID resultFolderId);
 

@@ -36,8 +36,6 @@ public interface AppointmentService {
     
     boolean isAppointmentInPast(UUID appointmentId);
 
-    List<Appointment> getMedicAppointmentsByDate(UUID medicId, LocalDate date);
-
     List<TimeSlotDto> getTimeSlotsAvailableByDate(UUID medicId, UUID patientId, LocalDate date);
 
     boolean isOwnedByPatientUsername(UUID appointmentId, String username);

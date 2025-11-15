@@ -70,26 +70,27 @@ public class ExamServiceImpl implements ExamService {
 
     @Transactional(readOnly = true)
     @Override
-    public List<Exam> findAll(UUID appointmentId, UUID patientId, String type) {
-        LOGGER.info("Finding exams - appointmentId: {}, patientId: {}, type: {}", appointmentId, patientId, type);
+    public List<Exam> findAll(UUID appointmentId, UUID patientId, String type, ExamStatus status) {
+        LOGGER.info("Finding exams - appointmentId: {}, patientId: {}, type: {}, status: {}", 
+                appointmentId, patientId, type, status);
 
         if (appointmentId != null && patientId != null) {
             LOGGER.error("Appointment id and patient id cannot be provided together");
             throw new InvalidParameterException("Appointment id and patient id cannot be provided together");
         }
 
-        List<Exam> exams = examDao.findAll(appointmentId, patientId, type);
+        List<Exam> exams = examDao.findAll(appointmentId, patientId, type, status);
         LOGGER.info("Found {} exams matching criteria", exams.size());
         return exams;
     }
 
     @Transactional(readOnly = true)
     @Override
-    public PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type,
-            int page, int pageSize, UUID medicId) {
+    public PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, UUID medicId,
+            ExamStatus status, int page, int pageSize) {
         LOGGER.info(
-                "Finding paginated exams - appointmentId: {}, patientId: {}, type: {}, medicId: {}, page: {}, pageSize: {}",
-                appointmentId, patientId, type, medicId, page, pageSize);
+                "Finding paginated exams - appointmentId: {}, patientId: {}, type: {}, medicId: {}, status: {}, page: {}, pageSize: {}",
+                appointmentId, patientId, type, medicId, status, page, pageSize);
 
         if (appointmentId != null && patientId != null) {
             LOGGER.error("Appointment id and patient id cannot be provided together");
@@ -105,31 +106,29 @@ public class ExamServiceImpl implements ExamService {
             pageSize = PaginationConstants.DEFAULT_PAGE_SIZE;
         }
 
-        PaginatedResult<Exam> result = examDao.findAllPaginated(appointmentId, patientId, type, page, pageSize,
-                medicId);
+        PaginatedResult<Exam> result = examDao.findAllPaginated(appointmentId, patientId, type, medicId, 
+                status, page, pageSize);
         LOGGER.info("Found {} exams", result.getItems().size());
         return result;
     }
 
     @Transactional(readOnly = true)
     @Override
-    public List<Exam> findPendingExamsByMedic(UUID medicId, int limit) {
-        LOGGER.info("Finding pending exams for medic: {} with limit: {}", medicId, limit);
+    public PaginatedResult<Exam> findPendingExamsByMedic(UUID medicId, int page, int pageSize) {
+        LOGGER.info("Finding pending exams for medic: {}, page: {}, pageSize: {}", medicId, page, pageSize);
         if (medicId == null) {
             LOGGER.error("Attempted to find pending exams with null medic ID");
             throw new InvalidParameterException("Medic ID cannot be null");
         }
 
-        // Get all exams for this medic and filter pending ones
-        // TODO: Agregar filtro en DAO para exámenes pendientes en lugar de usar paginación masiva
-        var examResult = examDao.findAllPaginated(null, null, null, 1, 1000, medicId);
-        List<Exam> pendingExams = examResult.getItems().stream()
-                .filter(e -> e.getResultFiles() == null || e.getResultFiles().isEmpty())
-                .limit(limit)
-                .toList();
-        LOGGER.info("Found {} pending exams for medic: {} out of {} total exams",
-                pendingExams.size(), medicId, examResult.getItems().size());
-        return pendingExams;
+        page = PaginationConstants.safePage(page);
+        pageSize = PaginationConstants.safePageSize(pageSize);
+
+        // Use status filter to get pending patient exams efficiently
+        PaginatedResult<Exam> result = examDao.findAllPaginated(null, null, null, medicId, ExamStatus.PENDING_PATIENT, page, pageSize);
+        LOGGER.info("Found {} pending exams for medic: {} (page {} of {}, total: {})", 
+                result.getItems().size(), medicId, result.getCurrentPage(), result.getTotalPages(), result.getTotalItems());
+        return result;
     }
 
     @Transactional(readOnly = true)
@@ -146,23 +145,21 @@ public class ExamServiceImpl implements ExamService {
 
     @Transactional(readOnly = true)
     @Override
-    public List<Exam> findPendingExamsByPatient(UUID patientId, int limit) {
-        LOGGER.info("Finding pending exams for patient: {} with limit: {}", patientId, limit);
+    public PaginatedResult<Exam> findPendingExamsByPatient(UUID patientId, int page, int pageSize) {
+        LOGGER.info("Finding pending exams for patient: {}, page: {}, pageSize: {}", patientId, page, pageSize);
         if (patientId == null) {
             LOGGER.error("Attempted to find pending exams with null patient ID");
             throw new InvalidParameterException("Patient ID cannot be null");
         }
 
-        // Get all exams for this patient and filter pending ones
-        // TODO: Agregar filtro en DAO para exámenes pendientes en lugar de usar paginación masiva
-        var examResult = examDao.findAllPaginated(null, patientId, null, 1, 1000, null);
-        List<Exam> pendingExams = examResult.getItems().stream()
-                .filter(e -> e.getResultFiles() == null || e.getResultFiles().isEmpty())
-                .limit(limit)
-                .toList();
-        LOGGER.info("Found {} pending exams for patient: {} out of {} total exams",
-                pendingExams.size(), patientId, examResult.getItems().size());
-        return pendingExams;
+        page = PaginationConstants.safePage(page);
+        pageSize = PaginationConstants.safePageSize(pageSize);
+
+        // Use status filter to get pending patient exams efficiently
+        PaginatedResult<Exam> result = examDao.findAllPaginated(null, patientId, null, null, ExamStatus.PENDING_PATIENT, page, pageSize);
+        LOGGER.info("Found {} pending exams for patient: {} (page {} of {}, total: {})", 
+                result.getItems().size(), patientId, result.getCurrentPage(), result.getTotalPages(), result.getTotalItems());
+        return result;
     }
 
     @Transactional(readOnly = true)
@@ -186,15 +183,8 @@ public class ExamServiceImpl implements ExamService {
             throw new InvalidParameterException("Patient ID cannot be null");
         }
 
-        // Get all exams for this patient and count unique medics
-        // TODO: Agregar método específico en DAO para contar médicos únicos en lugar de usar paginación masiva
-        var examResult = examDao.findAllPaginated(null, patientId, null, 1, 1000, null);
-        long uniqueMedicCount = examResult.getItems().stream()
-                .map(e -> e.getMedic().getId())
-                .distinct()
-                .count();
-        LOGGER.info("Patient {} has exams from {} unique medics (total {} exams)",
-                patientId, uniqueMedicCount, examResult.getItems().size());
+        long uniqueMedicCount = examDao.countUniqueMedicsByPatient(patientId);
+        LOGGER.info("Patient {} has exams from {} unique medics", patientId, uniqueMedicCount);
         return uniqueMedicCount;
     }
 

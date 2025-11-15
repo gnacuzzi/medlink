@@ -4,6 +4,7 @@ import ar.edu.itba.paw.interfaces.ExamDao;
 import ar.edu.itba.paw.interfaces.FileDao;
 import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.model.Exam;
+import ar.edu.itba.paw.model.ExamStatus;
 import ar.edu.itba.paw.model.PaginatedResult;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
@@ -47,7 +48,7 @@ public class ExamJpaDao implements ExamDao {
     }
 
     @Override
-    public List<Exam> findAll(UUID appointmentId, UUID patientId, String type) {
+    public List<Exam> findAll(UUID appointmentId, UUID patientId, String type, ExamStatus status) {
         final StringBuilder jpql = new StringBuilder("SELECT e FROM Exam e WHERE 1=1");
         final Map<String, Object> params = new HashMap<>();
 
@@ -63,6 +64,10 @@ public class ExamJpaDao implements ExamDao {
             jpql.append(" AND LOWER(e.type) LIKE :type");
             params.put("type", containsParam(type));
         }
+        if (status != null) {
+            jpql.append(" AND e.status = :status");
+            params.put("status", status);
+        }
 
         jpql.append(" ORDER BY e.createdAt DESC");
 
@@ -76,9 +81,10 @@ public class ExamJpaDao implements ExamDao {
             UUID appointmentId,
             UUID patientId,
             String type,
+            UUID medicId,
+            ExamStatus status,
             int page,
-            int pageSize,
-            UUID medicId
+            int pageSize
     ) {
         final int safePage = PaginationConstants.safePage(page);
         final int safeSize = PaginationConstants.safePageSize(pageSize);
@@ -102,6 +108,10 @@ public class ExamJpaDao implements ExamDao {
         if (type != null && !type.trim().isEmpty()) {
             where.append(" AND LOWER(e.type) LIKE LOWER(:type)");
             params.put("type", "%" + type.trim() + "%");
+        }
+        if (status != null) {
+            where.append(" AND e.status = :status");
+            params.put("status", status.name());
         }
 
         String countSql = "SELECT COUNT(*) FROM exams e" + where;
@@ -216,6 +226,19 @@ public class ExamJpaDao implements ExamDao {
         query.setParameter("medicEmail", medicEmail);
 
         return query.getSingleResult() > 0;
+    }
+
+    @Override
+    public long countUniqueMedicsByPatient(UUID patientId) {
+        if (patientId == null) {
+            return 0;
+        }
+
+        TypedQuery<Long> query = em.createQuery(
+                "SELECT COUNT(DISTINCT e.medic.id) FROM Exam e WHERE e.patient.id = :patientId", Long.class);
+        query.setParameter("patientId", patientId);
+
+        return query.getSingleResult();
     }
 
     @Override

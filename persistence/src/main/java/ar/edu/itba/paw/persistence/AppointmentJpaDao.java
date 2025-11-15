@@ -14,7 +14,6 @@ import javax.persistence.Query;
 import javax.persistence.TypedQuery;
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Repository
 public class AppointmentJpaDao implements AppointmentDao {
@@ -100,6 +99,43 @@ public class AppointmentJpaDao implements AppointmentDao {
 
         return new PaginatedResult<>(appointments, totalItems, safeSize, safePage, totalPages);
 
+    }
+
+    @Override
+    public List<Appointment> findAll(
+            UUID medicId,
+            UUID patientId,
+            LocalDateTime startDate,
+            LocalDateTime endDate,
+            boolean isDescending
+    ) {
+        StringBuilder jpql = new StringBuilder("SELECT a FROM Appointment a WHERE 1=1");
+        Map<String, Object> params = new HashMap<>();
+
+        if (medicId != null) {
+            jpql.append(" AND a.medic.id = :medicId");
+            params.put("medicId", medicId);
+        }
+        if (patientId != null) {
+            jpql.append(" AND a.patient.id = :patientId");
+            params.put("patientId", patientId);
+        }
+        if (startDate != null) {
+            jpql.append(" AND a.appointmentAt >= :startDate");
+            params.put("startDate", startDate);
+        }
+        if (endDate != null) {
+            jpql.append(" AND a.appointmentAt <= :endDate");
+            params.put("endDate", endDate);
+        }
+
+        String orderDir = isDescending ? "DESC" : "ASC";
+        jpql.append(" ORDER BY a.appointmentAt ").append(orderDir);
+
+        TypedQuery<Appointment> query = em.createQuery(jpql.toString(), Appointment.class);
+        params.forEach(query::setParameter);
+
+        return query.getResultList();
     }
 
     private static void applyParameters(Query q, Map<String, Object> params) {
@@ -216,6 +252,7 @@ public class AppointmentJpaDao implements AppointmentDao {
                 "INNER JOIN medics m ON a.medic_id = m.id " +
                 "INNER JOIN users mu ON m.user_id = mu.id " +
                 where +
+                " GROUP BY m.id, mu.last_name, mu.first_name " +
                 " ORDER BY mu.last_name ASC, mu.first_name ASC";
 
         Query idQuery = em.createNativeQuery(idSql);

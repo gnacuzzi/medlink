@@ -346,27 +346,6 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Transactional(readOnly = true)
     @Override
-    public List<Appointment> getMedicAppointmentsByDate(UUID medicId, LocalDate date) {
-        LOGGER.info("Getting medic appointments for medicId: {} on date: {}", medicId, date);
-        if (medicId == null) {
-            LOGGER.error("Attempted to get medic appointments with null medic ID");
-            throw new InvalidParameterException("Medic ID cannot be null");
-        }
-        if (date == null) {
-            LOGGER.error("Attempted to get medic appointments with null date");
-            throw new InvalidParameterException("Date cannot be null");
-        }
-
-        LocalDateTime startOfDay = date.atStartOfDay();
-        LocalDateTime endOfDay = date.atTime(23, 59, 59);
-
-        PaginatedResult<Appointment> result = appointmentDao.findAll(medicId, null, startOfDay, endOfDay, false, 1, 1000);
-        LOGGER.info("Found {} appointments for medic {} on date {}", result.getItems().size(), medicId, date);
-        return result.getItems();
-    }
-
-    @Transactional(readOnly = true)
-    @Override
     public boolean isAppointmentInPast(UUID appointmentId) {
         LOGGER.info("Checking if appointment {} is in the past", appointmentId);
         if (appointmentId == null) {
@@ -437,9 +416,10 @@ public class AppointmentServiceImpl implements AppointmentService {
         LocalDateTime patientFrom = date.atTime(bounds[0]);
         LocalDateTime patientTo = date.atTime(bounds[1]);
 
-        List<Appointment> medicsAppointments = getMedicAppointmentsByDate(medicId, date);
-        List<Appointment> patientsAppointments = findAll(
-                null, patientId, patientFrom, patientTo, false, 1, 1000).getItems();
+        LocalDateTime startOfDay = date.atStartOfDay();
+        LocalDateTime endOfDay = date.atTime(23, 59, 59);
+        List<Appointment> medicsAppointments = appointmentDao.findAll(medicId, null, startOfDay, endOfDay, false);
+        List<Appointment> patientsAppointments = appointmentDao.findAll(null, patientId, patientFrom, patientTo, false);
 
         long durationMinutes = toMinutes(medicService.getAppointmentDuration(medicId));
         if (durationMinutes <= 0) {

@@ -114,7 +114,7 @@ public class PatientController {
                    patient.getFirstName(), patient.getLastName(), id);
         mav.addObject("patient", patient);
 
-        final PaginatedResult<Exam> paginatedExams = examService.findAllPaginated(null, id, null, examPage, examSize, null);
+        final PaginatedResult<Exam> paginatedExams = examService.findAllPaginated(null, id, null, null, null, examPage, examSize);
         
         LOGGER.info("Retrieved {} exams for patient ID: {} (page {} of {}, total: {})", 
                    paginatedExams.getItems().size(), id, 

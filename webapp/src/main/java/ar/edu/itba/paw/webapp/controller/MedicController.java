@@ -133,7 +133,7 @@ public class MedicController {
                 medic.getFirstName(), medic.getLastName(), id, medic.getLicenseNumber());
         mav.addObject("medic", medic);
 
-        final PaginatedResult<Exam> paginatedExams = examService.findAllPaginated(null, currentRoleId, null, examPage, examSize, id);
+        final PaginatedResult<Exam> paginatedExams = examService.findAllPaginated(null, currentRoleId, null, id, null, examPage, examSize);
 
         LOGGER.info("Retrieved {} exams for medic ID: {} (page {} of {}, total: {})",
                 paginatedExams.getItems().size(), id,

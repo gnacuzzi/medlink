@@ -88,9 +88,10 @@ public class HomeController {
 
             LOGGER.info("Patient medics count: {}", patientMedicsCount);
 
-            // Get first 5 pending exams for this patient
-            List<Exam> pendingPatientExams = examService.findPendingExamsByPatient(currentPatientId, 3);
-            long totalPendingPatientExams = examService.countPendingExamsByPatient(currentPatientId);
+            // Get first 3 pending exams for this patient
+            PaginatedResult<Exam> pendingPatientExamsResult = examService.findPendingExamsByPatient(currentPatientId, 1, 3);
+            List<Exam> pendingPatientExams = pendingPatientExamsResult.getItems();
+            long totalPendingPatientExams = pendingPatientExamsResult.getTotalItems();
 
             LOGGER.info("Found {} pending exams for patient {} (showing 3)", totalPendingPatientExams, currentPatientId);
 
