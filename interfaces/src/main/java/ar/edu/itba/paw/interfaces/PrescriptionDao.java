@@ -3,7 +3,6 @@ package ar.edu.itba.paw.interfaces;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Prescription;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 

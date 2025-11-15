@@ -4,7 +4,6 @@ import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.ExamStatus;
 import ar.edu.itba.paw.model.PaginatedResult;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
