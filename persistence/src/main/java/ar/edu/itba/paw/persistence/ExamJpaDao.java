@@ -45,30 +45,6 @@ public class ExamJpaDao implements ExamDao {
         return Optional.ofNullable(exam);
     }
 
-    @Override
-    public List<Exam> findAll(UUID appointmentId, UUID patientId, String type) {
-        final StringBuilder jpql = new StringBuilder("SELECT e FROM Exam e WHERE 1=1");
-        final Map<String, Object> params = new HashMap<>();
-
-        if (appointmentId != null) {
-            jpql.append(" AND e.appointment.id = :appointmentId");
-            params.put("appointmentId", appointmentId);
-        }
-        if (patientId != null) {
-            jpql.append(" AND e.patient.id = :patientId");
-            params.put("patientId", patientId);
-        }
-        if (type != null && !type.trim().isEmpty()) {
-            jpql.append(" AND LOWER(e.type) LIKE :type");
-            params.put("type", containsParam(type));
-        }
-
-        jpql.append(" ORDER BY e.createdAt DESC");
-
-        final TypedQuery<Exam> query = em.createQuery(jpql.toString(), Exam.class);
-        params.forEach(query::setParameter);
-        return query.getResultList();
-    }
 
     @Override
     public PaginatedResult<Exam> findAllPaginated(

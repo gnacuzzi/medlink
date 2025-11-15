@@ -11,8 +11,6 @@ import java.util.UUID;
 public interface ExamDao {
     Optional<Exam> findById(UUID id);
 
-    List<Exam> findAll(UUID appointmentId, UUID patientId, String type);
-
     PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, int page, int pageSize,
             UUID medicId);
 

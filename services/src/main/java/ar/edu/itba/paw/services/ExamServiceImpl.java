@@ -69,21 +69,6 @@ public class ExamServiceImpl implements ExamService {
 
     @Transactional(readOnly = true)
     @Override
-    public List<Exam> findAll(UUID appointmentId, UUID patientId, String type) {
-        LOGGER.info("Finding exams - appointmentId: {}, patientId: {}, type: {}", appointmentId, patientId, type);
-
-        if (appointmentId != null && patientId != null) {
-            LOGGER.error("Appointment id and patient id cannot be provided together");
-            throw new InvalidParameterException("Appointment id and patient id cannot be provided together");
-        }
-
-        List<Exam> exams = examDao.findAll(appointmentId, patientId, type);
-        LOGGER.info("Found {} exams matching criteria", exams.size());
-        return exams;
-    }
-
-    @Transactional(readOnly = true)
-    @Override
     public PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type,
             int page, int pageSize, UUID medicId) {
         LOGGER.info(
