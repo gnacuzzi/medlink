@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.ProfileService;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Patient;
@@ -33,12 +32,10 @@ public class ProfileController {
     private final static Logger LOGGER = org.slf4j.LoggerFactory.getLogger(ProfileController.class);
 
     private final ProfileService profileService;
-    private final MedicService medicService;
 
     @Autowired
-    public ProfileController(final ProfileService profileService, final MedicService medicService) {
+    public ProfileController(final ProfileService profileService) {
         this.profileService = profileService;
-        this.medicService = medicService;
     }
 
     @GetMapping({ "", "/" })
@@ -104,7 +101,7 @@ public class ProfileController {
         }
 
         LOGGER.debug("Submitting edit office info form for medic {}", currentMedic.getEmail());
-        medicService.update(currentMedic.getId(), null, null, form.getAddress(), form.getCity(), form.getPostalCode(),
+        profileService.updateOfficeInfo(currentMedic.getId(), form.getAddress(), form.getCity(), form.getPostalCode(),
                 form.getCountry());
 
         redirectAttributes.addFlashAttribute("successMessageCode", "officeinfo.update.success");
@@ -154,7 +151,7 @@ public class ProfileController {
         LOGGER.info("Updating appointment duration for medic ID: {} to: {}",
                 currentMedic.getId(), form.getDuration());
 
-        medicService.updateAppointmentDuration(currentMedic.getId(), form.getDuration());
+        profileService.updateAppointmentDuration(currentMedic.getId(), form.getDuration());
 
         LOGGER.info("Appointment duration updated successfully for medic ID: {}", currentMedic.getId());
         redirectAttributes.addFlashAttribute("successMessageCode", "appointmentduration.update.success");

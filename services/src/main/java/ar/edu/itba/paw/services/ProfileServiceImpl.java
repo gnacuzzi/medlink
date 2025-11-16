@@ -75,4 +75,26 @@ public class ProfileServiceImpl implements ProfileService {
 
         return updatedMedic;
     }
+
+    @Transactional
+    @Override
+    public Medic updateOfficeInfo(UUID medicId, String address, String city, String postalCode, String country) {
+        LOGGER.info("Updating office info - medicId: {}", medicId);
+
+        Medic updatedMedic = medicService.update(medicId, null, null, address, city, postalCode, country);
+        LOGGER.info("Office info updated successfully - medicId: {}", medicId);
+
+        return updatedMedic;
+    }
+
+    @Transactional
+    @Override
+    public Medic updateAppointmentDuration(UUID medicId, LocalTime appointmentDuration) {
+        LOGGER.info("Updating appointment duration - medicId: {}, duration: {}", medicId, appointmentDuration);
+
+        Medic updatedMedic = medicService.updateAppointmentDuration(medicId, appointmentDuration);
+        LOGGER.info("Appointment duration updated successfully - medicId: {}", medicId);
+
+        return updatedMedic;
+    }
 }

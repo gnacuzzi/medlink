@@ -256,4 +256,106 @@ public class ProfileServiceImplTest {
                 eq(EMAIL), eq(MOBILE), eq("en"));
     }
 
+    @Test
+    public void testUpdateOfficeInfoSuccess() {
+        // 1. Precondiciones
+        UUID medicId = UUID.randomUUID();
+        String newAddress = "Av. Santa Fe 5678";
+        String newCity = "Córdoba";
+        String newPostalCode = "5000";
+        String newCountry = "Argentina";
+
+        User user = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH, "es");
+        user.setId(UUID.randomUUID());
+
+        Medic updatedMedic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
+        updatedMedic.setId(medicId);
+        updatedMedic.setAddress(newAddress);
+        updatedMedic.setCity(newCity);
+        updatedMedic.setPostalCode(newPostalCode);
+        updatedMedic.setCountry(newCountry);
+
+        when(medicServiceMock.update(eq(medicId), eq(null), eq(null), eq(newAddress), eq(newCity),
+                eq(newPostalCode), eq(newCountry))).thenReturn(updatedMedic);
+
+        // 2. Ejercitar la class under test
+        Medic result = profileService.updateOfficeInfo(medicId, newAddress, newCity, newPostalCode, newCountry);
+
+        // 3. Postcondiciones
+        verify(medicServiceMock).update(eq(medicId), eq(null), eq(null), eq(newAddress), eq(newCity),
+                eq(newPostalCode), eq(newCountry));
+        assertNotNull(result);
+        assertEquals(medicId, result.getId());
+        assertEquals(newAddress, result.getAddress());
+        assertEquals(newCity, result.getCity());
+        assertEquals(newPostalCode, result.getPostalCode());
+        assertEquals(newCountry, result.getCountry());
+    }
+
+    @Test
+    public void testUpdateOfficeInfoMedicNotFound() {
+        // 1. Precondiciones
+        UUID medicId = UUID.randomUUID();
+
+        when(medicServiceMock.update(eq(medicId), eq(null), eq(null), eq(ADDRESS), eq(CITY),
+                eq(POSTAL_CODE), eq(COUNTRY)))
+                .thenThrow(new MedicNotFoundException("Medic with id " + medicId + " does not exist"));
+
+        // 2. Ejercitar la class under test y 3. Postcondiciones
+        try {
+            profileService.updateOfficeInfo(medicId, ADDRESS, CITY, POSTAL_CODE, COUNTRY);
+            fail("Should have thrown MedicNotFoundException");
+        } catch (MedicNotFoundException e) {
+            assertEquals("Medic with id " + medicId + " does not exist", e.getMessage());
+        }
+
+        verify(medicServiceMock).update(eq(medicId), eq(null), eq(null), eq(ADDRESS), eq(CITY),
+                eq(POSTAL_CODE), eq(COUNTRY));
+    }
+
+    @Test
+    public void testUpdateAppointmentDurationSuccess() {
+        // 1. Precondiciones
+        UUID medicId = UUID.randomUUID();
+        LocalTime newDuration = LocalTime.of(0, 45);
+
+        User user = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH, "es");
+        user.setId(UUID.randomUUID());
+
+        Medic updatedMedic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
+        updatedMedic.setId(medicId);
+        updatedMedic.setAppointmentDuration(newDuration);
+
+        when(medicServiceMock.updateAppointmentDuration(eq(medicId), eq(newDuration)))
+                .thenReturn(updatedMedic);
+
+        // 2. Ejercitar la class under test
+        Medic result = profileService.updateAppointmentDuration(medicId, newDuration);
+
+        // 3. Postcondiciones
+        verify(medicServiceMock).updateAppointmentDuration(eq(medicId), eq(newDuration));
+        assertNotNull(result);
+        assertEquals(medicId, result.getId());
+        assertEquals(newDuration, result.getAppointmentDuration());
+    }
+
+    @Test
+    public void testUpdateAppointmentDurationMedicNotFound() {
+        // 1. Precondiciones
+        UUID medicId = UUID.randomUUID();
+
+        when(medicServiceMock.updateAppointmentDuration(eq(medicId), eq(APPOINTMENT_DURATION)))
+                .thenThrow(new MedicNotFoundException("Medic with id " + medicId + " does not exist"));
+
+        // 2. Ejercitar la class under test y 3. Postcondiciones
+        try {
+            profileService.updateAppointmentDuration(medicId, APPOINTMENT_DURATION);
+            fail("Should have thrown MedicNotFoundException");
+        } catch (MedicNotFoundException e) {
+            assertEquals("Medic with id " + medicId + " does not exist", e.getMessage());
+        }
+
+        verify(medicServiceMock).updateAppointmentDuration(eq(medicId), eq(APPOINTMENT_DURATION));
+    }
+
 }
