@@ -454,4 +454,20 @@ public class RequestPrescriptionJpaDaoTest {
         assertTrue(result.getItems().stream().allMatch(rp -> rp.getPatient().getId().equals(patientId) && rp.getMedic().getId().equals(medicId)));
     }
 
+    @Rollback
+    @Test
+    public void testFindApprovedAndRejectedRequests(){
+        // 1. Precondiciones
+        UUID patientId = getPatientId1();
+        UUID medicId = getMedicId1();
+
+        // 2. Ejercitar the class under test
+        PaginatedResult<RequestPrescription> result = requestPrescriptionDao.findApprovedAndRejectedPaginated(patientId, medicId,1, 10);
+
+        // 3. Postcondiciones
+        assertNotNull(result);
+        assertTrue(result.getItems().size() >= 1);
+        assertTrue(result.getItems().stream().allMatch(rp -> rp.getPatient().getId().equals(patientId) && (rp.getStatus() == RequestPrescriptionStatus.APPROVED || rp.getStatus() == RequestPrescriptionStatus.REJECTED)));
+    }
+
 }

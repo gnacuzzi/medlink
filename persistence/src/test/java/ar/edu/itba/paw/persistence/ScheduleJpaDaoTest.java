@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.ScheduleDao;
+import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Schedule;
 import ar.edu.itba.paw.persistence.config.TestConfig;
 import org.junit.Before;
@@ -318,5 +319,33 @@ public class ScheduleJpaDaoTest {
         assertTrue(availableMondayMorning);
     }
 
+    @Rollback
+    @Test
+    public void testCanMedicAccessScheduleByUsernameTrue(){
+        // 1. Precondiciones
+        UUID medicId = getMedicId1();
+        Medic medic = em.find(Medic.class, medicId);
+        UUID scheduleId = insertTestSchedule(jdbcTemplate,medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
+
+        // 2. Ejercitar la class under test
+        boolean canAccess = scheduleDao.canMedicAccessScheduleByUsername(medic.getUser().getEmail(), scheduleId);
+
+        //3. Postcondiciones
+        assertTrue(canAccess);
+    }
+
+    @Rollback
+    @Test
+    public void testCanMedicAccessScheduleByUsernameFalse(){
+        // 1. Precondiciones
+        UUID medicId = getMedicId1();
+        UUID scheduleId = insertTestSchedule(jdbcTemplate,medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
+
+        // 2. Ejercitar la class under test
+        boolean canAccess = scheduleDao.canMedicAccessScheduleByUsername("hola@ejemplo.com", scheduleId);
+
+        //3. Postcondiciones
+        assertFalse(canAccess);
+    }
 
 }

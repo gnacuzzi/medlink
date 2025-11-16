@@ -290,4 +290,38 @@ public class ScheduleServiceImplTest {
         assertEquals("Conflicting schedules for MONDAY", e.getMessage());
     }
 
+    @Test
+    public void testHasScheduleOverlapsTrue(){
+        // 1. Precondiciones
+        Schedule existing = new Schedule();
+        existing.setWeekday(MONDAY);
+        existing.setStartTime(LocalTime.of(10, 0));
+        existing.setEndTime(LocalTime.of(12, 0));
+
+        when(scheduleDaoMock.findByMedicId(MEDIC_ID)).thenReturn(List.of(existing));
+
+        // 2. Ejecución
+        boolean result = scheduleService.hasScheduleOverlaps(MEDIC_ID, List.of(MONDAY), LocalTime.of(11, 0), LocalTime.of(13, 0));
+
+        // 3. Postcondiciones
+        assertTrue(result);
+    }
+
+    @Test
+    public void testHasScheduleOverlapsFalse(){
+        // 1. Precondiciones
+        Schedule existing = new Schedule();
+        existing.setWeekday(MONDAY);
+        existing.setStartTime(LocalTime.of(8, 0));
+        existing.setEndTime(LocalTime.of(9, 30));
+
+        when(scheduleDaoMock.findByMedicId(MEDIC_ID)).thenReturn(List.of(existing));
+
+        // 2. Ejecución
+        boolean result = scheduleService.hasScheduleOverlaps(MEDIC_ID, List.of(MONDAY), LocalTime.of(10, 0), LocalTime.of(11, 0));
+
+        // 3. Postcondiciones
+        assertFalse(result);
+    }
+
 }

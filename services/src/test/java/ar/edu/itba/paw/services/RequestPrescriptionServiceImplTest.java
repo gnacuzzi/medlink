@@ -3,11 +3,7 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.interfaces.RequestPrescriptionDao;
 import ar.edu.itba.paw.interfaces.PrescriptionService;
 import ar.edu.itba.paw.interfaces.PatientService;
-import ar.edu.itba.paw.model.Medic;
-import ar.edu.itba.paw.model.Patient;
-import ar.edu.itba.paw.model.Prescription;
-import ar.edu.itba.paw.model.RequestPrescription;
-import ar.edu.itba.paw.model.RequestPrescriptionStatus;
+import ar.edu.itba.paw.model.*;
 import ar.edu.itba.paw.model.exceptions.ConflictException;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.model.exceptions.RequestPrescriptionNotFoundException;
@@ -134,6 +130,91 @@ public class RequestPrescriptionServiceImplTest {
 
         // 2. Ejecución y 3. PostCondiciones
         assertThrows(IllegalStateException.class, () -> requestPrescriptionService.reject(requestId, "x"));
+    }
+
+    @Test
+    public void testCanMedicAccessByUsernameTrue(){
+        // 1. Precondiciones
+        UUID requestId = UUID.randomUUID();
+        RequestPrescription req = new RequestPrescription();
+        req.setId(requestId);
+        Medic medic = new Medic();
+        medic.setId(UUID.randomUUID());
+        User medicUser = new ar.edu.itba.paw.model.User();
+        medicUser.setEmail("medic@example.com");
+        medic.setUser(medicUser);
+        req.setMedic(medic);
+
+        when(requestPrescriptionDaoMock.findById(requestId)).thenReturn(Optional.of(req));
+
+        // 2. Ejecución
+        boolean result = requestPrescriptionService.canMedicAccessByUsername(requestId, "medic@example.com");
+
+        // 3. Postcondiciones
+        assertTrue(result);
+    }
+
+    @Test
+    public void testCanMedicAccessByUsernameFalse(){
+        // 1. Precondiciones
+        UUID requestId = UUID.randomUUID();
+        RequestPrescription req = new RequestPrescription();
+        req.setId(requestId);
+        Medic medic = new Medic(); medic.setId(UUID.randomUUID());
+        User medicUser = new ar.edu.itba.paw.model.User();
+        medicUser.setEmail("othermedic@example.com");
+        medic.setUser(medicUser);
+        req.setMedic(medic);
+
+        when(requestPrescriptionDaoMock.findById(requestId)).thenReturn(Optional.of(req));
+
+        // 2. Ejecución
+        boolean result = requestPrescriptionService.canMedicAccessByUsername(requestId, "medic@example.com");
+
+        // 3. Postcondiciones
+        assertFalse(result);
+    }
+
+    @Test
+    public void testCanPatientAccessByUsernameTrue(){
+        // 1. Precondiciones
+        UUID requestId = UUID.randomUUID();
+        RequestPrescription req = new RequestPrescription();
+        req.setId(requestId);
+        Patient patient = new Patient(); patient.setId(UUID.randomUUID());
+        User patientUser = new ar.edu.itba.paw.model.User();
+        patientUser.setEmail("patient@example.com");
+        patient.setUser(patientUser);
+        req.setPatient(patient);
+
+        when(requestPrescriptionDaoMock.findById(requestId)).thenReturn(Optional.of(req));
+
+        // 2. Ejecución
+        boolean result = requestPrescriptionService.canPatientAccessByUsername(requestId, "patient@example.com");
+
+        // 3. Postcondiciones
+        assertTrue(result);
+    }
+
+    @Test
+    public void testCanPatientAccessByUsernameFalse(){
+        // 1. Precondiciones
+        UUID requestId = UUID.randomUUID();
+        RequestPrescription req = new RequestPrescription();
+        req.setId(requestId);
+        Patient patient = new Patient(); patient.setId(UUID.randomUUID());
+        User patientUser = new ar.edu.itba.paw.model.User();
+        patientUser.setEmail("otherpatient@example.com");
+        patient.setUser(patientUser);
+        req.setPatient(patient);
+
+        when(requestPrescriptionDaoMock.findById(requestId)).thenReturn(Optional.of(req));
+
+        // 2. Ejecución
+        boolean result = requestPrescriptionService.canPatientAccessByUsername(requestId, "patient@example.com");
+
+        // 3. Postcondiciones
+        assertFalse(result);
     }
 
 

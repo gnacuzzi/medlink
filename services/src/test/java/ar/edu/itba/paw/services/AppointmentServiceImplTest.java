@@ -348,4 +348,81 @@ public class AppointmentServiceImplTest {
         assertFalse(result);
     }
 
+    @Test
+    public void testCanCancelByPatientUsernameTrue(){
+        // 1. Precondiciones
+        UUID appointmentId = UUID.randomUUID();
+        Appointment appointment = new Appointment();
+        appointment.setId(appointmentId);
+        appointment.setPatient(new Patient(PATIENT_ID));
+        appointment.setAppointmentAt(FUTURE_APPOINTMENT);
+
+        when(appointmentDaoMock.isOwnedByPatientUsername(appointmentId, "patient@example.com")).thenReturn(true);
+        when(appointmentDaoMock.findById(appointmentId)).thenReturn(Optional.of(appointment));
+
+        // 2. Ejecitar
+        boolean result = appointmentService.canCancelByPatientUsername(appointmentId, "patient@example.com");
+
+        // 3. Postcondiciones
+        assertTrue(result);
+    }
+
+    @Test
+    public void testCanCancelByPatientUsernameFalse(){
+        // 1. Precondiciones
+        UUID appointmentId = UUID.randomUUID();
+        Appointment appointment = new Appointment();
+        appointment.setId(appointmentId);
+        appointment.setPatient(new Patient(PATIENT_ID));
+        appointment.setAppointmentAt(PAST_APPOINTMENT);
+
+        when(appointmentDaoMock.isOwnedByPatientUsername(appointmentId, "patient@example.com")).thenReturn(true);
+        when(appointmentDaoMock.findById(appointmentId)).thenReturn(Optional.of(appointment));
+
+        // 2. Ejecución
+        boolean result = appointmentService.canCancelByPatientUsername(appointmentId, "patient@example.com");
+
+        // 3. Postcondiciones
+        assertFalse(result);
+    }
+
+    @Test
+    public void testCanCancelByMedicUsernameTrue(){
+        // 1. Precondiciones
+        UUID appointmentId = UUID.randomUUID();
+        Appointment appointment = new Appointment();
+        appointment.setId(appointmentId);
+        appointment.setMedic(new Medic(MEDIC_ID));
+        appointment.setAppointmentAt(FUTURE_APPOINTMENT);
+
+        when(appointmentDaoMock.isOwnedByMedicUsername(appointmentId, "medic@example.com")).thenReturn(true);
+        when(appointmentDaoMock.findById(appointmentId)).thenReturn(Optional.of(appointment));
+
+        // 2. Ejecución
+        boolean result = appointmentService.canCancelByMedicUsername(appointmentId, "medic@example.com");
+
+        // 3. Postcondiciones
+        assertTrue(result);
+    }
+
+    @Test
+    public void testCanCancelByMedicUsernameFalse(){
+        // 1. Precondiciones
+        UUID appointmentId = UUID.randomUUID();
+        Appointment appointment = new Appointment();
+        appointment.setId(appointmentId);
+        appointment.setMedic(new Medic(MEDIC_ID));
+        appointment.setAppointmentAt(PAST_APPOINTMENT);
+
+        when(appointmentDaoMock.isOwnedByMedicUsername(appointmentId, "medic@example.com")).thenReturn(true);
+        when(appointmentDaoMock.findById(appointmentId)).thenReturn(Optional.of(appointment));
+
+        // 2. Ejecución
+        boolean result = appointmentService.canCancelByMedicUsername(appointmentId, "medic@example.com");
+
+        // 3. Postcondiciones
+        assertFalse(result);
+    }
+
+
 }

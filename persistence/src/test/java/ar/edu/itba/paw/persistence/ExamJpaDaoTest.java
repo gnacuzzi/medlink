@@ -597,5 +597,18 @@ public class ExamJpaDaoTest {
         assertEquals(1, statusCount);
     }
 
+    @Rollback
+    @Test
+    public void testCountUniqueMedicsByPatient(){
+        // 1. Precondiciones
+        UUID patientId = getPatientId1();
+
+        // 2. Ejercitar la class under test
+        long uniqueMedicCount = examDao.countUniqueMedicsByPatient(patientId);
+
+        // 3. Postcondiciones
+        assertEquals(2, uniqueMedicCount);
+    }
+
 
 }
