@@ -17,8 +17,7 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import ar.edu.itba.paw.interfaces.MedicService;
-import ar.edu.itba.paw.interfaces.PatientService;
-import ar.edu.itba.paw.interfaces.UserService;
+import ar.edu.itba.paw.interfaces.ProfileService;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.User;
@@ -33,16 +32,13 @@ import ar.edu.itba.paw.webapp.form.MedicPersonalForm;
 public class ProfileController {
     private final static Logger LOGGER = org.slf4j.LoggerFactory.getLogger(ProfileController.class);
 
+    private final ProfileService profileService;
     private final MedicService medicService;
-    private final PatientService patientService;
-    private final UserService userService;
 
     @Autowired
-    public ProfileController(final MedicService medicService, final PatientService patientService,
-            final UserService userService) {
+    public ProfileController(final ProfileService profileService, final MedicService medicService) {
+        this.profileService = profileService;
         this.medicService = medicService;
-        this.patientService = patientService;
-        this.userService = userService;
     }
 
     @GetMapping({ "", "/" })
@@ -206,12 +202,18 @@ public class ProfileController {
 
         LOGGER.debug("Submitting edit profile form for patient with id {}", currentPatient.getId());
 
-        //todo: aca tambien
-        userService.update(currentUser.getId(), form.getFirstName(), form.getLastName(),
-                currentUser.getDateOfBirth(), form.getEmail(), form.getMobile(), form.getLocale());
-
-        patientService.update(currentPatient.getId(), form.getCoverageName(),
-                form.getCoveragePlan(), form.getAffiliateNumber());
+        profileService.updatePatientProfile(
+                currentPatient.getId(),
+                currentUser.getId(),
+                form.getFirstName(),
+                form.getLastName(),
+                currentUser.getDateOfBirth(),
+                form.getEmail(),
+                form.getMobile(),
+                form.getLocale(),
+                form.getCoverageName(),
+                form.getCoveragePlan(),
+                form.getAffiliateNumber());
 
         redirectAttributes.addFlashAttribute("successMessageCode", "patientprofile.update.success");
         LOGGER.info("Patient profile updated successfully for patient ID {}", currentPatient.getId());
@@ -264,14 +266,22 @@ public class ProfileController {
         }
 
         LOGGER.debug("Submitting edit profile form for medic with id {}", currentMedic.getId());
-        //todo: todo tiene que estar en el user service, y que segun quien lo llame que se actualice
-        userService.update(currentUser.getId(), form.getFirstName(), form.getLastName(),
-                currentUser.getDateOfBirth(), form.getEmail(), form.getMobile(), form.getLocale());
 
-        medicService.update(currentMedic.getId(), form.getLicenseNumber(), form.getSpecialty(),
-                form.getAddress(), form.getCity(), form.getPostalCode(), form.getCountry());
-
-        medicService.updateAppointmentDuration(currentMedic.getId(),
+        profileService.updateMedicProfile(
+                currentMedic.getId(),
+                currentUser.getId(),
+                form.getFirstName(),
+                form.getLastName(),
+                currentUser.getDateOfBirth(),
+                form.getEmail(),
+                form.getMobile(),
+                form.getLocale(),
+                form.getLicenseNumber(),
+                form.getSpecialty(),
+                form.getAddress(),
+                form.getCity(),
+                form.getPostalCode(),
+                form.getCountry(),
                 java.time.LocalTime.of(0, Integer.parseInt(form.getAppointmentDuration())));
 
         redirectAttributes.addFlashAttribute("successMessageCode", "medicprofile.update.success");
@@ -319,13 +329,23 @@ public class ProfileController {
 
         LOGGER.debug("Submitting edit personal data form for medic with id {}", currentMedic.getId());
 
-        //todo: pasa lo mismo que arriba
-        userService.update(currentUser.getId(), form.getFirstName(), form.getLastName(),
-                currentUser.getDateOfBirth(), form.getEmail(), form.getMobile(), form.getLocale());
-
-        medicService.update(currentMedic.getId(), form.getLicenseNumber(), form.getSpecialty(),
-                currentMedic.getAddress(), currentMedic.getCity(), currentMedic.getPostalCode(),
-                currentMedic.getCountry());
+        profileService.updateMedicProfile(
+                currentMedic.getId(),
+                currentUser.getId(),
+                form.getFirstName(),
+                form.getLastName(),
+                currentUser.getDateOfBirth(),
+                form.getEmail(),
+                form.getMobile(),
+                form.getLocale(),
+                form.getLicenseNumber(),
+                form.getSpecialty(),
+                currentMedic.getAddress(),
+                currentMedic.getCity(),
+                currentMedic.getPostalCode(),
+                currentMedic.getCountry(),
+                null // No update appointment duration in personal form
+        );
 
         redirectAttributes.addFlashAttribute("successMessageCode", "medicpersonal.update.success");
         LOGGER.info("Medic personal data updated successfully for medic ID {}", currentMedic.getId());
