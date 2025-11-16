@@ -1,6 +1,5 @@
 package ar.edu.itba.paw.webapp.controller;
 
-import java.time.DayOfWeek;
 import java.util.List;
 import java.util.UUID;
 
@@ -74,7 +73,7 @@ public class ScheduleController {
         return mav;
     }
 
-        @PostMapping("/create")
+    @PostMapping("/create")
     public ModelAndView createSchedule(@Valid @ModelAttribute("scheduleForm") final ScheduleForm form,
             final BindingResult errors,
             final RedirectAttributes redirectAttributes,
@@ -88,16 +87,11 @@ public class ScheduleController {
         LOGGER.info("Creating schedule for medic ID: {} with {} weekdays", currentMedic.getId(),
                 form.getWeekdays() != null ? form.getWeekdays().size() : 0);
 
-        // Create schedule for each selected weekday
-        for (DayOfWeek day : form.getWeekdays()) {
-            scheduleService.createSchedule(
-                    currentMedic.getId(),
-                    day,
-                    form.getStartTime(),
-                    form.getEndTime());
-            LOGGER.info("Created schedule for medic ID: {} on {} from {} to {}",
-                    currentMedic.getId(), day, form.getStartTime(), form.getEndTime());
-        }
+        scheduleService.createSchedules(
+                currentMedic.getId(),
+                form.getWeekdays(),
+                form.getStartTime(),
+                form.getEndTime());
 
         LOGGER.info("Successfully created {} schedules for medic ID: {}", form.getWeekdays().size(),
                 currentMedic.getId());
