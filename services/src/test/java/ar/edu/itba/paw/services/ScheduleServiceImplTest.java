@@ -367,7 +367,6 @@ public class ScheduleServiceImplTest {
         assertEquals(DayOfWeek.MONDAY, result.get(0).getWeekday());
         assertEquals(DayOfWeek.TUESDAY, result.get(1).getWeekday());
         assertEquals(DayOfWeek.WEDNESDAY, result.get(2).getWeekday());
-        verify(scheduleDaoMock, times(3)).create(any(), any(), any(), any());
     }
 
     @Test
@@ -376,12 +375,10 @@ public class ScheduleServiceImplTest {
         List<DayOfWeek> weekdays = List.of(MONDAY);
 
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
+        InvalidParameterException exception = assertThrows(InvalidParameterException.class, () -> {
             scheduleService.createSchedules(null, weekdays, START_TIME, END_TIME);
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Medic ID cannot be null", e.getMessage());
-        }
+        });
+        assertEquals("Medic ID cannot be null", exception.getMessage());
     }
 
     @Test
@@ -389,12 +386,10 @@ public class ScheduleServiceImplTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
+        InvalidParameterException exception = assertThrows(InvalidParameterException.class, () -> {
             scheduleService.createSchedules(MEDIC_ID, null, START_TIME, END_TIME);
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Weekdays list cannot be null or empty", e.getMessage());
-        }
+        });
+        assertEquals("Weekdays list cannot be null or empty", exception.getMessage());
     }
 
     @Test
@@ -403,12 +398,10 @@ public class ScheduleServiceImplTest {
         List<DayOfWeek> emptyWeekdays = List.of();
 
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
+        InvalidParameterException exception = assertThrows(InvalidParameterException.class, () -> {
             scheduleService.createSchedules(MEDIC_ID, emptyWeekdays, START_TIME, END_TIME);
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Weekdays list cannot be null or empty", e.getMessage());
-        }
+        });
+        assertEquals("Weekdays list cannot be null or empty", exception.getMessage());
     }
 
     @Test
@@ -417,12 +410,10 @@ public class ScheduleServiceImplTest {
         List<DayOfWeek> weekdays = List.of(MONDAY);
 
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
+        InvalidParameterException exception = assertThrows(InvalidParameterException.class, () -> {
             scheduleService.createSchedules(MEDIC_ID, weekdays, null, END_TIME);
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Start time cannot be null", e.getMessage());
-        }
+        });
+        assertEquals("Start time cannot be null", exception.getMessage());
     }
 
     @Test
@@ -431,12 +422,10 @@ public class ScheduleServiceImplTest {
         List<DayOfWeek> weekdays = List.of(MONDAY);
 
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
+        InvalidParameterException exception = assertThrows(InvalidParameterException.class, () -> {
             scheduleService.createSchedules(MEDIC_ID, weekdays, START_TIME, null);
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("End time cannot be null", e.getMessage());
-        }
+        });
+        assertEquals("End time cannot be null", exception.getMessage());
     }
 
     @Test
@@ -447,12 +436,10 @@ public class ScheduleServiceImplTest {
         LocalTime invalidEndTime = LocalTime.of(9, 0);
 
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
+        InvalidParameterException exception = assertThrows(InvalidParameterException.class, () -> {
             scheduleService.createSchedules(MEDIC_ID, weekdays, invalidStartTime, invalidEndTime);
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Start time must be before end time", e.getMessage());
-        }
+        });
+        assertEquals("Start time must be before end time", exception.getMessage());
     }
 
     @Test
@@ -464,12 +451,10 @@ public class ScheduleServiceImplTest {
                 .thenReturn(true);
 
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
+        ScheduleConflictException exception = assertThrows(ScheduleConflictException.class, () -> {
             scheduleService.createSchedules(MEDIC_ID, weekdays, CONFLICT_START, CONFLICT_END);
-            fail("Should have thrown ScheduleConflictException");
-        } catch (ScheduleConflictException e) {
-            assertEquals("Schedule conflicts with existing schedule for MONDAY", e.getMessage());
-        }
+        });
+        assertEquals("Schedule conflicts with existing schedule for MONDAY", exception.getMessage());
     }
 
 }

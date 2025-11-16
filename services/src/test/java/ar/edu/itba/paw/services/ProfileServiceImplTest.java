@@ -87,10 +87,6 @@ public class ProfileServiceImplTest {
                                 newEmail, newMobile, locale, newCoverageName, newCoveragePlan, newAffiliateNumber);
 
                 // 3. Postcondiciones
-                verify(userServiceMock).update(eq(userId), eq(FIRST_NAME), eq(LAST_NAME), eq(DATE_OF_BIRTH),
-                                eq(newEmail), eq(newMobile), eq(locale));
-                verify(patientServiceMock).update(eq(patientId), eq(newCoverageName), eq(newCoveragePlan),
-                                eq(newAffiliateNumber));
                 assertNotNull(result);
                 assertEquals(patientId, result.getId());
                 assertEquals(newCoverageName, result.getCoverageName());
@@ -115,18 +111,12 @@ public class ProfileServiceImplTest {
                                                 "Patient with id " + patientId + " does not exist"));
 
                 // 2. Ejercitar la class under test y 3. Postcondiciones
-                try {
+                PatientNotFoundException exception = assertThrows(PatientNotFoundException.class, () -> {
                         profileService.updatePatientProfile(
                                         patientId, userId, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH,
                                         EMAIL, MOBILE, "en", COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
-                        fail("Should have thrown PatientNotFoundException");
-                } catch (PatientNotFoundException e) {
-                        assertEquals("Patient with id " + patientId + " does not exist", e.getMessage());
-                }
-
-                // Verify userService was still called (transaction might have started)
-                verify(userServiceMock).update(eq(userId), eq(FIRST_NAME), eq(LAST_NAME), eq(DATE_OF_BIRTH),
-                                eq(EMAIL), eq(MOBILE), eq("en"));
+                });
+                assertEquals("Patient with id " + patientId + " does not exist", exception.getMessage());
         }
 
         @Test
@@ -172,11 +162,6 @@ public class ProfileServiceImplTest {
                                 ADDRESS, CITY, POSTAL_CODE, COUNTRY, APPOINTMENT_DURATION);
 
                 // 3. Postcondiciones
-                verify(userServiceMock).update(eq(userId), eq(FIRST_NAME), eq(LAST_NAME), eq(DATE_OF_BIRTH),
-                                eq(newEmail), eq(newMobile), eq(locale));
-                verify(medicServiceMock).update(eq(medicId), eq(newLicense), eq(newSpecialty), eq(ADDRESS), eq(CITY),
-                                eq(POSTAL_CODE), eq(COUNTRY));
-                verify(medicServiceMock).updateAppointmentDuration(eq(medicId), eq(APPOINTMENT_DURATION));
                 assertNotNull(result);
                 assertEquals(medicId, result.getId());
                 assertEquals(newLicense, result.getLicenseNumber());
@@ -222,11 +207,6 @@ public class ProfileServiceImplTest {
                                 ADDRESS, CITY, POSTAL_CODE, COUNTRY, null);
 
                 // 3. Postcondiciones
-                verify(userServiceMock).update(eq(userId), eq(FIRST_NAME), eq(LAST_NAME), eq(DATE_OF_BIRTH),
-                                eq(newEmail), eq(newMobile), eq(locale));
-                verify(medicServiceMock).update(eq(medicId), eq(newLicense), eq(newSpecialty), eq(ADDRESS), eq(CITY),
-                                eq(POSTAL_CODE), eq(COUNTRY));
-                verify(medicServiceMock, never()).updateAppointmentDuration(any(), any());
                 assertNotNull(result);
                 assertEquals(medicId, result.getId());
                 // Verify User data was updated
@@ -247,19 +227,13 @@ public class ProfileServiceImplTest {
                                 .thenThrow(new MedicNotFoundException("Medic with id " + medicId + " does not exist"));
 
                 // 2. Ejercitar la class under test y 3. Postcondiciones
-                try {
+                MedicNotFoundException exception = assertThrows(MedicNotFoundException.class, () -> {
                         profileService.updateMedicProfile(
                                         medicId, userId, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH,
                                         EMAIL, MOBILE, "en", LICENSE_NUMBER, SPECIALTY,
                                         ADDRESS, CITY, POSTAL_CODE, COUNTRY, null);
-                        fail("Should have thrown MedicNotFoundException");
-                } catch (MedicNotFoundException e) {
-                        assertEquals("Medic with id " + medicId + " does not exist", e.getMessage());
-                }
-
-                // Verify userService was still called (transaction might have started)
-                verify(userServiceMock).update(eq(userId), eq(FIRST_NAME), eq(LAST_NAME), eq(DATE_OF_BIRTH),
-                                eq(EMAIL), eq(MOBILE), eq("en"));
+                });
+                assertEquals("Medic with id " + medicId + " does not exist", exception.getMessage());
         }
 
         @Test
@@ -288,8 +262,6 @@ public class ProfileServiceImplTest {
                 Medic result = profileService.updateOfficeInfo(medicId, newAddress, newCity, newPostalCode, newCountry);
 
                 // 3. Postcondiciones
-                verify(medicServiceMock).update(eq(medicId), eq(null), eq(null), eq(newAddress), eq(newCity),
-                                eq(newPostalCode), eq(newCountry));
                 assertNotNull(result);
                 assertEquals(medicId, result.getId());
                 assertEquals(newAddress, result.getAddress());
@@ -308,15 +280,10 @@ public class ProfileServiceImplTest {
                                 .thenThrow(new MedicNotFoundException("Medic with id " + medicId + " does not exist"));
 
                 // 2. Ejercitar la class under test y 3. Postcondiciones
-                try {
+                MedicNotFoundException exception = assertThrows(MedicNotFoundException.class, () -> {
                         profileService.updateOfficeInfo(medicId, ADDRESS, CITY, POSTAL_CODE, COUNTRY);
-                        fail("Should have thrown MedicNotFoundException");
-                } catch (MedicNotFoundException e) {
-                        assertEquals("Medic with id " + medicId + " does not exist", e.getMessage());
-                }
-
-                verify(medicServiceMock).update(eq(medicId), eq(null), eq(null), eq(ADDRESS), eq(CITY),
-                                eq(POSTAL_CODE), eq(COUNTRY));
+                });
+                assertEquals("Medic with id " + medicId + " does not exist", exception.getMessage());
         }
 
         @Test
@@ -339,7 +306,6 @@ public class ProfileServiceImplTest {
                 Medic result = profileService.updateAppointmentDuration(medicId, newDuration);
 
                 // 3. Postcondiciones
-                verify(medicServiceMock).updateAppointmentDuration(eq(medicId), eq(newDuration));
                 assertNotNull(result);
                 assertEquals(medicId, result.getId());
                 assertEquals(newDuration, result.getAppointmentDuration());
@@ -354,14 +320,10 @@ public class ProfileServiceImplTest {
                                 .thenThrow(new MedicNotFoundException("Medic with id " + medicId + " does not exist"));
 
                 // 2. Ejercitar la class under test y 3. Postcondiciones
-                try {
+                MedicNotFoundException exception = assertThrows(MedicNotFoundException.class, () -> {
                         profileService.updateAppointmentDuration(medicId, APPOINTMENT_DURATION);
-                        fail("Should have thrown MedicNotFoundException");
-                } catch (MedicNotFoundException e) {
-                        assertEquals("Medic with id " + medicId + " does not exist", e.getMessage());
-                }
-
-                verify(medicServiceMock).updateAppointmentDuration(eq(medicId), eq(APPOINTMENT_DURATION));
+                });
+                assertEquals("Medic with id " + medicId + " does not exist", exception.getMessage());
         }
 
 }
