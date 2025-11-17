@@ -72,7 +72,7 @@
                           <label for="email" class="block text-sm font-medium text-ink mb-2">
                             <spring:message code="form.field.email" text="Correo Electrónico" />
                           </label>
-                          <form:input path="email" type="email" disabled="true"
+                          <form:input path="email" type="email" readonly="true"
                             class="w-full px-4 py-3 border border-border rounded-lg bg-gray-100 text-gray-600 cursor-not-allowed"
                             placeholder="${emailPlaceholder}" />
                         </div>
