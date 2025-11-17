@@ -391,13 +391,6 @@ public class AppointmentController {
             @ModelAttribute("RoleId") final UUID roleId) {
         LOGGER.info("Appointment cancellation request for ID: {}", id);
 
-        Optional<Appointment> appointmentOpt = appointmentService.findById(id);
-        if (!appointmentOpt.isPresent()) {
-            LOGGER.warn("Appointment not found for cancellation - ID: {}", id);
-            redirectAttributes.addFlashAttribute("error", "Appointment not found.");
-            return new ModelAndView("redirect:/appointments");
-        }
-
         appointmentService.delete(id);
         LOGGER.info("Appointment cancelled successfully - ID: {}", id);
 
