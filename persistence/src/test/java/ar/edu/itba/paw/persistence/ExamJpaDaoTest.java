@@ -21,6 +21,7 @@ import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.util.List;
 import java.util.Optional;
+import java.util.Map;
 import java.util.UUID;
 
 import static ar.edu.itba.paw.persistence.TestUtils.*;
@@ -129,12 +130,23 @@ public class ExamJpaDaoTest {
 
         //3. Postcondiciones
         assertEquals(4, JdbcTestUtils.countRowsInTable(jdbcTemplate, "exams"));
+        int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "exams", "id = '" + createdExam.getId().toString() + "'");
+        assertEquals(1, createdCount);
         assertNotNull(createdExam);
         assertNotNull(createdExam.getId());
         assertEquals(EXAM_DESCRIPTION, createdExam.getDescription());
         assertEquals(EXAM_TYPE, createdExam.getType());
         assertEquals(patientId, createdExam.getPatient().getId());
         assertEquals(medicId, createdExam.getMedic().getId());
+        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
+            "SELECT description, type, patient_id, medic_id FROM exams WHERE id = ?",
+            createdExam.getId().toString()
+        );
+        assertNotNull(dbRow);
+        assertEquals(EXAM_DESCRIPTION, dbRow.get("description"));
+        assertEquals(EXAM_TYPE, dbRow.get("type"));
+        assertEquals(patientId, dbRow.get("patient_id"));
+        assertEquals(medicId, dbRow.get("medic_id"));
     }
 
     @Rollback
@@ -145,6 +157,7 @@ public class ExamJpaDaoTest {
 
         // 2. Ejercitar la class under test
         Exam result = examDao.update(examId, UPDATED_DESCRIPTION, UPDATED_TYPE, RESULT_RESPONSE);
+        em.flush();
 
         //3. Postcondiciones
         assertNotNull(result);
@@ -152,6 +165,20 @@ public class ExamJpaDaoTest {
         assertEquals(UPDATED_DESCRIPTION, result.getDescription());
         assertEquals(UPDATED_TYPE, result.getType());
         assertEquals(RESULT_RESPONSE, result.getResultResponse());
+        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
+            "SELECT description, type, result_response FROM exams WHERE id = ?",
+            examId.toString()
+        );
+        assertNotNull(dbRow);
+        assertEquals(UPDATED_DESCRIPTION, dbRow.get("description"));
+        assertEquals(UPDATED_TYPE, dbRow.get("type"));
+        assertEquals(RESULT_RESPONSE, dbRow.get("result_response"));
+        int updatedCount = JdbcTestUtils.countRowsInTableWhere(
+            jdbcTemplate,
+            "exams",
+            "id = '" + examId.toString() + "' AND description = '" + UPDATED_DESCRIPTION.replace("'", "''") + "' AND type = '" + UPDATED_TYPE.replace("'", "''") + "' AND result_response = '" + RESULT_RESPONSE.replace("'", "''") + "'"
+        );
+        assertEquals(1, updatedCount);
     }
 
     @Rollback
@@ -165,9 +192,9 @@ public class ExamJpaDaoTest {
         em.flush();
 
         //3. Postcondiciones
-        Optional<Exam> deletedExam = examDao.findById(examId);
-        assertFalse(deletedExam.isPresent());
         assertEquals(2, JdbcTestUtils.countRowsInTable(jdbcTemplate, "exams"));
+        int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "exams", "id = '" + examId.toString() + "'");
+        assertEquals(0, deletedCount);
     }
 
     @Rollback
@@ -408,6 +435,8 @@ public class ExamJpaDaoTest {
 
         //3. Postcondiciones
         assertEquals(4, JdbcTestUtils.countRowsInTable(jdbcTemplate, "exams"));
+        int createdWithApptCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "exams", "id = '" + createdExam.getId().toString() + "'");
+        assertEquals(1, createdWithApptCount);
         assertNotNull(createdExam);
         assertNotNull(createdExam.getId());
         assertEquals(EXAM_DESCRIPTION, createdExam.getDescription());
@@ -557,10 +586,28 @@ public class ExamJpaDaoTest {
         em.flush();
 
         // 3. Postcondiciones
-        Optional<Exam> updatedExamOpt = examDao.findById(examId);
-        assertTrue(updatedExamOpt.isPresent());
-        Exam updatedExam = updatedExamOpt.get();
-        assertEquals(ar.edu.itba.paw.model.ExamStatus.COMPLETED, updatedExam.getStatus());
+        String status = jdbcTemplate.queryForObject(
+                "SELECT status FROM exams WHERE id = ?",
+                String.class,
+                examId.toString()
+        );
+        assertNotNull(status);
+        assertEquals("COMPLETED", status);
+        int statusCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "exams", "id = '" + examId.toString() + "' AND status = 'COMPLETED'");
+        assertEquals(1, statusCount);
+    }
+
+    @Rollback
+    @Test
+    public void testCountUniqueMedicsByPatient(){
+        // 1. Precondiciones
+        UUID patientId = getPatientId1();
+
+        // 2. Ejercitar la class under test
+        long uniqueMedicCount = examDao.countUniqueMedicsByPatient(patientId);
+
+        // 3. Postcondiciones
+        assertEquals(2, uniqueMedicCount);
     }
 
 

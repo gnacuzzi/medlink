@@ -99,11 +99,11 @@ public class PatientJpaDao implements PatientDao {
             params.put("userId", userId);
         }
         if (affiliateNumber != null && !affiliateNumber.trim().isEmpty()) {
-            where.append(" AND p.affiliate_number LIKE :affiliateNumber ESCAPE '\\'");
+            where.append(" AND LOWER(p.affiliate_number) LIKE LOWER(:affiliateNumber) ESCAPE '\\'");
             params.put("affiliateNumber", SqlLikeUtils.escapeLikePattern(affiliateNumber));
         }
         if (idNumber != null && !idNumber.trim().isEmpty()) {
-            where.append(" AND u.id_number LIKE :idNumber ESCAPE '\\'");
+            where.append(" AND LOWER(u.id_number) LIKE LOWER(:idNumber) ESCAPE '\\'");
             params.put("idNumber", SqlLikeUtils.escapeLikePattern(idNumber));
         }
         if (coverageName != null && !coverageName.trim().isEmpty()) {

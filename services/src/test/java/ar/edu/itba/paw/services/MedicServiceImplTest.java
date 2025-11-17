@@ -19,7 +19,6 @@ import java.util.UUID;
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.verify;
 
 import ar.edu.itba.paw.model.exceptions.MedicNotFoundException;
 import ar.edu.itba.paw.model.exceptions.UserNotFoundException;
@@ -30,9 +29,6 @@ import java.time.LocalTime;
 @RunWith(MockitoJUnitRunner.class)
 public class MedicServiceImplTest {
 
-    private static final UUID NON_EXISTENT_MEDIC_ID = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
-    private static final UUID INVALID_MEDIC_ID = null;
-    
     private static final String ID_NUMBER = "DNI1234567";
     private static final String FIRST = "Dr. María";
     private static final String LAST = "González";
@@ -79,12 +75,10 @@ public class MedicServiceImplTest {
         when(userServiceMock.findById(userId)).thenReturn(Optional.empty());
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            medicService.create(userId, LICENSE_NUMBER, SPECIALTY);
-            fail("Should have thrown UserNotFoundException");
-        } catch (UserNotFoundException e) {
-            assertEquals("User with id " + userId.toString() + " does not exist", e.getMessage());
-        }
+        UserNotFoundException e = assertThrows(UserNotFoundException.class, () ->
+                medicService.create(userId, LICENSE_NUMBER, SPECIALTY)
+        );
+        assertEquals("User with id " + userId.toString() + " does not exist", e.getMessage());
     }
     
     @Test
@@ -100,12 +94,10 @@ public class MedicServiceImplTest {
         when(medicDaoMock.findAll(userId, null, null)).thenReturn(List.of(existingMedic));
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            medicService.create(userId, LICENSE_NUMBER, SPECIALTY);
-            fail("Should have thrown DuplicateEntityException");
-        } catch (DuplicateEntityException e) {
-            assertEquals("Medic with user id " + userId.toString() + " already exists", e.getMessage());
-        }
+        DuplicateEntityException e = assertThrows(DuplicateEntityException.class, () ->
+                medicService.create(userId, LICENSE_NUMBER, SPECIALTY)
+        );
+        assertEquals("Medic with user id " + userId.toString() + " already exists", e.getMessage());
     }
     
     @Test
@@ -179,12 +171,10 @@ public class MedicServiceImplTest {
         when(medicDaoMock.findById(medicId)).thenReturn(Optional.empty());
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            medicService.update(medicId, "New License", "New Specialty", null, null, null, null);
-            fail("Should have thrown MedicNotFoundException");
-        } catch (MedicNotFoundException e) {
-            assertEquals("Medic with id " + medicId.toString() + " does not exist", e.getMessage());
-        }
+        MedicNotFoundException e = assertThrows(MedicNotFoundException.class, () ->
+                medicService.update(medicId, "New License", "New Specialty", null, null, null, null)
+        );
+        assertEquals("Medic with id " + medicId.toString() + " does not exist", e.getMessage());
     }
     
     @Test
@@ -230,7 +220,8 @@ public class MedicServiceImplTest {
         
         when(medicDaoMock.findAll(null, null, LICENSE_NUMBER)).thenReturn(List.of(existingMedic));
         when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of(user));
-        when(medicDaoMock.update(eq(existingMedic.getId()), eq(LICENSE_NUMBER), eq(newSpecialty), eq("Av. Example 123"), eq("City"), eq("12345"), eq("Country"))).thenReturn(updatedMedic);
+        when(medicDaoMock.update(eq(existingMedic.getId()), eq(LICENSE_NUMBER), eq(newSpecialty), eq((String) null), eq((String) null), eq((String) null), eq((String) null))).thenReturn(updatedMedic);
+        when(medicDaoMock.updateOfficeData(eq(existingMedic.getId()), eq("medicoffice"), eq("Av. Example 123"), eq("City"), eq("12345"), eq("Country"), eq(java.time.LocalTime.of(0,30)))).thenReturn(updatedMedic);
         
         // 2. Ejercitar la class under test
         Medic result = medicService.createOrUpdateMedic(ID_NUMBER, "Updated Name", "Updated Last",
@@ -310,14 +301,12 @@ public class MedicServiceImplTest {
         when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of()); // User no encontrado
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            medicService.createOrUpdateMedic(ID_NUMBER, FIRST, LAST,
-                    DOB, EMAIL, MOBILE, LICENSE_NUMBER, SPECIALTY, "password", "en",
-                    "medicoffice", "Av. Example 123", "City", "12345", "Country");
-            fail("Should have thrown UserNotFoundException");
-        } catch (UserNotFoundException e) {
-            assertEquals("User not found for existing medic with idNumber: " + ID_NUMBER, e.getMessage());
-        }
+        UserNotFoundException e = assertThrows(UserNotFoundException.class, () ->
+                medicService.createOrUpdateMedic(ID_NUMBER, FIRST, LAST,
+                        DOB, EMAIL, MOBILE, LICENSE_NUMBER, SPECIALTY, "password", "en",
+                        "medicoffice", "Av. Example 123", "City", "12345", "Country")
+        );
+        assertEquals("User not found for existing medic with idNumber: " + ID_NUMBER, e.getMessage());
     }
 
     @Test
@@ -367,12 +356,10 @@ public class MedicServiceImplTest {
         when(medicDaoMock.findById(medicId)).thenReturn(Optional.empty());
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            medicService.updateOfficeData(medicId, "Office", "Address", "City", "12345", "Country", LocalTime.of(0, 30));
-            fail("Should have thrown MedicNotFoundException");
-        } catch (MedicNotFoundException e) {
-            assertEquals("Medic with ID " + medicId + " not found", e.getMessage());
-        }
+        MedicNotFoundException e = assertThrows(MedicNotFoundException.class, () ->
+                medicService.updateOfficeData(medicId, "Office", "Address", "City", "12345", "Country", LocalTime.of(0, 30))
+        );
+        assertEquals("Medic with ID " + medicId + " not found", e.getMessage());
     }
     
     @Test
@@ -380,12 +367,10 @@ public class MedicServiceImplTest {
         // 1. Precondiciones - medicId es null
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            medicService.updateOfficeData(null, "Office", "Address", "City", "12345", "Country", LocalTime.of(0, 30));
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Medic ID cannot be null", e.getMessage());
-        }
+        InvalidParameterException e = assertThrows(InvalidParameterException.class, () ->
+                medicService.updateOfficeData(null, "Office", "Address", "City", "12345", "Country", LocalTime.of(0, 30))
+        );
+        assertEquals("Medic ID cannot be null", e.getMessage());
     }
     
     @Test
@@ -401,12 +386,10 @@ public class MedicServiceImplTest {
         when(medicDaoMock.findById(medicId)).thenReturn(Optional.of(existingMedic));
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            medicService.updateOfficeData(medicId, tooLongName, "Address", "City", "12345", "Country", LocalTime.of(0, 30));
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Name cannot exceed 64 characters", e.getMessage());
-        }
+        InvalidParameterException e = assertThrows(InvalidParameterException.class, () ->
+                medicService.updateOfficeData(medicId, tooLongName, "Address", "City", "12345", "Country", LocalTime.of(0, 30))
+        );
+        assertEquals("Name cannot exceed 64 characters", e.getMessage());
     }
     
     @Test

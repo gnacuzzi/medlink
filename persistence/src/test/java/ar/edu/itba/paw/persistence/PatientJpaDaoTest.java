@@ -22,6 +22,7 @@ import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.Map;
 
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertEquals;
@@ -128,10 +129,21 @@ public class PatientJpaDaoTest {
         //3. Postcondiciones
         assertNotNull(patient);
         assertEquals(4, JdbcTestUtils.countRowsInTable(jdbcTemplate, "patients"));
+        int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "patients", "id = '" + patient.getId().toString() + "'");
+        assertEquals(1, createdCount);
         assertEquals(user.getId(), patient.getUser().getId());
         assertEquals("AFF999999", patient.getAffiliateNumber());
         assertEquals(COVERAGE_NAME, patient.getCoverageName());
         assertEquals(COVERAGE_PLAN, patient.getCoveragePlan());
+        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
+            "SELECT user_id, affiliate_number, coverage_name, coverage_plan FROM patients WHERE id = ?",
+            patient.getId().toString()
+        );
+        assertNotNull(dbRow);
+        assertEquals(patient.getUser().getId(), dbRow.get("user_id"));
+        assertEquals("AFF999999", dbRow.get("affiliate_number"));
+        assertEquals(COVERAGE_NAME, dbRow.get("coverage_name"));
+        assertEquals(COVERAGE_PLAN, dbRow.get("coverage_plan"));
     }
 
     @Rollback
@@ -141,6 +153,7 @@ public class PatientJpaDaoTest {
         UUID patientId = getPatientId1();
         jdbcTemplate.update("DELETE FROM appointments WHERE patient_id = ?", patientId);
         jdbcTemplate.update("DELETE FROM exams WHERE patient_id = ?", patientId);
+        jdbcTemplate.update("DELETE FROM request_prescriptions WHERE patient_id = ?", patientId);
         jdbcTemplate.update("DELETE FROM prescriptions WHERE patient_id = ?", patientId);
 
         // 2. Ejercitar la class under test
@@ -149,6 +162,8 @@ public class PatientJpaDaoTest {
 
         //3. Postcondiciones
         assertEquals(2, JdbcTestUtils.countRowsInTable(jdbcTemplate, "patients"));
+        int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "patients", "id = '" + patientId.toString() + "'");
+        assertEquals(0, deletedCount);
     }
 
     @Rollback
@@ -318,20 +333,33 @@ public class PatientJpaDaoTest {
     public void testUpdate(){
         // 1. Precondiciones
         String patientId = getPatientId1().toString();
-        Optional<Patient> patientOpt = patientDao.findById(java.util.UUID.fromString(patientId));
-        assertTrue(patientOpt.isPresent());
-        Patient patient = patientOpt.get();
+        Patient patient = em.find(Patient.class, java.util.UUID.fromString(patientId));
 
         // 2. Ejercitar la class under test
         Patient updatedPatient = patientDao.update(java.util.UUID.fromString(patientId), 
                 NEW_COVERAGE_NAME, NEW_COVERAGE_PLAN, NEW_AFFILIATE_NUMBER);
 
+        em.flush();
         // 3. Postcondiciones
         assertNotNull(updatedPatient);
         assertEquals(patient.getId(), updatedPatient.getId());
         assertEquals(NEW_COVERAGE_NAME, updatedPatient.getCoverageName());
         assertEquals(NEW_COVERAGE_PLAN, updatedPatient.getCoveragePlan());
         assertEquals(NEW_AFFILIATE_NUMBER, updatedPatient.getAffiliateNumber());
+        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
+            "SELECT coverage_name, coverage_plan, affiliate_number FROM patients WHERE id = ?",
+            patient.getId().toString()
+        );
+        assertNotNull(dbRow);
+        assertEquals(NEW_COVERAGE_NAME, dbRow.get("coverage_name"));
+        assertEquals(NEW_COVERAGE_PLAN, dbRow.get("coverage_plan"));
+        assertEquals(NEW_AFFILIATE_NUMBER, dbRow.get("affiliate_number"));
+        int updatedCount = JdbcTestUtils.countRowsInTableWhere(
+            jdbcTemplate,
+            "patients",
+            "id = '" + patient.getId().toString() + "' AND coverage_name = '" + NEW_COVERAGE_NAME.replace("'", "''") + "' AND coverage_plan = '" + NEW_COVERAGE_PLAN.replace("'", "''") + "' AND affiliate_number = '" + NEW_AFFILIATE_NUMBER.replace("'", "''") + "'"
+        );
+        assertEquals(1, updatedCount);
     }
 
     @Rollback

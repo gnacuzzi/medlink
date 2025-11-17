@@ -116,6 +116,7 @@ public class PasswordResetTokenJpaDaoTest {
         assertEquals(userId, createdToken.getUserId());
         assertNotNull(createdToken.getExpiresAt());
         assertNull(createdToken.getUsedAt());
+        //todo: countintablewhere
     }
 
     @Test
@@ -182,8 +183,6 @@ public class PasswordResetTokenJpaDaoTest {
         passwordResetTokenDao.markUsed(token, usedAt);
 
         //3. Postcondiciones
-        Optional<PasswordResetToken> afterMark = passwordResetTokenDao.findValidByToken(token, LocalDateTime.now());
-        assertFalse(afterMark.isPresent());
         LocalDateTime dbUsedAt = jdbcTemplate.queryForObject(
                 "SELECT used_at FROM password_reset_tokens WHERE token = ?",
                 (rs, rowNum) -> rs.getTimestamp("used_at") != null ? rs.getTimestamp("used_at").toLocalDateTime() : null,

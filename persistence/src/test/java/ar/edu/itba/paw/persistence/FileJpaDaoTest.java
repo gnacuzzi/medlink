@@ -12,6 +12,7 @@ import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.jdbc.JdbcTestUtils;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
@@ -57,12 +58,15 @@ public class FileJpaDaoTest {
 
         // 2. Ejercitar la class under test
         File createdFile = fileDao.create(folderId, FILENAME, FILE_CONTENT);
+        em.flush();
 
         //3. Postcondiciones
         assertNotNull(createdFile);
         assertEquals(FILENAME, createdFile.getFilename());
         assertArrayEquals(FILE_CONTENT, createdFile.getFile());
         assertEquals(folderId, createdFile.getFolderId());
+        int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "folder_files", "id = '" + createdFile.getId().toString() + "'");
+        assertEquals(1, createdCount);
     }
 
     @Rollback
@@ -81,6 +85,8 @@ public class FileJpaDaoTest {
                 folderId.toString()
         );
         assertEquals(Integer.valueOf(1), count);
+        int folderCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "folders", "id = '" + folderId.toString() + "'");
+        assertEquals(1, folderCount);
     }
 
     @Rollback
@@ -107,6 +113,8 @@ public class FileJpaDaoTest {
                 fileId.toString()
         );
         assertEquals(Integer.valueOf(0), countAfter);
+        int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "folder_files", "id = '" + fileId.toString() + "'");
+        assertEquals(0, deletedCount);
     }
 
     @Rollback

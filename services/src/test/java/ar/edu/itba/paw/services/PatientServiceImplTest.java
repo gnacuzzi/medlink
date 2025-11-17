@@ -20,12 +20,10 @@ import java.util.UUID;
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.verify;
 
 import ar.edu.itba.paw.model.exceptions.PatientNotFoundException;
 import ar.edu.itba.paw.model.exceptions.UserNotFoundException;
 import ar.edu.itba.paw.model.exceptions.DuplicateEntityException;
-import ar.edu.itba.paw.model.exceptions.DataInconsistencyException;
 
 @RunWith(MockitoJUnitRunner.class)
 public class PatientServiceImplTest {
@@ -81,12 +79,10 @@ public class PatientServiceImplTest {
         when(userServiceMock.findById(userId)).thenReturn(Optional.empty());
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            patientService.create(userId, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
-            fail("Should have thrown UserNotFoundException");
-        } catch (UserNotFoundException e) {
-            assertEquals("User with id " + userId + " does not exist", e.getMessage());
-        }
+        UserNotFoundException e = assertThrows(UserNotFoundException.class, () ->
+                patientService.create(userId, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER)
+        );
+        assertEquals("User with id " + userId + " does not exist", e.getMessage());
     }
     
     @Test
@@ -102,12 +98,10 @@ public class PatientServiceImplTest {
         when(patientDaoMock.findAll(userId, null, null, null)).thenReturn(List.of(existingPatient));
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            patientService.create(userId, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
-            fail("Should have thrown DuplicateEntityException");
-        } catch (DuplicateEntityException e) {
-            assertEquals("Patient with user id " + userId + " already exists", e.getMessage());
-        }
+        DuplicateEntityException e = assertThrows(DuplicateEntityException.class, () ->
+                patientService.create(userId, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER)
+        );
+        assertEquals("Patient with user id " + userId + " already exists", e.getMessage());
     }
     
     @Test
@@ -172,12 +166,10 @@ public class PatientServiceImplTest {
         when(patientDaoMock.findById(patientId)).thenReturn(Optional.empty());
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            patientService.update(patientId, "New Coverage", "New Plan", "99999999");
-            fail("Should have thrown PatientNotFoundException");
-        } catch (PatientNotFoundException e) {
-            assertEquals("Patient with id " + patientId + " does not exist", e.getMessage());
-        }
+        PatientNotFoundException e = assertThrows(PatientNotFoundException.class, () ->
+                patientService.update(patientId, "New Coverage", "New Plan", "99999999")
+        );
+        assertEquals("Patient with id " + patientId + " does not exist", e.getMessage());
     }
     
     @Test
@@ -303,13 +295,11 @@ public class PatientServiceImplTest {
         when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of()); // User no encontrado
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            patientService.createOrUpdatePatient(ID_NUMBER, FIRST_NAME, LAST_NAME, 
-                    DATE_OF_BIRTH, EMAIL, MOBILE, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER, "password", "en");
-            fail("Should have thrown UserNotFoundException");
-        } catch (UserNotFoundException e) {
-            assertEquals("User not found for existing patient with idNumber: " + ID_NUMBER, e.getMessage());
-        }
+        UserNotFoundException e = assertThrows(UserNotFoundException.class, () ->
+                patientService.createOrUpdatePatient(ID_NUMBER, FIRST_NAME, LAST_NAME, 
+                        DATE_OF_BIRTH, EMAIL, MOBILE, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER, "password", "en")
+        );
+        assertEquals("User not found for existing patient with idNumber: " + ID_NUMBER, e.getMessage());
     }
     
     @Test

@@ -241,7 +241,7 @@ public class AppointmentJpaDao implements AppointmentDao {
         }
 
         if (licenseNumber != null && !licenseNumber.trim().isEmpty()) {
-            where.append(" AND m.license_number LIKE :licenseNumber ESCAPE '\\'");
+            where.append(" AND LOWER(m.license_number) LIKE LOWER(:licenseNumber) ESCAPE '\\\'");
             params.put("licenseNumber", SqlLikeUtils.escapeLikePattern(licenseNumber));
         }
 
@@ -310,11 +310,11 @@ public class AppointmentJpaDao implements AppointmentDao {
         params.put("medicId", medicId);
 
         if (affiliateNumber != null && !affiliateNumber.trim().isEmpty()) {
-            where.append(" AND p.affiliate_number LIKE :affiliateNumber ESCAPE '\\'");
+            where.append(" AND LOWER(p.affiliate_number) LIKE LOWER(:affiliateNumber) ESCAPE '\\'");
             params.put("affiliateNumber", SqlLikeUtils.escapeLikePattern(affiliateNumber));
         }
         if (idNumber != null && !idNumber.trim().isEmpty()) {
-            where.append(" AND pu.id_number LIKE :idNumber ESCAPE '\\'");
+            where.append(" AND LOWER(pu.id_number) LIKE LOWER(:idNumber) ESCAPE '\\'");
             params.put("idNumber", SqlLikeUtils.escapeLikePattern(idNumber));
         }
         if (coverageName != null && !coverageName.trim().isEmpty()) {

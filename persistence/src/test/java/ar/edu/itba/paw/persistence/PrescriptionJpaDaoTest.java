@@ -20,6 +20,7 @@ import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.util.List;
 import java.util.Optional;
+import java.util.Map;
 import java.util.UUID;
 
 import static ar.edu.itba.paw.persistence.TestUtils.insertTestFile;
@@ -58,32 +59,12 @@ public class PrescriptionJpaDaoTest {
         );
     }
 
-    private UUID getMedicId2() {
-        return UUID.fromString(
-                jdbcTemplate.queryForObject(
-                        "SELECT m.id FROM medics m JOIN users u ON m.user_id = u.id WHERE u.email = ?",
-                        String.class,
-                        "carlos@example.com"
-                )
-        );
-    }
-
     private UUID getPatientId1() {
         return UUID.fromString(
                 jdbcTemplate.queryForObject(
                         "SELECT p.id FROM patients p JOIN users u ON p.user_id = u.id WHERE u.email = ?",
                         String.class,
                         "marie@example.com"
-                )
-        );
-    }
-
-    private UUID getPatientId2() {
-        return UUID.fromString(
-                jdbcTemplate.queryForObject(
-                        "SELECT p.id FROM patients p JOIN users u ON p.user_id = u.id WHERE u.email = ?",
-                        String.class,
-                        "luis@example.com"
                 )
         );
     }
@@ -127,6 +108,17 @@ public class PrescriptionJpaDaoTest {
         assertEquals(patientId, created.getPatient().getId());
         assertEquals(medicId, created.getMedic().getId());
         assertEquals(4, JdbcTestUtils.countRowsInTable(jdbcTemplate, "prescriptions"));
+        int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "prescriptions", "id = '" + created.getId().toString() + "'");
+        assertEquals(1, createdCount);
+        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
+            "SELECT description, frequency, patient_id, medic_id FROM prescriptions WHERE id = ?",
+            created.getId().toString()
+        );
+        assertNotNull(dbRow);
+        assertEquals("Take one tablet", dbRow.get("description"));
+        assertEquals("Once a day", dbRow.get("frequency"));
+        assertEquals(patientId, dbRow.get("patient_id"));
+        assertEquals(medicId, dbRow.get("medic_id"));
     }
 
     @Rollback
@@ -136,10 +128,24 @@ public class PrescriptionJpaDaoTest {
 
         Prescription res = prescriptionDao.update(prescriptionId, "Updated desc", "Twice a day");
 
+        em.flush();
         assertNotNull(res);
         assertEquals(prescriptionId, res.getId());
         assertEquals("Updated desc", res.getDescription());
         assertEquals("Twice a day", res.getFrequency());
+        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
+            "SELECT description, frequency FROM prescriptions WHERE id = ?",
+            prescriptionId.toString()
+        );
+        assertNotNull(dbRow);
+        assertEquals("Updated desc", dbRow.get("description"));
+        assertEquals("Twice a day", dbRow.get("frequency"));
+        int updatedCount = JdbcTestUtils.countRowsInTableWhere(
+            jdbcTemplate,
+            "prescriptions",
+            "id = '" + prescriptionId.toString() + "' AND description = '" + "Updated desc".replace("'", "''") + "' AND frequency = '" + "Twice a day".replace("'", "''") + "'"
+        );
+        assertEquals(1, updatedCount);
     }
 
     @Rollback
@@ -147,15 +153,17 @@ public class PrescriptionJpaDaoTest {
     public void testDelete(){
         // 1. Precondiciones
         UUID prescriptionId = getPrescriptionId();
+        UUID patientId = getPatientId1();
+        jdbcTemplate.update("DELETE FROM request_prescriptions WHERE patient_id = ?", patientId);
 
         // 2. Ejercitar la class under test
         prescriptionDao.delete(prescriptionId);
         em.flush();
 
         // 3. Postcondiciones
-        Optional<Prescription> deleted = prescriptionDao.findById(prescriptionId);
-        assertFalse(deleted.isPresent());
         assertEquals(2, JdbcTestUtils.countRowsInTable(jdbcTemplate, "prescriptions"));
+        int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "prescriptions", "id = '" + prescriptionId.toString() + "'");
+        assertEquals(0, deletedCount);
     }
 
     @Rollback
