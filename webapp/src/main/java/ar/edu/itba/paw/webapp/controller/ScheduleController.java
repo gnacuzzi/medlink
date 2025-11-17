@@ -1,10 +1,7 @@
 package ar.edu.itba.paw.webapp.controller;
 
-import java.time.DayOfWeek;
 import java.util.List;
 import java.util.UUID;
-
-import javax.validation.Valid;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,6 +17,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import javax.validation.Valid;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 
@@ -66,6 +65,8 @@ public class ScheduleController {
         List<Schedule> schedules = scheduleService.getMedicSchedules(currentMedic.getId());
         LOGGER.info("Loaded {} existing schedules for medic ID: {}", schedules.size(), currentMedic.getId());
 
+        form.setMedicId(currentMedic.getId());
+
         ModelAndView mav = new ModelAndView("create-schedule-form");
         mav.addObject("schedules", schedules);
 
@@ -86,26 +87,11 @@ public class ScheduleController {
         LOGGER.info("Creating schedule for medic ID: {} with {} weekdays", currentMedic.getId(),
                 form.getWeekdays() != null ? form.getWeekdays().size() : 0);
 
-        // Check for schedule overlaps with existing schedules
-        String validationError = validateScheduleOverlaps(currentMedic.getId(), form);
-        if (validationError != null) {
-            LOGGER.warn("Schedule overlap detected for medic ID: {}", currentMedic.getId());
-            final ModelAndView mav = requestScheduleForm(form, currentMedic);
-            String errorMessage = messageSource.getMessage(validationError, null, LocaleContextHolder.getLocale());
-            mav.addObject("error", errorMessage);
-            return mav;
-        }
-
-        // Create schedule for each selected weekday
-        for (DayOfWeek day : form.getWeekdays()) {
-            scheduleService.createSchedule(
-                    currentMedic.getId(),
-                    day,
-                    form.getStartTime(),
-                    form.getEndTime());
-            LOGGER.info("Created schedule for medic ID: {} on {} from {} to {}",
-                    currentMedic.getId(), day, form.getStartTime(), form.getEndTime());
-        }
+        scheduleService.createSchedules(
+                currentMedic.getId(),
+                form.getWeekdays(),
+                form.getStartTime(),
+                form.getEndTime());
 
         LOGGER.info("Successfully created {} schedules for medic ID: {}", form.getWeekdays().size(),
                 currentMedic.getId());
@@ -133,27 +119,5 @@ public class ScheduleController {
         } else {
             return new ModelAndView("redirect:/schedules");
         }
-    }
-
-    private String validateScheduleOverlaps(UUID medicId, ScheduleForm form) {
-        List<Schedule> existingSchedules = scheduleService.getMedicSchedules(medicId);
-
-        for (DayOfWeek day : form.getWeekdays()) {
-            for (Schedule existingSchedule : existingSchedules) {
-                if (existingSchedule.getWeekday() == day) {
-                    if (isTimeOverlap(form.getStartTime(), form.getEndTime(),
-                            existingSchedule.getStartTime(), existingSchedule.getEndTime())) {
-                        return "schedule.validation.overlap";
-                    }
-                }
-            }
-        }
-
-        return null;
-    }
-
-    private boolean isTimeOverlap(java.time.LocalTime start1, java.time.LocalTime end1,
-            java.time.LocalTime start2, java.time.LocalTime end2) {
-        return start1.isBefore(end2) && start2.isBefore(end1);
     }
 }

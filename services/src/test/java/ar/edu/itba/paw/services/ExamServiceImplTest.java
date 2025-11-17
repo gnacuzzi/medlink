@@ -1,6 +1,5 @@
 package ar.edu.itba.paw.services;
 
-import ar.edu.itba.paw.interfaces.AppointmentDao;
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.ExamDao;
 import ar.edu.itba.paw.interfaces.EmailService;
@@ -19,12 +18,12 @@ import org.mockito.junit.MockitoJUnitRunner;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.verify;
 
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.model.exceptions.ExamNotFoundException;
@@ -97,10 +96,12 @@ public class ExamServiceImplTest {
         createdExam.setType(EXAM_TYPE);
         createdExam.setDescription(EXAM_DESCRIPTION);
         
-        when(examDaoMock.create(org.mockito.ArgumentMatchers.any(Exam.class), eq(ORDER_FOLDER_ID), eq(RESULT_FOLDER_ID)))
+        when(examDaoMock.create(eq(patientId), eq(medicId), eq(null), 
+                               eq(EXAM_DESCRIPTION), eq(EXAM_TYPE), 
+                               eq(ORDER_FOLDER_ID), eq(RESULT_FOLDER_ID)))
                 .thenReturn(createdExam);
-        when(patientDaoMock.findById(patientId)).thenReturn(patient);
-        when(medicDaoMock.findById(medicId)).thenReturn(medic);
+        when(patientDaoMock.findById(patientId)).thenReturn(Optional.of(patient));
+        when(medicDaoMock.findById(medicId)).thenReturn(Optional.of(medic));
 
         // 2. Ejercitar la class under class
         Exam exam = examService.create(patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFiles, null);
@@ -130,14 +131,15 @@ public class ExamServiceImplTest {
         Medic medic = new Medic(medicUser, LICENSE_NUMBER, SPECIALTY);
 
         Appointment expectedAppointment = new Appointment();
-        expectedAppointment.setId(UUID.randomUUID());
+        UUID appointmentId = UUID.randomUUID();
+        expectedAppointment.setId(appointmentId);
         expectedAppointment.setMedic(new Medic(medicId));
         expectedAppointment.setPatient(new Patient(patientId));
         expectedAppointment.setAppointmentAt(FUTURE_APPOINTMENT);
         expectedAppointment.setReason(REASON);
 
-        when(appointmentServiceMock.findById(expectedAppointment.getId()))
-                .thenReturn(expectedAppointment);
+        when(appointmentServiceMock.findById(appointmentId))
+                .thenReturn(Optional.of(expectedAppointment));
 
         Exam createdExam = new Exam();
         createdExam.setPatient(patient);
@@ -146,13 +148,14 @@ public class ExamServiceImplTest {
         createdExam.setDescription(EXAM_DESCRIPTION);
         createdExam.setAppointment(expectedAppointment);
 
-        when(examDaoMock.create(org.mockito.ArgumentMatchers.any(Exam.class),
+        when(examDaoMock.create(eq(patientId), eq(medicId), eq(appointmentId),
+                eq(EXAM_DESCRIPTION), eq(EXAM_TYPE), 
                 eq(ORDER_FOLDER_ID), eq(RESULT_FOLDER_ID)))
                 .thenReturn(createdExam);
 
         // 2. Ejercitar
         Exam exam = examService.create(
-                patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFiles, expectedAppointment.getId()
+                patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFiles, appointmentId
         );
 
         // 3. Postcondiciones
@@ -191,8 +194,8 @@ public class ExamServiceImplTest {
         updatedExam.setType(newType);
         updatedExam.setDescription(newDescription);
 
-        when(examDaoMock.findById(examId)).thenReturn(existingExam);
-        when(examDaoMock.update(eq(examId), org.mockito.ArgumentMatchers.any(Exam.class))).thenReturn(updatedExam);
+        when(examDaoMock.findById(examId)).thenReturn(Optional.of(existingExam));
+        when(examDaoMock.update(eq(examId), eq(newDescription), eq(newType), eq(null))).thenReturn(updatedExam);
 
 
         // 2. Ejercitar la class under class
@@ -210,15 +213,13 @@ public class ExamServiceImplTest {
     public void testUpdateExamNotFound(){
         // 1. Precondiciones
         UUID examId = UUID.randomUUID();
-        when(examDaoMock.findById(examId)).thenReturn(null);
+        when(examDaoMock.findById(examId)).thenReturn(Optional.empty());
 
         // 2. Ejercitar la class under class y 3. Postcondiciones
-        try {
-            examService.update(examId, "New description", "New type", null);
-            fail("Should have thrown ExamNotFoundException");
-        } catch (ExamNotFoundException e) {
-            assertEquals("Exam not found with id: " + examId.toString(), e.getMessage());
-        }
+        ExamNotFoundException e = assertThrows(ExamNotFoundException.class, () ->
+                examService.update(examId, "New description", "New type", null)
+        );
+        assertEquals("Exam not found with id: " + examId.toString(), e.getMessage());
 
     }
 
@@ -234,18 +235,16 @@ public class ExamServiceImplTest {
         User medicUser = new User("DNI8765432", "Dr. María", "González",
             LocalDate.of(1985, 5, 15), "maria@example.com", "+54-11-5555-0001", PWD_HASH, "es");
         Medic medic = new Medic(medicUser, LICENSE_NUMBER, SPECIALTY);
-        when(patientDaoMock.findById(patientId)).thenReturn(patient);
-        when(medicDaoMock.findById(medicId)).thenReturn(medic);
+        when(patientDaoMock.findById(patientId)).thenReturn(Optional.of(patient));
+        when(medicDaoMock.findById(medicId)).thenReturn(Optional.of(medic));
 
         when(fileServiceMock.createFolder()).thenReturn(null);
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            examService.create(patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFiles, null);
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Failed to create order folder", e.getMessage());
-        }
+        InvalidParameterException e = assertThrows(InvalidParameterException.class, () ->
+                examService.create(patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFiles, null)
+        );
+        assertEquals("Failed to create order folder", e.getMessage());
     }
 
     @Test
@@ -259,20 +258,18 @@ public class ExamServiceImplTest {
         User medicUser = new User("DNI8765432", "Dr. María", "González",
             LocalDate.of(1985, 5, 15), "maria@example.com", "+54-11-5555-0001", PWD_HASH, "es");
         Medic medic = new Medic(medicUser, LICENSE_NUMBER, SPECIALTY);
-        when(patientDaoMock.findById(patientId)).thenReturn(patient);
-        when(medicDaoMock.findById(medicId)).thenReturn(medic);
+        when(patientDaoMock.findById(patientId)).thenReturn(Optional.of(patient));
+        when(medicDaoMock.findById(medicId)).thenReturn(Optional.of(medic));
 
         when(fileServiceMock.createFolder())
             .thenReturn(ORDER_FOLDER_ID)
             .thenReturn(null);
         
-        // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            examService.create(patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFiles, null);
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Failed to create result folder", e.getMessage());
-        }
+        // 2. Ejercitar la class under class y 3. Postcondiciones
+        InvalidParameterException e = assertThrows(InvalidParameterException.class, () ->
+                examService.create(patientId, medicId, EXAM_DESCRIPTION, EXAM_TYPE, orderFiles, null)
+        );
+        assertEquals("Failed to create result folder", e.getMessage());
     }
 
     @Test
@@ -304,8 +301,8 @@ public class ExamServiceImplTest {
         updatedExam.setDescription(newDescription);
         updatedExam.setResultResponse(resultResponse);
 
-        when(examDaoMock.findById(examId)).thenReturn(existingExam);
-        when(examDaoMock.update(eq(examId), org.mockito.ArgumentMatchers.any(Exam.class))).thenReturn(updatedExam);
+        when(examDaoMock.findById(examId)).thenReturn(Optional.of(existingExam));
+        when(examDaoMock.update(eq(examId), eq(newDescription), eq(newType), eq(resultResponse))).thenReturn(updatedExam);
 
         // 2. Ejercitar la class under test
         Exam result = examService.update(examId, newDescription, newType, resultResponse);
@@ -326,12 +323,10 @@ public class ExamServiceImplTest {
         when(examDaoMock.getResultsFolderId(examId)).thenReturn(null);
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            examService.addResultFiles(examId, resultFiles);
-            fail("Should have thrown ExamNotFoundException");
-        } catch (ExamNotFoundException e) {
-            assertEquals("Exam not found with id: " + examId.toString(), e.getMessage());
-        }
+        ExamNotFoundException e = assertThrows(ExamNotFoundException.class, () ->
+                examService.addResultFiles(examId, resultFiles)
+        );
+        assertEquals("Exam not found with id: " + examId.toString(), e.getMessage());
     }
     
     @Test
@@ -340,15 +335,13 @@ public class ExamServiceImplTest {
         UUID examId = UUID.randomUUID();
         UUID fileId = UUID.randomUUID();
         
-        when(fileServiceMock.findById(fileId)).thenReturn(null);
+        when(fileServiceMock.findById(fileId)).thenReturn(Optional.empty());
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            examService.removeResultFile(examId, fileId);
-            fail("Should have thrown FileNotFoundException");
-        } catch (FileNotFoundException e) {
-            assertEquals("File not found with id: " + fileId.toString(), e.getMessage());
-        }
+        FileNotFoundException e = assertThrows(FileNotFoundException.class, () ->
+                examService.removeResultFile(examId, fileId)
+        );
+        assertEquals("File not found with id: " + fileId.toString(), e.getMessage());
     }
     
     @Test
@@ -363,16 +356,14 @@ public class ExamServiceImplTest {
         file.setId(fileId);
         file.setFolderId(fileFolderId);
         
-        when(fileServiceMock.findById(fileId)).thenReturn(file);
+        when(fileServiceMock.findById(fileId)).thenReturn(Optional.of(file));
         when(examDaoMock.getResultsFolderId(examId)).thenReturn(examFolderId);
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            examService.removeResultFile(examId, fileId);
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Trying to remove file from wrong exam: " + examId.toString(), e.getMessage());
-        }
+        InvalidParameterException e = assertThrows(InvalidParameterException.class, () ->
+                examService.removeResultFile(examId, fileId)
+        );
+        assertEquals("Trying to remove file from wrong exam: " + examId.toString(), e.getMessage());
     }
     
     @Test
@@ -385,15 +376,13 @@ public class ExamServiceImplTest {
         file.setId(fileId);
         file.setFolderId(null); // Sin folder asociado
         
-        when(fileServiceMock.findById(fileId)).thenReturn(file);
+        when(fileServiceMock.findById(fileId)).thenReturn(Optional.of(file));
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            examService.removeResultFile(examId, fileId);
-            fail("Should have thrown InvalidParameterException");
-        } catch (InvalidParameterException e) {
-            assertEquals("Folder id not found with file id: " + fileId.toString(), e.getMessage());
-        }
+        InvalidParameterException e = assertThrows(InvalidParameterException.class, () ->
+                examService.removeResultFile(examId, fileId)
+        );
+        assertEquals("Folder id not found with file id: " + fileId.toString(), e.getMessage());
     }
 
     @Test
@@ -415,14 +404,13 @@ public class ExamServiceImplTest {
         exam.setPatient(patient);
         exam.setMedic(medic);
         
-        when(examDaoMock.findById(examId)).thenReturn(exam);
+        when(examDaoMock.findById(examId)).thenReturn(Optional.of(exam));
 
         // 2. Ejercitar la class under test
         boolean isOwned = examService.isOwnedByPatientUsername(examId, username);
 
         // 3. Postcondiciones
         assertTrue(isOwned);
-        verify(examDaoMock).findById(examId);
     }
 
     @Test
@@ -445,14 +433,13 @@ public class ExamServiceImplTest {
         exam.setPatient(patient);
         exam.setMedic(medic);
         
-        when(examDaoMock.findById(examId)).thenReturn(exam);
+        when(examDaoMock.findById(examId)).thenReturn(Optional.of(exam));
 
         // 2. Ejercitar la class under test
         boolean isOwned = examService.isOwnedByPatientUsername(examId, wrongUsername);
 
         // 3. Postcondiciones
         assertFalse(isOwned);
-        verify(examDaoMock).findById(examId);
     }
 
     @Test
@@ -473,14 +460,13 @@ public class ExamServiceImplTest {
         exam.setPatient(patient);
         exam.setMedic(medic);
         
-        when(examDaoMock.findById(examId)).thenReturn(exam);
+        when(examDaoMock.findById(examId)).thenReturn(Optional.of(exam));
 
         // 2. Ejercitar la class under test
         boolean isOwned = examService.isOwnedByMedicUsername(examId, username);
 
         // 3. Postcondiciones
         assertTrue(isOwned);
-        verify(examDaoMock).findById(examId);
     }
 
     @Test
@@ -502,14 +488,13 @@ public class ExamServiceImplTest {
         exam.setPatient(patient);
         exam.setMedic(medic);
         
-        when(examDaoMock.findById(examId)).thenReturn(exam);
+        when(examDaoMock.findById(examId)).thenReturn(Optional.of(exam));
 
         // 2. Ejercitar la class under test
         boolean isOwned = examService.isOwnedByMedicUsername(examId, wrongUsername);
 
         // 3. Postcondiciones
         assertFalse(isOwned);
-        verify(examDaoMock).findById(examId);
     }
 
 }

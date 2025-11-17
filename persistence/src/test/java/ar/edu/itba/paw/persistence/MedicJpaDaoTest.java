@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.MedicDao;
-import ar.edu.itba.paw.interfaces.UserDao;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.User;
@@ -22,16 +21,17 @@ import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.sql.PreparedStatement;
 import java.sql.Timestamp;
-import java.time.LocalDate;
+import java.sql.Time;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.Optional;
 import java.util.UUID;
 
-import static ar.edu.itba.paw.persistence.TestUtils.*;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertFalse;
 
 @RunWith(SpringJUnit4ClassRunner.class)
 @ContextConfiguration(classes = {TestConfig.class})
@@ -137,12 +137,14 @@ public class MedicJpaDaoTest {
         User user = getUser();
 
         // 2. Ejercitar la class under test
-        Medic medic = medicDao.create(new Medic(user, "MED999999", SPECIALTY));
+        Medic medic = medicDao.create(user.getId(), "MED999999", SPECIALTY);
         em.flush();
 
         //3. Postcondiciones
         assertNotNull(medic);
         assertEquals(4, JdbcTestUtils.countRowsInTable(jdbcTemplate, "medics"));
+        int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "medics", "id = '" + medic.getId().toString() + "'");
+        assertEquals(1, createdCount);
         assertEquals(user.getId(), medic.getUser().getId());
         assertEquals("MED999999", medic.getLicenseNumber());
         assertEquals(SPECIALTY, medic.getSpecialty());
@@ -159,6 +161,7 @@ public class MedicJpaDaoTest {
         );
         jdbcTemplate.update("DELETE FROM appointments WHERE medic_id = ?", medicId);
         jdbcTemplate.update("DELETE FROM exams WHERE medic_id = ?", medicId);
+        jdbcTemplate.update("DELETE FROM request_prescriptions WHERE medic_id = ?", medicId);
         jdbcTemplate.update("DELETE FROM prescriptions WHERE medic_id = ?", medicId);
 
 
@@ -168,6 +171,8 @@ public class MedicJpaDaoTest {
 
         // 3. Postcondiciones
         assertEquals(2, JdbcTestUtils.countRowsInTable(jdbcTemplate, "medics"));
+        int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "medics", "id = '" + medicId + "'");
+        assertEquals(0, deletedCount);
     }
 
     @Rollback
@@ -177,10 +182,11 @@ public class MedicJpaDaoTest {
         String medicId = getMedicIdByLicenseNumber(LICENSE_NUMBER);
 
         // 2. Ejercitar la class under test
-        Medic medic = medicDao.findById(UUID.fromString(medicId));
+        Optional<Medic> medicOpt = medicDao.findById(UUID.fromString(medicId));
 
         // 3. Postcondiciones
-        assertNotNull(medic);
+        assertTrue(medicOpt.isPresent());
+        Medic medic = medicOpt.get();
         assertEquals(UUID.fromString(medicId), medic.getId());
         assertEquals(LICENSE_NUMBER, medic.getLicenseNumber());
         assertEquals(SPECIALTY, medic.getSpecialty());
@@ -193,10 +199,10 @@ public class MedicJpaDaoTest {
         UUID invalidId = UUID.randomUUID();
 
         // 2. Ejercitar la class under test
-        Medic medic = medicDao.findById(invalidId);
+        Optional<Medic> medic = medicDao.findById(invalidId);
 
         // 3. Postcondiciones
-        assertNull(medic);
+        assertFalse(medic.isPresent());
     }
 
     @Rollback
@@ -206,10 +212,11 @@ public class MedicJpaDaoTest {
         String userId = getUserIdByEmail(EMAIL);
 
         // 2. Ejercitar la class under test
-        Medic medic = medicDao.findByUserId(UUID.fromString(userId));
+        Optional<Medic> medicOpt = medicDao.findByUserId(UUID.fromString(userId));
 
         // 3. Postcondiciones
-        assertNotNull(medic);
+        assertTrue(medicOpt.isPresent());
+        Medic medic = medicOpt.get();
         assertEquals(UUID.fromString(userId), medic.getUser().getId());
         assertEquals(LICENSE_NUMBER, medic.getLicenseNumber());
         assertEquals(SPECIALTY, medic.getSpecialty());
@@ -222,10 +229,10 @@ public class MedicJpaDaoTest {
         UUID invalidUserId = UUID.randomUUID();
 
         // 2. Ejercitar la class under test
-        Medic medic = medicDao.findByUserId(invalidUserId);
+        Optional<Medic> medic = medicDao.findByUserId(invalidUserId);
 
         // 3. Postcondiciones
-        assertNull(medic);
+        assertFalse(medic.isPresent());
     }
 
     @Rollback
@@ -234,10 +241,11 @@ public class MedicJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        Medic medic = medicDao.findByEmail(EMAIL);
+        Optional<Medic> medicOpt = medicDao.findByEmail(EMAIL);
 
         // 3. Postcondiciones
-        assertNotNull(medic);
+        assertTrue(medicOpt.isPresent());
+        Medic medic = medicOpt.get();
         assertEquals(EMAIL, medic.getUser().getEmail());
         assertEquals(LICENSE_NUMBER, medic.getLicenseNumber());
         assertEquals(SPECIALTY, medic.getSpecialty());
@@ -249,10 +257,10 @@ public class MedicJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        Medic medic = medicDao.findByEmail(INVALID_EMAIL);
+        Optional<Medic> medic = medicDao.findByEmail(INVALID_EMAIL);
 
         // 3. Postcondiciones
-        assertNull(medic);
+        assertFalse(medic.isPresent());
     }
 
     @Rollback
@@ -309,21 +317,34 @@ public class MedicJpaDaoTest {
     @Test
     public void testUpdateOfficeData(){
         // 1. Precondiciones
-        String medicId = jdbcTemplate.queryForObject(
-                "SELECT id FROM medics WHERE license_number = ?",
-                String.class,
-                LICENSE_NUMBER
-        );
+        String medicId = String.valueOf(getMedicId1());
 
         LocalTime newAppointmentDuration = LocalTime.of(1, 0);
 
         // 2. Ejercitar la class under test
         medicDao.updateOfficeData(UUID.fromString(medicId), NEW_OFFICE_NAME, NEW_OFFICE_ADDRESS, NEW_OFFICE_CITY, NEW_OFFICE_POSTAL_CODE, NEW_OFFICE_COUNTRY, newAppointmentDuration);
+        em.flush();
 
         // 3. Postcondiciones
-        Medic updatedMedic = medicDao.findById(UUID.fromString(medicId));
-        assertNotNull(updatedMedic);
-        assertEquals(NEW_OFFICE_ADDRESS, updatedMedic.getAddress());
+        final java.util.Map<String, Object> row = jdbcTemplate.queryForMap(
+                "SELECT name, address, city, postal_code, country, appointment_duration FROM medics WHERE id = ?",
+                medicId
+        );
+        assertNotNull(row);
+        assertEquals(NEW_OFFICE_NAME, row.get("name"));
+        assertEquals(NEW_OFFICE_ADDRESS, row.get("address"));
+        assertEquals(NEW_OFFICE_CITY, row.get("city"));
+        assertEquals(NEW_OFFICE_POSTAL_CODE, row.get("postal_code"));
+        assertEquals(NEW_OFFICE_COUNTRY, row.get("country"));
+        Time t = (Time) row.get("appointment_duration");
+        assertNotNull(t);
+        assertEquals(newAppointmentDuration, t.toLocalTime());
+        int officeUpdatedCount = JdbcTestUtils.countRowsInTableWhere(
+            jdbcTemplate,
+            "medics",
+            "id = '" + medicId + "' AND name = '" + NEW_OFFICE_NAME.replace("'", "''") + "' AND address = '" + NEW_OFFICE_ADDRESS.replace("'", "''") + "' AND city = '" + NEW_OFFICE_CITY.replace("'", "''") + "' AND postal_code = '" + NEW_OFFICE_POSTAL_CODE.replace("'", "''") + "' AND country = '" + NEW_OFFICE_COUNTRY.replace("'", "''") + "'"
+        );
+        assertEquals(1, officeUpdatedCount);
     }
 
 
@@ -378,15 +399,18 @@ public class MedicJpaDaoTest {
         // 1. Precondiciones
         String medicId = getMedicIdByLicenseNumber(LICENSE_NUMBER);
 
-        Medic medic = medicDao.findById(UUID.fromString(medicId));
-        medic.setSpecialty(NEW_SPECIALTY);
+        Medic medic = em.find(Medic.class, UUID.fromString(medicId));
 
         // 2. Ejercitar la class under test
-        Medic updatedMedic = medicDao.update(medic);
+        Medic updatedMedic = medicDao.update(UUID.fromString(medicId), medic.getLicenseNumber(), NEW_SPECIALTY, 
+                NEW_OFFICE_ADDRESS, NEW_OFFICE_CITY, NEW_OFFICE_POSTAL_CODE, NEW_OFFICE_COUNTRY);
+        em.flush();
 
         // 3. Postcondiciones
         assertNotNull(updatedMedic);
         assertEquals(NEW_SPECIALTY, updatedMedic.getSpecialty());
+        int updatedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "medics", "id = '" + medicId + "' AND specialty = '" + NEW_SPECIALTY.replace("'", "''") + "'");
+        assertEquals(1, updatedCount);
     }
 
 

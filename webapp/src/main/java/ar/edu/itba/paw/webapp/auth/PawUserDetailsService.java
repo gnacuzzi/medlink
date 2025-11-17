@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Optional;
 import java.util.UUID;
 
 @Component
@@ -40,20 +41,22 @@ public class PawUserDetailsService implements UserDetailsService {
 
         Collection<SimpleGrantedAuthority> authorities = new ArrayList<>();
 
-        final Patient patient = patientService.findByUserId(user.getId());
-        if (patient != null) {
+        final Optional<Patient> patientOpt = patientService.findByUserId(user.getId());
+        final Optional<Medic> medicOpt = medicService.findByUserId(user.getId());
+
+        if (patientOpt.isPresent()) {
             authorities.add(new SimpleGrantedAuthority("ROLE_PATIENT"));
         }
-        final Medic medic = medicService.findByUserId(user.getId());
-        if (medic != null) {
+        
+        if (medicOpt.isPresent()) {
             authorities.add(new SimpleGrantedAuthority("ROLE_MEDIC"));
         }
 
-        if ((medic != null && patient != null) || (medic == null && patient == null)) {
+        if ((medicOpt.isPresent() && patientOpt.isPresent()) || (!medicOpt.isPresent() && !patientOpt.isPresent())) {
             throw new InvalidStateException();
         }
 
-        final UUID id = medic != null ? medic.getId() : patient.getId();
+        final UUID id = medicOpt.map(Medic::getId).orElseGet(() -> patientOpt.get().getId());
 
         return new PawUserDetails(id, user.getEmail(), user.getPasswordHash(), authorities);
 

@@ -19,6 +19,7 @@ import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.time.LocalDate;
+import java.util.Optional;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -91,6 +92,8 @@ public class UserJpaDaoTest {
 		//3. Postcondiciones
 		assertNotNull(user);
 		assertEquals(12, JdbcTestUtils.countRowsInTable(jdbcTemplate, "users"));
+		int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "users", "id = '" + user.getId().toString() + "'");
+		assertEquals(1, createdCount);
 		assertEquals("DNI9999999", user.getIdNumber());
 		assertEquals(FIRST, user.getFirstName());
 		assertEquals(LAST, user.getLastName());
@@ -240,6 +243,8 @@ public class UserJpaDaoTest {
 
 		//3. Postcondiciones
 		assertEquals(10, JdbcTestUtils.countRowsInTable(jdbcTemplate, "users"));
+		int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "users", "id = '" + userId + "'");
+		assertEquals(0, deletedCount);
 	}
 
 	@Rollback
@@ -261,6 +266,8 @@ public class UserJpaDaoTest {
 				userId
 		);
 		assertEquals(newPasswordHash, updatedPasswordHash);
+		int pwCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "users", "id = '" + userId + "' AND password_hash = '" + newPasswordHash.replace("'", "''") + "'");
+		assertEquals(1, pwCount);
 	}
 
 	@Rollback
@@ -269,10 +276,11 @@ public class UserJpaDaoTest {
 		// 1. Precondiciones
 
 		// 2. Ejercitar la class under test
-		User user = userDao.findByEmail(EMAIL);
+		Optional<User> userOpt = userDao.findByEmail(EMAIL);
 
 		//3. Postcondiciones
-		assertNotNull(user);
+		assertTrue(userOpt.isPresent());
+		User user = userOpt.get();
 		assertEquals(EMAIL, user.getEmail());
 		assertEquals(FIRST, user.getFirstName());
 		assertEquals(LAST, user.getLastName());

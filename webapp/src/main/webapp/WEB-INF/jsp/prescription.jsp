@@ -15,6 +15,9 @@
 <spring:message code="prescription.back" var="i18nBack" text="Back to patient" />
 <spring:message code="prescription.meta.filesCount" var="i18nFilesCount" text="files" />
 <spring:message code="prescriptionFileSection.title" var="i18nPrescriptionTitle" text="Prescription Files" />
+<spring:message code="prescription.request.refill.title" var="i18nRefillTitle" text="Need a refill?" />
+<spring:message code="prescription.request.refill.description" var="i18nRefillDescription" text="Request a new prescription based on this one" />
+<spring:message code="prescription.request.refill.button" var="i18nRefillButton" text="Request Refill" />
 
 <c:set var="prescriptionObj" value="${prescription}" />
 
@@ -136,5 +139,51 @@
                 </c:if>
             </c:otherwise>
         </c:choose>
+
+        <!-- Request Prescription Refill Button (only for patients without pending requests) -->
+        <sec:authorize access="hasRole('PATIENT')">
+            <c:if test="${not hasPendingRequest}">
+                <div class="bg-white rounded-xl border border-border shadow-sm p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="font-semibold text-ink mb-1">
+                                <c:out value="${i18nRefillTitle}" />
+                            </h3>
+                            <p class="text-sm text-muted">
+                                <c:out value="${i18nRefillDescription}" />
+                            </p>
+                        </div>
+                        <div>
+                            <c:url value="/prescriptions-request/create/${prescriptionObj.id}" var="createRequestUrl" />
+                            <a href="${createRequestUrl}" 
+                               class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-white text-sm hover:bg-primaryLight">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                                </svg>
+                                <c:out value="${i18nRefillButton}" />
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </c:if>
+            <c:if test="${hasPendingRequest}">
+                <div class="bg-white rounded-xl border border-border shadow-sm p-6">
+                    <div class="flex items-center gap-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-yellow-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <div>
+                            <h3 class="font-semibold text-ink mb-1">
+                                <spring:message code="prescription.request.pending.title" text="Refill Request Pending" />
+                            </h3>
+                            <p class="text-sm text-muted">
+                                <spring:message code="prescription.request.pending.description" 
+                                    text="You already have a pending refill request for this prescription. Please wait for your doctor's response." />
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </c:if>
+        </sec:authorize>
     </div>
 </paw:appLayout>

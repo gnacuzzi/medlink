@@ -15,13 +15,18 @@ import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.jdbc.JdbcTestUtils;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.time.LocalDateTime;
+import java.sql.Timestamp;
 import java.util.List;
+import java.util.Optional;
+import java.util.Map;
 import java.util.UUID;
+import java.time.temporal.ChronoUnit;
 
 import static ar.edu.itba.paw.persistence.TestUtils.*;
 import static org.junit.Assert.*;
@@ -127,10 +132,22 @@ public class AppointmentJpaDaoTest {
 
         //3. Postcondiciones
         assertNotNull(appointment);
+        int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "appointments", "id = '" + appointment.getId().toString() + "'");
+        assertEquals(1, createdCount);
         assertEquals(medicId, appointment.getMedic().getId());
         assertEquals(patientId, appointment.getPatient().getId());
         assertEquals(appointmentAt, appointment.getAppointmentAt());
         assertEquals(REASON, appointment.getReason());
+        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
+            "SELECT medic_id, patient_id, appointment_at, reason FROM appointments WHERE id = ?",
+            appointment.getId().toString()
+        );
+        assertNotNull(dbRow);
+        assertEquals(medicId, dbRow.get("medic_id"));
+        assertEquals(patientId, dbRow.get("patient_id"));
+        Timestamp ts = (Timestamp) dbRow.get("appointment_at");
+        assertEquals(appointmentAt.truncatedTo(ChronoUnit.MILLIS), ts.toLocalDateTime().truncatedTo(ChronoUnit.MILLIS));
+        assertEquals(REASON, dbRow.get("reason"));
     }
 
     @Rollback
@@ -144,8 +161,15 @@ public class AppointmentJpaDaoTest {
         em.flush();
 
         // 3. Postcondiciones
-        Appointment deletedAppointment = appointmentDao.findById(appointmentId);
-        assertNull(deletedAppointment);
+        Integer count = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM appointments WHERE id = ?",
+            Integer.class,
+            appointmentId.toString()
+        );
+        assertNotNull(count);
+        assertEquals(Integer.valueOf(0), count);
+        int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "appointments", "id = '" + appointmentId.toString() + "'");
+        assertEquals(0, deletedCount);
     }
 
     @Rollback
@@ -153,20 +177,30 @@ public class AppointmentJpaDaoTest {
     public void testUpdate(){
         // 1. Precondiciones
         UUID appointmentId = getAppointmentId();
+        UUID medicId = getMedicId1();
+        UUID patientId = getPatientId1();
 
-        Appointment appointment = appointmentDao.findById(appointmentId);
         LocalDateTime newAppointmentAt = LocalDateTime.now().plusDays(2);
-        appointment.setAppointmentAt(newAppointmentAt);
-        appointment.setReason(UPDATED_REASON);
 
         // 2. Ejercitar la class under test
-        Appointment updatedAppointment = appointmentDao.update(appointment);
+        Appointment updatedAppointment = appointmentDao.update(appointmentId, medicId, patientId, newAppointmentAt, UPDATED_REASON);
+        em.flush();
 
         // 3. Postcondiciones
         assertNotNull(updatedAppointment);
         assertEquals(appointmentId, updatedAppointment.getId());
         assertEquals(newAppointmentAt, updatedAppointment.getAppointmentAt());
         assertEquals(UPDATED_REASON, updatedAppointment.getReason());
+        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
+            "SELECT appointment_at, reason FROM appointments WHERE id = ?",
+            appointmentId.toString()
+        );
+        assertNotNull(dbRow);
+        Timestamp ts = (Timestamp) dbRow.get("appointment_at");
+        assertEquals(newAppointmentAt.truncatedTo(ChronoUnit.MILLIS), ts.toLocalDateTime().truncatedTo(ChronoUnit.MILLIS));
+        assertEquals(UPDATED_REASON, dbRow.get("reason"));
+        int updatedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "appointments", "id = '" + appointmentId.toString() + "' AND reason = '" + UPDATED_REASON + "'");
+        assertEquals(1, updatedCount);
     }
 
     @Rollback
@@ -189,7 +223,6 @@ public class AppointmentJpaDaoTest {
     public void testHasConflictingAppointmentExcludingItself(){
         // 1. Precondiciones
         UUID medicId = getMedicId1();
-        UUID patientId = getPatientId1();
 
         LocalDateTime appointmentAt = LocalDateTime.of(2025, 10, 26, 10, 0);
         UUID appointmentId = getAppointmentId();
@@ -210,10 +243,11 @@ public class AppointmentJpaDaoTest {
        UUID patientId = getPatientId1();
 
         // 2. Ejercitar la class under test
-        Appointment foundAppointment = appointmentDao.findById(appointmentId);
+        Optional<Appointment> foundAppointmentOpt = appointmentDao.findById(appointmentId);
 
         // 3. Postcondiciones
-        assertNotNull(foundAppointment);
+        assertTrue(foundAppointmentOpt.isPresent());
+        Appointment foundAppointment = foundAppointmentOpt.get();
         assertEquals(appointmentId, foundAppointment.getId());
         assertEquals(medicId, foundAppointment.getMedic().getId());
         assertEquals(patientId, foundAppointment.getPatient().getId());
@@ -673,7 +707,7 @@ public class AppointmentJpaDaoTest {
         long pendingCount = appointmentDao.countPendingAppointmentsByMedic(medicId);
 
         // 3. Postcondiciones
-        //assertEquals(3, pendingCount); //todo descomentar
+        assertEquals(3, pendingCount);
     }
 
     @Rollback
@@ -693,7 +727,7 @@ public class AppointmentJpaDaoTest {
         long pendingCount = appointmentDao.countPendingAppointmentsByMedic(medicId);
 
         // 3. Postcondiciones
-        //assertEquals(0, pendingCount); //todo: descomentar
+        assertEquals(0, pendingCount);
     }
 
     @Rollback
@@ -713,7 +747,7 @@ public class AppointmentJpaDaoTest {
         long pendingCount = appointmentDao.countPendingAppointmentsByPatient(patientId);
 
         // 3. Postcondiciones
-        //assertEquals(2, pendingCount); //todo descomentar
+        assertEquals(2, pendingCount);
     }
 
     @Rollback
@@ -730,7 +764,7 @@ public class AppointmentJpaDaoTest {
         long pendingCount = appointmentDao.countPendingAppointmentsByPatient(patientId);
 
         // 3. Postcondiciones
-        //assertEquals(0, pendingCount); //todo: descomentar
+        assertEquals(0, pendingCount);
     }
 
     @Rollback

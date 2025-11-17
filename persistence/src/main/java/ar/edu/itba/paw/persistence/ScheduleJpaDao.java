@@ -10,6 +10,7 @@ import javax.persistence.TypedQuery;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -19,11 +20,11 @@ public class ScheduleJpaDao implements ScheduleDao {
     private EntityManager em;
 
     @Override
-    public Schedule findById(UUID id) {
+    public Optional<Schedule> findById(UUID id) {
         if (id == null) {
-            return null;
+            return Optional.empty();
         }
-        return em.find(Schedule.class, id);
+        return Optional.ofNullable(em.find(Schedule.class, id));
     }
 
     @Override
@@ -65,10 +66,17 @@ public class ScheduleJpaDao implements ScheduleDao {
     }
 
     @Override
-    public Schedule update(Schedule schedule) {
-        if (schedule == null || schedule.getId() == null) {
-            throw new IllegalArgumentException("Schedule and its ID cannot be null");
+    public Schedule update(UUID id, DayOfWeek weekday, LocalTime startTime, LocalTime endTime) {
+        if (id == null) {
+            throw new IllegalArgumentException("Schedule ID cannot be null");
         }
+        Schedule schedule = em.find(Schedule.class, id);
+        if (schedule == null) {
+            throw new IllegalArgumentException("Schedule not found with ID: " + id);
+        }
+        schedule.setWeekday(weekday);
+        schedule.setStartTime(startTime);
+        schedule.setEndTime(endTime);
         return em.merge(schedule);
     }
 
@@ -134,6 +142,24 @@ public class ScheduleJpaDao implements ScheduleDao {
         query.setParameter("medicId", medicId);
         query.setParameter("weekday", weekday);
         query.setParameter("time", time);
+        
+        return query.getSingleResult() > 0;
+    }
+    
+    @Override
+    public boolean canMedicAccessScheduleByUsername(String username, UUID scheduleId) {
+        if (username == null || scheduleId == null) {
+            return false;
+        }
+        
+        TypedQuery<Long> query = em.createQuery(
+            "SELECT COUNT(s) FROM Schedule s " +
+            "JOIN Medic m ON s.medicId = m.id " +
+            "JOIN User u ON m.user.id = u.id " +
+            "WHERE s.id = :scheduleId AND u.email = :username", 
+            Long.class);
+        query.setParameter("scheduleId", scheduleId);
+        query.setParameter("username", username);
         
         return query.getSingleResult() > 0;
     }

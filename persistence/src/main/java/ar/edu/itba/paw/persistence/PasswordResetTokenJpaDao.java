@@ -9,6 +9,7 @@ import javax.persistence.PersistenceContext;
 import javax.persistence.TypedQuery;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -34,9 +35,9 @@ public class PasswordResetTokenJpaDao implements PasswordResetTokenDao {
     }
 
     @Override
-    public PasswordResetToken findValidByToken(String token, LocalDateTime now) {
+    public Optional<PasswordResetToken> findValidByToken(String token, LocalDateTime now) {
         if (token == null || now == null) {
-            return null;
+            return Optional.empty();
         }
         
         TypedQuery<PasswordResetToken> query = em.createQuery(
@@ -46,7 +47,7 @@ public class PasswordResetTokenJpaDao implements PasswordResetTokenDao {
         query.setParameter("now", now);
         
         List<PasswordResetToken> results = query.getResultList();
-        return results.isEmpty() ? null : results.get(0);
+        return results.isEmpty() ? Optional.empty() : Optional.of(results.get(0));
     }
 
     @Override

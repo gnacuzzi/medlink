@@ -1,10 +1,12 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.AppointmentDao;
+import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.persistence.utils.SqlLikeUtils;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
@@ -13,7 +15,6 @@ import javax.persistence.Query;
 import javax.persistence.TypedQuery;
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Repository
 public class AppointmentJpaDao implements AppointmentDao {
@@ -22,11 +23,11 @@ public class AppointmentJpaDao implements AppointmentDao {
     private EntityManager em;
 
     @Override
-    public Appointment findById(UUID id) {
+    public Optional<Appointment> findById(UUID id) {
         if (id == null) {
-            return null;
+            return Optional.empty();
         }
-        return em.find(Appointment.class, id);
+        return Optional.ofNullable(em.find(Appointment.class, id));
     }
 
     @Override
@@ -39,9 +40,9 @@ public class AppointmentJpaDao implements AppointmentDao {
             int page,
             int pageSize
     ) {
-        final int safePage = Math.max(1, page);
-        final int safeSize = Math.max(1, pageSize);
-        final int offset = (safePage - 1) * safeSize;
+        final int safePage = PaginationConstants.safePage(page);
+        final int safeSize = PaginationConstants.safePageSize(pageSize);
+        final int offset = PaginationConstants.calculateOffset(page, pageSize);
 
         StringBuilder where = new StringBuilder(" WHERE 1=1");
         Map<String, Object> params = new HashMap<>();
@@ -101,6 +102,43 @@ public class AppointmentJpaDao implements AppointmentDao {
 
     }
 
+    @Override
+    public List<Appointment> findAll(
+            UUID medicId,
+            UUID patientId,
+            LocalDateTime startDate,
+            LocalDateTime endDate,
+            boolean isDescending
+    ) {
+        StringBuilder jpql = new StringBuilder("SELECT a FROM Appointment a WHERE 1=1");
+        Map<String, Object> params = new HashMap<>();
+
+        if (medicId != null) {
+            jpql.append(" AND a.medic.id = :medicId");
+            params.put("medicId", medicId);
+        }
+        if (patientId != null) {
+            jpql.append(" AND a.patient.id = :patientId");
+            params.put("patientId", patientId);
+        }
+        if (startDate != null) {
+            jpql.append(" AND a.appointmentAt >= :startDate");
+            params.put("startDate", startDate);
+        }
+        if (endDate != null) {
+            jpql.append(" AND a.appointmentAt <= :endDate");
+            params.put("endDate", endDate);
+        }
+
+        String orderDir = isDescending ? "DESC" : "ASC";
+        jpql.append(" ORDER BY a.appointmentAt ").append(orderDir);
+
+        TypedQuery<Appointment> query = em.createQuery(jpql.toString(), Appointment.class);
+        params.forEach(query::setParameter);
+
+        return query.getResultList();
+    }
+
     private static void applyParameters(Query q, Map<String, Object> params) {
         for (Map.Entry<String, Object> e : params.entrySet()) {
             q.setParameter(e.getKey(), e.getValue());
@@ -129,10 +167,20 @@ public class AppointmentJpaDao implements AppointmentDao {
     }
 
     @Override
-    public Appointment update(Appointment appointment) {
-        if (appointment == null || appointment.getId() == null) {
-            throw new IllegalArgumentException("Appointment and its ID cannot be null");
+    public Appointment update(UUID id, UUID medicId, UUID patientId, LocalDateTime appointmentAt, String reason) {
+        if (id == null) {
+            throw new IllegalArgumentException("Appointment ID cannot be null");
         }
+        Appointment appointment = em.find(Appointment.class, id);
+        if (appointment == null) {
+            throw new IllegalArgumentException("Appointment not found with ID: " + id);
+        }
+        Medic medic = em.getReference(Medic.class, medicId);
+        Patient patient = em.getReference(Patient.class, patientId);
+        appointment.setMedic(medic);
+        appointment.setPatient(patient);
+        appointment.setAppointmentAt(appointmentAt);
+        appointment.setReason(reason);
         return em.merge(appointment);
     }
 
@@ -179,22 +227,22 @@ public class AppointmentJpaDao implements AppointmentDao {
             int page,
             int pageSize
     ) {
-        final int safePage = Math.max(1, page);
-        final int safeSize = Math.max(1, pageSize);
-        final int offset = (safePage - 1) * safeSize;
+        final int safePage = PaginationConstants.safePage(page);
+        final int safeSize = PaginationConstants.safePageSize(pageSize);
+        final int offset = PaginationConstants.calculateOffset(page, pageSize);
 
         StringBuilder where = new StringBuilder(" WHERE a.patient_id = :patientId");
         Map<String, Object> params = new HashMap<>();
         params.put("patientId", patientId);
 
         if (specialty != null && !specialty.trim().isEmpty()) {
-            where.append(" AND LOWER(m.specialty) LIKE LOWER(:specialty)");
-            params.put("specialty", "%" + specialty.trim() + "%");
+            where.append(" AND LOWER(m.specialty) LIKE LOWER(:specialty) ESCAPE '\\'");
+            params.put("specialty", SqlLikeUtils.escapeLikePattern(specialty));
         }
 
         if (licenseNumber != null && !licenseNumber.trim().isEmpty()) {
-            where.append(" AND m.license_number LIKE :licenseNumber");
-            params.put("licenseNumber", "%" + licenseNumber.trim() + "%");
+            where.append(" AND LOWER(m.license_number) LIKE LOWER(:licenseNumber) ESCAPE '\\\'");
+            params.put("licenseNumber", SqlLikeUtils.escapeLikePattern(licenseNumber));
         }
 
         String countSql = "SELECT COUNT(DISTINCT m.id) " +
@@ -215,6 +263,7 @@ public class AppointmentJpaDao implements AppointmentDao {
                 "INNER JOIN medics m ON a.medic_id = m.id " +
                 "INNER JOIN users mu ON m.user_id = mu.id " +
                 where +
+                " GROUP BY m.id, mu.last_name, mu.first_name " +
                 " ORDER BY mu.last_name ASC, mu.first_name ASC";
 
         Query idQuery = em.createNativeQuery(idSql);
@@ -252,33 +301,33 @@ public class AppointmentJpaDao implements AppointmentDao {
             int page,
             int pageSize
     ) {
-        final int safePage = Math.max(1, page);
-        final int safeSize = Math.max(1, pageSize);
-        final int offset = (safePage - 1) * safeSize;
+        final int safePage = PaginationConstants.safePage(page);
+        final int safeSize = PaginationConstants.safePageSize(pageSize);
+        final int offset = PaginationConstants.calculateOffset(page, pageSize);
 
         StringBuilder where = new StringBuilder(" WHERE a.medic_id = :medicId");
         Map<String, Object> params = new HashMap<>();
         params.put("medicId", medicId);
 
         if (affiliateNumber != null && !affiliateNumber.trim().isEmpty()) {
-            where.append(" AND p.affiliate_number LIKE :affiliateNumber");
-            params.put("affiliateNumber", "%" + affiliateNumber.trim() + "%");
+            where.append(" AND LOWER(p.affiliate_number) LIKE LOWER(:affiliateNumber) ESCAPE '\\'");
+            params.put("affiliateNumber", SqlLikeUtils.escapeLikePattern(affiliateNumber));
         }
         if (idNumber != null && !idNumber.trim().isEmpty()) {
-            where.append(" AND pu.id_number LIKE :idNumber");
-            params.put("idNumber", "%" + idNumber.trim() + "%");
+            where.append(" AND LOWER(pu.id_number) LIKE LOWER(:idNumber) ESCAPE '\\'");
+            params.put("idNumber", SqlLikeUtils.escapeLikePattern(idNumber));
         }
         if (coverageName != null && !coverageName.trim().isEmpty()) {
-            where.append(" AND LOWER(p.coverage_name) LIKE LOWER(:coverageName)");
-            params.put("coverageName", "%" + coverageName.trim() + "%");
+            where.append(" AND LOWER(p.coverage_name) LIKE LOWER(:coverageName) ESCAPE '\\'");
+            params.put("coverageName", SqlLikeUtils.escapeLikePattern(coverageName));
         }
         if (medicEmail != null && !medicEmail.trim().isEmpty()) {
             where.append(" AND EXISTS (")
                     .append("  SELECT 1 FROM medics m2")
                     .append("  INNER JOIN users mu2 ON m2.user_id = mu2.id")
-                    .append("  WHERE m2.id = a.medic_id AND LOWER(mu2.email) LIKE LOWER(:medicEmail)")
+                    .append("  WHERE m2.id = a.medic_id AND LOWER(mu2.email) LIKE LOWER(:medicEmail) ESCAPE '\\'")
                     .append(")");
-            params.put("medicEmail", "%" + medicEmail.trim() + "%");
+            params.put("medicEmail", SqlLikeUtils.escapeLikePattern(medicEmail));
         }
 
         String countSql =

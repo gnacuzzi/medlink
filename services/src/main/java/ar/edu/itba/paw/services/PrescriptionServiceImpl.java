@@ -3,10 +3,10 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.interfaces.*;
 import ar.edu.itba.paw.model.*;
-import ar.edu.itba.paw.model.exceptions.ExamNotFoundException;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.model.exceptions.MedicNotFoundException;
 import ar.edu.itba.paw.model.exceptions.PatientNotFoundException;
+import ar.edu.itba.paw.model.exceptions.PrescriptionNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -46,11 +47,11 @@ public class PrescriptionServiceImpl implements PrescriptionService {
 
     @Transactional(readOnly = true)
     @Override
-    public Prescription findById(UUID id) {
+    public Optional<Prescription> findById(UUID id) {
         LOGGER.info("Finding prescription by id: {}", id);
-        Prescription prescription = prescriptionDao.findById(id);
-        if(prescription != null){
-            LOGGER.info("Prescription found: {}", prescription.getId());
+        Optional<Prescription> prescription = prescriptionDao.findById(id);
+        if(prescription.isPresent()){
+            LOGGER.info("Prescription found: {}", prescription.get().getId());
         } else {
             LOGGER.warn("Prescription with id {} not found", id);
         }
@@ -84,13 +85,13 @@ public class PrescriptionServiceImpl implements PrescriptionService {
             throw new InvalidParameterException("Appointment id and patient id cannot be provided together");
         }
 
-        if (page < 1) {
-            LOGGER.warn("Invalid page number {} provided, defaulting to 1", page);
-            page = 1;
+        if (page < PaginationConstants.MIN_PAGE) {
+            LOGGER.warn("Invalid page number {} provided, defaulting to {}", page, PaginationConstants.DEFAULT_PAGE);
+            page = PaginationConstants.DEFAULT_PAGE;
         }
-        if (pageSize < 1 || pageSize > 100) {
-            LOGGER.warn("Invalid page size {} provided, defaulting to 10", pageSize);
-            pageSize = 10;
+        if (pageSize < PaginationConstants.MIN_PAGE_SIZE || pageSize > PaginationConstants.MAX_PAGE_SIZE) {
+            LOGGER.warn("Invalid page size {} provided, defaulting to {}", pageSize, PaginationConstants.DEFAULT_PAGE_SIZE);
+            pageSize = PaginationConstants.DEFAULT_PAGE_SIZE;
         }
 
         PaginatedResult<Prescription> result = prescriptionDao.findAllPaginated(appointmentId, patientId, isBought, page, pageSize,
@@ -106,62 +107,63 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         LOGGER.info("Creating prescription for patient: {}, medic: {}, frequency: {} with {} prescription files, appointmentId: {}",
                 patientId, medicId, frequency, prescriptionFiles != null ? prescriptionFiles.size() : 0, appointmentId);
 
-        Prescription prescription = new Prescription();
-
+        final UUID finalPatientId;
+        final UUID finalMedicId;
+        
         if (appointmentId != null) {
-            // Get the appointment to extract patient and medic info
-            Appointment appointment = appointmentService.findById(appointmentId);
-            if (appointment == null) {
+            Optional<Appointment> appointmentOpt = appointmentService.findById(appointmentId);
+            if (!appointmentOpt.isPresent()) {
                 LOGGER.error("Appointment not found with ID: {}", appointmentId);
                 throw new InvalidParameterException("Appointment not found with ID: " + appointmentId.toString());
             }
-            prescription.setAppointment(appointment);
-            prescription.setPatient(appointment.getPatient());
-            prescription.setMedic(appointment.getMedic());
+            Appointment appointment = appointmentOpt.get();
+            finalPatientId = appointment.getPatient().getId();
+            finalMedicId = appointment.getMedic().getId();
             LOGGER.info("Prescription created from appointment: {} for patient: {} and medic: {}",
-                    appointmentId, appointment.getPatient().getId(), appointment.getMedic().getId());
+                    appointmentId, finalPatientId, finalMedicId);
         } else {
-            Patient patient = patientDao.findById(patientId);
-            if (patient == null) {
+            Optional<Patient> patientOpt = patientDao.findById(patientId);
+            if (!patientOpt.isPresent()) {
                 LOGGER.error("Patient not found with ID: {}", patientId);
                 throw new PatientNotFoundException("Patient not found with ID: " + patientId);
             }
 
-            Medic medic = medicDao.findById(medicId);
-            if (medic == null) {
+            Optional<Medic> medicOpt = medicDao.findById(medicId);
+            if (!medicOpt.isPresent()) {
                 LOGGER.error("Medic not found with ID: {}", medicId);
                 throw new MedicNotFoundException("Medic not found with ID: " + medicId);
             }
-
-            prescription.setPatient(patient);
-            prescription.setMedic(medic);
-            LOGGER.info("Prescription created for patient: {} and medic: {}", patientId, medicId);
+            
+            finalPatientId = patientId;
+            finalMedicId = medicId;
+            LOGGER.info("Prescription created for patient: {} and medic: {}", finalPatientId, finalMedicId);
         }
-
-        prescription.setDescription(description);
-        prescription.setFrequency(frequency);
 
         UUID prescriptionFolderId = fileService.createFolder();
         if (prescriptionFolderId == null) {
             LOGGER.error("Failed to create prescription folder for prescription creation");
             throw new InvalidParameterException("Failed to create prescription folder");
         }
-        LOGGER.info("Created prescription folder with ID: {} for exam", prescriptionFolderId);
+        LOGGER.info("Created prescription folder with ID: {} for prescription", prescriptionFolderId);
 
-        for (File prescriptionFile : prescriptionFiles) {
-            File file = fileService.create(prescriptionFolderId, prescriptionFile);
-            if (file == null) {
-                LOGGER.error("Failed to create prescription file for prescription creation");
-                throw new InvalidParameterException("Failed to create prescription file");
+        if (prescriptionFiles != null) {
+            for (File prescriptionFile : prescriptionFiles) {
+                File file = fileService.create(prescriptionFolderId, prescriptionFile.getFilename(), prescriptionFile.getFile());
+                if (file == null) {
+                    LOGGER.error("Failed to create prescription file for prescription creation");
+                    throw new InvalidParameterException("Failed to create prescription file");
+                }
+                LOGGER.info("Added order file {} to prescription", prescriptionFile.getFilename());
             }
-            LOGGER.info("Added order file {} to exam", prescriptionFile.getFilename());
         }
 
-        Prescription createdPrescription = prescriptionDao.create(prescription, prescriptionFolderId);
+        Prescription createdPrescription = prescriptionDao.create(finalPatientId, finalMedicId, appointmentId,
+                                                                  description, frequency, prescriptionFolderId);
         LOGGER.info("Successfully created prescription with ID: {} for patient: {} and medic: {}",
-                createdPrescription.getId(), patientId, medicId);
+                createdPrescription.getId(), finalPatientId, finalMedicId);
 
-        Prescription prescriptionWithFiles = prescriptionDao.findById(createdPrescription.getId());
+        Optional<Prescription> prescriptionWithFilesOpt = prescriptionDao.findById(createdPrescription.getId());
+        Prescription prescriptionWithFiles = prescriptionWithFilesOpt.orElse(null);
 
         String patientEmail = null;
         String patientLocale = null;
@@ -171,7 +173,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
             patientLocale = prescriptionWithFiles.getPatient().getUser().getLocale();
             LOGGER.info("PRESCRIPTION SERVICE: Patient locale from DB: '{}'", patientLocale);
         } else {
-            LOGGER.warn("Could not get patient locale - patient or user is null for exam: {}",
+            LOGGER.warn("Could not get patient locale - patient or user is null for prescription: {}",
                     prescriptionWithFiles != null ? prescriptionWithFiles.getId() : "null");
         }
         if (patientEmail != null) {
@@ -192,8 +194,12 @@ public class PrescriptionServiceImpl implements PrescriptionService {
             throw new InvalidParameterException("Prescription ID and username cannot be null");
         }
 
-        Prescription prescription = prescriptionDao.findById(prescriptionId);
-        if (prescription == null || prescription.getPatient() == null || prescription.getPatient().getEmail() == null) {
+        Optional<Prescription> prescriptionOpt = prescriptionDao.findById(prescriptionId);
+        if (!prescriptionOpt.isPresent()) {
+            return false;
+        }
+        Prescription prescription = prescriptionOpt.get();
+        if (prescription.getPatient() == null || prescription.getPatient().getEmail() == null) {
             return false;
         }
 
@@ -207,8 +213,12 @@ public class PrescriptionServiceImpl implements PrescriptionService {
             throw new InvalidParameterException("Prescription ID and username cannot be null");
         }
 
-        Prescription prescription = prescriptionDao.findById(prescriptionId);
-        if (prescription == null || prescription.getMedic() == null || prescription.getMedic().getEmail() == null) {
+        Optional<Prescription> prescriptionOpt = prescriptionDao.findById(prescriptionId);
+        if (!prescriptionOpt.isPresent()) {
+            return false;
+        }
+        Prescription prescription = prescriptionOpt.get();
+        if (prescription.getMedic() == null || prescription.getMedic().getEmail() == null) {
             return false;
         }
 
@@ -219,7 +229,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     @Override
     public boolean hasPrescriptionBetweenMedicAndPatient(UUID patientId, String medicEmail) {
         if (patientId == null || medicEmail == null || medicEmail.isBlank()) {
-            LOGGER.warn("Invalid parameters when checking exam access to patient {}", patientId);
+            LOGGER.warn("Invalid parameters when checking prescription access to patient {}", patientId);
             return false;
         }
         boolean hasHistory = prescriptionDao.hasPrescriptionBetweenMedicAndPatient(patientId, medicEmail);
@@ -252,21 +262,18 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     public Prescription update(UUID id, String description, String frequency) {
         LOGGER.info("Updating prescription with ID: {}, description: {}, frequency: {}",
                 id, description != null, frequency != null);
-        Prescription prescription = prescriptionDao.findById(id);
-        if (prescription == null) {
+        Optional<Prescription> prescriptionOpt = prescriptionDao.findById(id);
+        if (!prescriptionOpt.isPresent()) {
             LOGGER.error("Prescription not found with id: {}", id);
-            //todo
-            //throw new PrescriptionNotFoundException("Prescription not found with id: " + id.toString());
+            throw new PrescriptionNotFoundException("Prescription not found with id: " + id.toString());
         }
         if (description != null) {
-            prescription.setDescription(description);
             LOGGER.info("Updated description for prescription: {}", id);
         }
         if (frequency != null) {
-            prescription.setFrequency(frequency);
             LOGGER.info("Updated frequency to '{}' for prescription: {}", frequency, id);
         }
-        Prescription updatedPrescription = prescriptionDao.update(id, prescription);
+        Prescription updatedPrescription = prescriptionDao.update(id, description, frequency);
         LOGGER.info("Successfully updated prescription with ID: {}", id);
 
         return updatedPrescription;

@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.PrescriptionDao;
-import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Prescription;
 import ar.edu.itba.paw.persistence.config.TestConfig;
@@ -20,6 +19,8 @@ import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.util.List;
+import java.util.Optional;
+import java.util.Map;
 import java.util.UUID;
 
 import static ar.edu.itba.paw.persistence.TestUtils.insertTestFile;
@@ -58,32 +59,12 @@ public class PrescriptionJpaDaoTest {
         );
     }
 
-    private UUID getMedicId2() {
-        return UUID.fromString(
-                jdbcTemplate.queryForObject(
-                        "SELECT m.id FROM medics m JOIN users u ON m.user_id = u.id WHERE u.email = ?",
-                        String.class,
-                        "carlos@example.com"
-                )
-        );
-    }
-
     private UUID getPatientId1() {
         return UUID.fromString(
                 jdbcTemplate.queryForObject(
                         "SELECT p.id FROM patients p JOIN users u ON p.user_id = u.id WHERE u.email = ?",
                         String.class,
                         "marie@example.com"
-                )
-        );
-    }
-
-    private UUID getPatientId2() {
-        return UUID.fromString(
-                jdbcTemplate.queryForObject(
-                        "SELECT p.id FROM patients p JOIN users u ON p.user_id = u.id WHERE u.email = ?",
-                        String.class,
-                        "luis@example.com"
                 )
         );
     }
@@ -113,53 +94,58 @@ public class PrescriptionJpaDaoTest {
     @Rollback
     @Test
     public void testCreate(){
-        // 1. Precondiciones
         UUID patientId = getPatientId1();
         UUID medicId = getMedicId1();
         UUID prescriptionFolderId = insertTestFolder(jdbcTemplate);
 
-        Prescription prescription = new Prescription();
-        prescription.setDescription("Take one tablet");
-        prescription.setFrequency("Once a day");
-
-        ar.edu.itba.paw.model.Patient patient = new ar.edu.itba.paw.model.Patient();
-        patient.setId(patientId);
-        prescription.setPatient(patient);
-
-        ar.edu.itba.paw.model.Medic medic = new ar.edu.itba.paw.model.Medic();
-        medic.setId(medicId);
-        prescription.setMedic(medic);
-
-        // 2. Ejercitar la class under test
-        Prescription created = prescriptionDao.create(prescription, prescriptionFolderId);
+        Prescription created = prescriptionDao.create(patientId, medicId, null,
+                                                     "Take one tablet", "Once a day",
+                                                     prescriptionFolderId);
         em.flush();
 
-        // 3. Postcondiciones
         assertNotNull(created);
         assertNotNull(created.getId());
         assertEquals(patientId, created.getPatient().getId());
         assertEquals(medicId, created.getMedic().getId());
         assertEquals(4, JdbcTestUtils.countRowsInTable(jdbcTemplate, "prescriptions"));
+        int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "prescriptions", "id = '" + created.getId().toString() + "'");
+        assertEquals(1, createdCount);
+        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
+            "SELECT description, frequency, patient_id, medic_id FROM prescriptions WHERE id = ?",
+            created.getId().toString()
+        );
+        assertNotNull(dbRow);
+        assertEquals("Take one tablet", dbRow.get("description"));
+        assertEquals("Once a day", dbRow.get("frequency"));
+        assertEquals(patientId, dbRow.get("patient_id"));
+        assertEquals(medicId, dbRow.get("medic_id"));
     }
 
     @Rollback
     @Test
     public void testUpdate(){
-        // 1. Precondiciones
         UUID prescriptionId = getPrescriptionId();
 
-        Prescription updated = new Prescription();
-        updated.setDescription("Updated desc");
-        updated.setFrequency("Twice a day");
+        Prescription res = prescriptionDao.update(prescriptionId, "Updated desc", "Twice a day");
 
-        // 2. Ejercitar la class under test
-        Prescription res = prescriptionDao.update(prescriptionId, updated);
-
-        // 3. Postcondiciones
+        em.flush();
         assertNotNull(res);
         assertEquals(prescriptionId, res.getId());
         assertEquals("Updated desc", res.getDescription());
         assertEquals("Twice a day", res.getFrequency());
+        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
+            "SELECT description, frequency FROM prescriptions WHERE id = ?",
+            prescriptionId.toString()
+        );
+        assertNotNull(dbRow);
+        assertEquals("Updated desc", dbRow.get("description"));
+        assertEquals("Twice a day", dbRow.get("frequency"));
+        int updatedCount = JdbcTestUtils.countRowsInTableWhere(
+            jdbcTemplate,
+            "prescriptions",
+            "id = '" + prescriptionId.toString() + "' AND description = '" + "Updated desc".replace("'", "''") + "' AND frequency = '" + "Twice a day".replace("'", "''") + "'"
+        );
+        assertEquals(1, updatedCount);
     }
 
     @Rollback
@@ -167,15 +153,17 @@ public class PrescriptionJpaDaoTest {
     public void testDelete(){
         // 1. Precondiciones
         UUID prescriptionId = getPrescriptionId();
+        UUID patientId = getPatientId1();
+        jdbcTemplate.update("DELETE FROM request_prescriptions WHERE patient_id = ?", patientId);
 
         // 2. Ejercitar la class under test
         prescriptionDao.delete(prescriptionId);
         em.flush();
 
         // 3. Postcondiciones
-        Prescription deleted = prescriptionDao.findById(prescriptionId);
-        assertNull(deleted);
         assertEquals(2, JdbcTestUtils.countRowsInTable(jdbcTemplate, "prescriptions"));
+        int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "prescriptions", "id = '" + prescriptionId.toString() + "'");
+        assertEquals(0, deletedCount);
     }
 
     @Rollback
@@ -185,10 +173,11 @@ public class PrescriptionJpaDaoTest {
         UUID prescriptionId = getPrescriptionId();
 
         // 2. Ejercitar la class under test
-        Prescription found = prescriptionDao.findById(prescriptionId);
+        Optional<Prescription> foundOpt = prescriptionDao.findById(prescriptionId);
 
         // 3. Postcondiciones
-        assertNotNull(found);
+        assertTrue(foundOpt.isPresent());
+        Prescription found = foundOpt.get();
         assertEquals(prescriptionId, found.getId());
     }
 
@@ -199,10 +188,10 @@ public class PrescriptionJpaDaoTest {
         UUID invalidId = UUID.randomUUID();
 
         // 2. Ejercitar la class under test
-        Prescription prescription = prescriptionDao.findById(invalidId);
+        Optional<Prescription> prescription = prescriptionDao.findById(invalidId);
 
         //3. Postcondiciones
-        assertNull(prescription);
+        assertFalse(prescription.isPresent());
     }
 
     @Rollback

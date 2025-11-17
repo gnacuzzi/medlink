@@ -14,17 +14,16 @@ import org.mockito.junit.MockitoJUnitRunner;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.verify;
 
 import ar.edu.itba.paw.model.exceptions.PatientNotFoundException;
 import ar.edu.itba.paw.model.exceptions.UserNotFoundException;
 import ar.edu.itba.paw.model.exceptions.DuplicateEntityException;
-import ar.edu.itba.paw.model.exceptions.DataInconsistencyException;
 
 @RunWith(MockitoJUnitRunner.class)
 public class PatientServiceImplTest {
@@ -58,8 +57,8 @@ public class PatientServiceImplTest {
 
         Patient expectedPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
 
-        when(userServiceMock.findById(userId)).thenReturn(user);
-        when(patientDaoMock.create(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(expectedPatient);
+        when(userServiceMock.findById(userId)).thenReturn(Optional.of(user));
+        when(patientDaoMock.create(eq(userId), eq(COVERAGE_NAME), eq(COVERAGE_PLAN), eq(AFFILIATE_NUMBER))).thenReturn(expectedPatient);
         
         // 2. Ejercitar la class under test
         Patient result = patientService.create(userId, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
@@ -77,15 +76,13 @@ public class PatientServiceImplTest {
         // 1. Precondiciones
         UUID userId = UUID.randomUUID();
         
-        when(userServiceMock.findById(userId)).thenReturn(null);
+        when(userServiceMock.findById(userId)).thenReturn(Optional.empty());
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            patientService.create(userId, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
-            fail("Should have thrown UserNotFoundException");
-        } catch (UserNotFoundException e) {
-            assertEquals("User with id " + userId + " does not exist", e.getMessage());
-        }
+        UserNotFoundException e = assertThrows(UserNotFoundException.class, () ->
+                patientService.create(userId, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER)
+        );
+        assertEquals("User with id " + userId + " does not exist", e.getMessage());
     }
     
     @Test
@@ -97,16 +94,14 @@ public class PatientServiceImplTest {
         
         Patient existingPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
         
-        when(userServiceMock.findById(userId)).thenReturn(user);
+        when(userServiceMock.findById(userId)).thenReturn(Optional.of(user));
         when(patientDaoMock.findAll(userId, null, null, null)).thenReturn(List.of(existingPatient));
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            patientService.create(userId, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
-            fail("Should have thrown DuplicateEntityException");
-        } catch (DuplicateEntityException e) {
-            assertEquals("Patient with user id " + userId + " already exists", e.getMessage());
-        }
+        DuplicateEntityException e = assertThrows(DuplicateEntityException.class, () ->
+                patientService.create(userId, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER)
+        );
+        assertEquals("Patient with user id " + userId + " already exists", e.getMessage());
     }
     
     @Test
@@ -119,9 +114,9 @@ public class PatientServiceImplTest {
         
         Patient expectedPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
         
-        when(userServiceMock.findById(userId)).thenReturn(user);
+        when(userServiceMock.findById(userId)).thenReturn(Optional.of(user));
         when(patientDaoMock.findAll(userId, null, null, null)).thenReturn(List.of());
-        when(patientDaoMock.create(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(expectedPatient);
+        when(patientDaoMock.create(eq(userId), eq(COVERAGE_NAME), eq(COVERAGE_PLAN), eq(AFFILIATE_NUMBER))).thenReturn(expectedPatient);
         
         // 2. Ejercitar la class under test
         Patient result = patientService.create(userId, COVERAGE_NAME, COVERAGE_PLAN, affiliateWithSpaces);
@@ -149,8 +144,8 @@ public class PatientServiceImplTest {
         Patient updatedPatient = new Patient(user, newCoverageName, newCoveragePlan, newAffiliateNumber);
         updatedPatient.setId(patientId);
         
-        when(patientDaoMock.findById(patientId)).thenReturn(existingPatient);
-        when(patientDaoMock.update(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(updatedPatient);
+        when(patientDaoMock.findById(patientId)).thenReturn(Optional.of(existingPatient));
+        when(patientDaoMock.update(eq(patientId), eq(newCoverageName), eq(newCoveragePlan), eq(newAffiliateNumber))).thenReturn(updatedPatient);
         
         // 2. Ejercitar la class under test
         Patient result = patientService.update(patientId, newCoverageName, newCoveragePlan, newAffiliateNumber);
@@ -168,15 +163,13 @@ public class PatientServiceImplTest {
         // 1. Precondiciones
         UUID patientId = UUID.randomUUID();
         
-        when(patientDaoMock.findById(patientId)).thenReturn(null);
+        when(patientDaoMock.findById(patientId)).thenReturn(Optional.empty());
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            patientService.update(patientId, "New Coverage", "New Plan", "99999999");
-            fail("Should have thrown PatientNotFoundException");
-        } catch (PatientNotFoundException e) {
-            assertEquals("Patient with id " + patientId + " does not exist", e.getMessage());
-        }
+        PatientNotFoundException e = assertThrows(PatientNotFoundException.class, () ->
+                patientService.update(patientId, "New Coverage", "New Plan", "99999999")
+        );
+        assertEquals("Patient with id " + patientId + " does not exist", e.getMessage());
     }
     
     @Test
@@ -196,8 +189,8 @@ public class PatientServiceImplTest {
         Patient updatedPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, expectedTrimmed);
         updatedPatient.setId(patientId);
         
-        when(patientDaoMock.findById(patientId)).thenReturn(existingPatient);
-        when(patientDaoMock.update(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(updatedPatient);
+        when(patientDaoMock.findById(patientId)).thenReturn(Optional.of(existingPatient));
+        when(patientDaoMock.update(eq(patientId), eq(COVERAGE_NAME), eq(COVERAGE_PLAN), eq(expectedTrimmed))).thenReturn(updatedPatient);
         
         // 2. Ejercitar la class under test
         Patient result = patientService.update(patientId, COVERAGE_NAME, COVERAGE_PLAN, affiliateWithSpaces);
@@ -222,7 +215,7 @@ public class PatientServiceImplTest {
         
         when(patientDaoMock.findAll(null, null, ID_NUMBER, null)).thenReturn(List.of(existingPatient));
         when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of(user));
-        when(patientDaoMock.update(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(updatedPatient);
+        when(patientDaoMock.update(eq(existingPatient.getId()), eq("New Coverage"), eq("New Plan"), eq("99999999"))).thenReturn(updatedPatient);
         
         // 2. Ejercitar la class under test
         Patient result = patientService.createOrUpdatePatient(ID_NUMBER, "Updated Name", "Updated Last", 
@@ -248,7 +241,7 @@ public class PatientServiceImplTest {
         when(patientDaoMock.findAll(null, null, ID_NUMBER, null)).thenReturn(List.of());
         when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of());
         when(userServiceMock.create(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, "password", "en")).thenReturn(newUser);
-        when(patientDaoMock.create(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(newPatient);
+        when(patientDaoMock.create(eq(newUser.getId()), eq(COVERAGE_NAME), eq(COVERAGE_PLAN), eq(AFFILIATE_NUMBER))).thenReturn(newPatient);
         
         // 2. Ejercitar la class under test
         Patient result = patientService.createOrUpdatePatient(ID_NUMBER, FIRST_NAME, LAST_NAME, 
@@ -274,7 +267,7 @@ public class PatientServiceImplTest {
         
         when(patientDaoMock.findAll(null, null, ID_NUMBER, null)).thenReturn(List.of());
         when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of(existingUser));
-        when(patientDaoMock.create(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(newPatient);
+        when(patientDaoMock.create(eq(userId), eq(COVERAGE_NAME), eq(COVERAGE_PLAN), eq(AFFILIATE_NUMBER))).thenReturn(newPatient);
         
         // 2. Ejercitar la class under test
         Patient result = patientService.createOrUpdatePatient(ID_NUMBER, "Updated Name", "Updated Last", 
@@ -302,13 +295,11 @@ public class PatientServiceImplTest {
         when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of()); // User no encontrado
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
-        try {
-            patientService.createOrUpdatePatient(ID_NUMBER, FIRST_NAME, LAST_NAME, 
-                    DATE_OF_BIRTH, EMAIL, MOBILE, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER, "password", "en");
-            fail("Should have thrown UserNotFoundException");
-        } catch (UserNotFoundException e) {
-            assertEquals("User not found for existing patient with idNumber: " + ID_NUMBER, e.getMessage());
-        }
+        UserNotFoundException e = assertThrows(UserNotFoundException.class, () ->
+                patientService.createOrUpdatePatient(ID_NUMBER, FIRST_NAME, LAST_NAME, 
+                        DATE_OF_BIRTH, EMAIL, MOBILE, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER, "password", "en")
+        );
+        assertEquals("User not found for existing patient with idNumber: " + ID_NUMBER, e.getMessage());
     }
     
     @Test
@@ -328,7 +319,7 @@ public class PatientServiceImplTest {
         when(patientDaoMock.findAll(null, null, ID_NUMBER, null)).thenReturn(List.of());
         when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of());
         when(userServiceMock.create(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, "password", "en")).thenReturn(newUser);
-        when(patientDaoMock.create(org.mockito.ArgumentMatchers.any(Patient.class))).thenReturn(newPatient);
+        when(patientDaoMock.create(eq(newUser.getId()), eq(COVERAGE_NAME), eq(COVERAGE_PLAN), eq(AFFILIATE_NUMBER))).thenReturn(newPatient);
         
         // 2. Ejercitar la class under test
         Patient result = patientService.createOrUpdatePatient(idNumberWithSpaces, FIRST_NAME, LAST_NAME, 

@@ -15,6 +15,7 @@ import org.springframework.security.config.annotation.web.configuration.WebSecur
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.http.HttpMethod;
 
 import java.io.IOException;
 import java.util.concurrent.TimeUnit;
@@ -68,10 +69,19 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
                 .antMatchers("/profile/edit-patient-profile").hasRole("PATIENT")
                 .regexMatchers("/exams/add-comment/[0-9a-fA-F\\-]{36}").access("@accessChecks.canMedicCommentExamByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
                 .regexMatchers("/exams/upload-result/[0-9a-fA-F\\-]{36}").access("@accessChecks.canUploadResultByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
+                .regexMatchers("/exams/create/[0-9a-fA-F\\-]{36}").access("@accessChecks.canAccessPatientDetailsByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
                 .regexMatchers("/exams/[0-9a-fA-F\\-]{36}").access("@accessChecks.canSeeExamByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
                 .regexMatchers("/appointments/[0-9a-fA-F\\-]{36}").access("@accessChecks.canSeeAppointmentByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
+                .regexMatchers("/appointments/[0-9a-fA-F\\-]{36}/cancel").access("@accessChecks.canCancelAppointmentByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/', request.getRequestURI().lastIndexOf('/') - 1) + 1, request.getRequestURI().lastIndexOf('/')))")
                 .regexMatchers("/files/[0-9a-fA-F\\-]{36}").access("@accessChecks.canAccessFileByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
+                .regexMatchers("/prescriptions/create/[0-9a-fA-F\\-]{36}").access("@accessChecks.canAccessPatientDetailsByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
+                .regexMatchers("/prescriptions/refill/[0-9a-fA-F\\-]{36}").access("@accessChecks.canAccessPrescriptionByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
                 .regexMatchers("/prescriptions/[0-9a-fA-F\\-]{36}").access("@accessChecks.canAccessPrescriptionByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
+                .regexMatchers("/prescriptions-request/[0-9a-fA-F\\-]{36}").access("@accessChecks.canAccessRequestPrescriptionByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
+                .regexMatchers("/prescriptions-request/approve-request/[0-9a-fA-F\\-]{36}").access("@accessChecks.canAccessRequestPrescriptionByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
+                .regexMatchers("/prescriptions-request/reject-request/[0-9a-fA-F\\-]{36}").access("@accessChecks.canAccessRequestPrescriptionByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
+                .regexMatchers("/prescriptions-request/create/[0-9a-fA-F\\-]{36}").access("@accessChecks.canAccessPrescriptionByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
+                .regexMatchers(HttpMethod.DELETE, "/schedules/[0-9a-fA-F\\-]{36}").access("@accessChecks.canAccessScheduleByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
                 .antMatchers("/prescriptions/create/**").hasRole("MEDIC")
                 .anyRequest().authenticated()
                 .and().formLogin()

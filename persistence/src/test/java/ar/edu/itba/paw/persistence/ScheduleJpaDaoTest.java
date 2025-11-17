@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.ScheduleDao;
+import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Schedule;
 import ar.edu.itba.paw.persistence.config.TestConfig;
 import org.junit.Before;
@@ -12,17 +13,21 @@ import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.jdbc.JdbcTestUtils;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.time.DayOfWeek;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static ar.edu.itba.paw.persistence.TestUtils.insertTestSchedule;
 import static org.junit.Assert.*;
+import static org.junit.Assert.assertFalse;
 
 @RunWith(SpringJUnit4ClassRunner.class)
 @ContextConfiguration(classes = {TestConfig.class})
@@ -82,6 +87,7 @@ public class ScheduleJpaDaoTest {
 
         // 2. Ejercitar la class under test
         Schedule schedule = scheduleDao.create(medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
+        em.flush();
 
         //3. Postcondiciones
         assertNotNull(schedule);
@@ -89,6 +95,8 @@ public class ScheduleJpaDaoTest {
         assertEquals(TEST_WEEKDAY, schedule.getWeekday());
         assertEquals(TEST_START_TIME_9, schedule.getStartTime());
         assertEquals(TEST_END_TIME_17, schedule.getEndTime());
+        int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "schedules", "id = '" + schedule.getId().toString() + "'");
+        assertEquals(1, createdCount);
     }
 
     @Rollback
@@ -103,8 +111,15 @@ public class ScheduleJpaDaoTest {
         em.flush();
 
         // 3. Postcondiciones
-        Schedule deletedSchedule = scheduleDao.findById(scheduleId);
-        assertNull(deletedSchedule);
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM schedules WHERE id = ?",
+                Integer.class,
+                scheduleId.toString()
+        );
+        assertNotNull(count);
+        assertEquals(Integer.valueOf(0), count);
+        int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "schedules", "id = '" + scheduleId.toString() + "'");
+        assertEquals(0, deletedCount);
     }
 
     @Rollback
@@ -117,10 +132,18 @@ public class ScheduleJpaDaoTest {
 
         // 2. Ejercitar la class under test
         scheduleDao.deleteByMedicId(medicId);
+        em.flush();
 
         // 3. Postcondiciones
-        List<Schedule> afterDelete = scheduleDao.findByMedicId(medicId);
-        assertEquals(0, afterDelete.size());
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM schedules WHERE medic_id = ?",
+                Integer.class,
+                medicId.toString()
+        );
+        assertNotNull(count);
+        assertEquals(Integer.valueOf(0), count);
+        int deletedByMedicCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "schedules", "medic_id = '" + medicId.toString() + "'");
+        assertEquals(0, deletedByMedicCount);
     }
 
     @Rollback
@@ -131,10 +154,11 @@ public class ScheduleJpaDaoTest {
         UUID scheduleId = insertTestSchedule(jdbcTemplate,medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
 
         // 2. Ejercitar la class under test
-        Schedule foundSchedule = scheduleDao.findById(scheduleId);
+        Optional<Schedule> foundScheduleOpt = scheduleDao.findById(scheduleId);
 
         //3. Postcondiciones
-        assertNotNull(foundSchedule);
+        assertTrue(foundScheduleOpt.isPresent());
+        Schedule foundSchedule = foundScheduleOpt.get();
         assertEquals(scheduleId, foundSchedule.getId());
         assertEquals(medicId, foundSchedule.getMedicId());
         assertEquals(TEST_WEEKDAY, foundSchedule.getWeekday());
@@ -226,15 +250,9 @@ public class ScheduleJpaDaoTest {
         UUID medicId = getMedicId1();
         UUID scheduleId = insertTestSchedule(jdbcTemplate,medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
 
-        Schedule schedule = new Schedule();
-        schedule.setId(scheduleId);
-        schedule.setMedicId(medicId);
-        schedule.setWeekday(TEST_TUESDAY);
-        schedule.setStartTime(TEST_START_TIME_10);
-        schedule.setEndTime(TEST_END_TIME_18);
-
         // 2. Ejercitar la class under test
-        Schedule updatedSchedule = scheduleDao.update(schedule);
+        Schedule updatedSchedule = scheduleDao.update(scheduleId, TEST_TUESDAY, TEST_START_TIME_10, TEST_END_TIME_18);
+        em.flush();
 
         // 3. Postcondiciones
         assertNotNull(updatedSchedule);
@@ -242,6 +260,8 @@ public class ScheduleJpaDaoTest {
         assertEquals(TEST_TUESDAY, updatedSchedule.getWeekday());
         assertEquals(TEST_START_TIME_10, updatedSchedule.getStartTime());
         assertEquals(TEST_END_TIME_18, updatedSchedule.getEndTime());
+        int updatedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "schedules", "id = '" + scheduleId.toString() + "' AND weekday = '" + TEST_TUESDAY.toString() + "'");
+        assertEquals(1, updatedCount);
     }
 
     @Rollback
@@ -299,5 +319,33 @@ public class ScheduleJpaDaoTest {
         assertTrue(availableMondayMorning);
     }
 
+    @Rollback
+    @Test
+    public void testCanMedicAccessScheduleByUsernameTrue(){
+        // 1. Precondiciones
+        UUID medicId = getMedicId1();
+        Medic medic = em.find(Medic.class, medicId);
+        UUID scheduleId = insertTestSchedule(jdbcTemplate,medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
+
+        // 2. Ejercitar la class under test
+        boolean canAccess = scheduleDao.canMedicAccessScheduleByUsername(medic.getUser().getEmail(), scheduleId);
+
+        //3. Postcondiciones
+        assertTrue(canAccess);
+    }
+
+    @Rollback
+    @Test
+    public void testCanMedicAccessScheduleByUsernameFalse(){
+        // 1. Precondiciones
+        UUID medicId = getMedicId1();
+        UUID scheduleId = insertTestSchedule(jdbcTemplate,medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
+
+        // 2. Ejercitar la class under test
+        boolean canAccess = scheduleDao.canMedicAccessScheduleByUsername("hola@ejemplo.com", scheduleId);
+
+        //3. Postcondiciones
+        assertFalse(canAccess);
+    }
 
 }

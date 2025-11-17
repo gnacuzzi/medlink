@@ -5,11 +5,12 @@ import ar.edu.itba.paw.model.Schedule;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface ScheduleDao {
     
-    Schedule findById(UUID id);
+    Optional<Schedule> findById(UUID id);
     
     List<Schedule> findByMedicId(UUID medicId);
     
@@ -17,7 +18,7 @@ public interface ScheduleDao {
     
     Schedule create(UUID medicId, DayOfWeek weekday, LocalTime startTime, LocalTime endTime);
     
-    Schedule update(Schedule schedule);
+    Schedule update(UUID id, DayOfWeek weekday, LocalTime startTime, LocalTime endTime);
     
     void delete(UUID id);
     
@@ -27,4 +28,6 @@ public interface ScheduleDao {
                            LocalTime endTime, UUID excludeScheduleId);
 
     boolean isMedicAvailableAt(UUID medicId, DayOfWeek weekday, LocalTime time);
+    
+    boolean canMedicAccessScheduleByUsername(String username, UUID scheduleId);
 }

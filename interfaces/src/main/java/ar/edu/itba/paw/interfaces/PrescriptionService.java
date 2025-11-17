@@ -5,11 +5,12 @@ import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Prescription;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface PrescriptionService {
 
-    Prescription findById(UUID id);
+    Optional<Prescription> findById(UUID id);
 
     List<Prescription> findAll(UUID appointmentId, UUID patientId, Boolean isBought);
 
@@ -18,6 +19,7 @@ public interface PrescriptionService {
 
     Prescription create(final UUID patientId, UUID medicId, String description, String frequency, List<File> prescriptionFiles,
                                UUID appointmentId);
+
     boolean isOwnedByPatientUsername(UUID prescriptionId, String username);
 
     boolean isOwnedByMedicUsername(UUID prescriptionId, String username);

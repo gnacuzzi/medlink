@@ -15,6 +15,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.Assert.*;
@@ -24,15 +25,12 @@ import static org.mockito.Mockito.when;
 public class PasswordResetServiceImplTest {
 
     // Test constants
-    private static final String EMAIL = "test@example.com";
-    private static final String NON_EXISTENT_EMAIL = "nonexistent@example.com";
     private static final String VALID_TOKEN = "valid-token-123";
     private static final String INVALID_TOKEN = "invalid-token-456";
     private static final String EXPIRED_TOKEN = "expired-token-789";
     private static final String NEW_PASSWORD = "newPassword123";
     private static final String HASHED_PASSWORD = "$2a$10$hashedPassword";
     private static final UUID USER_ID = UUID.randomUUID();
-    private static final String BASE_URL = "http://localhost:8080";
 
     @InjectMocks
     private PasswordResetServiceImpl passwordResetService;
@@ -60,7 +58,7 @@ public class PasswordResetServiceImplTest {
         
         when(passwordResetTokenDaoMock.findValidByToken(org.mockito.ArgumentMatchers.eq(VALID_TOKEN), 
                 org.mockito.ArgumentMatchers.any(LocalDateTime.class)))
-                .thenReturn(validResetToken);
+                .thenReturn(Optional.of(validResetToken));
         
         // 2. Ejercitar la class under test
         UUID result = passwordResetService.validateToken(VALID_TOKEN);
@@ -75,7 +73,7 @@ public class PasswordResetServiceImplTest {
         // 1. Precondiciones
         when(passwordResetTokenDaoMock.findValidByToken(org.mockito.ArgumentMatchers.eq(INVALID_TOKEN), 
                 org.mockito.ArgumentMatchers.any(LocalDateTime.class)))
-                .thenReturn(null);
+                .thenReturn(Optional.empty());
         
         // 2. Ejercitar la class under test
         UUID result = passwordResetService.validateToken(INVALID_TOKEN);
@@ -111,7 +109,7 @@ public class PasswordResetServiceImplTest {
         // 1. Precondiciones
         when(passwordResetTokenDaoMock.findValidByToken(org.mockito.ArgumentMatchers.eq(EXPIRED_TOKEN), 
                 org.mockito.ArgumentMatchers.any(LocalDateTime.class)))
-                .thenReturn(null); // Token expirado no se encuentra
+                .thenReturn(Optional.empty()); // Token expirado no se encuentra
         
         // 2. Ejercitar la class under test
         UUID result = passwordResetService.validateToken(EXPIRED_TOKEN);
@@ -131,7 +129,7 @@ public class PasswordResetServiceImplTest {
         
         when(passwordResetTokenDaoMock.findValidByToken(org.mockito.ArgumentMatchers.eq(VALID_TOKEN), 
                 org.mockito.ArgumentMatchers.any(LocalDateTime.class)))
-                .thenReturn(validResetToken);
+                .thenReturn(Optional.of(validResetToken));
         
         when(passwordEncoderMock.encode(NEW_PASSWORD))
                 .thenReturn(HASHED_PASSWORD);
@@ -148,7 +146,7 @@ public class PasswordResetServiceImplTest {
         // 1. Precondiciones
         when(passwordResetTokenDaoMock.findValidByToken(org.mockito.ArgumentMatchers.eq(INVALID_TOKEN), 
                 org.mockito.ArgumentMatchers.any(LocalDateTime.class)))
-                .thenReturn(null);
+                .thenReturn(Optional.empty());
         
         // 2. Ejercitar la class under test
         boolean result = passwordResetService.confirmReset(INVALID_TOKEN, NEW_PASSWORD);
@@ -206,7 +204,7 @@ public class PasswordResetServiceImplTest {
         // 1. Precondiciones
         when(passwordResetTokenDaoMock.findValidByToken(org.mockito.ArgumentMatchers.eq(EXPIRED_TOKEN), 
                 org.mockito.ArgumentMatchers.any(LocalDateTime.class)))
-                .thenReturn(null);
+                .thenReturn(Optional.empty());
         
         // 2. Ejercitar la class under test
         boolean result = passwordResetService.confirmReset(EXPIRED_TOKEN, NEW_PASSWORD);

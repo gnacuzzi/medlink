@@ -20,11 +20,14 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.Map;
 
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertFalse;
 
 @RunWith(SpringJUnit4ClassRunner.class)
 @ContextConfiguration(classes = {TestConfig.class})
@@ -120,16 +123,27 @@ public class PatientJpaDaoTest {
         User user = getUser();
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.create(new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, "AFF999999"));
+        Patient patient = patientDao.create(user.getId(), COVERAGE_NAME, COVERAGE_PLAN, "AFF999999");
         em.flush();
 
         //3. Postcondiciones
         assertNotNull(patient);
         assertEquals(4, JdbcTestUtils.countRowsInTable(jdbcTemplate, "patients"));
+        int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "patients", "id = '" + patient.getId().toString() + "'");
+        assertEquals(1, createdCount);
         assertEquals(user.getId(), patient.getUser().getId());
         assertEquals("AFF999999", patient.getAffiliateNumber());
         assertEquals(COVERAGE_NAME, patient.getCoverageName());
         assertEquals(COVERAGE_PLAN, patient.getCoveragePlan());
+        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
+            "SELECT user_id, affiliate_number, coverage_name, coverage_plan FROM patients WHERE id = ?",
+            patient.getId().toString()
+        );
+        assertNotNull(dbRow);
+        assertEquals(patient.getUser().getId(), dbRow.get("user_id"));
+        assertEquals("AFF999999", dbRow.get("affiliate_number"));
+        assertEquals(COVERAGE_NAME, dbRow.get("coverage_name"));
+        assertEquals(COVERAGE_PLAN, dbRow.get("coverage_plan"));
     }
 
     @Rollback
@@ -139,6 +153,7 @@ public class PatientJpaDaoTest {
         UUID patientId = getPatientId1();
         jdbcTemplate.update("DELETE FROM appointments WHERE patient_id = ?", patientId);
         jdbcTemplate.update("DELETE FROM exams WHERE patient_id = ?", patientId);
+        jdbcTemplate.update("DELETE FROM request_prescriptions WHERE patient_id = ?", patientId);
         jdbcTemplate.update("DELETE FROM prescriptions WHERE patient_id = ?", patientId);
 
         // 2. Ejercitar la class under test
@@ -147,6 +162,8 @@ public class PatientJpaDaoTest {
 
         //3. Postcondiciones
         assertEquals(2, JdbcTestUtils.countRowsInTable(jdbcTemplate, "patients"));
+        int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "patients", "id = '" + patientId.toString() + "'");
+        assertEquals(0, deletedCount);
     }
 
     @Rollback
@@ -231,10 +248,11 @@ public class PatientJpaDaoTest {
         String userId = getUserIdByEmail(EMAIL);
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.findByUserId(java.util.UUID.fromString(userId));
+        Optional<Patient> patientOpt = patientDao.findByUserId(java.util.UUID.fromString(userId));
 
         // 3. Postcondiciones
-        assertNotNull(patient);
+        assertTrue(patientOpt.isPresent());
+        Patient patient = patientOpt.get();
         assertEquals(java.util.UUID.fromString(userId), patient.getUser().getId());
         assertEquals(AFFILIATE_NUMBER, patient.getAffiliateNumber());
     }
@@ -246,10 +264,10 @@ public class PatientJpaDaoTest {
         java.util.UUID invalidUserId = java.util.UUID.randomUUID();
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.findByUserId(invalidUserId);
+        Optional<Patient> patient = patientDao.findByUserId(invalidUserId);
 
         // 3. Postcondiciones
-        Assert.assertNull(patient);
+        assertFalse(patient.isPresent());
     }
 
     @Rollback
@@ -259,10 +277,11 @@ public class PatientJpaDaoTest {
         UUID patientId = getPatientId1();
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.findById(patientId);
+        Optional<Patient> patientOpt = patientDao.findById(patientId);
 
         // 3. Postcondiciones
-        assertNotNull(patient);
+        assertTrue(patientOpt.isPresent());
+        Patient patient = patientOpt.get();
         assertEquals(patientId, patient.getId());
         assertEquals(AFFILIATE_NUMBER, patient.getAffiliateNumber());
         assertEquals(COVERAGE_NAME, patient.getCoverageName());
@@ -275,10 +294,10 @@ public class PatientJpaDaoTest {
         java.util.UUID invalidId = java.util.UUID.randomUUID();
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.findById(invalidId);
+        Optional<Patient> patient = patientDao.findById(invalidId);
 
         // 3. Postcondiciones
-        Assert.assertNull(patient);
+        assertFalse(patient.isPresent());
     }
 
     @Rollback
@@ -287,10 +306,11 @@ public class PatientJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.findByEmail(EMAIL);
+        Optional<Patient> patientOpt = patientDao.findByEmail(EMAIL);
 
         // 3. Postcondiciones
-        assertNotNull(patient);
+        assertTrue(patientOpt.isPresent());
+        Patient patient = patientOpt.get();
         assertEquals(EMAIL, patient.getUser().getEmail());
         assertEquals(AFFILIATE_NUMBER, patient.getAffiliateNumber());
         assertEquals(COVERAGE_NAME, patient.getCoverageName());
@@ -302,10 +322,10 @@ public class PatientJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.findByEmail(INVALID_EMAIL);
+        Optional<Patient> patient = patientDao.findByEmail(INVALID_EMAIL);
 
         // 3. Postcondiciones
-        Assert.assertNull(patient);
+        assertFalse(patient.isPresent());
     }
 
     @Rollback
@@ -313,21 +333,33 @@ public class PatientJpaDaoTest {
     public void testUpdate(){
         // 1. Precondiciones
         String patientId = getPatientId1().toString();
-        Patient patient = patientDao.findById(java.util.UUID.fromString(patientId));
+        Patient patient = em.find(Patient.class, java.util.UUID.fromString(patientId));
 
         // 2. Ejercitar la class under test
-        patient.setCoverageName(NEW_COVERAGE_NAME);
-        patient.setCoveragePlan(NEW_COVERAGE_PLAN);
-        patient.setAffiliateNumber(NEW_AFFILIATE_NUMBER);
+        Patient updatedPatient = patientDao.update(java.util.UUID.fromString(patientId), 
+                NEW_COVERAGE_NAME, NEW_COVERAGE_PLAN, NEW_AFFILIATE_NUMBER);
 
-        Patient updatedPatient = patientDao.update(patient);
-
+        em.flush();
         // 3. Postcondiciones
         assertNotNull(updatedPatient);
         assertEquals(patient.getId(), updatedPatient.getId());
         assertEquals(NEW_COVERAGE_NAME, updatedPatient.getCoverageName());
         assertEquals(NEW_COVERAGE_PLAN, updatedPatient.getCoveragePlan());
         assertEquals(NEW_AFFILIATE_NUMBER, updatedPatient.getAffiliateNumber());
+        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
+            "SELECT coverage_name, coverage_plan, affiliate_number FROM patients WHERE id = ?",
+            patient.getId().toString()
+        );
+        assertNotNull(dbRow);
+        assertEquals(NEW_COVERAGE_NAME, dbRow.get("coverage_name"));
+        assertEquals(NEW_COVERAGE_PLAN, dbRow.get("coverage_plan"));
+        assertEquals(NEW_AFFILIATE_NUMBER, dbRow.get("affiliate_number"));
+        int updatedCount = JdbcTestUtils.countRowsInTableWhere(
+            jdbcTemplate,
+            "patients",
+            "id = '" + patient.getId().toString() + "' AND coverage_name = '" + NEW_COVERAGE_NAME.replace("'", "''") + "' AND coverage_plan = '" + NEW_COVERAGE_PLAN.replace("'", "''") + "' AND affiliate_number = '" + NEW_AFFILIATE_NUMBER.replace("'", "''") + "'"
+        );
+        assertEquals(1, updatedCount);
     }
 
     @Rollback

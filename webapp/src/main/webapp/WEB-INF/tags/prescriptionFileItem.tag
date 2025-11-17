@@ -36,7 +36,8 @@
 
         <div class="flex items-center gap-2 shrink-0">
             <c:if test="${isViewable and not empty viewHref}">
-                <button onclick="togglePreview(this)" 
+                <button onclick="togglePreview(this); return false;" 
+                        type="button"
                         class="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1 text-xs text-ink hover:bg-chip focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
@@ -47,7 +48,7 @@
             </c:if>
             
             <c:if test="${not empty downloadHref}">
-                <a href="${downloadHref}"
+                <a href="${downloadHref}" target="_blank"
                    class="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1 text-xs text-ink hover:bg-chip focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16"/>
@@ -97,6 +98,10 @@
 
 <script>
 function togglePreview(button) {
+    // Prevenir cualquier comportamiento de formulario
+    event.preventDefault();
+    event.stopPropagation();
+    
     const container = button.closest('.rounded-lg');
     const previewContainer = container.querySelector('.preview-container');
     const previewText = button.querySelector('.preview-text');
@@ -110,5 +115,7 @@ function togglePreview(button) {
         previewText.textContent = '${i18npreview}';
         button.setAttribute('aria-expanded', 'false');
     }
+    
+    return false;
 }
 </script>
