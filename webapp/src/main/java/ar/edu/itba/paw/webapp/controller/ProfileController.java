@@ -205,7 +205,7 @@ public class ProfileController {
                 form.getFirstName(),
                 form.getLastName(),
                 currentUser.getDateOfBirth(),
-                form.getEmail(),
+                currentUser.getEmail(),
                 form.getMobile(),
                 form.getLocale(),
                 form.getCoverageName(),
@@ -270,7 +270,7 @@ public class ProfileController {
                 form.getFirstName(),
                 form.getLastName(),
                 currentUser.getDateOfBirth(),
-                form.getEmail(),
+                currentUser.getEmail(),
                 form.getMobile(),
                 form.getLocale(),
                 form.getLicenseNumber(),
@@ -332,7 +332,7 @@ public class ProfileController {
                 form.getFirstName(),
                 form.getLastName(),
                 currentUser.getDateOfBirth(),
-                form.getEmail(),
+                currentUser.getEmail(),
                 form.getMobile(),
                 form.getLocale(),
                 form.getLicenseNumber(),
@@ -341,8 +341,7 @@ public class ProfileController {
                 currentMedic.getCity(),
                 currentMedic.getPostalCode(),
                 currentMedic.getCountry(),
-                null // No update appointment duration in personal form
-        );
+                null);
 
         redirectAttributes.addFlashAttribute("successMessageCode", "medicpersonal.update.success");
         LOGGER.info("Medic personal data updated successfully for medic ID {}", currentMedic.getId());
