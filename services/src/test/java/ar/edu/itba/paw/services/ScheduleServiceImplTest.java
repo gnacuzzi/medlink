@@ -18,7 +18,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.Assert.*;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
 
 @RunWith(MockitoJUnitRunner.class)
 public class ScheduleServiceImplTest {
@@ -38,7 +39,7 @@ public class ScheduleServiceImplTest {
     private ScheduleDao scheduleDaoMock;
 
     @Test
-    public void testCreateScheduleSuccess(){
+    public void testCreateScheduleSuccess() {
         // 1. Precondiciones
         Schedule expectedSchedule = new Schedule();
         expectedSchedule.setId(UUID.randomUUID());
@@ -46,13 +47,13 @@ public class ScheduleServiceImplTest {
         expectedSchedule.setWeekday(MONDAY);
         expectedSchedule.setStartTime(START_TIME);
         expectedSchedule.setEndTime(END_TIME);
-        
+
         when(scheduleDaoMock.hasTimeConflict(MEDIC_ID, MONDAY, START_TIME, END_TIME, null)).thenReturn(false);
         when(scheduleDaoMock.create(MEDIC_ID, MONDAY, START_TIME, END_TIME)).thenReturn(expectedSchedule);
-        
+
         // 2. Ejercitar la class under test
         Schedule result = scheduleService.createSchedule(MEDIC_ID, MONDAY, START_TIME, END_TIME);
-        
+
         // 3. Postcondiciones
         assertNotNull(result);
         assertEquals(MEDIC_ID, result.getMedicId());
@@ -60,36 +61,36 @@ public class ScheduleServiceImplTest {
         assertEquals(START_TIME, result.getStartTime());
         assertEquals(END_TIME, result.getEndTime());
     }
-    
+
     @Test
-    public void testCreateScheduleNullMedicId(){
+    public void testCreateScheduleNullMedicId() {
         // 1. Precondiciones - medicId es null
-        
+
         // 2. Ejercitar la class under test y 3. Postcondiciones
         InvalidParameterException e = assertThrows(InvalidParameterException.class, () ->
                 scheduleService.createSchedule(null, MONDAY, START_TIME, END_TIME)
         );
         assertEquals("Medic ID cannot be null", e.getMessage());
     }
-    
+
     @Test
-    public void testCreateScheduleStartTimeAfterEndTime(){
+    public void testCreateScheduleStartTimeAfterEndTime() {
         // 1. Precondiciones
         LocalTime invalidStartTime = LocalTime.of(18, 0);
         LocalTime invalidEndTime = LocalTime.of(9, 0);
-        
+
         // 2. Ejercitar la class under test y 3. Postcondiciones
         InvalidParameterException e = assertThrows(InvalidParameterException.class, () ->
                 scheduleService.createSchedule(MEDIC_ID, MONDAY, invalidStartTime, invalidEndTime)
         );
         assertEquals("Start time must be before end time", e.getMessage());
     }
-    
+
     @Test
-    public void testCreateScheduleTimeConflict(){
+    public void testCreateScheduleTimeConflict() {
         // 1. Precondiciones
         when(scheduleDaoMock.hasTimeConflict(MEDIC_ID, MONDAY, CONFLICT_START, CONFLICT_END, null)).thenReturn(true);
-        
+
         // 2. Ejercitar la class under test y 3. Postcondiciones
         ScheduleConflictException e = assertThrows(ScheduleConflictException.class, () ->
                 scheduleService.createSchedule(MEDIC_ID, MONDAY, CONFLICT_START, CONFLICT_END)
@@ -98,39 +99,40 @@ public class ScheduleServiceImplTest {
     }
 
     @Test
-    public void testUpdateScheduleSuccess(){
+    public void testUpdateScheduleSuccess() {
         // 1. Precondiciones
         UUID scheduleId = UUID.randomUUID();
         DayOfWeek newWeekday = DayOfWeek.TUESDAY;
         LocalTime newStartTime = LocalTime.of(10, 0);
         LocalTime newEndTime = LocalTime.of(16, 0);
-        
+
         Schedule existingSchedule = new Schedule();
         existingSchedule.setId(scheduleId);
         existingSchedule.setMedicId(MEDIC_ID);
         existingSchedule.setWeekday(MONDAY);
         existingSchedule.setStartTime(START_TIME);
         existingSchedule.setEndTime(END_TIME);
-        
+
         Schedule updatedSchedule = new Schedule();
         updatedSchedule.setId(scheduleId);
         updatedSchedule.setMedicId(MEDIC_ID);
         updatedSchedule.setWeekday(newWeekday);
         updatedSchedule.setStartTime(newStartTime);
         updatedSchedule.setEndTime(newEndTime);
-        
+
         when(scheduleDaoMock.findById(scheduleId)).thenReturn(Optional.of(existingSchedule));
-        when(scheduleDaoMock.hasTimeConflict(MEDIC_ID, newWeekday, newStartTime, newEndTime, scheduleId)).thenReturn(false);
+        when(scheduleDaoMock.hasTimeConflict(MEDIC_ID, newWeekday, newStartTime, newEndTime, scheduleId))
+                .thenReturn(false);
         when(scheduleDaoMock.update(
                 org.mockito.ArgumentMatchers.eq(scheduleId),
                 org.mockito.ArgumentMatchers.eq(newWeekday),
                 org.mockito.ArgumentMatchers.eq(newStartTime),
                 org.mockito.ArgumentMatchers.eq(newEndTime)))
                 .thenReturn(updatedSchedule);
-        
+
         // 2. Ejercitar la class under test
         Schedule result = scheduleService.updateSchedule(scheduleId, newWeekday, newStartTime, newEndTime);
-        
+
         // 3. Postcondiciones
         assertNotNull(result);
         assertEquals(scheduleId, result.getId());
@@ -139,25 +141,25 @@ public class ScheduleServiceImplTest {
         assertEquals(newStartTime, result.getStartTime());
         assertEquals(newEndTime, result.getEndTime());
     }
-    
+
     @Test
-    public void testUpdateScheduleNotFound(){
+    public void testUpdateScheduleNotFound() {
         // 1. Precondiciones
         UUID scheduleId = UUID.randomUUID();
-        
+
         when(scheduleDaoMock.findById(scheduleId)).thenReturn(Optional.empty());
-        
+
         // 2. Ejercitar la class under test y 3. Postcondiciones
         ScheduleNotFoundException e = assertThrows(ScheduleNotFoundException.class, () ->
                 scheduleService.updateSchedule(scheduleId, MONDAY, START_TIME, END_TIME)
         );
         assertEquals("Schedule with ID " + scheduleId + " not found", e.getMessage());
     }
-    
+
     @Test
-    public void testUpdateScheduleNullScheduleId(){
+    public void testUpdateScheduleNullScheduleId() {
         // 1. Precondiciones - scheduleId es null
-        
+
         // 2. Ejercitar la class under test y 3. Postcondiciones
         InvalidParameterException e = assertThrows(InvalidParameterException.class, () ->
                 scheduleService.updateSchedule(null, MONDAY, START_TIME, END_TIME)
@@ -166,43 +168,43 @@ public class ScheduleServiceImplTest {
     }
 
     @Test
-    public void testUpdateAllMedicSchedulesNullMedicId(){
+    public void testUpdateAllMedicSchedulesNullMedicId() {
         // 1. Precondiciones
         List<Schedule> schedules = List.of(new Schedule());
-        
+
         // 2. Ejercitar la class under test y 3. Postcondiciones
         InvalidParameterException e = assertThrows(InvalidParameterException.class, () ->
                 scheduleService.updateAllMedicSchedules(null, schedules)
         );
         assertEquals("Medic ID cannot be null", e.getMessage());
     }
-    
+
     @Test
-    public void testUpdateAllMedicSchedulesNullSchedulesList(){
+    public void testUpdateAllMedicSchedulesNullSchedulesList() {
         // 1. Precondiciones - schedules list es null
-        
+
         // 2. Ejercitar la class under test y 3. Postcondiciones
         InvalidParameterException e = assertThrows(InvalidParameterException.class, () ->
                 scheduleService.updateAllMedicSchedules(MEDIC_ID, null)
         );
         assertEquals("Schedules list cannot be null", e.getMessage());
     }
-    
+
     @Test
-    public void testUpdateAllMedicSchedulesConflictingSchedules(){
+    public void testUpdateAllMedicSchedulesConflictingSchedules() {
         // 1. Precondiciones - Schedules que se solapan en el mismo día
         Schedule schedule1 = new Schedule();
         schedule1.setWeekday(MONDAY);
         schedule1.setStartTime(LocalTime.of(9, 0));
         schedule1.setEndTime(LocalTime.of(13, 0));
-        
+
         Schedule schedule2 = new Schedule();
         schedule2.setWeekday(MONDAY);
         schedule2.setStartTime(LocalTime.of(12, 0)); // Se solapa con schedule1
         schedule2.setEndTime(LocalTime.of(16, 0));
-        
+
         List<Schedule> conflictingSchedules = List.of(schedule1, schedule2);
-        
+
         // 2. Ejercitar la class under test y 3. Postcondiciones
         ScheduleConflictException e = assertThrows(ScheduleConflictException.class, () ->
                 scheduleService.updateAllMedicSchedules(MEDIC_ID, conflictingSchedules)
@@ -210,79 +212,78 @@ public class ScheduleServiceImplTest {
         assertEquals("Conflicting schedules for MONDAY", e.getMessage());
     }
 
-    
     @Test
-    public void testValidateSchedulesNullMedicId(){
+    public void testValidateSchedulesNullMedicId() {
         // 1. Precondiciones
         List<Schedule> schedules = List.of(new Schedule());
-        
+
         // 2. Ejercitar la class under test y 3. Postcondiciones
         InvalidParameterException e = assertThrows(InvalidParameterException.class, () ->
                 scheduleService.validateSchedules(null, schedules)
         );
         assertEquals("Medic ID cannot be null", e.getMessage());
     }
-    
+
     @Test
-    public void testValidateSchedulesNullSchedulesList(){
+    public void testValidateSchedulesNullSchedulesList() {
         // 1. Precondiciones - schedules list es null
-        
+
         // 2. Ejercitar la class under test y 3. Postcondiciones
         InvalidParameterException e = assertThrows(InvalidParameterException.class, () ->
                 scheduleService.validateSchedules(MEDIC_ID, null)
         );
         assertEquals("Schedules list cannot be null", e.getMessage());
     }
-    
+
     @Test
-    public void testValidateSchedulesNullWeekday(){
+    public void testValidateSchedulesNullWeekday() {
         // 1. Precondiciones
         Schedule invalidSchedule = new Schedule();
         invalidSchedule.setWeekday(null); // Null weekday
         invalidSchedule.setStartTime(START_TIME);
         invalidSchedule.setEndTime(END_TIME);
-        
+
         List<Schedule> schedules = List.of(invalidSchedule);
-        
+
         // 2. Ejercitar la class under test y 3. Postcondiciones
         InvalidParameterException e = assertThrows(InvalidParameterException.class, () ->
                 scheduleService.validateSchedules(MEDIC_ID, schedules)
         );
         assertEquals("Weekday cannot be null", e.getMessage());
     }
-    
+
     @Test
-    public void testValidateSchedulesStartTimeAfterEndTime(){
+    public void testValidateSchedulesStartTimeAfterEndTime() {
         // 1. Precondiciones
         Schedule invalidSchedule = new Schedule();
         invalidSchedule.setWeekday(MONDAY);
         invalidSchedule.setStartTime(LocalTime.of(18, 0));
         invalidSchedule.setEndTime(LocalTime.of(9, 0)); // End before start
-        
+
         List<Schedule> schedules = List.of(invalidSchedule);
-        
+
         // 2. Ejercitar la class under test y 3. Postcondiciones
         InvalidParameterException e = assertThrows(InvalidParameterException.class, () ->
                 scheduleService.validateSchedules(MEDIC_ID, schedules)
         );
         assertEquals("Start time must be before end time", e.getMessage());
     }
-    
+
     @Test
-    public void testValidateSchedulesOverlapConflict(){
+    public void testValidateSchedulesOverlapConflict() {
         // 1. Precondiciones - Schedules que se solapan en el mismo día
         Schedule schedule1 = new Schedule();
         schedule1.setWeekday(MONDAY);
         schedule1.setStartTime(LocalTime.of(9, 0));
         schedule1.setEndTime(LocalTime.of(13, 0));
-        
+
         Schedule schedule2 = new Schedule();
         schedule2.setWeekday(MONDAY);
         schedule2.setStartTime(LocalTime.of(12, 30)); // Se solapa con schedule1
         schedule2.setEndTime(LocalTime.of(16, 0));
-        
+
         List<Schedule> conflictingSchedules = List.of(schedule1, schedule2);
-        
+
         // 2. Ejercitar la class under test y 3. Postcondiciones
         ScheduleConflictException e = assertThrows(ScheduleConflictException.class, () ->
                 scheduleService.validateSchedules(MEDIC_ID, conflictingSchedules)
@@ -322,6 +323,146 @@ public class ScheduleServiceImplTest {
 
         // 3. Postcondiciones
         assertFalse(result);
+    }
+
+    @Test
+    public void testCreateSchedulesSuccess() {
+        // 1. Precondiciones
+        List<DayOfWeek> weekdays = List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY);
+
+        Schedule schedule1 = new Schedule();
+        schedule1.setId(UUID.randomUUID());
+        schedule1.setMedicId(MEDIC_ID);
+        schedule1.setWeekday(DayOfWeek.MONDAY);
+        schedule1.setStartTime(START_TIME);
+        schedule1.setEndTime(END_TIME);
+
+        Schedule schedule2 = new Schedule();
+        schedule2.setId(UUID.randomUUID());
+        schedule2.setMedicId(MEDIC_ID);
+        schedule2.setWeekday(DayOfWeek.TUESDAY);
+        schedule2.setStartTime(START_TIME);
+        schedule2.setEndTime(END_TIME);
+
+        Schedule schedule3 = new Schedule();
+        schedule3.setId(UUID.randomUUID());
+        schedule3.setMedicId(MEDIC_ID);
+        schedule3.setWeekday(DayOfWeek.WEDNESDAY);
+        schedule3.setStartTime(START_TIME);
+        schedule3.setEndTime(END_TIME);
+
+        when(scheduleDaoMock.hasTimeConflict(eq(MEDIC_ID), eq(DayOfWeek.MONDAY), eq(START_TIME), eq(END_TIME),
+                eq(null))).thenReturn(false);
+        when(scheduleDaoMock.hasTimeConflict(eq(MEDIC_ID), eq(DayOfWeek.TUESDAY), eq(START_TIME), eq(END_TIME),
+                eq(null))).thenReturn(false);
+        when(scheduleDaoMock.hasTimeConflict(eq(MEDIC_ID), eq(DayOfWeek.WEDNESDAY), eq(START_TIME), eq(END_TIME),
+                eq(null))).thenReturn(false);
+
+        when(scheduleDaoMock.create(eq(MEDIC_ID), eq(DayOfWeek.MONDAY), eq(START_TIME), eq(END_TIME)))
+                .thenReturn(schedule1);
+        when(scheduleDaoMock.create(eq(MEDIC_ID), eq(DayOfWeek.TUESDAY), eq(START_TIME), eq(END_TIME)))
+                .thenReturn(schedule2);
+        when(scheduleDaoMock.create(eq(MEDIC_ID), eq(DayOfWeek.WEDNESDAY), eq(START_TIME), eq(END_TIME)))
+                .thenReturn(schedule3);
+
+        // 2. Ejercitar la class under test
+        List<Schedule> result = scheduleService.createSchedules(MEDIC_ID, weekdays, START_TIME, END_TIME);
+
+        // 3. Postcondiciones
+        assertNotNull(result);
+        assertEquals(3, result.size());
+        assertEquals(MEDIC_ID, result.get(0).getMedicId());
+        assertEquals(DayOfWeek.MONDAY, result.get(0).getWeekday());
+        assertEquals(DayOfWeek.TUESDAY, result.get(1).getWeekday());
+        assertEquals(DayOfWeek.WEDNESDAY, result.get(2).getWeekday());
+    }
+
+    @Test
+    public void testCreateSchedulesNullMedicId() {
+        // 1. Precondiciones
+        List<DayOfWeek> weekdays = List.of(MONDAY);
+
+        // 2. Ejercitar la class under test y 3. Postcondiciones
+        InvalidParameterException exception = assertThrows(InvalidParameterException.class, () -> {
+            scheduleService.createSchedules(null, weekdays, START_TIME, END_TIME);
+        });
+        assertEquals("Medic ID cannot be null", exception.getMessage());
+    }
+
+    @Test
+    public void testCreateSchedulesNullWeekdaysList() {
+        // 1. Precondiciones
+
+        // 2. Ejercitar la class under test y 3. Postcondiciones
+        InvalidParameterException exception = assertThrows(InvalidParameterException.class, () -> {
+            scheduleService.createSchedules(MEDIC_ID, null, START_TIME, END_TIME);
+        });
+        assertEquals("Weekdays list cannot be null or empty", exception.getMessage());
+    }
+
+    @Test
+    public void testCreateSchedulesEmptyWeekdaysList() {
+        // 1. Precondiciones
+        List<DayOfWeek> emptyWeekdays = List.of();
+
+        // 2. Ejercitar la class under test y 3. Postcondiciones
+        InvalidParameterException exception = assertThrows(InvalidParameterException.class, () -> {
+            scheduleService.createSchedules(MEDIC_ID, emptyWeekdays, START_TIME, END_TIME);
+        });
+        assertEquals("Weekdays list cannot be null or empty", exception.getMessage());
+    }
+
+    @Test
+    public void testCreateSchedulesNullStartTime() {
+        // 1. Precondiciones
+        List<DayOfWeek> weekdays = List.of(MONDAY);
+
+        // 2. Ejercitar la class under test y 3. Postcondiciones
+        InvalidParameterException exception = assertThrows(InvalidParameterException.class, () -> {
+            scheduleService.createSchedules(MEDIC_ID, weekdays, null, END_TIME);
+        });
+        assertEquals("Start time cannot be null", exception.getMessage());
+    }
+
+    @Test
+    public void testCreateSchedulesNullEndTime() {
+        // 1. Precondiciones
+        List<DayOfWeek> weekdays = List.of(MONDAY);
+
+        // 2. Ejercitar la class under test y 3. Postcondiciones
+        InvalidParameterException exception = assertThrows(InvalidParameterException.class, () -> {
+            scheduleService.createSchedules(MEDIC_ID, weekdays, START_TIME, null);
+        });
+        assertEquals("End time cannot be null", exception.getMessage());
+    }
+
+    @Test
+    public void testCreateSchedulesStartTimeAfterEndTime() {
+        // 1. Precondiciones
+        List<DayOfWeek> weekdays = List.of(MONDAY);
+        LocalTime invalidStartTime = LocalTime.of(18, 0);
+        LocalTime invalidEndTime = LocalTime.of(9, 0);
+
+        // 2. Ejercitar la class under test y 3. Postcondiciones
+        InvalidParameterException exception = assertThrows(InvalidParameterException.class, () -> {
+            scheduleService.createSchedules(MEDIC_ID, weekdays, invalidStartTime, invalidEndTime);
+        });
+        assertEquals("Start time must be before end time", exception.getMessage());
+    }
+
+    @Test
+    public void testCreateSchedulesTimeConflict() {
+        // 1. Precondiciones
+        List<DayOfWeek> weekdays = List.of(MONDAY);
+
+        when(scheduleDaoMock.hasTimeConflict(eq(MEDIC_ID), eq(MONDAY), eq(CONFLICT_START), eq(CONFLICT_END), eq(null)))
+                .thenReturn(true);
+
+        // 2. Ejercitar la class under test y 3. Postcondiciones
+        ScheduleConflictException exception = assertThrows(ScheduleConflictException.class, () -> {
+            scheduleService.createSchedules(MEDIC_ID, weekdays, CONFLICT_START, CONFLICT_END);
+        });
+        assertEquals("Schedule conflicts with existing schedule for MONDAY", exception.getMessage());
     }
 
 }
