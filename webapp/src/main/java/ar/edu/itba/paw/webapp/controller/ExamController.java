@@ -379,18 +379,6 @@ public class ExamController {
 
         form.setExamId(examId);
 
-        final Optional<Exam> examOpt = examService.findById(examId);
-        if (!examOpt.isPresent()) {
-            LOGGER.warn("Result upload failed - exam not found: {}", examId);
-            throw new PageNotFoundException();
-        }
-        final Exam exam = examOpt.get();
-
-        if (exam.getResultFiles() != null && !exam.getResultFiles().isEmpty()) {
-            LOGGER.warn("Result upload denied - exam {} already has results (user: {})", examId, username);
-            return new ModelAndView("redirect:/exams/" + examId.toString());
-        }
-
         LOGGER.info("Result upload authorized - patient: {} uploading for exam: {}", username, examId);
 
         if (errors.hasErrors()) {

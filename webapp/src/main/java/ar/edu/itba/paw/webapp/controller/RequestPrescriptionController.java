@@ -246,12 +246,6 @@ public class RequestPrescriptionController {
                                        final RedirectAttributes redirectAttributes,
                                        @ModelAttribute("Medic") final Medic currentMedic) throws java.io.IOException {
 
-        final Optional<RequestPrescription> reqOpt = requestPrescriptionService.findById(requestId);
-        if (!reqOpt.isPresent()) {
-            LOGGER.warn("RequestPrescription not found for id {} on approve submit", requestId);
-            throw new PageNotFoundException();
-        }
-
         if (errors.hasErrors()) {
             LOGGER.warn("Validation errors approving request {}: {}", requestId, errors.getFieldErrors().size());
             return approveRequestForm(requestId, currentMedic, form);
@@ -299,13 +293,6 @@ public class RequestPrescriptionController {
                                       final BindingResult errors,
                                       final RedirectAttributes redirectAttributes,
                                       @ModelAttribute("Medic") final Medic currentMedic) {
-
-        final Optional<RequestPrescription> reqOpt = requestPrescriptionService.findById(requestId);
-        if (!reqOpt.isPresent()) {
-            LOGGER.warn("RequestPrescription not found for id {} on reject submit", requestId);
-            throw new PageNotFoundException();
-        }
-
         if (errors.hasErrors()) {
             LOGGER.warn("Validation errors rejecting request {}: {}", requestId, errors.getFieldErrors().size());
             return rejectRequestForm(requestId, currentMedic, form);
