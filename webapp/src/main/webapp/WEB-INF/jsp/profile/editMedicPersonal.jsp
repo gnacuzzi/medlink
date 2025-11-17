@@ -83,13 +83,11 @@
                       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
                           <label for="email" class="block text-sm font-medium text-ink mb-2">
-                            <spring:message code="form.field.email" text="Correo Electrónico" /> <span
-                              class="text-red-500">*</span>
+                            <spring:message code="form.field.email" text="Correo Electrónico" />
                           </label>
-                          <form:input path="email" type="email"
-                            class="w-full px-4 py-3 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition-colors"
+                          <form:input path="email" type="email" disabled="true"
+                            class="w-full px-4 py-3 border border-border rounded-lg bg-gray-100 text-gray-600 cursor-not-allowed"
                             placeholder="${emailPlaceholder}" />
-                          <form:errors path="email" class="text-red-500 text-sm mt-1" />
                         </div>
 
                         <div>

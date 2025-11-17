@@ -131,8 +131,6 @@ public class PrescriptionController {
     // GET /prescriptions/{id} - Get specific prescription by ID
     @GetMapping("/{id}")
     public ModelAndView getPrescriptionById(@PathVariable final UUID id,
-                                            @RequestParam(value = "patientId", required = false) final UUID patientId,
-                                            @RequestParam(value = "medicId", required = false) final UUID medicId,
                                             @RequestParam(value = "page", defaultValue = "1") final int page,
                                             @RequestParam(value = "size", defaultValue = "10") final int size,
                                             @ModelAttribute("isPatient") final Boolean isPatient,
@@ -141,23 +139,21 @@ public class PrescriptionController {
         final ModelAndView mav = new ModelAndView("prescription");
         final Optional<Prescription> prescriptionOpt = prescriptionService.findById(id);
 
-        UUID effectivePatientId;
-
-        if (Boolean.TRUE.equals(isPatient)) {
-            LOGGER.info("Authenticated patient requesting own exams");
-
-            effectivePatientId = currentPatient.getId();
-            LOGGER.info("Patient access granted - patientId: {}, name: {} {}",
-                    effectivePatientId, currentPatient.getFirstName(), currentPatient.getLastName());
-        } else {
-            LOGGER.info("Medic requesting requestprescription for patientId param: {}", patientId);
-
-            if (patientId == null) {
-                LOGGER.warn("Medic user attempted to access requestprescriptions without specifying patientId");
-                return new ModelAndView("redirect:/patients");
-            }
-            effectivePatientId = patientId;
+        if (!prescriptionOpt.isPresent()) {
+            LOGGER.warn("Prescription not found for ID: {}", id);
+            throw new PageNotFoundException();
         }
+        
+        final Prescription prescription = prescriptionOpt.get();
+
+        LOGGER.info("Successfully retrieved prescription - ID: {}, patient: {} {}, medic: {} {}, frequency: {}",
+                id, prescription.getPatient().getFirstName(), prescription.getPatient().getLastName(),
+                prescription.getMedic().getFirstName(), prescription.getMedic().getLastName(),
+                prescription.getFrequency());
+
+        mav.addObject("prescription", prescription);
+
+        UUID effectivePatientId = prescription.getPatient().getId();
 
         // Validate and sanitize pagination parameters
         int safePage = PaginationConstants.safePage(page);
@@ -168,8 +164,8 @@ public class PrescriptionController {
                     page, size, safePage, safeSize);
         }
 
-        LOGGER.info("Querying requestprescriptions - effectivePatientId: {}, medicId param: {}, page: {}, size:{}",
-                effectivePatientId, medicId, safePage, safeSize);
+        LOGGER.info("Querying requestprescriptions - patientId: {}, page: {}, size:{}",
+                effectivePatientId, safePage, safeSize);
 
         final PaginatedResult<RequestPrescription> pageResult = requestPrescriptionService.findAllPaginated(
                 effectivePatientId,
@@ -190,19 +186,6 @@ public class PrescriptionController {
                 pageResult.getItems().size(), pageResult.getTotalItems(), pageResult.getCurrentPage(),
                 pageResult.getTotalPages(), effectivePatientId);
 
-        if (!prescriptionOpt.isPresent()) {
-            LOGGER.warn("Prescription not found for ID: {}", id);
-            throw new PageNotFoundException();
-        }
-        final Prescription prescription = prescriptionOpt.get();
-
-        LOGGER.info("Successfully retrieved prescription - ID: {}, patient: {} {}, medic: {} {}, frequency: {}",
-                id, prescription.getPatient().getFirstName(), prescription.getPatient().getLastName(),
-                prescription.getMedic().getFirstName(), prescription.getMedic().getLastName(),
-                prescription.getFrequency());
-
-        mav.addObject("prescription", prescription);
-
         mav.addObject("requestPrescriptions", pageResult.getItems());
         mav.addObject("paginatedResult", pageResult);
         mav.addObject("hasPendingRequest", hasPendingRequest);
@@ -213,15 +196,6 @@ public class PrescriptionController {
         mav.addObject("pageSize", pageResult.getPageSize());
         mav.addObject("hasNext", pageResult.hasNext());
         mav.addObject("hasPrevious", pageResult.hasPrevious());
-
-        if (medicId != null) {
-            mav.addObject("medicId", medicId);
-        }
-
-        if (!Boolean.TRUE.equals(isPatient)) {
-            mav.addObject("patientId", effectivePatientId);
-            LOGGER.info("Added patientId to model for medic user");
-        }
 
         return mav;
     }
