@@ -33,17 +33,17 @@
                 <c:choose>
                     <c:when test="${requestPrescription.status == 'PENDING'}">
                         <span class="inline-flex items-center rounded-full bg-yellow-100 px-2 py-1 text-xs font-medium text-yellow-800">
-                            ${i18nStatusPending}
+                            <c:out value="${i18nStatusPending}"/>
                         </span>
                     </c:when>
                     <c:when test="${requestPrescription.status == 'APPROVED'}">
                         <span class="inline-flex items-center rounded-full bg-green-100 px-2 py-1 text-xs font-medium text-green-800">
-                            ${i18nStatusApproved}
+                            <c:out value="${i18nStatusApproved}"/>
                         </span>
                     </c:when>
                     <c:when test="${requestPrescription.status == 'REJECTED'}">
                         <span class="inline-flex items-center rounded-full bg-red-100 px-2 py-1 text-xs font-medium text-red-800">
-                            ${i18nStatusRejected}
+                            <c:out value="${i18nStatusRejected}"/>
                         </span>
                     </c:when>
                 </c:choose>
@@ -82,7 +82,7 @@
             <!-- Patient Reason (truncated) -->
             <c:if test="${not empty requestPrescription.patientReason}">
                 <div class="mt-2 text-sm text-muted">
-                    <span class="font-medium">${i18nReason}:</span>
+                    <span class="font-medium"><c:out value="${i18nReason}"/>:</span>
                     <c:choose>
                         <c:when test="${fn:length(requestPrescription.patientReason) > 100}">
                             <c:out value="${fn:substring(requestPrescription.patientReason, 0, 97)}"/>...
@@ -95,16 +95,6 @@
             </c:if>
         </div>
 
-        <!-- Action Button -->
-        <div class="flex-shrink-0">
-            <a href="${vHref}" 
-               class="inline-flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-medium text-ink shadow-sm border border-border hover:bg-soft transition-colors">
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
-                ${i18nView}
-            </a>
-        </div>
+        <paw:viewDetailsButton href="${vHref}" text="${i18nView}"/>
     </div>
 </article>

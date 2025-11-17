@@ -89,7 +89,7 @@
                                                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                                     <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                                                 </svg>
-                                                ${pendingRequests}
+                                                <c:out value="${pendingRequests}"/>
                                             </a>
 
                                             <a href="${completedUrl}" class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md transition-colors min-w-40 justify-center
@@ -102,7 +102,7 @@
                                                     <path
                                                         d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
                                                 </svg>
-                                                ${completedRequests}
+                                                <c:out value="${completedRequests}"/>
                                             </a>
                                         </div>
                                     </div>
@@ -110,11 +110,8 @@
                                     <!-- Request Prescriptions List -->
                                     <div class="space-y-4">
                                         <c:forEach items="${requestPrescriptions}" var="requestPrescription">
-                                            <c:url value="/prescriptions-request/${requestPrescription.id}"
-                                                var="requestUrl" />
-
                                             <paw:requestPrescriptionCard requestPrescription="${requestPrescription}"
-                                                isPatient="${isPatientRole}" viewUrl="${requestUrl}" />
+                                                isPatient="${isPatientRole}" viewUrl="/prescriptions-request/${requestPrescription.id}" />
                                         </c:forEach>
 
                                         <!-- Empty State -->
