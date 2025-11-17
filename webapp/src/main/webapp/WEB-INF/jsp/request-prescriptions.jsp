@@ -34,6 +34,8 @@
                                 var="requestsEmptyPatientDescription" />
                             <spring:message code="requestPrescription.empty.patient.cta"
                                 var="requestsEmptyPatientCTA" />
+                            <spring:message code="requestPrescription.empty.medic.description"
+                                var="requestsEmptyMedicDescription" />
 
                             <c:url value="/" var="backUrl" />
 
@@ -116,7 +118,7 @@
 
                                         <!-- Empty State -->
                                         <c:if test="${empty requestPrescriptions}">
-                                            <div class="text-center py-12">
+                                            <div class="text-center py-16 px-6">
                                                 <div
                                                     class="w-24 h-24 mx-auto mb-6 bg-soft rounded-full flex items-center justify-center">
                                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-muted"
@@ -126,20 +128,24 @@
                                                             d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                                     </svg>
                                                 </div>
-                                                <h3 class="text-lg font-semibold text-ink mb-2">${requestsEmptyTitle}
+                                                <h3 class="text-lg font-semibold text-ink mb-3">
+                                                    <c:out value="${requestsEmptyTitle}" />
                                                 </h3>
                                                 <c:choose>
                                                     <c:when test="${isPatientRole}">
-                                                        <p class="text-muted mb-6">${requestsEmptyPatientDescription}
+                                                        <p class="text-muted mb-8 max-w-md mx-auto leading-relaxed">
+                                                            <c:out value="${requestsEmptyPatientDescription}" />
                                                         </p>
                                                         <c:url value="/prescriptions" var="prescriptionsUrl" />
                                                         <a href="${prescriptionsUrl}"
                                                             class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-white text-sm hover:bg-primaryLight no-underline">
-                                                            ${requestsEmptyPatientCTA}
+                                                            <c:out value="${requestsEmptyPatientCTA}" />
                                                         </a>
                                                     </c:when>
                                                     <c:otherwise>
-                                                        <p class="text-muted mb-6">${requestsEmptyDescription}</p>
+                                                        <p class="text-muted mb-8 max-w-md mx-auto leading-relaxed">
+                                                            <c:out value="${requestsEmptyMedicDescription}" />
+                                                        </p>
                                                     </c:otherwise>
                                                 </c:choose>
                                             </div>
