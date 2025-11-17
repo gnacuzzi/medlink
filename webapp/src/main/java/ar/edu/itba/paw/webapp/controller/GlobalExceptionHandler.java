@@ -7,13 +7,16 @@ import ar.edu.itba.paw.model.exceptions.*;
 
 import org.apache.commons.fileupload.FileUploadBase;
 import org.springframework.beans.TypeMismatchException;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.NoHandlerFoundException;
 
 import java.io.IOException;
 
@@ -47,6 +50,12 @@ public class GlobalExceptionHandler {
         mav.addObject("path", req.getRequestURI());
         mav.addObject("message", "Invalid parameter format in the URL.");
         return mav;
+    }
+
+    @ExceptionHandler(NoHandlerFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ModelAndView notFound(final Exception e) {
+        return new ModelAndView("error/404");
     }
 
     @ExceptionHandler({ MaxUploadSizeExceededException.class, MultipartException.class })
