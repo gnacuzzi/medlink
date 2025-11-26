@@ -13,6 +13,7 @@ import java.util.UUID;
 
 import javax.validation.Valid;
 
+import ar.edu.itba.paw.model.exceptions.PageNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -149,7 +150,7 @@ public class AppointmentController {
         return mav;
     }
 
-    @GetMapping("/{id:[0-9a-fA-F\\-]{36}}")
+    @GetMapping("/{id}")
     public ModelAndView getAppointmentById(@PathVariable final UUID id,
             // current session user info from GlobalModel
             @ModelAttribute("isPatient") final Boolean isPatient,
@@ -159,7 +160,7 @@ public class AppointmentController {
 
         if (!appointmentOpt.isPresent()) {
             LOGGER.warn("Appointment not found for ID: {}", id);
-            return new ModelAndView("redirect:/appointments");
+            throw new PageNotFoundException();
         }
 
         final Appointment appointment = appointmentOpt.get();
