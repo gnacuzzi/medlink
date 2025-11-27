@@ -1,7 +1,7 @@
 {
   "name": "medlink-web",
   "private": true,
-  "homepage": "/webapp_war",
+  "homepage": "/webapp",
   "version": "0.0.0",
   "type": "module",
   "scripts": {
