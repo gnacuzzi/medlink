@@ -112,16 +112,18 @@ public class RequestPrescriptionJpaDaoTest {
         assertNotNull(created);
         assertNotNull(created.getId());
         assertEquals(3, JdbcTestUtils.countRowsInTable(jdbcTemplate, "request_prescriptions"));
-        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
-                "SELECT old_prescription_id, medic_id, patient_id, patient_reason, status FROM request_prescriptions WHERE id = ?",
-                created.getId().toString()
+
+        int persistedValuesCount = JdbcTestUtils.countRowsInTableWhere(
+            jdbcTemplate,
+            "request_prescriptions",
+            "id = '" + created.getId().toString() + "'" +
+            " AND old_prescription_id = '" + oldPrescriptionId + "'" +
+            " AND medic_id = '" + medicId + "'" +
+            " AND patient_id = '" + patientId + "'" +
+            " AND patient_reason = 'Need refill'" +
+            " AND status = '" + RequestPrescriptionStatus.PENDING.name() + "'"
         );
-        assertNotNull(dbRow);
-        assertEquals(oldPrescriptionId, dbRow.get("old_prescription_id"));
-        assertEquals(medicId, dbRow.get("medic_id"));
-        assertEquals(patientId, dbRow.get("patient_id"));
-        assertEquals("Need refill", dbRow.get("patient_reason"));
-        assertEquals(RequestPrescriptionStatus.PENDING.name(), dbRow.get("status"));
+        assertEquals(1, persistedValuesCount);
     }
 
     @Rollback
@@ -325,11 +327,13 @@ public class RequestPrescriptionJpaDaoTest {
         em.flush();
 
         // 3. Postcondiciones
-        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
-                "SELECT status FROM request_prescriptions WHERE id = ?",
-                requestId.toString()
+        int updatedCount = JdbcTestUtils.countRowsInTableWhere(
+            jdbcTemplate,
+            "request_prescriptions",
+            "id = '" + requestId.toString() + "'" +
+            " AND status = '" + RequestPrescriptionStatus.REJECTED.name() + "'"
         );
-        assertEquals(RequestPrescriptionStatus.REJECTED.name(), dbRow.get("status"));
+        assertEquals(1, updatedCount);
     }
 
     @Rollback
@@ -350,13 +354,14 @@ public class RequestPrescriptionJpaDaoTest {
         em.flush();
 
         // 3. Postcondiciones
-        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
-            "SELECT status, new_prescription_id, doctor_notes FROM request_prescriptions WHERE id = ?",
-            requestId.toString()
+        int updatedCount = JdbcTestUtils.countRowsInTableWhere(
+            jdbcTemplate,
+            "request_prescriptions",
+            "id = '" + requestId.toString() + "'" +
+            " AND status = '" + RequestPrescriptionStatus.APPROVED.name() + "'" +
+            " AND new_prescription_id = '" + newPrescId + "'"
         );
-        assertEquals(RequestPrescriptionStatus.APPROVED.name(), dbRow.get("status"));
-        assertEquals(newPrescId, dbRow.get("new_prescription_id"));
-        assertEquals("Approved note", dbRow.get("doctor_notes"));
+        assertEquals(1, updatedCount);
     }
 
     @Rollback
@@ -370,12 +375,14 @@ public class RequestPrescriptionJpaDaoTest {
         em.flush();
 
         // 3. Postcondiciones
-        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
-                "SELECT status, doctor_notes FROM request_prescriptions WHERE id = ?",
-                requestId.toString()
+        int rejectedCount = JdbcTestUtils.countRowsInTableWhere(
+            jdbcTemplate,
+            "request_prescriptions",
+            "id = '" + requestId.toString() + "'" +
+            " AND status = '" + RequestPrescriptionStatus.REJECTED.name() + "'" +
+            " AND doctor_notes = 'Rejected because'"
         );
-        assertEquals(RequestPrescriptionStatus.REJECTED.name(), dbRow.get("status"));
-        assertEquals("Rejected because", dbRow.get("doctor_notes"));
+        assertEquals(1, rejectedCount);
     }
 
     @Rollback

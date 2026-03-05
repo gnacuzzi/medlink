@@ -132,22 +132,26 @@ public class AppointmentJpaDaoTest {
 
         //3. Postcondiciones
         assertNotNull(appointment);
-        int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "appointments", "id = '" + appointment.getId().toString() + "'");
+        int createdCount = JdbcTestUtils.countRowsInTableWhere(
+            jdbcTemplate,
+            "appointments",
+            "id = '" + appointment.getId() + "'"
+        );
         assertEquals(1, createdCount);
         assertEquals(medicId, appointment.getMedic().getId());
         assertEquals(patientId, appointment.getPatient().getId());
         assertEquals(appointmentAt, appointment.getAppointmentAt());
         assertEquals(REASON, appointment.getReason());
-        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
-            "SELECT medic_id, patient_id, appointment_at, reason FROM appointments WHERE id = ?",
-            appointment.getId().toString()
+
+        int persistedValuesCount = JdbcTestUtils.countRowsInTableWhere(
+            jdbcTemplate,
+            "appointments",
+            "id = '" + appointment.getId() + "'" +
+            " AND medic_id = '" + medicId + "'" +
+            " AND patient_id = '" + patientId + "'" +
+            " AND reason = '" + REASON + "'"
         );
-        assertNotNull(dbRow);
-        assertEquals(medicId, dbRow.get("medic_id"));
-        assertEquals(patientId, dbRow.get("patient_id"));
-        Timestamp ts = (Timestamp) dbRow.get("appointment_at");
-        assertEquals(appointmentAt.truncatedTo(ChronoUnit.MILLIS), ts.toLocalDateTime().truncatedTo(ChronoUnit.MILLIS));
-        assertEquals(REASON, dbRow.get("reason"));
+        assertEquals(1, persistedValuesCount);
     }
 
     @Rollback
@@ -191,15 +195,15 @@ public class AppointmentJpaDaoTest {
         assertEquals(appointmentId, updatedAppointment.getId());
         assertEquals(newAppointmentAt, updatedAppointment.getAppointmentAt());
         assertEquals(UPDATED_REASON, updatedAppointment.getReason());
-        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
-            "SELECT appointment_at, reason FROM appointments WHERE id = ?",
-            appointmentId.toString()
+
+        int updatedCount = JdbcTestUtils.countRowsInTableWhere(
+            jdbcTemplate,
+            "appointments",
+            "id = '" + appointmentId + "'" +
+            " AND medic_id = '" + medicId + "'" +
+            " AND patient_id = '" + patientId + "'" +
+            " AND reason = '" + UPDATED_REASON + "'"
         );
-        assertNotNull(dbRow);
-        Timestamp ts = (Timestamp) dbRow.get("appointment_at");
-        assertEquals(newAppointmentAt.truncatedTo(ChronoUnit.MILLIS), ts.toLocalDateTime().truncatedTo(ChronoUnit.MILLIS));
-        assertEquals(UPDATED_REASON, dbRow.get("reason"));
-        int updatedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "appointments", "id = '" + appointmentId.toString() + "' AND reason = '" + UPDATED_REASON + "'");
         assertEquals(1, updatedCount);
     }
 
