@@ -1,0 +1,11 @@
+AuthController - LISTO
+ExamController - LISTO
+FileController - LISTO
+HomeController - No hace falta
+MedicController - LISTO
+PatientController - LISTO
+ProfileController - LISTO
+ScheduleController - NO HAY NADA
+AppointmentController - LISTO
+PrescriptionController - LISTO
+RequestPrescriptionController - LISTO
