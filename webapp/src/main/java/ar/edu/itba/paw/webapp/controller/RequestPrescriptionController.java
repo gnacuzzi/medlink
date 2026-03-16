@@ -113,7 +113,7 @@ public class RequestPrescriptionController {
         final ModelAndView mav = new ModelAndView("request-prescriptions");
 
         if (!completed) {
-            final PaginatedResult<RequestPrescription> pageResult = requestPrescriptionService.findAllPaginated(
+            final PaginatedResult<RequestPrescription> pageResult = requestPrescriptionService.findAll(
                     effectivePatientId,
                     effectiveMedicId,
                     null,

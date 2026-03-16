@@ -64,7 +64,7 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
 
     @Transactional(readOnly = true)
     @Override
-    public PaginatedResult<RequestPrescription> findAllPaginated(UUID patientId, UUID medicId, UUID oldPrescriptionId, RequestPrescriptionStatus status, int page, int pageSize) {
+    public PaginatedResult<RequestPrescription> findAll(UUID patientId, UUID medicId, UUID oldPrescriptionId, RequestPrescriptionStatus status, int page, int pageSize) {
         LOGGER.info(
                 "Finding paginated requestPrescriptions -  patientId: {}, medicId: {}, oldPrescriptionId: {},  page: {}, pageSize: {}",
                  patientId, medicId, oldPrescriptionId, page, pageSize);
@@ -78,7 +78,7 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
             pageSize = PaginationConstants.DEFAULT_PAGE_SIZE;
         }
 
-        PaginatedResult<RequestPrescription> result = requestPrescriptionDao.findAllPaginated(patientId, medicId, oldPrescriptionId, status, page, pageSize);
+        PaginatedResult<RequestPrescription> result = requestPrescriptionDao.findAll(patientId, medicId, oldPrescriptionId, status, page, pageSize);
         LOGGER.info("Found {} requestPrescriptions", result.getItems().size());
         return result;
     }
