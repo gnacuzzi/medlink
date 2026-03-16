@@ -34,7 +34,7 @@ public class PawUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        final User user = userService.findAll(username, null, null).stream().findFirst().orElse(null);
+        final User user = userService.findByEmail(username).orElse(null);
         if (user == null) {
             throw new UsernameNotFoundException("User with email " + username + " not found");
         }

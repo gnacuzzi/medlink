@@ -17,6 +17,6 @@ public class UniqueLicenseNumberValidator implements ConstraintValidator<UniqueL
 
     @Override
     public boolean isValid(String licenseNumber, ConstraintValidatorContext context) {
-        return medicServiceService.findAll(null, null, licenseNumber).isEmpty();
+        return !medicServiceService.isLicenseNumberInUse(licenseNumber, null);
     }
 }

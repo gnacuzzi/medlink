@@ -17,6 +17,6 @@ public class UniqueAffiliateNumberValidator implements ConstraintValidator<Uniqu
 
     @Override
     public boolean isValid(String affiliateNumber, ConstraintValidatorContext context) {
-        return patientService.findAll(affiliateNumber, null, null).isEmpty();
+        return !patientService.isAffiliateNumberInUse(affiliateNumber, null);
     }
 }

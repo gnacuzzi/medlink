@@ -63,6 +63,9 @@ public class Medic {
         if (appointmentDuration == null) {
             appointmentDuration = LocalTime.of(0, 30); 
         }
+        if (appointmentPrice == null) {
+            appointmentPrice = BigDecimal.ZERO;
+        }
     }
 
     @PreUpdate
@@ -85,6 +88,7 @@ public class Medic {
         this.licenseNumber = licenseNumber;
         this.specialty = specialty;
         this.appointmentDuration = LocalTime.of(0, 30); // 30 minutos por defecto
+        this.appointmentPrice = BigDecimal.ZERO;
     }
 
     // Getters and Setters

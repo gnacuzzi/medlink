@@ -34,10 +34,10 @@ public class UniqueLicenseNumberUpdateValidator implements ConstraintValidator<U
             }
         } catch (Exception e) {
             // If we can't get the current medic, fall back to checking if license number exists at all
-            return medicService.findAll(null, null, licenseNumber).isEmpty();
+            return !medicService.isLicenseNumberInUse(licenseNumber, null);
         }
 
         // Fallback: check if license number exists at all
-        return medicService.findAll(null, null, licenseNumber).isEmpty();
+        return !medicService.isLicenseNumberInUse(licenseNumber, null);
     }
 }

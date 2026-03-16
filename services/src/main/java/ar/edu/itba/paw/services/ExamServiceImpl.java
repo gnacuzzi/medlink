@@ -70,23 +70,20 @@ public class ExamServiceImpl implements ExamService {
 
     @Transactional(readOnly = true)
     @Override
-    public List<Exam> findAll(UUID appointmentId, UUID patientId, String type, ExamStatus status) {
-        LOGGER.info("Finding exams - appointmentId: {}, patientId: {}, type: {}, status: {}", 
-                appointmentId, patientId, type, status);
-
-        if (appointmentId != null && patientId != null) {
-            LOGGER.error("Appointment id and patient id cannot be provided together");
-            throw new InvalidParameterException("Appointment id and patient id cannot be provided together");
+    public List<Exam> findByAppointmentId(UUID appointmentId) {
+        LOGGER.info("Finding exams by appointmentId: {}", appointmentId);
+        if (appointmentId == null) {
+            throw new InvalidParameterException("Appointment id cannot be null");
         }
 
-        List<Exam> exams = examDao.findAll(appointmentId, patientId, type, status);
-        LOGGER.info("Found {} exams matching criteria", exams.size());
+        List<Exam> exams = examDao.findByAppointmentId(appointmentId);
+        LOGGER.info("Found {} exams for appointmentId {}", exams.size(), appointmentId);
         return exams;
     }
 
     @Transactional(readOnly = true)
     @Override
-    public PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, UUID medicId,
+    public PaginatedResult<Exam> findAll(UUID appointmentId, UUID patientId, String type, UUID medicId,
             ExamStatus status, int page, int pageSize) {
         LOGGER.info(
                 "Finding paginated exams - appointmentId: {}, patientId: {}, type: {}, medicId: {}, status: {}, page: {}, pageSize: {}",
@@ -106,7 +103,7 @@ public class ExamServiceImpl implements ExamService {
             pageSize = PaginationConstants.DEFAULT_PAGE_SIZE;
         }
 
-        PaginatedResult<Exam> result = examDao.findAllPaginated(appointmentId, patientId, type, medicId, 
+        PaginatedResult<Exam> result = examDao.findAll(appointmentId, patientId, type, medicId,
                 status, page, pageSize);
         LOGGER.info("Found {} exams", result.getItems().size());
         return result;
@@ -137,7 +134,7 @@ public class ExamServiceImpl implements ExamService {
         pageSize = PaginationConstants.safePageSize(pageSize);
 
         // Use status filter to get pending patient exams efficiently
-        PaginatedResult<Exam> result = examDao.findAllPaginated(null, patientId, null, null, ExamStatus.PENDING_PATIENT, page, pageSize);
+        PaginatedResult<Exam> result = examDao.findAll(null, patientId, null, null, ExamStatus.PENDING_PATIENT, page, pageSize);
         LOGGER.info("Found {} pending exams for patient: {} (page {} of {}, total: {})", 
                 result.getItems().size(), patientId, result.getCurrentPage(), result.getTotalPages(), result.getTotalItems());
         return result;

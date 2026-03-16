@@ -133,7 +133,7 @@ public class MedicController {
                 medic.getFirstName(), medic.getLastName(), id, medic.getLicenseNumber());
         mav.addObject("medic", medic);
 
-        final PaginatedResult<Exam> paginatedExams = examService.findAllPaginated(null, currentRoleId, null, id, null, examPage, examSize);
+        final PaginatedResult<Exam> paginatedExams = examService.findAll(null, currentRoleId, null, id, null, examPage, examSize);
 
         LOGGER.info("Retrieved {} exams for medic ID: {} (page {} of {}, total: {})",
                 paginatedExams.getItems().size(), id,
@@ -151,7 +151,7 @@ public class MedicController {
         mav.addObject("hasPreviousExams", paginatedExams.hasPrevious());
 
         // Get prescriptions for this medic and current patient
-        final PaginatedResult<Prescription> paginatedPrescriptions = prescriptionService.findAllPaginated(
+        final PaginatedResult<Prescription> paginatedPrescriptions = prescriptionService.findAll(
                 null, currentRoleId, null, prescriptionPage, prescriptionSize, id);
 
         LOGGER.info("Retrieved {} prescriptions for medic ID: {} and patient ID: {} (page {} of {}, total: {})",

@@ -97,7 +97,7 @@ public class ExamController {
         LOGGER.info("Querying exams - effectivePatientId: {}, medicId param: {}, page: {}, size:{}",
                 effectivePatientId, medicId, safePage, safeSize);
 
-        final PaginatedResult<Exam> pageResult = examService.findAllPaginated(
+        final PaginatedResult<Exam> pageResult = examService.findAll(
                 null,
                 effectivePatientId,
                 null,

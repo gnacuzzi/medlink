@@ -17,6 +17,6 @@ public class UniqueIdNumberValidator implements ConstraintValidator<UniqueIdNumb
 
     @Override
     public boolean isValid(String idNumber, ConstraintValidatorContext context) {
-        return userService.findAll(null, idNumber, null).isEmpty();
+        return !userService.isIdNumberInUse(idNumber, null);
     }
 }

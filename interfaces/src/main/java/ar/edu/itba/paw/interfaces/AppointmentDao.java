@@ -16,7 +16,7 @@ public interface AppointmentDao {
     PaginatedResult<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate, LocalDateTime endDate, boolean isDescending,
             int page, int pageSize);
 
-    List<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate, LocalDateTime endDate, boolean isDescending);
+    List<Appointment> findInRange(UUID medicId, UUID patientId, LocalDateTime startDate, LocalDateTime endDate, boolean isDescending);
 
     Appointment create(UUID medicId, UUID patientId, LocalDateTime appointmentAt, String reason);
 

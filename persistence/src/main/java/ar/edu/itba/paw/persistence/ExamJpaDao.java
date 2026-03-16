@@ -49,36 +49,20 @@ public class ExamJpaDao implements ExamDao {
     }
 
     @Override
-    public List<Exam> findAll(UUID appointmentId, UUID patientId, String type, ExamStatus status) {
-        final StringBuilder jpql = new StringBuilder("SELECT e FROM Exam e WHERE 1=1");
-        final Map<String, Object> params = new HashMap<>();
-
-        if (appointmentId != null) {
-            jpql.append(" AND e.appointment.id = :appointmentId");
-            params.put("appointmentId", appointmentId);
-        }
-        if (patientId != null) {
-            jpql.append(" AND e.patient.id = :patientId");
-            params.put("patientId", patientId);
-        }
-        if (type != null && !type.trim().isEmpty()) {
-            jpql.append(" AND LOWER(e.type) LIKE :type ESCAPE '\\'");
-            params.put("type", SqlLikeUtils.escapeLikePattern(type));
-        }
-        if (status != null) {
-            jpql.append(" AND e.status = :status");
-            params.put("status", status);
+    public List<Exam> findByAppointmentId(UUID appointmentId) {
+        if (appointmentId == null) {
+            return List.of();
         }
 
-        jpql.append(" ORDER BY e.createdAt DESC");
-
-        final TypedQuery<Exam> query = em.createQuery(jpql.toString(), Exam.class);
-        params.forEach(query::setParameter);
-        return query.getResultList();
+        return em.createQuery(
+                        "SELECT e FROM Exam e WHERE e.appointment.id = :appointmentId ORDER BY e.createdAt DESC, e.id DESC",
+                        Exam.class)
+                .setParameter("appointmentId", appointmentId)
+                .getResultList();
     }
 
     @Override
-    public PaginatedResult<Exam> findAllPaginated(
+    public PaginatedResult<Exam> findAll(
             UUID appointmentId,
             UUID patientId,
             String type,
@@ -123,11 +107,14 @@ public class ExamJpaDao implements ExamDao {
             return new PaginatedResult<>(Collections.emptyList(), 0, safeSize, safePage, 0);
         }
         int totalPages = (int) Math.ceil((double) totalItems / safeSize);
+        if (safePage > totalPages) {
+            return new PaginatedResult<>(Collections.emptyList(), totalItems, safeSize, safePage, totalPages);
+        }
 
         String idSql =
                 "SELECT CAST(e.id AS VARCHAR(36)) AS id FROM exams e" +
                         where +
-                        " ORDER BY e.created_at DESC";
+                        " ORDER BY e.created_at DESC, e.id DESC";
         Query idQuery = em.createNativeQuery(idSql);
         params.forEach(idQuery::setParameter);
         idQuery.setFirstResult(offset);
@@ -142,12 +129,21 @@ public class ExamJpaDao implements ExamDao {
 
         TypedQuery<Exam> dataQuery = em.createQuery(
                 "SELECT e FROM Exam e " +
-                        "WHERE e.id IN :ids " +
-                        "ORDER BY e.createdAt DESC",
+                        "WHERE e.id IN :ids",
                 Exam.class
         );
         dataQuery.setParameter("ids", ids);
-        List<Exam> exams = dataQuery.getResultList();
+        List<Exam> fetched = dataQuery.getResultList();
+
+        Map<UUID, Exam> byId = fetched.stream()
+                .collect(java.util.stream.Collectors.toMap(Exam::getId, e -> e));
+        List<Exam> exams = new ArrayList<>(ids.size());
+        for (UUID id : ids) {
+            Exam exam = byId.get(id);
+            if (exam != null) {
+                exams.add(exam);
+            }
+        }
 
         return new PaginatedResult<>(exams, totalItems, safeSize, safePage, totalPages);
     }

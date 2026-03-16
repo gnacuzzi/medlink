@@ -201,7 +201,7 @@ public class PrescriptionJpaDaoTest {
         UUID appointmentId = getAppointmentId();
 
         // 2. Ejercitar la class under test
-        List<Prescription> list = prescriptionDao.findAll(appointmentId, null, null);
+        List<Prescription> list = prescriptionDao.findAll(appointmentId, null, null, 1, 10, null).getItems();
 
         // 3. Postcondiciones
         assertNotNull(list);
@@ -215,7 +215,7 @@ public class PrescriptionJpaDaoTest {
         UUID randomAppointment = UUID.randomUUID();
 
         // 2. Ejercitar la class under test
-        List<Prescription> list = prescriptionDao.findAll(randomAppointment, null, null);
+        List<Prescription> list = prescriptionDao.findAll(randomAppointment, null, null, 1, 10, null).getItems();
 
         // 3. Postcondiciones
         assertNotNull(list);
@@ -229,7 +229,7 @@ public class PrescriptionJpaDaoTest {
         UUID patientId = getPatientId1();
 
         // 2. Ejercitar la class under test
-        List<Prescription> list = prescriptionDao.findAll(null, patientId, null);
+        List<Prescription> list = prescriptionDao.findAll(null, patientId, null, 1, 10, null).getItems();
 
         // 3. Postcondiciones
         assertNotNull(list);
@@ -243,7 +243,7 @@ public class PrescriptionJpaDaoTest {
         UUID randomPatient = UUID.randomUUID();
 
         // 2. Ejercitar la class under test
-        List<Prescription> list = prescriptionDao.findAll(null, randomPatient, null);
+        List<Prescription> list = prescriptionDao.findAll(null, randomPatient, null, 1, 10, null).getItems();
 
         // 3. Postcondiciones
         assertNotNull(list);
@@ -273,7 +273,7 @@ public class PrescriptionJpaDaoTest {
         UUID targetId = getPrescriptionId();
 
         // 2. Ejercitar la class under test
-        List<Prescription> result = prescriptionDao.findAll(appointmentId, patientId, false);
+        List<Prescription> result = prescriptionDao.findAll(appointmentId, patientId, false, 1, 10, null).getItems();
 
         // 3. Postcondiciones
         assertNotNull(result);
@@ -289,7 +289,7 @@ public class PrescriptionJpaDaoTest {
         UUID patientId = getPatientId1();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Prescription> page1 = prescriptionDao.findAllPaginated(null, patientId, null, 1, 1, null);
+        PaginatedResult<Prescription> page1 = prescriptionDao.findAll(null, patientId, null, 1, 1, null);
 
         // 3. Postcondiciones
         assertNotNull(page1);
@@ -306,7 +306,7 @@ public class PrescriptionJpaDaoTest {
         UUID patientId = getPatientId1();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Prescription> page2 = prescriptionDao.findAllPaginated(null, patientId, null, 2, 1, null);
+        PaginatedResult<Prescription> page2 = prescriptionDao.findAll(null, patientId, null, 2, 1, null);
 
         // 3. Postcondiciones
         assertNotNull(page2);

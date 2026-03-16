@@ -269,7 +269,7 @@ public class MedicJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        Medic medic = medicDao.findAll(null, SPECIALTY, null).stream().findFirst().orElse(null);
+        Medic medic = medicDao.findAll(null, SPECIALTY, null, 1, 10).getItems().stream().findFirst().orElse(null);
 
         //3. Postcondiciones
         assertNotNull(medic);
@@ -282,7 +282,7 @@ public class MedicJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        Medic medic = medicDao.findAll(null, SPECIALTY+INVALID_SUFFIX, null).stream().findFirst().orElse(null);
+        Medic medic = medicDao.findAll(null, SPECIALTY + INVALID_SUFFIX, null, 1, 10).getItems().stream().findFirst().orElse(null);
 
         //3. Postcondiciones
         assertNull(medic);
@@ -294,7 +294,7 @@ public class MedicJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        Medic medic = medicDao.findAll(null, null, LICENSE_NUMBER).stream().findFirst().orElse(null);
+        Medic medic = medicDao.findByLicenseNumber(LICENSE_NUMBER).orElse(null);
 
         //3. Postcondiciones
         assertNotNull(medic);
@@ -307,7 +307,7 @@ public class MedicJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        Medic medic = medicDao.findAll(null, null, LICENSE_NUMBER+INVALID_SUFFIX).stream().findFirst().orElse(null);
+        Medic medic = medicDao.findByLicenseNumber(LICENSE_NUMBER + INVALID_SUFFIX).orElse(null);
 
         //3. Postcondiciones
         assertNull(medic);
@@ -423,7 +423,7 @@ public class MedicJpaDaoTest {
         UUID medicId1 = getMedicId1();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Medic> result = medicDao.findAllPaginated(userId1, SPECIALTY, "MED123456", 1, 10);
+        PaginatedResult<Medic> result = medicDao.findAll(userId1, SPECIALTY, "MED123456", 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(result);
@@ -440,7 +440,7 @@ public class MedicJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Medic> page1 = medicDao.findAllPaginated(null, null, null, 1, 2);
+        PaginatedResult<Medic> page1 = medicDao.findAll(null, null, null, 1, 2);
 
         // 3. Postcondiciones
         assertNotNull(page1);
@@ -456,7 +456,7 @@ public class MedicJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Medic> page2 = medicDao.findAllPaginated(null, null, null, 2, 2);
+        PaginatedResult<Medic> page2 = medicDao.findAll(null, null, null, 2, 2);
 
         // 3. Postcondiciones
         assertNotNull(page2);
@@ -472,7 +472,7 @@ public class MedicJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Medic> page1 = medicDao.findAllPaginated(null, SPECIALTY, null, 1, 1);
+        PaginatedResult<Medic> page1 = medicDao.findAll(null, SPECIALTY, null, 1, 1);
 
         // 3. Postcondiciones
         assertNotNull(page1);
@@ -489,7 +489,7 @@ public class MedicJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Medic> page2 = medicDao.findAllPaginated(null, SPECIALTY, null, 2, 1);
+        PaginatedResult<Medic> page2 = medicDao.findAll(null, SPECIALTY, null, 2, 1);
 
         // 3. Postcondiciones
         assertNotNull(page2);

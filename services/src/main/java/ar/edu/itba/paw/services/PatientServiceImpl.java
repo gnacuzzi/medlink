@@ -18,7 +18,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -82,17 +81,20 @@ public class PatientServiceImpl implements PatientService {
 
         @Transactional(readOnly = true)
         @Override
-        public List<Patient> findAll(final String affiliateNumber, final String idNumber, final String coverageName) {
-                LOGGER.info("Finding all patients - affiliate: {}, idNumber: {}, coverage: {}",
-                                affiliateNumber, idNumber, coverageName);
-                List<Patient> patients = patientDao.findAll(null, affiliateNumber, idNumber, coverageName);
-                LOGGER.info("Found {} patients matching criteria", patients.size());
-                return patients;
+        public Optional<Patient> findByAffiliateNumber(String affiliateNumber) {
+                LOGGER.info("Finding patient by affiliateNumber: {}", affiliateNumber);
+                Optional<Patient> patient = patientDao.findByAffiliateNumber(affiliateNumber);
+                if (patient.isPresent()) {
+                        LOGGER.info("Found patient with affiliateNumber: {}", affiliateNumber);
+                } else {
+                        LOGGER.warn("No patient found for affiliateNumber: {}", affiliateNumber);
+                }
+                return patient;
         }
 
         @Transactional(readOnly = true)
         @Override
-        public PaginatedResult<Patient> findAllPaginated(final String affiliateNumber, final String idNumber,
+        public PaginatedResult<Patient> findAll(final String affiliateNumber, final String idNumber,
                         final String coverageName, int page, int pageSize) {
                 LOGGER.info("Finding paginated patients - affiliate: {}, idNumber: {}, coverage: {}, page: {}, pageSize: {}",
                                 affiliateNumber, idNumber, coverageName, page, pageSize);
@@ -106,10 +108,21 @@ public class PatientServiceImpl implements PatientService {
                         pageSize = PaginationConstants.DEFAULT_PAGE_SIZE;
                 }
 
-                PaginatedResult<Patient> result = patientDao.findAllPaginated(null, affiliateNumber,
+                PaginatedResult<Patient> result = patientDao.findAll(null, affiliateNumber,
                                 idNumber, coverageName, page, pageSize);
                 LOGGER.info("Found {} patients", result.getItems().size());
                 return result;
+        }
+
+        @Transactional(readOnly = true)
+        @Override
+        public boolean isAffiliateNumberInUse(String affiliateNumber, UUID excludePatientId) {
+                if (affiliateNumber == null || affiliateNumber.trim().isEmpty()) {
+                        LOGGER.info("Affiliate number is null or empty, cannot be in use");
+                        return false;
+                }
+
+                return patientDao.isAffiliateNumberTaken(affiliateNumber.trim(), excludePatientId);
         }
 
         @Transactional
@@ -125,7 +138,7 @@ public class PatientServiceImpl implements PatientService {
                                         "User with id " + userId + " does not exist");
                 }
                 User user = userOpt.get();
-                if (!patientDao.findAll(user.getId(), null, null, null).isEmpty()) {
+                if (patientDao.findByUserId(user.getId()).isPresent()) {
                         LOGGER.error("Patient with user id {} already exists", userId);
                         throw new DuplicateEntityException(
                                         "Patient with user id " + userId
@@ -190,27 +203,28 @@ public class PatientServiceImpl implements PatientService {
                 String trimmedMobile = mobile != null ? mobile.trim() : null;
                 String trimmedAffiliateNumber = affiliateNumber != null ? affiliateNumber.trim() : null;
 
-                // Busco el Patient por idNumber
-                List<Patient> existingPatients = patientDao.findAll(null, null, trimmedIdNumber, null);
-                Patient existingPatient = existingPatients.isEmpty() ? null : existingPatients.get(0);
+                Optional<User> existingUserByIdNumber = userService.findByIdNumber(trimmedIdNumber);
+                Patient existingPatient = existingUserByIdNumber
+                                .flatMap(user -> patientDao.findByUserId(user.getId()))
+                                .orElse(null);
                 if (existingPatient != null) {
                         LOGGER.info("Found existing patient with idNumber: {}, updating patient and user data",
                                         trimmedIdNumber);
-                        List<User> users = userService.findAll(null, existingPatient.getIdNumber(), null);
-                        if (users.isEmpty()) {
+                        Optional<User> existingPatientUser = userService.findByIdNumber(existingPatient.getIdNumber());
+                        if (!existingPatientUser.isPresent()) {
                                 LOGGER.error("User not found for existing patient with idNumber: {}",
                                                 existingPatient.getIdNumber());
                                 throw new UserNotFoundException("User not found for existing patient with idNumber: "
                                                 + existingPatient.getIdNumber());
                         }
-                        UUID userId = users.get(0).getId();
+                        UUID userId = existingPatientUser.get().getId();
                         userService.update(userId, firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile,
                                         locale);
 
                         Patient updatedPatient = patientDao.update(existingPatient.getId(), coverageName, coveragePlan, trimmedAffiliateNumber);
                         LOGGER.info("Successfully updated existing patient with ID: {}", existingPatient.getId());
                         return updatedPatient;
-                } else if (userService.findAll(null, trimmedIdNumber, null).isEmpty()) {
+                } else if (!existingUserByIdNumber.isPresent()) {
                         LOGGER.info("Creating new user and patient for idNumber: {}", trimmedIdNumber);
                         User newUser = userService.create(trimmedIdNumber, firstName, lastName, dateOfBirth,
                                         trimmedEmail, trimmedMobile, password, locale);
@@ -228,15 +242,9 @@ public class PatientServiceImpl implements PatientService {
 
                         return createdPatient;
                 } else {
-                        List<User> existingUsers = userService.findAll(null, trimmedIdNumber, null);
-                        if (existingUsers.isEmpty()) {
-                                LOGGER.error("User should exist but was not found with idNumber: {}", trimmedIdNumber);
-                                throw new DataInconsistencyException(
-                                                "User should exist but was not found with idNumber: "
-                                                                + trimmedIdNumber);
-                        }
                         LOGGER.info("Found existing user for idNumber: {}, creating new patient", trimmedIdNumber);
-                        User existingUser = existingUsers.get(0);
+                        User existingUser = existingUserByIdNumber.orElseThrow(() -> new DataInconsistencyException(
+                                        "User should exist but was not found with idNumber: " + trimmedIdNumber));
                         userService.update(existingUser.getId(), firstName, lastName, dateOfBirth, trimmedEmail,
                                         trimmedMobile, locale);
                         Patient createdPatient = patientDao.create(existingUser.getId(), coverageName, coveragePlan, trimmedAffiliateNumber);

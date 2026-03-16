@@ -172,7 +172,7 @@ public class PatientJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.findAll(null, AFFILIATE_NUMBER, null, null).stream().findFirst().orElse(null);
+        Patient patient = patientDao.findByAffiliateNumber(AFFILIATE_NUMBER).orElse(null);
 
         //3. Postcondiciones
         assertNotNull(patient);
@@ -185,7 +185,7 @@ public class PatientJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.findAll(null, AFFILIATE_NUMBER+INVALID_SUFFIX, null, null).stream().findFirst().orElse(null);
+        Patient patient = patientDao.findByAffiliateNumber(AFFILIATE_NUMBER + INVALID_SUFFIX).orElse(null);
 
         //3. Postcondiciones
         Assert.assertNull(patient);
@@ -197,7 +197,7 @@ public class PatientJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.findAll(null, null, ID_NUMBER, null).stream().findFirst().orElse(null);
+        Patient patient = patientDao.findAll(null, null, ID_NUMBER, null, 1, 10).getItems().stream().findFirst().orElse(null);
 
         //3. Postcondiciones
         assertNotNull(patient);
@@ -210,7 +210,7 @@ public class PatientJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.findAll(null, null, ID_NUMBER+INVALID_SUFFIX, null).stream().findFirst().orElse(null);
+        Patient patient = patientDao.findAll(null, null, ID_NUMBER + INVALID_SUFFIX, null, 1, 10).getItems().stream().findFirst().orElse(null);
 
         //3. Postcondiciones
         Assert.assertNull(patient);
@@ -222,7 +222,7 @@ public class PatientJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.findAll(null, null, null, COVERAGE_NAME).stream().findFirst().orElse(null);
+        Patient patient = patientDao.findAll(null, null, null, COVERAGE_NAME, 1, 10).getItems().stream().findFirst().orElse(null);
 
         //3. Postcondiciones
         assertNotNull(patient);
@@ -235,7 +235,7 @@ public class PatientJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.findAll(null, null, null, COVERAGE_NAME+INVALID_SUFFIX).stream().findFirst().orElse(null);
+        Patient patient = patientDao.findAll(null, null, null, COVERAGE_NAME + INVALID_SUFFIX, 1, 10).getItems().stream().findFirst().orElse(null);
 
         //3. Postcondiciones
         Assert.assertNull(patient);
@@ -370,7 +370,7 @@ public class PatientJpaDaoTest {
         UUID patientId1 = getPatientId1();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Patient> result = patientDao.findAllPaginated(userId1, "AFF123456", "DNI2345678", "HealthPlus", 1, 10);
+        PaginatedResult<Patient> result = patientDao.findAll(userId1, "AFF123456", "DNI2345678", "HealthPlus", 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(result);
@@ -387,7 +387,7 @@ public class PatientJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Patient> page1 = patientDao.findAllPaginated(null, null, null, null, 1, 2);
+        PaginatedResult<Patient> page1 = patientDao.findAll(null, null, null, null, 1, 2);
 
         // 3. Postcondiciones
         assertNotNull(page1);
@@ -403,7 +403,7 @@ public class PatientJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Patient> page2 = patientDao.findAllPaginated(null, null, null, null, 2, 2);
+        PaginatedResult<Patient> page2 = patientDao.findAll(null, null, null, null, 2, 2);
 
         // 3. Postcondiciones
         assertNotNull(page2);
@@ -419,7 +419,7 @@ public class PatientJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Patient> page1 = patientDao.findAllPaginated(null, null, null, "HealthPlus", 1, 1);
+        PaginatedResult<Patient> page1 = patientDao.findAll(null, null, null, "HealthPlus", 1, 1);
 
         // 3. Postcondiciones
         assertNotNull(page1);
@@ -436,7 +436,7 @@ public class PatientJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Patient> page2 = patientDao.findAllPaginated(null, null, null, "HealthPlus", 2, 1);
+        PaginatedResult<Patient> page2 = patientDao.findAll(null, null, null, "HealthPlus", 2, 1);
 
         // 3. Postcondiciones
         assertNotNull(page2);

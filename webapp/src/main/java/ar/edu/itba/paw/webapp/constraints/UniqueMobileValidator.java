@@ -17,6 +17,6 @@ public class UniqueMobileValidator implements ConstraintValidator<UniqueMobile, 
 
     @Override
     public boolean isValid(String mobile, ConstraintValidatorContext context) {
-        return userService.findAll(null, null, mobile).isEmpty();
+        return !userService.isMobileInUse(mobile, null);
     }
 }

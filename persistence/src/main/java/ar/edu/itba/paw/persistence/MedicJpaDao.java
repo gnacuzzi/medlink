@@ -47,32 +47,22 @@ public class MedicJpaDao implements MedicDao {
     }
 
     @Override
-    public List<Medic> findAll(UUID userId, String specialty, String licenseNumber) {
-        final StringBuilder jpql = new StringBuilder("SELECT m FROM Medic m WHERE 1=1");
-        final Map<String, Object> params = new HashMap<>();
-
-        if (userId != null) {
-            jpql.append(" AND m.user.id = :userId");
-            params.put("userId", userId);
-        }
-        if (specialty != null && !specialty.trim().isEmpty()) {
-            jpql.append(" AND LOWER(m.specialty) LIKE :specialty ESCAPE '\\'");
-            params.put("specialty", SqlLikeUtils.escapeLikePattern(specialty));
-        }
-        if (licenseNumber != null && !licenseNumber.trim().isEmpty()) {
-            jpql.append(" AND m.licenseNumber = :licenseNumber");
-            params.put("licenseNumber", licenseNumber);
+    public Optional<Medic> findByLicenseNumber(String licenseNumber) {
+        if (licenseNumber == null || licenseNumber.trim().isEmpty()) {
+            return Optional.empty();
         }
 
-        jpql.append(" ORDER BY m.createdAt DESC");
-
-        final TypedQuery<Medic> query = em.createQuery(jpql.toString(), Medic.class);
-        params.forEach(query::setParameter);
-        return query.getResultList();
+        return em.createQuery(
+                        "SELECT m FROM Medic m WHERE m.licenseNumber = :licenseNumber",
+                        Medic.class)
+                .setParameter("licenseNumber", licenseNumber.trim())
+                .getResultList()
+                .stream()
+                .findFirst();
     }
 
     @Override
-    public PaginatedResult<Medic> findAllPaginated(
+    public PaginatedResult<Medic> findAll(
             UUID userId,
             String specialty,
             String licenseNumber,
@@ -110,12 +100,13 @@ public class MedicJpaDao implements MedicDao {
         if (totalItems == 0) return new PaginatedResult<>(List.of(), 0, safeSize, safePage, 0);
 
         int totalPages = (int) Math.ceil((double) totalItems / safeSize);
+        if (safePage > totalPages) return new PaginatedResult<>(List.of(), totalItems, safeSize, safePage, totalPages);
 
         String idSql =
                 "SELECT CAST(m.id AS VARCHAR(36)) AS id " +
                         "FROM medics m INNER JOIN users u ON m.user_id = u.id" +
                         where +
-                        " ORDER BY m.created_at DESC";
+                        " ORDER BY m.created_at DESC, m.id DESC";
 
         Query idQ = em.createNativeQuery(idSql);
         params.forEach(idQ::setParameter);
@@ -130,12 +121,21 @@ public class MedicJpaDao implements MedicDao {
 
         TypedQuery<Medic> dataQ = em.createQuery(
                 "SELECT m FROM Medic m " +
-                        "WHERE m.id IN :ids " +
-                        "ORDER BY m.createdAt DESC",
+                        "WHERE m.id IN :ids",
                 Medic.class
         );
         dataQ.setParameter("ids", ids);
-        List<Medic> medics = dataQ.getResultList();
+        List<Medic> fetched = dataQ.getResultList();
+
+        Map<UUID, Medic> byId = fetched.stream()
+                .collect(java.util.stream.Collectors.toMap(Medic::getId, m -> m));
+        List<Medic> medics = new java.util.ArrayList<>(ids.size());
+        for (UUID id : ids) {
+            Medic medic = byId.get(id);
+            if (medic != null) {
+                medics.add(medic);
+            }
+        }
 
         return new PaginatedResult<>(medics, totalItems, safeSize, safePage, totalPages);
     }

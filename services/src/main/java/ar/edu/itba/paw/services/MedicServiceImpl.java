@@ -80,16 +80,20 @@ public class MedicServiceImpl implements MedicService {
 
     @Transactional(readOnly = true)
     @Override
-    public List<Medic> findAll(UUID userId, String specialty, String licenseNumber) {
-        LOGGER.info("Finding all medics - userId: {}, specialty: {}, licenseNumber: {}", userId, specialty, licenseNumber);
-        List<Medic> medics = medicDao.findAll(userId, specialty, licenseNumber);
-        LOGGER.info("Found {} medics matching criteria", medics.size());
-        return medics;
+    public Optional<Medic> findByLicenseNumber(String licenseNumber) {
+        LOGGER.info("Finding medic by license number: {}", licenseNumber);
+        Optional<Medic> medicOpt = medicDao.findByLicenseNumber(licenseNumber);
+        if (medicOpt.isPresent()) {
+            LOGGER.info("Found medic with ID: {} for license number: {}", medicOpt.get().getId(), licenseNumber);
+        } else {
+            LOGGER.warn("No medic found for license number: {}", licenseNumber);
+        }
+        return medicOpt;
     }
 
     @Transactional(readOnly = true)
     @Override
-    public PaginatedResult<Medic> findAllPaginated(UUID userId, String specialty, String licenseNumber, int page,
+    public PaginatedResult<Medic> findAll(UUID userId, String specialty, String licenseNumber, int page,
             int pageSize) {
         LOGGER.info("Finding paginated medics - userId: {}, specialty: {}, licenseNumber: {}, page: {}, pageSize: {}", 
                    userId, specialty, licenseNumber, page, pageSize);
@@ -101,7 +105,7 @@ public class MedicServiceImpl implements MedicService {
             LOGGER.warn("Invalid page size {} provided, defaulting to {}", pageSize, PaginationConstants.DEFAULT_PAGE_SIZE);
             pageSize = PaginationConstants.DEFAULT_PAGE_SIZE;
         }
-        PaginatedResult<Medic> result = medicDao.findAllPaginated(userId, specialty, licenseNumber, page, pageSize);
+        PaginatedResult<Medic> result = medicDao.findAll(userId, specialty, licenseNumber, page, pageSize);
         LOGGER.info("Found {} medics", result.getItems().size());
         return result;
     }
@@ -122,7 +126,7 @@ public class MedicServiceImpl implements MedicService {
         }
         User user = userOpt.get();
 
-        if (!medicDao.findAll(user.getId(), null, null).isEmpty()) {
+        if (medicDao.findByUserId(user.getId()).isPresent()) {
             LOGGER.error("Medic with user id {} already exists", userId.toString());
             throw new DuplicateEntityException(
                     "Medic with user id " + userId.toString() + " already exists");
@@ -223,18 +227,17 @@ public class MedicServiceImpl implements MedicService {
          * - If user does not exist, create both user and medic
          */
 
-        List<Medic> existingMedics = medicDao.findAll(null, null, trimmedLicenseNumber);
-        Medic existingMedic = existingMedics.isEmpty() ? null : existingMedics.get(0);
+        Medic existingMedic = medicDao.findByLicenseNumber(trimmedLicenseNumber).orElse(null);
         if (existingMedic != null) {
             LOGGER.info("Found existing medic with license: {}, updating medic and user data", trimmedLicenseNumber);
-            List<User> users = userService.findAll(null, existingMedic.getIdNumber(), null);
-            if (users.isEmpty()) {
+            Optional<User> existingMedicUser = userService.findByIdNumber(existingMedic.getIdNumber());
+            if (!existingMedicUser.isPresent()) {
                 LOGGER.error("User not found for existing medic with idNumber: {}",
                         existingMedic.getIdNumber());
                 throw new UserNotFoundException(
                         "User not found for existing medic with idNumber: " + existingMedic.getIdNumber());
             }
-            UUID userId = users.get(0).getId();
+            UUID userId = existingMedicUser.get().getId();
             userService.update(userId, firstName, lastName, dateOfBirth, trimmedEmail, trimmedMobile, locale);
 
             Medic updatedMedic = medicDao.update(existingMedic.getId(), trimmedLicenseNumber, trimmedSpecialty, 
@@ -249,8 +252,7 @@ public class MedicServiceImpl implements MedicService {
             LOGGER.info("Successfully updated existing medic with ID: {}", existingMedic.getId());
             return updatedMedic;
         } else {
-            final List<User> existingUsers = userService.findAll(null, trimmedIdNumber, null);
-            final User existingUser = existingUsers.isEmpty() ? null : existingUsers.get(0);
+            final User existingUser = userService.findByIdNumber(trimmedIdNumber).orElse(null);
             if (existingUser == null) {
                 LOGGER.info("Creating new user and medic for idNumber: {}", trimmedIdNumber);
                 User newUser = userService.create(trimmedIdNumber, firstName, lastName, dateOfBirth, trimmedEmail,
@@ -371,21 +373,9 @@ public class MedicServiceImpl implements MedicService {
             return false;
         }
 
-        List<Medic> medics = medicDao.findAll(null, null, licenseNumber.trim());
-
-        // If no medics found with this license number, it's not in use
-        if (medics.isEmpty()) {
-            return false;
-        }
-
-        // If we found medics, check if any of them is different from the excluded one
-        for (Medic medic : medics) {
-            if (!medic.getId().equals(excludeMedicId)) {
-                return true;
-            }
-        }
-
-        return false;
+        return medicDao.findByLicenseNumber(licenseNumber.trim())
+                .map(medic -> !medic.getId().equals(excludeMedicId))
+                .orElse(false);
     }
 
 }

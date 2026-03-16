@@ -38,7 +38,7 @@ public class PatientsApiController {
 
         // No filtramos por ahora: affiliateNumber, idNumber, coverageName -> null
         final PaginatedResult<Patient> result =
-                patientService.findAllPaginated(null, null, null, page, pageSize);
+                patientService.findAll(null, null, null, page, pageSize);
 
         if (result.isEmpty()) {
             return Response.noContent().build();

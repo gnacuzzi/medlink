@@ -13,7 +13,6 @@ import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -95,7 +94,7 @@ public class PatientServiceImplTest {
         Patient existingPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
         
         when(userServiceMock.findById(userId)).thenReturn(Optional.of(user));
-        when(patientDaoMock.findAll(userId, null, null, null)).thenReturn(List.of(existingPatient));
+        when(patientDaoMock.findByUserId(userId)).thenReturn(Optional.of(existingPatient));
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
         DuplicateEntityException e = assertThrows(DuplicateEntityException.class, () ->
@@ -115,7 +114,7 @@ public class PatientServiceImplTest {
         Patient expectedPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
         
         when(userServiceMock.findById(userId)).thenReturn(Optional.of(user));
-        when(patientDaoMock.findAll(userId, null, null, null)).thenReturn(List.of());
+        when(patientDaoMock.findByUserId(userId)).thenReturn(Optional.empty());
         when(patientDaoMock.create(eq(userId), eq(COVERAGE_NAME), eq(COVERAGE_PLAN), eq(AFFILIATE_NUMBER))).thenReturn(expectedPatient);
         
         // 2. Ejercitar la class under test
@@ -213,8 +212,8 @@ public class PatientServiceImplTest {
         Patient updatedPatient = new Patient(user, "New Coverage", "New Plan", "99999999");
         updatedPatient.setId(existingPatient.getId());
         
-        when(patientDaoMock.findAll(null, null, ID_NUMBER, null)).thenReturn(List.of(existingPatient));
-        when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of(user));
+        when(userServiceMock.findByIdNumber(ID_NUMBER)).thenReturn(Optional.of(user));
+        when(patientDaoMock.findByUserId(user.getId())).thenReturn(Optional.of(existingPatient));
         when(patientDaoMock.update(eq(existingPatient.getId()), eq("New Coverage"), eq("New Plan"), eq("99999999"))).thenReturn(updatedPatient);
         
         // 2. Ejercitar la class under test
@@ -238,8 +237,7 @@ public class PatientServiceImplTest {
         Patient newPatient = new Patient(newUser, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
         newPatient.setId(UUID.randomUUID());
         
-        when(patientDaoMock.findAll(null, null, ID_NUMBER, null)).thenReturn(List.of());
-        when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of());
+        when(userServiceMock.findByIdNumber(ID_NUMBER)).thenReturn(Optional.empty());
         when(userServiceMock.create(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, "password", "en")).thenReturn(newUser);
         when(patientDaoMock.create(eq(newUser.getId()), eq(COVERAGE_NAME), eq(COVERAGE_PLAN), eq(AFFILIATE_NUMBER))).thenReturn(newPatient);
         
@@ -265,8 +263,8 @@ public class PatientServiceImplTest {
         Patient newPatient = new Patient(existingUser, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
         newPatient.setId(UUID.randomUUID());
         
-        when(patientDaoMock.findAll(null, null, ID_NUMBER, null)).thenReturn(List.of());
-        when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of(existingUser));
+        when(userServiceMock.findByIdNumber(ID_NUMBER)).thenReturn(Optional.of(existingUser));
+        when(patientDaoMock.findByUserId(userId)).thenReturn(Optional.empty());
         when(patientDaoMock.create(eq(userId), eq(COVERAGE_NAME), eq(COVERAGE_PLAN), eq(AFFILIATE_NUMBER))).thenReturn(newPatient);
         
         // 2. Ejercitar la class under test
@@ -291,8 +289,8 @@ public class PatientServiceImplTest {
         Patient existingPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
         existingPatient.setId(UUID.randomUUID());
         
-        when(patientDaoMock.findAll(null, null, ID_NUMBER, null)).thenReturn(List.of(existingPatient));
-        when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of()); // User no encontrado
+        when(userServiceMock.findByIdNumber(ID_NUMBER)).thenReturn(Optional.of(user), Optional.empty());
+        when(patientDaoMock.findByUserId(userId)).thenReturn(Optional.of(existingPatient));
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
         UserNotFoundException e = assertThrows(UserNotFoundException.class, () ->
@@ -316,8 +314,7 @@ public class PatientServiceImplTest {
         Patient newPatient = new Patient(newUser, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
         newPatient.setId(UUID.randomUUID());
         
-        when(patientDaoMock.findAll(null, null, ID_NUMBER, null)).thenReturn(List.of());
-        when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of());
+        when(userServiceMock.findByIdNumber(ID_NUMBER)).thenReturn(Optional.empty());
         when(userServiceMock.create(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, "password", "en")).thenReturn(newUser);
         when(patientDaoMock.create(eq(newUser.getId()), eq(COVERAGE_NAME), eq(COVERAGE_PLAN), eq(AFFILIATE_NUMBER))).thenReturn(newPatient);
         

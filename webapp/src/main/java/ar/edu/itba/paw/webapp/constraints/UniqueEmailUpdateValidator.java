@@ -38,8 +38,8 @@ public class UniqueEmailUpdateValidator implements ConstraintValidator<UniqueEma
                 LOGGER.debug("Current user: {}", pawUserDetails.getUsername());
                 
                 // Get the user ID from the username (email) since PawUserDetails doesn't have getUserId()
-                UUID currentUserId = userService.findAll(pawUserDetails.getUsername(), null, null)
-                    .stream().findFirst().map(user -> user.getId()).orElse(null);
+                UUID currentUserId = userService.findByEmail(pawUserDetails.getUsername())
+                    .map(user -> user.getId()).orElse(null);
                 
                 if (currentUserId != null) {
                     LOGGER.debug("Current user ID: {}", currentUserId);
@@ -51,11 +51,11 @@ public class UniqueEmailUpdateValidator implements ConstraintValidator<UniqueEma
         } catch (Exception e) {
             LOGGER.warn("Error getting current user context: {}", e.getMessage());
             // If we can't get the current user, fall back to checking if email exists at all
-            return userService.findAll(email, null, null).isEmpty();
+            return !userService.isEmailInUse(email, null);
         }
 
         // Fallback: check if email exists at all
         LOGGER.debug("Fallback: checking if email exists at all");
-        return userService.findAll(email, null, null).isEmpty();
+        return !userService.isEmailInUse(email, null);
     }
 }

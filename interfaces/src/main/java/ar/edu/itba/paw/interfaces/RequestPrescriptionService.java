@@ -12,12 +12,12 @@ import java.util.UUID;
 public interface RequestPrescriptionService {
     RequestPrescription requestRefill(UUID oldPrescriptionId, UUID patientId, String patientReason);
 
-    PaginatedResult<RequestPrescription> findAllPaginated(UUID patientId,
-                                                          UUID medicId,
-                                                          UUID oldPrescriptionId,
-                                                          RequestPrescriptionStatus status,
-                                                          int page,
-                                                          int pageSize);
+    PaginatedResult<RequestPrescription> findAll(UUID patientId,
+                                                 UUID medicId,
+                                                 UUID oldPrescriptionId,
+                                                 RequestPrescriptionStatus status,
+                                                 int page,
+                                                 int pageSize);
 
     PaginatedResult<RequestPrescription> findApprovedAndRejectedPaginated(UUID patientId,
                                                           UUID medicId,

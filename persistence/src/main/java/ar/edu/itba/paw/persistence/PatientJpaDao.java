@@ -50,36 +50,22 @@ public class PatientJpaDao implements PatientDao {
     }
 
     @Override
-    public List<Patient> findAll(UUID userId, String affiliateNumber, String idNumber, String coverageName) {
-        final StringBuilder jpql = new StringBuilder("SELECT p FROM Patient p WHERE 1=1");
-        final Map<String, Object> params = new HashMap<>();
-
-        if (userId != null) {
-            jpql.append(" AND p.user.id = :userId");
-            params.put("userId", userId);
-        }
-        if (affiliateNumber != null && !affiliateNumber.trim().isEmpty()) {
-            jpql.append(" AND LOWER(p.affiliateNumber) LIKE :affiliateNumber ESCAPE '\\'");
-            params.put("affiliateNumber", SqlLikeUtils.escapeLikePattern(affiliateNumber));
-        }
-        if (idNumber != null && !idNumber.trim().isEmpty()) {
-            jpql.append(" AND LOWER(p.user.idNumber) LIKE :idNumber ESCAPE '\\'");
-            params.put("idNumber", SqlLikeUtils.escapeLikePattern(idNumber));
-        }
-        if (coverageName != null && !coverageName.trim().isEmpty()) {
-            jpql.append(" AND LOWER(p.coverageName) LIKE :coverageName ESCAPE '\\'");
-            params.put("coverageName", SqlLikeUtils.escapeLikePattern(coverageName));
+    public Optional<Patient> findByAffiliateNumber(String affiliateNumber) {
+        if (affiliateNumber == null || affiliateNumber.trim().isEmpty()) {
+            return Optional.empty();
         }
 
-        jpql.append(" ORDER BY p.user.lastName, p.user.firstName");
-
-        final TypedQuery<Patient> query = em.createQuery(jpql.toString(), Patient.class);
-        params.forEach(query::setParameter);
-        return query.getResultList();
+        return em.createQuery(
+                        "SELECT p FROM Patient p WHERE p.affiliateNumber = :affiliateNumber",
+                        Patient.class)
+                .setParameter("affiliateNumber", affiliateNumber.trim())
+                .getResultList()
+                .stream()
+                .findFirst();
     }
 
     @Override
-    public PaginatedResult<Patient> findAllPaginated(
+    public PaginatedResult<Patient> findAll(
             UUID userId,
             String affiliateNumber,
             String idNumber,
@@ -122,12 +108,13 @@ public class PatientJpaDao implements PatientDao {
         if (totalItems == 0) return new PaginatedResult<>(List.of(), 0, safeSize, safePage, 0);
 
         int totalPages = (int) Math.ceil((double) totalItems / safeSize);
+        if (safePage > totalPages) return new PaginatedResult<>(List.of(), totalItems, safeSize, safePage, totalPages);
 
         String idSql =
                 "SELECT CAST(p.id AS VARCHAR(36)) AS id " +
                         "FROM patients p INNER JOIN users u ON p.user_id = u.id" +
                         where +
-                        " ORDER BY p.created_at DESC";
+                        " ORDER BY p.created_at DESC, p.id DESC";
 
         Query idQ = em.createNativeQuery(idSql);
         params.forEach(idQ::setParameter);
@@ -141,12 +128,21 @@ public class PatientJpaDao implements PatientDao {
 
         TypedQuery<Patient> dataQ = em.createQuery(
                 "SELECT p FROM Patient p " +
-                        "WHERE p.id IN :ids " +
-                        "ORDER BY p.createdAt DESC",
+                        "WHERE p.id IN :ids",
                 Patient.class
         );
         dataQ.setParameter("ids", ids);
-        List<Patient> patients = dataQ.getResultList();
+        List<Patient> fetched = dataQ.getResultList();
+
+        Map<UUID, Patient> byId = fetched.stream()
+                .collect(java.util.stream.Collectors.toMap(Patient::getId, p -> p));
+        List<Patient> patients = new java.util.ArrayList<>(ids.size());
+        for (UUID id : ids) {
+            Patient patient = byId.get(id);
+            if (patient != null) {
+                patients.add(patient);
+            }
+        }
 
         return new PaginatedResult<>(patients, totalItems, safeSize, safePage, totalPages);
     }
@@ -189,5 +185,24 @@ public class PatientJpaDao implements PatientDao {
         if (patient != null) {
             em.remove(patient);
         }
+    }
+
+    @Override
+    public boolean isAffiliateNumberTaken(String affiliateNumber, UUID excludePatientId) {
+        if (affiliateNumber == null || affiliateNumber.trim().isEmpty()) {
+            return false;
+        }
+
+        Long count = em.createQuery(
+                        "SELECT COUNT(p) " +
+                                "FROM Patient p " +
+                                "WHERE p.affiliateNumber = :affiliateNumber " +
+                                "AND (:excludeId IS NULL OR p.id <> :excludeId)",
+                        Long.class)
+                .setParameter("affiliateNumber", affiliateNumber.trim())
+                .setParameter("excludeId", excludePatientId)
+                .getSingleResult();
+
+        return count != null && count > 0;
     }
 }

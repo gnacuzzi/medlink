@@ -3,14 +3,15 @@ package ar.edu.itba.paw.interfaces;
 import ar.edu.itba.paw.model.User;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface UserService {
         Optional<User> findById(UUID id);
 
-        List<User> findAll(String email, String idNumber, String mobile);
+        Optional<User> findByEmail(String email);
+
+        Optional<User> findByIdNumber(String idNumber);
 
         boolean isPatient(UUID id);
 
@@ -25,6 +26,8 @@ public interface UserService {
         boolean isEmailInUse(String email, UUID excludeUserId);
 
         boolean isMobileInUse(String mobile, UUID excludeUserId);
+
+        boolean isIdNumberInUse(String idNumber, UUID excludeUserId);
 
         void delete(UUID id);
 }

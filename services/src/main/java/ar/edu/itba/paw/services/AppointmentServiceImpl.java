@@ -418,8 +418,8 @@ public class AppointmentServiceImpl implements AppointmentService {
 
         LocalDateTime startOfDay = date.atStartOfDay();
         LocalDateTime endOfDay = date.atTime(23, 59, 59);
-        List<Appointment> medicsAppointments = appointmentDao.findAll(medicId, null, startOfDay, endOfDay, false);
-        List<Appointment> patientsAppointments = appointmentDao.findAll(null, patientId, patientFrom, patientTo, false);
+        List<Appointment> medicsAppointments = appointmentDao.findInRange(medicId, null, startOfDay, endOfDay, false);
+        List<Appointment> patientsAppointments = appointmentDao.findInRange(null, patientId, patientFrom, patientTo, false);
 
         long durationMinutes = toMinutes(medicService.getAppointmentDuration(medicId));
         if (durationMinutes <= 0) {

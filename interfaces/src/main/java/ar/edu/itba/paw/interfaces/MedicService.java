@@ -17,9 +17,9 @@ public interface MedicService {
 
         Optional<Medic> findByEmail(String email);
 
-        List<Medic> findAll(UUID userId, String specialty, String licenseNumber);
+        Optional<Medic> findByLicenseNumber(String licenseNumber);
 
-        PaginatedResult<Medic> findAllPaginated(UUID userId, String specialty, String licenseNumber, int page,
+        PaginatedResult<Medic> findAll(UUID userId, String specialty, String licenseNumber, int page,
                         int pageSize);
 
         Medic create(UUID userId, String licenseNumber, String specialty);

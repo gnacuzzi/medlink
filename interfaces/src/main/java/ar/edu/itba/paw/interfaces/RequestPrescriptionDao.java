@@ -11,7 +11,7 @@ public interface RequestPrescriptionDao {
 
     Optional<RequestPrescription> findById(UUID id);
 
-    PaginatedResult<RequestPrescription> findAllPaginated(UUID patientId, UUID medicId, UUID oldPrescriptionId, RequestPrescriptionStatus status, int page, int pageSize);
+    PaginatedResult<RequestPrescription> findAll(UUID patientId, UUID medicId, UUID oldPrescriptionId, RequestPrescriptionStatus status, int page, int pageSize);
 
     PaginatedResult<RequestPrescription> findApprovedAndRejectedPaginated(UUID patientId,
                                                                           UUID medicId,

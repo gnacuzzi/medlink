@@ -12,9 +12,9 @@ import java.util.UUID;
 public interface ExamService {
         Optional<Exam> findById(UUID id);
 
-        List<Exam> findAll(UUID appointmentId, UUID patientId, String type, ExamStatus status);
+        List<Exam> findByAppointmentId(UUID appointmentId);
 
-        PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, UUID medicId, 
+        PaginatedResult<Exam> findAll(UUID appointmentId, UUID patientId, String type, UUID medicId,
                         ExamStatus status, int page, int pageSize);
 
         long countPendingExamsByMedic(UUID medicId);

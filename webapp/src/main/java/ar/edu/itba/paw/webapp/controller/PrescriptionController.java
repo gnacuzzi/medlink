@@ -92,7 +92,7 @@ public class PrescriptionController {
         LOGGER.info("Querying prescriptions - effectivePatientId: {}, medicId param: {}, page: {}, size:{}",
                 effectivePatientId, medicId, safePage, safeSize);
 
-        final PaginatedResult<Prescription> pageResult = prescriptionService.findAllPaginated(
+        final PaginatedResult<Prescription> pageResult = prescriptionService.findAll(
                 null,
                 effectivePatientId,
                 null,

@@ -58,9 +58,7 @@ public class GlobalModel {
         final Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth != null && auth.isAuthenticated()) {
             final String username = auth.getName();
-            // Use UserService to fetch the full User by email
-            User user = userService.findAll(username, null, null).stream().findFirst().orElse(null);
-            return Optional.ofNullable(user);
+            return userService.findByEmail(username);
         }
         return Optional.empty();
     }

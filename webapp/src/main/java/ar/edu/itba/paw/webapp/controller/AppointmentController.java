@@ -172,7 +172,7 @@ public class AppointmentController {
                 appointment.getAppointmentAt());
 
         // Get exams associated with this appointment
-        final List<Exam> appointmentExams = examService.findAll(id, null, null, null);
+        final List<Exam> appointmentExams = examService.findByAppointmentId(id);
         LOGGER.info("Found {} exams associated with appointment {}", appointmentExams.size(), id);
 
         final ModelAndView mav = new ModelAndView("appointment");
@@ -220,7 +220,7 @@ public class AppointmentController {
 
             PaginatedResult<Medic> paginatedMedics;
             if (showAll) {
-                paginatedMedics = medicService.findAllPaginated(null, specialty, licenseNumber, page, size);
+                paginatedMedics = medicService.findAll(null, specialty, licenseNumber, page, size);
                 LOGGER.info("Loading all available medics for patient {}", roleId);
             } else {
                 paginatedMedics = appointmentService.findMedicsByPatient(roleId, specialty, licenseNumber, page,
@@ -243,7 +243,7 @@ public class AppointmentController {
 
             PaginatedResult<Patient> paginatedPatients;
             if (showAll) {
-                paginatedPatients = patientService.findAllPaginated(
+                paginatedPatients = patientService.findAll(
                         affiliateNumber, idNumber, coverageName, page, size);
                 LOGGER.info("Loading all available patients for medic {}", roleId);
             } else {

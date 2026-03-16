@@ -30,20 +30,15 @@ public class UniqueAffiliateNumberUpdateValidator implements ConstraintValidator
                 ar.edu.itba.paw.webapp.auth.PawUserDetails pawUserDetails = (ar.edu.itba.paw.webapp.auth.PawUserDetails) auth
                         .getPrincipal();
                 UUID currentPatientId = pawUserDetails.getRoleId();
-
-                // PatientService doesn't have isAffiliateNumberInUse, so we need to check
-                // manually
-                var patients = patientService.findAll(affiliateNumber, null, null);
-                return patients.stream().noneMatch(patient -> patient.getAffiliateNumber().equals(affiliateNumber) &&
-                        !patient.getId().equals(currentPatientId));
+                return !patientService.isAffiliateNumberInUse(affiliateNumber, currentPatientId);
             }
         } catch (Exception e) {
             // If we can't get the current patient, fall back to checking if affiliate
             // number exists at all
-            return patientService.findAll(affiliateNumber, null, null).isEmpty();
+            return !patientService.isAffiliateNumberInUse(affiliateNumber, null);
         }
 
         // Fallback: check if affiliate number exists at all
-        return patientService.findAll(affiliateNumber, null, null).isEmpty();
+        return !patientService.isAffiliateNumberInUse(affiliateNumber, null);
     }
 }

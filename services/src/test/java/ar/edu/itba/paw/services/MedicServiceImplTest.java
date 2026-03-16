@@ -12,7 +12,6 @@ import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -91,7 +90,7 @@ public class MedicServiceImplTest {
         Medic existingMedic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
         
         when(userServiceMock.findById(userId)).thenReturn(Optional.of(user));
-        when(medicDaoMock.findAll(userId, null, null)).thenReturn(List.of(existingMedic));
+        when(medicDaoMock.findByUserId(userId)).thenReturn(Optional.of(existingMedic));
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
         DuplicateEntityException e = assertThrows(DuplicateEntityException.class, () ->
@@ -113,7 +112,7 @@ public class MedicServiceImplTest {
         Medic expectedMedic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
         
         when(userServiceMock.findById(userId)).thenReturn(Optional.of(user));
-        when(medicDaoMock.findAll(userId, null, null)).thenReturn(List.of());
+        when(medicDaoMock.findByUserId(userId)).thenReturn(Optional.empty());
         when(medicDaoMock.create(eq(userId), eq(LICENSE_NUMBER), eq(SPECIALTY))).thenReturn(expectedMedic);
         
         // 2. Ejercitar la class under test
@@ -218,8 +217,8 @@ public class MedicServiceImplTest {
         Medic updatedMedic = new Medic(user, LICENSE_NUMBER, newSpecialty);
         updatedMedic.setId(existingMedic.getId());
         
-        when(medicDaoMock.findAll(null, null, LICENSE_NUMBER)).thenReturn(List.of(existingMedic));
-        when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of(user));
+        when(medicDaoMock.findByLicenseNumber(LICENSE_NUMBER)).thenReturn(Optional.of(existingMedic));
+        when(userServiceMock.findByIdNumber(ID_NUMBER)).thenReturn(Optional.of(user));
         when(medicDaoMock.update(eq(existingMedic.getId()), eq(LICENSE_NUMBER), eq(newSpecialty), eq((String) null), eq((String) null), eq((String) null), eq((String) null))).thenReturn(updatedMedic);
         when(medicDaoMock.updateOfficeData(eq(existingMedic.getId()), eq("medicoffice"), eq("Av. Example 123"), eq("City"), eq("12345"), eq("Country"), eq(java.time.LocalTime.of(0,30)))).thenReturn(updatedMedic);
         
@@ -244,8 +243,8 @@ public class MedicServiceImplTest {
         Medic newMedic = new Medic(newUser, LICENSE_NUMBER, SPECIALTY);
         newMedic.setId(UUID.randomUUID());
         
-        when(medicDaoMock.findAll(null, null, LICENSE_NUMBER)).thenReturn(List.of());
-        when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of());
+        when(medicDaoMock.findByLicenseNumber(LICENSE_NUMBER)).thenReturn(Optional.empty());
+        when(userServiceMock.findByIdNumber(ID_NUMBER)).thenReturn(Optional.empty());
         when(userServiceMock.create(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, "password", "en")).thenReturn(newUser);
         when(medicDaoMock.create(eq(newUser.getId()), eq(LICENSE_NUMBER), eq(SPECIALTY))).thenReturn(newMedic);
         
@@ -271,8 +270,8 @@ public class MedicServiceImplTest {
         Medic newMedic = new Medic(existingUser, LICENSE_NUMBER, SPECIALTY);
         newMedic.setId(UUID.randomUUID());
         
-        when(medicDaoMock.findAll(null, null, LICENSE_NUMBER)).thenReturn(List.of());
-        when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of(existingUser));
+        when(medicDaoMock.findByLicenseNumber(LICENSE_NUMBER)).thenReturn(Optional.empty());
+        when(userServiceMock.findByIdNumber(ID_NUMBER)).thenReturn(Optional.of(existingUser));
         when(medicDaoMock.create(eq(userId), eq(LICENSE_NUMBER), eq(SPECIALTY))).thenReturn(newMedic);
         
         // 2. Ejercitar la class under test
@@ -297,8 +296,8 @@ public class MedicServiceImplTest {
         Medic existingMedic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
         existingMedic.setId(UUID.randomUUID());
         
-        when(medicDaoMock.findAll(null, null, LICENSE_NUMBER)).thenReturn(List.of(existingMedic));
-        when(userServiceMock.findAll(null, ID_NUMBER, null)).thenReturn(List.of()); // User no encontrado
+        when(medicDaoMock.findByLicenseNumber(LICENSE_NUMBER)).thenReturn(Optional.of(existingMedic));
+        when(userServiceMock.findByIdNumber(ID_NUMBER)).thenReturn(Optional.empty());
         
         // 2. Ejercitar la class under test y 3. Postcondiciones
         UserNotFoundException e = assertThrows(UserNotFoundException.class, () ->

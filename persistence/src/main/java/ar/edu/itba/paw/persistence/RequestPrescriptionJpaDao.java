@@ -34,7 +34,7 @@ public class RequestPrescriptionJpaDao implements RequestPrescriptionDao {
     }
 
     @Override
-    public PaginatedResult<RequestPrescription> findAllPaginated(
+    public PaginatedResult<RequestPrescription> findAll(
             UUID patientId,
             UUID medicId,
             UUID oldPrescriptionId,
