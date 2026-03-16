@@ -795,28 +795,6 @@ Authorization: Bearer {token}
 }
 ```
 
-### Solicitar Refill - `POST /prescriptions/{prescriptionId}/refills`
-
-- Comment de Lauti: esto no lo estamos usando, no?
-- Lo agregué por las dudas porque lo vi en el PrescriptionController
-
-```http
-POST /prescriptions/{prescriptionId}/refills HTTP/1.1
-Content-Type: application/json
-Authorization: Bearer {token}
-```
-
-```json
-{
-  "oldPrescriptionId": "b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
-  "patientId": "b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
-  "patientReason": "Example reason"
-}
-```
-
-- 200 OK: refill solicitado correctamente.
-- 404 Not Found: prescription, oldPrescription o patient no encontrados.
-
 ---
 
 ## Recurso Prescription Request (RequestPrescription)
@@ -920,6 +898,136 @@ Authorization: Bearer {token}
   "doctorNotes": "No corresponde renovación sin consulta presencial."
 }
 ```
+
+---
+## Recurso Schedule
+
+Franja horaria recurrente de atención de un médico.
+
+Se modela como un recurso asociado a un `medic` y se accede a través de la
+colección `/medics/{medicId}/schedules`.
+
+Cada `schedule` posee un identificador propio (`scheduleId`, UUID) que permite
+referenciarlo de forma directa para operaciones sobre la entidad, como su eliminación.
+
+---
+
+## Representación
+
+```json
+{
+  "id": "c1111111-2222-3333-4444-555555555555",
+  "weekday": "MONDAY",
+  "startTime": "09:00:00",
+  "endTime": "12:00:00",
+  "createdAt": "2025-03-07T09:00:00Z",
+  "updatedAt": "2025-03-07T09:00:00Z",
+  "medic": {
+    "id": "a2b3c4d5-1111-2222-3333-444455556666",
+    "links": {
+      "self": "/medics/a2b3c4d5-1111-2222-3333-444455556666"
+    }
+  },
+  "links": {
+    "self": "/schedules/c1111111-2222-3333-4444-555555555555",
+    "medic": "/medics/a2b3c4d5-1111-2222-3333-444455556666"
+  }
+}
+```
+
+### Listar schedules de un médico - `GET /medics/{medicId}/schedules`
+Devuelve todas las franjas horarias configuradas para un médico.
+
+#### Request
+```http
+GET /medics/{medicId}/schedules HTTP/1.1
+Accept: application/json
+Authorization: Bearer {token}
+```
+
+#### Response 200
+Cuerpo: array de schedules.
+
+```json
+[
+  {
+    "id": "c1111111-2222-3333-4444-555555555555",
+    "weekday": "MONDAY",
+    "startTime": "09:00:00",
+    "endTime": "12:00:00",
+    "links": {
+      "self": "/schedules/c1111111-2222-3333-4444-555555555555",
+      "medic": "/medics/a2b3c4d5-1111-2222-3333-444455556666"
+    }
+  },
+  {
+    "id": "c2222222-3333-4444-5555-666666666666",
+    "weekday": "WEDNESDAY",
+    "startTime": "09:00:00",
+    "endTime": "12:00:00",
+    "links": {
+      "self": "/schedules/c2222222-3333-4444-5555-666666666666",
+      "medic": "/medics/a2b3c4d5-1111-2222-3333-444455556666"
+    }
+  }
+]
+```
+- 200 OK: lista de schedules del médico
+- 404 Not Found: médico inexistente
+
+### Crear schedules para un médico - `POST /medics/{medicId}/schedules`
+Crea una o más franjas horarias recurrentes para un médico.
+```http
+POST /medics/{medicId}/schedules HTTP/1.1
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {token}
+```
+
+```json
+{
+  "weekdays": ["MONDAY", "WEDNESDAY", "FRIDAY"],
+  "startTime": "09:00:00",
+  "endTime": "12:00:00"
+}
+```
+
+#### Response 201 Created
+```json
+[
+  {
+    "id": "c1111111-2222-3333-4444-555555555555",
+    "weekday": "MONDAY",
+    "startTime": "09:00:00",
+    "endTime": "12:00:00",
+    "links": {
+      "self": "/schedules/c1111111-2222-3333-4444-555555555555",
+      "medic": "/medics/a2b3c4d5-1111-2222-3333-444455556666"
+    }
+  },
+  {
+    "id": "c2222222-3333-4444-5555-666666666666",
+    "weekday": "WEDNESDAY",
+    "startTime": "09:00:00",
+    "endTime": "12:00:00",
+    "links": {
+      "self": "/schedules/c2222222-3333-4444-5555-666666666666",
+      "medic": "/medics/a2b3c4d5-1111-2222-3333-444455556666"
+    }
+  }
+]
+```
+
+### Eliminar schedule – `DELETE /schedules/{scheduleId}`
+Elimina una franja horaria específica.
+
+#### Request
+```http
+DELETE /schedules/{scheduleId} HTTP/1.1
+Authorization: Bearer {token}
+```
+- 204 No Content: eliminado correctamente 
+- 404 Not Found: no existe
 
 ---
 

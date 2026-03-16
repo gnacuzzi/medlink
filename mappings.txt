@@ -5,7 +5,7 @@ HomeController - No hace falta
 MedicController - LISTO
 PatientController - LISTO
 ProfileController - LISTO
-ScheduleController - NO HAY NADA
+ScheduleController - LISTO
 AppointmentController - LISTO
 PrescriptionController - LISTO
 RequestPrescriptionController - LISTO
