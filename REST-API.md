@@ -525,24 +525,15 @@ Entidad fuerte que relaciona un `medic` y un `patient`.
   "reason": "Control anual",
   "status": "SCHEDULED",
   "medic": {
-    "id": "a2b3c4d5-1111-2222-3333-444455556666",
-    "firstName": "Ana",
-    "lastName": "García",
-    "specialty": "Cardiología",
-    "links": {
-      "self": "/medics/a2b3c4d5-1111-2222-3333-444455556666"
-    }
+    "id": "a2b3c4d5-1111-2222-3333-444455556666"
   },
   "patient": {
-    "id": "b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
-    "firstName": "Juan",
-    "lastName": "Pérez",
-    "links": {
-      "self": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc"
-    }
+    "id": "b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc"
   },
   "links": {
     "self": "/appointments/4a8f1c10-3b44-4b36-a5e4-5e5a8c540001",
+    "medic": "/medics/a2b3c4d5-1111-2222-3333-444455556666",
+    "patient": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
     "exams": "/appointments/4a8f1c10-3b44-4b36-a5e4-5e5a8c540001/exams",
     "prescriptions": "/appointments/4a8f1c10-3b44-4b36-a5e4-5e5a8c540001/prescriptions"
   }
@@ -608,16 +599,10 @@ Exámenes pedidos por un medic para un patient. Es entidad fuerte (`examId`), y 
   "status": "PENDING_RESULTS",
   "appointmentId": "4a8f1c10-3b44-4b36-a5e4-5e5a8c540001",
   "patient": {
-    "id": "b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
-    "links": {
-      "self": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc"
-    }
+    "id": "b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc"
   },
   "medic": {
-    "id": "a2b3c4d5-1111-2222-3333-444455556666",
-    "links": {
-      "self": "/medics/a2b3c4d5-1111-2222-3333-444455556666"
-    }
+    "id": "a2b3c4d5-1111-2222-3333-444455556666"
   },
   "orderFiles": [
     {
@@ -735,16 +720,10 @@ Recetas médicas emitidas por un medic para un patient.
   "frequency": "Every 8 hours",
   "appointmentId": "4a8f1c10-3b44-4b36-a5e4-5e5a8c540001",
   "patient": {
-    "id": "b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
-    "links": {
-      "self": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc"
-    }
+    "id": "b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc"
   },
   "medic": {
-    "id": "a2b3c4d5-1111-2222-3333-444455556666",
-    "links": {
-      "self": "/medics/a2b3c4d5-1111-2222-3333-444455556666"
-    }
+    "id": "a2b3c4d5-1111-2222-3333-444455556666"
   },
   "files": [
     {
@@ -813,23 +792,14 @@ Entidad débil que representa un pedido de renovación o modificación de una re
   "patientReason": "Necesito renovación por 30 días más",
   "doctorNotes": null,
   "oldPrescription": {
-    "id": "p1111111-2222-3333-4444-555555555555",
-    "links": {
-      "self": "/prescriptions/p1111111-2222-3333-4444-555555555555"
-    }
+    "id": "p1111111-2222-3333-4444-555555555555"
   },
   "newPrescription": null,
   "patient": {
-    "id": "b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
-    "links": {
-      "self": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc"
-    }
+    "id": "b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc"
   },
   "medic": {
-    "id": "a2b3c4d5-1111-2222-3333-444455556666",
-    "links": {
-      "self": "/medics/a2b3c4d5-1111-2222-3333-444455556666"
-    }
+    "id": "a2b3c4d5-1111-2222-3333-444455556666"
   },
   "links": {
     "self": "/prescription-requests/r1111111-2222-3333-4444-555555555555",
@@ -923,10 +893,7 @@ referenciarlo de forma directa para operaciones sobre la entidad, como su elimin
   "createdAt": "2025-03-07T09:00:00Z",
   "updatedAt": "2025-03-07T09:00:00Z",
   "medic": {
-    "id": "a2b3c4d5-1111-2222-3333-444455556666",
-    "links": {
-      "self": "/medics/a2b3c4d5-1111-2222-3333-444455556666"
-    }
+    "id": "a2b3c4d5-1111-2222-3333-444455556666"
   },
   "links": {
     "self": "/schedules/c1111111-2222-3333-4444-555555555555",
