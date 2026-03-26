@@ -6,13 +6,13 @@ API REST JSON para turnos médicos, exámenes y recetas, pensada para convivir c
 
 - **Base URL**: `/`
 - **Formato**: `application/json; charset=utf-8`
-- **Auth**: `Authorization: Basic ...` para autenticación inicial (emite tokens) o `Authorization: Bearer {accessToken}` para llamadas autenticadas.
+- **Auth**: `Authorization: Basic ...` para autenticación inicial o `Authorization: Bearer {accessToken}` para llamadas autenticadas. La renovación del access token se realiza mediante un endpoint específico.
 
 ---
 
 ## Convenciones generales
 
-- **Versionado**: se recomienda encabezado `Accept-Version: 1` (o similar) en lugar de versionar en la URL.
+- **Versionado**: si fuera necesario versionar representaciones, se realizaría mediante negociación de contenido usando `Accept` y `Content-Type`, con media types específicos del dominio (por ejemplo, `application/vnd.medlink.patient.v1+json`), en lugar de versionar la API completa mediante un header global o en la URL.
 - **Formato de fechas**: `date-time` en ISO‑8601, por ejemplo: `2025-03-07T14:30:00Z`.
 - **Identificadores**: `uuid` en todas las entidades fuertes.
 - **Errores**: formato uniforme:
@@ -66,13 +66,7 @@ Accept: application/json
 Si las credenciales son válidas:
 
 - La respuesta incluye los recursos solicitados normalmente.
-- Además, envía tokens en headers:
-
-```http
-X-Access-Token: {jwtAccessToken}
-X-Refresh-Token: {jwtRefreshToken}
-X-Token-Type: Bearer
-```
+- El cliente podrá obtener o renovar tokens mediante endpoints específicos de autenticación.
 
 Si son inválidas:
 
@@ -88,21 +82,46 @@ Authorization: Bearer {jwtAccessToken}
 Accept: application/json
 ```
 
-Si el access token expiró pero se envía un `X-Refresh-Token` válido:
+Si el access token expiró, el cliente deberá solicitar uno nuevo mediante un endpoint específico de renovación utilizando el refresh token. El refresh token no debe enviarse en cada request autenticada, sino únicamente cuando sea necesario renovar el access token.
 
-- El servidor puede emitir un nuevo par de tokens en los mismos headers.
-- Si el refresh es inválido o expiró: `401 Unauthorized` con `WWW-Authenticate: Bearer error="invalid_token"`.
+### 3. Renovación de token – `POST /auth/refresh`
+
+Endpoint específico para intercambiar un refresh token válido por un nuevo access token.
+
+```http
+POST /auth/refresh HTTP/1.1
+Content-Type: application/json
+Accept: application/json
+```
+
+```json
+{
+  "refreshToken": "{jwtRefreshToken}"
+}
+```
+
+#### 200 OK
+
+```json
+{
+  "accessToken": "{newJwtAccessToken}",
+  "refreshToken": "{newJwtRefreshToken}",
+  "tokenType": "Bearer"
+}
+```
+
+- 401 Unauthorized: refresh token inválido o expirado.
 
 ---
 
-## Password reset (`password-resets`)
+### 4. Recuperación de contraseña
 
-Flujo completo para recuperación de contraseña sin estar autenticado.
+Flujo de autenticación para recuperación de contraseña. No se modela como entidad de dominio.
 
-### Crear pedido de reset – `POST /password-resets`
+#### Solicitar recuperación – `POST /auth/password-reset-requests`
 
 ```http
-POST /password-resets HTTP/1.1
+POST /auth/password-reset-requests HTTP/1.1
 Content-Type: application/json
 Accept: application/json
 ```
@@ -116,56 +135,24 @@ Accept: application/json
 - 202 Accepted: siempre responde éxito genérico para evitar enumeración de emails.
 - 400 Bad Request: body inválido.
 
-### Validar token – `GET /password-resets/{token}`
+#### Confirmar nueva contraseña – `POST /auth/password-reset`
 
 ```http
-GET /password-resets/{token} HTTP/1.1
-Accept: application/json
-```
-
-#### 200 OK
-
-```json
-{
-  "status": "VALID",
-  "links": {
-    "self": "/password-resets/{token}",
-    "reset_password": "/password-resets/{token}"
-  }
-}
-```
-
-#### 404 / 400 (token inválido o expirado)
-
-```json
-{
-  "type": "https://medlink/api/errors/invalid-token",
-  "title": "Invalid or expired token",
-  "status": 400,
-  "detail": "The password reset token is invalid or has expired.",
-  "instance": "/password-resets/{token}"
-}
-```
-
-### Setear nueva contraseña – `PUT /password-resets/{token}`
-
-```http
-PUT /password-resets/{token} HTTP/1.1
+POST /auth/password-reset HTTP/1.1
 Content-Type: application/json
 Accept: application/json
 ```
 
 ```json
 {
+  "token": "{resetToken}",
   "newPassword": "NuevaClave123!",
   "newPasswordConfirmation": "NuevaClave123!"
 }
 ```
 
-- 204 No Content: contraseña actualizada correctamente, token marcado como usado.
-- 400 / 404: token inválido/expirado o errores de validación.
-
----
+- 204 No Content: contraseña actualizada correctamente.
+- 400 Bad Request: token inválido/expirado o errores de validación.
 
 ## Descriptor de la aplicación – `GET /`
 
@@ -192,6 +179,7 @@ Authorization: Bearer {token}   ; opcional, pero recomendado
     "exams": "/exams",
     "prescriptions": "/prescriptions",
     "prescription_requests": "/prescription-requests",
+    "schedules": "/schedules",
     "files": "/files"
   }
 }
@@ -221,11 +209,11 @@ Entidad fuerte, identificada por `patientId` (`uuid`).
   "updatedAt": "2025-03-08T09:00:00Z",
   "links": {
     "self": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
-    "appointments": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc/appointments",
-    "medics": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc/medics",
-    "exams": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc/exams",
-    "prescriptions": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc/prescriptions",
-    "prescription_requests": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc/prescription-requests"
+    "appointments": "/appointments?patientId=b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
+    "medics": "/medics?patientId=b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
+    "exams": "/exams?patientId=b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
+    "prescriptions": "/prescriptions?patientId=b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
+    "prescription_requests": "/prescription-requests?patientId=b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc"
   }
 }
 ```
@@ -237,6 +225,7 @@ Query params opcionales (coinciden con filtros actuales del dominio):
 - `affiliateNumber`
 - `idNumber`
 - `coverageName`
+- `medicId`
 - `page`, `pageSize`
 
 #### Request
@@ -263,20 +252,18 @@ Cuerpo: array de pacientes.
     "affiliateNumber": "ABC123456",
     "links": {
       "self": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
-      "appointments": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc/appointments"
+      "appointments": "/appointments?patientId=b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc"
     }
   }
 ]
 ```
 
-Headers (paginación + tokens opcionales):
+Headers de paginación:
 
 ```http
 Link: </patients?page=1&pageSize=10>; rel="self",
       </patients?page=2&pageSize=10>; rel="next"
 X-Total-Count: 42
-X-Access-Token: {jwtAccessToken}
-X-Refresh-Token: {jwtRefreshToken}
 ```
 
 ### Obtener paciente – `GET /patients/{patientId}`
@@ -323,8 +310,6 @@ Authorization: Basic base64(email:password)
 
 ```http
 Location: /patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc
-X-Access-Token: {jwtAccessToken}
-X-Refresh-Token: {jwtRefreshToken}
 ```
 
 ### Actualizar paciente – `PATCH /patients/{patientId}`
@@ -370,11 +355,11 @@ Authorization: Bearer {token}
   "links": {
     "self": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc/stats",
     "patient": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
-    "medics": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc/medics",
-    "appointments": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc/appointments",
-    "exams": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc/exams",
-    "prescriptions": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc/prescriptions",
-    "prescription_requests": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc/prescription-requests"
+    "medics": "/medics?patientId=b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
+    "appointments": "/appointments?patientId=b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
+    "exams": "/exams?patientId=b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
+    "prescriptions": "/prescriptions?patientId=b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
+    "prescription_requests": "/prescription-requests?patientId=b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc"
   }
 }
 ```
@@ -409,10 +394,11 @@ Entidad fuerte, identificada por `medicId`.
   "updatedAt": "2025-03-07T09:00:00Z",
   "links": {
     "self": "/medics/a2b3c4d5-1111-2222-3333-444455556666",
-    "appointments": "/medics/a2b3c4d5-1111-2222-3333-444455556666/appointments",
-    "patients": "/medics/a2b3c4d5-1111-2222-3333-444455556666/patients",
-    "exams": "/medics/a2b3c4d5-1111-2222-3333-444455556666/exams",
-    "prescriptions": "/medics/a2b3c4d5-1111-2222-3333-444455556666/prescriptions"
+    "appointments": "/appointments?medicId=a2b3c4d5-1111-2222-3333-444455556666",
+    "patients": "/patients?medicId=a2b3c4d5-1111-2222-3333-444455556666",
+    "exams": "/exams?medicId=a2b3c4d5-1111-2222-3333-444455556666",
+    "prescriptions": "/prescriptions?medicId=a2b3c4d5-1111-2222-3333-444455556666",
+    "schedules": "/schedules?medicId=a2b3c4d5-1111-2222-3333-444455556666"
   }
 }
 ```
@@ -436,12 +422,12 @@ Authorization: Bearer {token}
   "links": {
     "self": "/medics/a2b3c4d5-1111-2222-3333-444455556666/stats",
     "medic": "/medics/a2b3c4d5-1111-2222-3333-444455556666",
-    "patients": "/medics/a2b3c4d5-1111-2222-3333-444455556666/patients",
-    "appointments": "/medics/a2b3c4d5-1111-2222-3333-444455556666/appointments",
-    "exams": "/medics/a2b3c4d5-1111-2222-3333-444455556666/exams",
-    "prescriptions": "/medics/a2b3c4d5-1111-2222-3333-444455556666/prescriptions",
-    "prescription_requests": "/medics/a2b3c4d5-1111-2222-3333-444455556666/prescription-requests"
-  }
+    "patients": "/patients?medicId=a2b3c4d5-1111-2222-3333-444455556666",
+    "appointments": "/appointments?medicId=a2b3c4d5-1111-2222-3333-444455556666",
+    "exams": "/exams?medicId=a2b3c4d5-1111-2222-3333-444455556666",
+    "prescriptions": "/prescriptions?medicId=a2b3c4d5-1111-2222-3333-444455556666",
+    "prescription_requests": "/prescription-requests?medicId=a2b3c4d5-1111-2222-3333-444455556666",
+    "schedules": "/schedules?medicId=a2b3c4d5-1111-2222-3333-444455556666"  }
 }
 ```
 
@@ -451,6 +437,7 @@ Authorization: Bearer {token}
 
 Filtros típicos:
 
+- `patientId`
 - `specialty`
 - `licenseNumber`
 - `page`, `pageSize`
@@ -524,18 +511,12 @@ Entidad fuerte que relaciona un `medic` y un `patient`.
   "durationMinutes": 30,
   "reason": "Control anual",
   "status": "SCHEDULED",
-  "medic": {
-    "id": "a2b3c4d5-1111-2222-3333-444455556666"
-  },
-  "patient": {
-    "id": "b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc"
-  },
   "links": {
     "self": "/appointments/4a8f1c10-3b44-4b36-a5e4-5e5a8c540001",
     "medic": "/medics/a2b3c4d5-1111-2222-3333-444455556666",
     "patient": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
-    "exams": "/appointments/4a8f1c10-3b44-4b36-a5e4-5e5a8c540001/exams",
-    "prescriptions": "/appointments/4a8f1c10-3b44-4b36-a5e4-5e5a8c540001/prescriptions"
+    "exams": "/exams?appointmentId=4a8f1c10-3b44-4b36-a5e4-5e5a8c540001",
+    "prescriptions": "/prescriptions?appointmentId=4a8f1c10-3b44-4b36-a5e4-5e5a8c540001"
   }
 }
 ```
@@ -576,12 +557,12 @@ Authorization: Bearer {token}
 - 204 No Content si se cancela correctamente.
 - 404 si no existe o no es accesible para el usuario autenticado.
 
-### Jerarquía por entidad fuerte
+### Acceso por filtros sobre la colección canónica
 
-- `GET /patients/{patientId}/appointments` – Turnos de un paciente.
-- `GET /medics/{medicId}/appointments` – Turnos de un médico.
+Los turnos se acceden a través de la colección canónica `/appointments` y pueden filtrarse por sus relaciones:
 
-Ambos reutilizan la misma representación de `Appointment`.
+- `GET /appointments?patientId={patientId}` – Turnos de un paciente.
+- `GET /appointments?medicId={medicId}` – Turnos de un médico.
 
 ---
 
@@ -597,13 +578,6 @@ Exámenes pedidos por un medic para un patient. Es entidad fuerte (`examId`), y 
   "type": "LAB",
   "description": "Hemograma completo",
   "status": "PENDING_RESULTS",
-  "appointmentId": "4a8f1c10-3b44-4b36-a5e4-5e5a8c540001",
-  "patient": {
-    "id": "b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc"
-  },
-  "medic": {
-    "id": "a2b3c4d5-1111-2222-3333-444455556666"
-  },
   "orderFiles": [
     {
       "id": "f-order-1",
@@ -718,13 +692,6 @@ Recetas médicas emitidas por un medic para un patient.
   "id": "p1111111-2222-3333-4444-555555555555",
   "description": "Ibuprofeno 600mg cada 8h por 5 días",
   "frequency": "Every 8 hours",
-  "appointmentId": "4a8f1c10-3b44-4b36-a5e4-5e5a8c540001",
-  "patient": {
-    "id": "b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc"
-  },
-  "medic": {
-    "id": "a2b3c4d5-1111-2222-3333-444455556666"
-  },
   "files": [
     {
       "id": "f-presc-1",
@@ -739,7 +706,7 @@ Recetas médicas emitidas por un medic para un patient.
     "patient": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
     "medic": "/medics/a2b3c4d5-1111-2222-3333-444455556666",
     "appointment": "/appointments/4a8f1c10-3b44-4b36-a5e4-5e5a8c540001",
-    "requests": "/prescriptions/p1111111-2222-3333-4444-555555555555/prescription-requests"
+    "requests": "/prescription-requests?oldPrescriptionId=p1111111-2222-3333-4444-555555555555"
   }
 }
 ```
@@ -791,16 +758,6 @@ Entidad débil que representa un pedido de renovación o modificación de una re
   "status": "PENDING",
   "patientReason": "Necesito renovación por 30 días más",
   "doctorNotes": null,
-  "oldPrescription": {
-    "id": "p1111111-2222-3333-4444-555555555555"
-  },
-  "newPrescription": null,
-  "patient": {
-    "id": "b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc"
-  },
-  "medic": {
-    "id": "a2b3c4d5-1111-2222-3333-444455556666"
-  },
   "links": {
     "self": "/prescription-requests/r1111111-2222-3333-4444-555555555555",
     "patient": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
@@ -816,6 +773,7 @@ Filtros:
 
 - `patientId`
 - `medicId`
+- `oldPrescriptionId`
 - `status` (`PENDING`, `APPROVED`, `REJECTED`)
 - `page`, `pageSize`
 
@@ -853,7 +811,28 @@ Authorization: Bearer {token}   ; médico autenticado
 }
 ```
 
+
 La aprobación crea una nueva `Prescription` y asocia su `id` a `newPrescription`.
+
+#### Ejemplo de representación cuando el request está `APPROVED`
+
+```json
+{
+  "id": "r1111111-2222-3333-4444-555555555555",
+  "status": "APPROVED",
+  "patientReason": "Necesito renovación por 30 días más",
+  "doctorNotes": "Renovación aprobada por 10 días",
+  "links": {
+    "self": "/prescription-requests/r1111111-2222-3333-4444-555555555555",
+    "patient": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
+    "medic": "/medics/a2b3c4d5-1111-2222-3333-444455556666",
+    "oldPrescription": "/prescriptions/p1111111-2222-3333-4444-555555555555",
+    "newPrescription": "/prescriptions/p2222222-3333-4444-5555-666666666666"
+  }
+}
+```
+
+En caso de que el request haya sido aprobado, la relación con la nueva receta se expone mediante `links.newPrescription`. Si todavía no existe una nueva receta asociada, ese link no se incluye.
 
 ### Rechazar request – `POST /prescription-requests/{requestId}/rejection`
 
@@ -874,8 +853,8 @@ Authorization: Bearer {token}
 
 Franja horaria recurrente de atención de un médico.
 
-Se modela como un recurso asociado a un `medic` y se accede a través de la
-colección `/medics/{medicId}/schedules`.
+Se modela como una entidad fuerte con URI canónica propia de primer nivel. La colección de schedules se accede mediante `/schedules` y puede filtrarse por `medicId`.
+
 
 Cada `schedule` posee un identificador propio (`scheduleId`, UUID) que permite
 referenciarlo de forma directa para operaciones sobre la entidad, como su eliminación.
@@ -892,9 +871,6 @@ referenciarlo de forma directa para operaciones sobre la entidad, como su elimin
   "endTime": "12:00:00",
   "createdAt": "2025-03-07T09:00:00Z",
   "updatedAt": "2025-03-07T09:00:00Z",
-  "medic": {
-    "id": "a2b3c4d5-1111-2222-3333-444455556666"
-  },
   "links": {
     "self": "/schedules/c1111111-2222-3333-4444-555555555555",
     "medic": "/medics/a2b3c4d5-1111-2222-3333-444455556666"
@@ -902,15 +878,19 @@ referenciarlo de forma directa para operaciones sobre la entidad, como su elimin
 }
 ```
 
-### Listar schedules de un médico - `GET /medics/{medicId}/schedules`
-Devuelve todas las franjas horarias configuradas para un médico.
+### Listar schedules – `GET /schedules`
+Devuelve las franjas horarias configuradas, con posibilidad de filtrarlas por médico.
 
 #### Request
 ```http
-GET /medics/{medicId}/schedules HTTP/1.1
+GET /schedules?medicId={medicId} HTTP/1.1
 Accept: application/json
 Authorization: Bearer {token}
 ```
+Query params opcionales:
+
+- `medicId`
+- `page`, `pageSize`
 
 #### Response 200
 Cuerpo: array de schedules.
@@ -939,13 +919,14 @@ Cuerpo: array de schedules.
   }
 ]
 ```
-- 200 OK: lista de schedules del médico
-- 404 Not Found: médico inexistente
+- 200 OK: lista de schedules (opcionalmente filtrada por médico)
+- 400 Bad Request: filtro inválido.
 
-### Crear schedules para un médico - `POST /medics/{medicId}/schedules`
+### Crear schedules – `POST /schedules`
 Crea una o más franjas horarias recurrentes para un médico.
+
 ```http
-POST /medics/{medicId}/schedules HTTP/1.1
+POST /schedules HTTP/1.1
 Content-Type: application/json
 Accept: application/json
 Authorization: Bearer {token}
@@ -953,6 +934,7 @@ Authorization: Bearer {token}
 
 ```json
 {
+  "medicId": "a2b3c4d5-1111-2222-3333-444455556666",
   "weekdays": ["MONDAY", "WEDNESDAY", "FRIDAY"],
   "startTime": "09:00:00",
   "endTime": "12:00:00"
@@ -1036,27 +1018,32 @@ Responde contenido binario con:
 
 ---
 
-## Rutas jerárquicas principales
+## Acceso a colecciones relacionadas mediante filtros
 
-Para respetar jerarquía entre entidades fuertes y débiles:
+Las entidades fuertes mantienen una URI canónica propia de primer nivel. Para consultar subconjuntos relacionados, se utilizan filtros sobre esas colecciones canónicas en lugar de rutas jerárquicas paralelas.
 
-- **Patients**
-  - `GET /patients/{patientId}/appointments`
-  - `GET /patients/{patientId}/medics`
-  - `GET /patients/{patientId}/exams`
-  - `GET /patients/{patientId}/prescriptions`
-  - `GET /patients/{patientId}/prescription-requests`
-- **Medics**
-  - `GET /medics/{medicId}/patients`
-  - `GET /medics/{medicId}/appointments`
-  - `GET /medics/{medicId}/exams`
-  - `GET /medics/{medicId}/prescriptions`
-  - `GET /medics/{medicId}/prescription-requests`
 - **Appointments**
-  - `GET /appointments/{appointmentId}/exams`
-  - `GET /appointments/{appointmentId}/prescriptions`
+  - `GET /appointments?patientId={patientId}`
+  - `GET /appointments?medicId={medicId}`
+- **Medics**
+  - `GET /medics?patientId={patientId}`
+- **Patients**
+  - `GET /patients?medicId={medicId}`
+- **Exams**
+  - `GET /exams?patientId={patientId}`
+  - `GET /exams?medicId={medicId}`
+  - `GET /exams?appointmentId={appointmentId}`
+- **Prescriptions**
+  - `GET /prescriptions?patientId={patientId}`
+  - `GET /prescriptions?medicId={medicId}`
+  - `GET /prescriptions?appointmentId={appointmentId}`
+- **Prescription Requests**
+  - `GET /prescription-requests?patientId={patientId}`
+  - `GET /prescription-requests?medicId={medicId}`
+- **Schedules**
+  - `GET /schedules?medicId={medicId}`
 
-Todas estas rutas devuelven arrays del recurso correspondiente con sus `links.self` y respetan la misma estrategia de paginación por `Link` + `X-Total-Count`.
+Estas consultas devuelven arrays del recurso correspondiente con sus `links.self` y respetan la misma estrategia de paginación por `Link` + `X-Total-Count`.
 
 ---
 
@@ -1066,26 +1053,28 @@ Todas estas rutas devuelven arrays del recurso correspondiente con sus `links.se
 
 - `/` – descriptor de la API.
 - `/patients`, `/patients/{patientId}`
+- `/patients?medicId={medicId}`
 - `/patients/{patientId}/stats`
-- `/patients/{patientId}/appointments`
-- `/patients/{patientId}/medics`
-- `/patients/{patientId}/exams`
-- `/patients/{patientId}/prescriptions`
-- `/patients/{patientId}/prescription-requests`
 - `/medics`, `/medics/{medicId}`
+- `/medics?patientId={patientId}`
 - `/medics/{medicId}/stats`
-- `/medics/{medicId}/patients`
-- `/medics/{medicId}/appointments`
-- `/medics/{medicId}/exams`
-- `/medics/{medicId}/prescriptions`
-- `/medics/{medicId}/prescription-requests`
 - `/appointments`, `/appointments/{appointmentId}`
-- `/appointments/{appointmentId}/exams`
-- `/appointments/{appointmentId}/prescriptions`
+- `/appointments?patientId={patientId}`
+- `/appointments?medicId={medicId}`
 - `/exams`, `/exams/{examId}`
+- `/exams?patientId={patientId}`
+- `/exams?medicId={medicId}`
+- `/exams?appointmentId={appointmentId}`
 - `/prescriptions`, `/prescriptions/{prescriptionId}`
+- `/prescriptions?patientId={patientId}`
+- `/prescriptions?medicId={medicId}`
+- `/prescriptions?appointmentId={appointmentId}`
 - `/prescription-requests`, `/prescription-requests/{requestId}`
+- `/prescription-requests?patientId={patientId}`
+- `/prescription-requests?medicId={medicId}`
 - `/files/{fileId}`
+- `/schedules`, `/schedules/{scheduleId}`
+- `/schedules?medicId={medicId}`
 
 ### Escritura / actualización
 
@@ -1102,10 +1091,12 @@ Todas estas rutas devuelven arrays del recurso correspondiente con sus `links.se
 - `POST /prescription-requests`
 - `POST /prescription-requests/{requestId}/approval`
 - `POST /prescription-requests/{requestId}/rejection`
+- `POST /schedules`
+- `DELETE /schedules/{scheduleId}`
 
 Todas las operaciones respetan:
 
 - **URNs con solo sustantivos**.
 - **Autodescubrimiento** vía `links` en recursos y descriptor en `/`.
 - **Verbos HTTP estándar**, códigos de respuesta adecuados (`200`, `201`, `204`, `400`, `401`, `404`, etc.).
-- **Autenticación Basic→JWT** disponible en cualquier endpoint, con tokens retornados en headers.
+- **Autenticación Basic→JWT** disponible en cualquier endpoint.
