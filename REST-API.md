@@ -6,7 +6,7 @@ API REST JSON para turnos médicos, exámenes y recetas, pensada para convivir c
 
 - **Base URL**: `/`
 - **Formato**: `application/json; charset=utf-8`
-- **Auth**: `Authorization: Basic ...` para autenticación inicial o `Authorization: Bearer {accessToken}` para llamadas autenticadas. La renovación del access token se realiza mediante un endpoint específico.
+- **Auth**: `Authorization: Basic ...` para autenticar credenciales o `Authorization: Bearer {accessToken}` para llamadas autenticadas. La emisión y renovación de tokens es un concern transversal de seguridad, no un recurso de dominio de la API REST.
 
 ---
 
@@ -15,11 +15,11 @@ API REST JSON para turnos médicos, exámenes y recetas, pensada para convivir c
 - **Versionado**: si fuera necesario versionar representaciones, se realizaría mediante negociación de contenido usando `Accept` y `Content-Type`, con media types específicos del dominio (por ejemplo, `application/vnd.medlink.patient.v1+json`), en lugar de versionar la API completa mediante un header global o en la URL.
 - **Formato de fechas**: `date-time` en ISO‑8601, por ejemplo: `2025-03-07T14:30:00Z`.
 - **Identificadores**: `uuid` en todas las entidades fuertes.
-- **Errores**: formato uniforme:
+- **Errores**: todas las respuestas de error usan `application/problem+json` y siguen un formato uniforme basado en RFC 7807:
 
 ```json
 {
-  "type": "https://api.example.com/errors/invalid-parameter",
+  "type": "https://medlink.example.com/problems/invalid-parameter",
   "title": "Invalid parameter",
   "status": 400,
   "detail": "page must be >= 1",
@@ -29,6 +29,87 @@ API REST JSON para turnos médicos, exámenes y recetas, pensada para convivir c
   }
 }
 ```
+
+- `type`: URI estable que identifica la clase de error.
+- `title`: descripción corta y estable.
+- `status`: mismo código HTTP de la respuesta.
+- `detail`: explicación específica para esta ocurrencia.
+- `instance`: URI del request que falló.
+- `errors`: objeto opcional para errores por campo o parámetro.
+
+Status codes comunes:
+
+| Código | Uso |
+| --- | --- |
+| `400 Bad Request` | Sintaxis inválida, query params inválidos, body mal formado o transición de estado inválida. |
+| `401 Unauthorized` | No hay credenciales válidas. Debe incluir `WWW-Authenticate` cuando corresponda. |
+| `403 Forbidden` | El usuario está autenticado pero no tiene permiso sobre el recurso. |
+| `404 Not Found` | La URI no identifica un recurso existente o el recurso no es visible para ese usuario. |
+| `405 Method Not Allowed` | El recurso existe, pero el verbo HTTP no está soportado para esa URI. |
+| `406 Not Acceptable` | El servidor no puede producir una representación compatible con `Accept`. |
+| `409 Conflict` | Conflicto con el estado actual del recurso, por ejemplo turno ya ocupado o matrícula duplicada. |
+| `412 Precondition Failed` | Falló una precondición HTTP como `If-Match` o `If-Unmodified-Since`. |
+| `413 Content Too Large` | Archivo o request supera el tamaño permitido. |
+| `415 Unsupported Media Type` | `Content-Type` no soportado. |
+| `422 Unprocessable Content` | El body es sintácticamente correcto pero viola validaciones de negocio por campo. |
+| `500 Internal Server Error` | Error inesperado. No debe exponer detalles internos. |
+
+Ejemplo de validación:
+
+```json
+{
+  "type": "https://medlink.example.com/problems/validation-error",
+  "title": "Validation error",
+  "status": 422,
+  "detail": "The request body contains invalid fields.",
+  "instance": "/appointments",
+  "errors": {
+    "appointmentAt": ["must be in the future"],
+    "medicId": ["must reference an existing medic"]
+  }
+}
+```
+
+- **Cache HTTP**
+  - Los recursos estáticos versionados por cache busting usan cache no condicional de largo plazo:
+
+```http
+Cache-Control: public, max-age=31536000, immutable
+```
+
+- Las respuestas JSON de recursos de dominio usan cache condicional cuando sea posible:
+
+```http
+Cache-Control: private, no-cache
+ETag: "patient-b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc-v7"
+Last-Modified: Sat, 08 Mar 2025 09:00:00 GMT
+Vary: Accept, Authorization
+```
+
+- El cliente puede revalidar con:
+
+```http
+If-None-Match: "patient-b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc-v7"
+If-Modified-Since: Sat, 08 Mar 2025 09:00:00 GMT
+```
+
+- Si el recurso no cambió, el servidor responde:
+
+```http
+304 Not Modified
+ETag: "patient-b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc-v7"
+Cache-Control: private, no-cache
+Vary: Accept, Authorization
+```
+
+- Las respuestas con información muy sensible o tokens usan:
+
+```http
+Cache-Control: no-store
+```
+
+- Los binarios privados servidos desde `/files/{fileId}` también usan cache condicional (`ETag` / `Last-Modified`) y `Cache-Control: private, no-cache`. Si un archivo es público e inmutable, puede usar `public, max-age=31536000, immutable`.
+- `Vary` solo debe incluir headers que cambian la representación (`Accept`, `Accept-Language` si se localiza contenido, `Authorization` cuando la respuesta depende del usuario). No debe incluir headers de CORS como `Access-Control-Request-Method` o `Access-Control-Request-Headers` salvo en respuestas preflight.
 
 - **Paginación**
   - Parámetros estándar: `page` (1‑based), `pageSize`.
@@ -48,30 +129,39 @@ X-Total-Count: 87
 
 - **HATEOAS / autodescubrimiento**
   - Todo recurso fuerte incluye `links` con al menos `self` y relaciones relevantes (ej: `appointments`, `exams`).
-  - Si un objeto se **embebe** sin `links.self`, se asume que no tiene URN propia accesible.
+  - Las relaciones navegables se publican como links con una semántica clara (`patient`, `medic`, `files`, etc.).
+- **Representaciones**
+  - Las entidades relacionadas no se embeben dentro de otras entidades. Se exponen mediante `links` a sus URIs canónicas.
+  - Las colecciones devuelven arrays de entidades del dominio, no wrappers artificiales ni listas compuestas solo por links.
+  - Los campos privados o propios de autenticación, como email, password, permisos internos o tokens, no forman parte de las representaciones públicas de recursos del dominio.
 
 ---
 
 ## Autenticación y emisión de tokens
 
+La autenticación se resuelve a nivel de seguridad HTTP/Spring Security. No se modelan recursos de dominio como `/login`, `/sessions` o `/password-resets`, porque no representan entidades del dominio Medlink.
+
+Esta sección documenta el flujo de seguridad para que la implementación sea verificable, pero esos pasos no forman parte del descriptor de recursos REST (`GET /`) ni del resumen de endpoints de dominio.
+
 ### 1. Autenticación con Basic
 
-Cualquier endpoint acepta autenticación básica:
+Cualquier request puede autenticarse con Basic:
 
 ```http
-Authorization: Basic base64(email:password)
+Authorization: Basic base64(username:password)
 Accept: application/json
 ```
 
 Si las credenciales son válidas:
 
 - La respuesta incluye los recursos solicitados normalmente.
-- El cliente podrá obtener o renovar tokens mediante endpoints específicos de autenticación.
+- El filtro de seguridad puede emitir un par `accessToken` / `refreshToken` en una respuesta de autenticación inicial. Estos tokens no forman parte de ninguna entidad REST del dominio.
 
 Si son inválidas:
 
 - `401 Unauthorized`
 - `WWW-Authenticate: Basic realm="Medlink API"`
+- `Cache-Control: no-store`
 
 ### 2. Autenticación con Bearer
 
@@ -82,77 +172,53 @@ Authorization: Bearer {jwtAccessToken}
 Accept: application/json
 ```
 
-Si el access token expiró, el cliente deberá solicitar uno nuevo mediante un endpoint específico de renovación utilizando el refresh token. El refresh token no debe enviarse en cada request autenticada, sino únicamente cuando sea necesario renovar el access token.
+Si el access token expiró, el cliente utiliza el refresh token solo contra el mecanismo de seguridad encargado de emitir un nuevo par de tokens. El refresh token no se envía en cada request de negocio.
 
-### 3. Renovación de token – `POST /auth/refresh`
-
-Endpoint específico para intercambiar un refresh token válido por un nuevo access token.
+Las respuestas que emiten tokens deben incluir:
 
 ```http
-POST /auth/refresh HTTP/1.1
+Cache-Control: no-store
+```
+
+### 3. Security flow fuera de recursos REST
+
+#### Emisión inicial de tokens
+
+El cliente puede enviar credenciales con `Authorization: Basic ...` contra cualquier request que requiera autenticación. Si el filtro de seguridad valida las credenciales, puede devolver los tokens en headers o en una respuesta de seguridad específica de la capa de autenticación.
+
+Esa respuesta no se considera una representación de una entidad del dominio Medlink y no se publica como link navegable desde `GET /`.
+
+Ejemplo conceptual:
+
+```http
+HTTP/1.1 200 OK
+Cache-Control: no-store
 Content-Type: application/json
-Accept: application/json
 ```
 
 ```json
 {
-  "refreshToken": "{jwtRefreshToken}"
-}
-```
-
-#### 200 OK
-
-```json
-{
-  "accessToken": "{newJwtAccessToken}",
-  "refreshToken": "{newJwtRefreshToken}",
+  "accessToken": "{jwtAccessToken}",
+  "refreshToken": "{jwtRefreshToken}",
   "tokenType": "Bearer"
 }
 ```
 
-- 401 Unauthorized: refresh token inválido o expirado.
+#### Renovación de tokens
 
----
+El refresh token solo se envía cuando el access token expira o está por expirar. No se envía en requests de negocio.
 
-### 4. Recuperación de contraseña
-
-Flujo de autenticación para recuperación de contraseña. No se modela como entidad de dominio.
-
-#### Solicitar recuperación – `POST /auth/password-reset-requests`
+La renovación pertenece a la capa de seguridad. Si se implementa una URL técnica para este intercambio, no debe aparecer como recurso de dominio ni como relación hipermedia de la API.
 
 ```http
-POST /auth/password-reset-requests HTTP/1.1
-Content-Type: application/json
-Accept: application/json
+Cache-Control: no-store
 ```
 
-```json
-{
-  "email": "user@example.com"
-}
-```
+#### Recuperación de contraseña
 
-- 202 Accepted: siempre responde éxito genérico para evitar enumeración de emails.
-- 400 Bad Request: body inválido.
+La recuperación de contraseña pertenece al flujo de autenticación y no se expone como entidad de dominio. La inicialización del flujo puede existir como operación del mecanismo de seguridad, pero no aparece en el descriptor de recursos ni en el resumen de endpoints REST.
 
-#### Confirmar nueva contraseña – `POST /auth/password-reset`
-
-```http
-POST /auth/password-reset HTTP/1.1
-Content-Type: application/json
-Accept: application/json
-```
-
-```json
-{
-  "token": "{resetToken}",
-  "newPassword": "NuevaClave123!",
-  "newPasswordConfirmation": "NuevaClave123!"
-}
-```
-
-- 204 No Content: contraseña actualizada correctamente.
-- 400 Bad Request: token inválido/expirado o errores de validación.
+La confirmación de la nueva contraseña se trata como autenticación con un OTP/token de recuperación y también se resuelve fuera de los recursos del dominio.
 
 ## Descriptor de la aplicación – `GET /`
 
@@ -198,7 +264,6 @@ Entidad fuerte, identificada por `patientId` (`uuid`).
   "id": "b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
   "firstName": "Juan",
   "lastName": "Pérez",
-  "email": "juan.perez@example.com",
   "mobile": "+54-11-1234-5678",
   "idNumber": "30123456",
   "dateOfBirth": "1990-01-15",
@@ -246,7 +311,6 @@ Cuerpo: array de pacientes.
     "id": "b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
     "firstName": "Juan",
     "lastName": "Pérez",
-    "email": "juan.perez@example.com",
     "coverageName": "OSDE",
     "coveragePlan": "310",
     "affiliateNumber": "ABC123456",
@@ -275,6 +339,8 @@ Authorization: Bearer {token}
 ```
 
 - 200: paciente
+- 304: paciente no modificado si el request incluye una precondición de cache válida
+- 403: sin permisos para ver el paciente
 - 404: no encontrado
 
 ### Crear paciente – `POST /patients`
@@ -285,7 +351,7 @@ Solo accesible a clientes autorizados (por ejemplo, front público con Basic o a
 POST /patients HTTP/1.1
 Content-Type: application/json
 Accept: application/json
-Authorization: Basic base64(email:password)
+Authorization: Basic base64(username:password)
 ```
 
 ```json
@@ -312,6 +378,11 @@ Authorization: Basic base64(email:password)
 Location: /patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc
 ```
 
+- 400 Bad Request: body mal formado.
+- 403 Forbidden: el usuario autenticado no puede crear pacientes.
+- 409 Conflict: documento, afiliado u otro atributo único ya existe.
+- 422 Unprocessable Content: errores de validación por campo.
+
 ### Actualizar paciente – `PATCH /patients/{patientId}`
 
 Actualización parcial (ej: datos de contacto).
@@ -331,14 +402,18 @@ Authorization: Bearer {token}
 ```
 
 - 200: paciente actualizado
-- 400: errores de validación
+- 400: body mal formado
+- 403: sin permisos para modificar el paciente
 - 404: no encontrado
+- 412: falló `If-Match` o `If-Unmodified-Since`
+- 422: errores de validación por campo
 
 ---
 
 ### Stats de paciente – `GET /patients/{patientId}/stats`
 
 Estadísticas agregadas para el dashboard del paciente autenticado.
+Es un recurso derivado de solo lectura asociado al paciente; no se persiste como entidad independiente y no reemplaza las colecciones canónicas filtrables.
 
 ```http
 GET /patients/{patientId}/stats HTTP/1.1
@@ -377,7 +452,6 @@ Entidad fuerte, identificada por `medicId`.
   "id": "a2b3c4d5-1111-2222-3333-444455556666",
   "firstName": "Ana",
   "lastName": "García",
-  "email": "ana.garcia@example.com",
   "mobile": "+54-11-8765-4321",
   "licenseNumber": "MP12345",
   "specialty": "Cardiología",
@@ -406,6 +480,7 @@ Entidad fuerte, identificada por `medicId`.
 ### Stats de médico – `GET /medics/{medicId}/stats`
 
 Estadísticas agregadas para el dashboard del médico autenticado.
+Es un recurso derivado de solo lectura asociado al médico; no se persiste como entidad independiente y no reemplaza las colecciones canónicas filtrables.
 
 ```http
 GET /medics/{medicId}/stats HTTP/1.1
@@ -427,7 +502,8 @@ Authorization: Bearer {token}
     "exams": "/exams?medicId=a2b3c4d5-1111-2222-3333-444455556666",
     "prescriptions": "/prescriptions?medicId=a2b3c4d5-1111-2222-3333-444455556666",
     "prescription_requests": "/prescription-requests?medicId=a2b3c4d5-1111-2222-3333-444455556666",
-    "schedules": "/schedules?medicId=a2b3c4d5-1111-2222-3333-444455556666"  }
+    "schedules": "/schedules?medicId=a2b3c4d5-1111-2222-3333-444455556666"
+  }
 }
 ```
 
@@ -445,6 +521,11 @@ Filtros típicos:
 ### Obtener medic – `GET /medics/{medicId}`
 
 Devuelve el medic y, en `links`, caminos a sus recursos asociados.
+
+- 200: médico
+- 304: médico no modificado si el request incluye una precondición de cache válida
+- 403: sin permisos para ver el médico
+- 404: no encontrado
 
 ### Actualizar medic – `PATCH /medics/{medicId}`
 
@@ -465,8 +546,12 @@ Authorization: Bearer {token}
 ```
 
 - 200: médico actualizado
-- 400: errores de validación
+- 400: body mal formado
+- 403: sin permisos para modificar el médico
 - 404: no encontrado
+- 409: matrícula u otro atributo único en conflicto
+- 412: falló `If-Match` o `If-Unmodified-Since`
+- 422: errores de validación por campo
 
 ---
 
@@ -495,6 +580,12 @@ Authorization: Basic base64(admin:password)
   "password": "Secreta123!"
 }
 ```
+
+- 201 Created con `Location` y cuerpo del médico.
+- 400 Bad Request: body mal formado.
+- 403 Forbidden: el usuario autenticado no puede crear médicos.
+- 409 Conflict: matrícula, documento u otro atributo único ya existe.
+- 422 Unprocessable Content: errores de validación por campo.
 
 ---
 
@@ -533,6 +624,11 @@ Filtros:
 
 ### Obtener appointment – `GET /appointments/{appointmentId}`
 
+- 200 OK: appointment.
+- 304 Not Modified: appointment no modificado si el request incluye una precondición de cache válida.
+- 403 Forbidden: sin permisos para verlo.
+- 404 Not Found: no encontrado.
+
 ### Crear appointment – `POST /appointments`
 
 ```http
@@ -551,11 +647,33 @@ Authorization: Bearer {token}
 ```
 
 - 201 Created con `Location` y cuerpo del appointment.
+- 400 Bad Request: body mal formado.
+- 403 Forbidden: sin permisos para crear el turno.
+- 409 Conflict: horario no disponible o turno duplicado.
+- 422 Unprocessable Content: errores de validación por campo.
 
-### Cancelar appointment – `DELETE /appointments/{appointmentId}`
+### Cancelar appointment – `PATCH /appointments/{appointmentId}`
 
-- 204 No Content si se cancela correctamente.
-- 404 si no existe o no es accesible para el usuario autenticado.
+La cancelación es un cambio de estado del turno, no la eliminación del recurso histórico.
+
+```http
+PATCH /appointments/{appointmentId} HTTP/1.1
+Content-Type: application/json
+Authorization: Bearer {token}
+```
+
+```json
+{
+  "status": "CANCELLED"
+}
+```
+
+- 200 OK con el appointment actualizado.
+- 400 Bad Request: body mal formado o transición de estado inválida.
+- 403 Forbidden: sin permisos para cancelar el turno.
+- 404 Not Found: no encontrado.
+- 409 Conflict: el estado actual ya no permite cancelarlo.
+- 412 Precondition Failed: falló `If-Match` o `If-Unmodified-Since`.
 
 ### Acceso por filtros sobre la colección canónica
 
@@ -578,30 +696,14 @@ Exámenes pedidos por un medic para un patient. Es entidad fuerte (`examId`), y 
   "type": "LAB",
   "description": "Hemograma completo",
   "status": "PENDING_RESULTS",
-  "orderFiles": [
-    {
-      "id": "f-order-1",
-      "filename": "orden.pdf",
-      "links": {
-        "self": "/files/f-order-1"
-      }
-    }
-  ],
-  "resultFiles": [
-    {
-      "id": "f-result-1",
-      "filename": "resultado.pdf",
-      "links": {
-        "self": "/files/f-result-1"
-      }
-    }
-  ],
   "resultComment": "Resultados dentro de parámetros normales.",
   "links": {
     "self": "/exams/e1111111-2222-3333-4444-555555555555",
     "patient": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
     "medic": "/medics/a2b3c4d5-1111-2222-3333-444455556666",
-    "appointment": "/appointments/4a8f1c10-3b44-4b36-a5e4-5e5a8c540001"
+    "appointment": "/appointments/4a8f1c10-3b44-4b36-a5e4-5e5a8c540001",
+    "orderFiles": "/files?examId=e1111111-2222-3333-4444-555555555555&role=ORDER",
+    "resultFiles": "/files?examId=e1111111-2222-3333-4444-555555555555&role=RESULT"
   }
 }
 ```
@@ -618,6 +720,11 @@ Filtros:
 
 ### Obtener exam – `GET /exams/{examId}`
 
+- 200 OK: examen.
+- 304 Not Modified: examen no modificado si el request incluye una precondición de cache válida.
+- 403 Forbidden: sin permisos para verlo.
+- 404 Not Found: no encontrado.
+
 ### Crear exam (orden) – `POST /exams`
 
 ```http
@@ -633,49 +740,57 @@ Authorization: Bearer {token}
   "appointmentId": "4a8f1c10-3b44-4b36-a5e4-5e5a8c540001",
   "type": "LAB",
   "description": "Hemograma completo",
-  "orderFileIds": ["f-order-1"] // IDs de archivos previamente subidos, si aplica
+  "orderFileIds": ["f-order-1"]
 }
 ```
 
-### Subir resultados – `POST /exams/{examId}/results`
+`orderFileIds` referencia archivos previamente creados en `/files`.
 
-Endpoint dedicado para asociar archivos de resultados a un examen ya existente (weak entity: los archivos cuelgan de `files`, pero la relación es débil respecto de `exam`).
+- 201 Created con `Location` y cuerpo del examen.
+- 400 Bad Request: body mal formado.
+- 403 Forbidden: sin permisos para crear la orden.
+- 409 Conflict: el examen entra en conflicto con el estado del turno o paciente.
+- 422 Unprocessable Content: errores de validación por campo.
+
+### Actualizar resultados o comentario – `PATCH /exams/{examId}`
+
+Actualización parcial del examen para asociar archivos de resultado, cambiar estado o agregar el comentario médico. Se usa `PATCH` porque no se crea un recurso nuevo llamado `results` ni `comment`; se modifican atributos del examen.
 
 ```http
-POST /exams/{examId}/results HTTP/1.1
+PATCH /exams/{examId} HTTP/1.1
 Content-Type: application/json
 Authorization: Bearer {token}
 ```
 
 ```json
 {
-  "resultFileIds": ["f-result-1", "f-result-2"]
+  "status": "RESULTS_AVAILABLE",
+  "resultFileIds": ["f-result-1", "f-result-2"],
+  "resultComment": "Resultados dentro de parámetros normales."
 }
 ```
 
-### Eliminar archivo de resultado – `DELETE /exams/{examId}/files/{fileId}`
+- 200 OK: examen actualizado.
+- 400 Bad Request: body mal formado o transición de estado inválida.
+- 403 Forbidden: sin permisos para modificar el examen.
+- 404 Not Found: examen inexistente o no accesible.
+- 409 Conflict: archivo ya asociado, estado incompatible o conflicto con el estado actual.
+- 412 Precondition Failed: falló `If-Match` o `If-Unmodified-Since`.
+- 422 Unprocessable Content: errores de validación por campo.
 
-Permite quitar un archivo asociado a los resultados de un examen (por ejemplo, si se subió equivocado).
+### Desasociar archivo de resultado – `PATCH /exams/{examId}`
 
-```http
-DELETE /exams/{examId}/files/{fileId} HTTP/1.1
-Authorization: Bearer {token}
-```
-
-- 204 No Content: archivo eliminado correctamente.
-- 404 Not Found: examen o archivo no existen o no están asociados.
-
-### Comentar resultados – `POST /exams/{examId}/comment`
+Para quitar un archivo asociado a un examen se envía la nueva lista de archivos de resultado. El archivo sigue teniendo su URI canónica bajo `/files/{fileId}`; lo que cambia es la relación del examen con ese archivo.
 
 ```http
-POST /exams/{examId}/comment HTTP/1.1
+PATCH /exams/{examId} HTTP/1.1
 Content-Type: application/json
 Authorization: Bearer {token}
 ```
 
 ```json
 {
-  "comment": "Resultados dentro de parámetros normales."
+  "resultFileIds": ["f-result-2"]
 }
 ```
 
@@ -692,20 +807,12 @@ Recetas médicas emitidas por un medic para un patient.
   "id": "p1111111-2222-3333-4444-555555555555",
   "description": "Ibuprofeno 600mg cada 8h por 5 días",
   "frequency": "Every 8 hours",
-  "files": [
-    {
-      "id": "f-presc-1",
-      "filename": "receta.pdf",
-      "links": {
-        "self": "/files/f-presc-1"
-      }
-    }
-  ],
   "links": {
     "self": "/prescriptions/p1111111-2222-3333-4444-555555555555",
     "patient": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
     "medic": "/medics/a2b3c4d5-1111-2222-3333-444455556666",
     "appointment": "/appointments/4a8f1c10-3b44-4b36-a5e4-5e5a8c540001",
+    "files": "/files?prescriptionId=p1111111-2222-3333-4444-555555555555",
     "requests": "/prescription-requests?oldPrescriptionId=p1111111-2222-3333-4444-555555555555"
   }
 }
@@ -721,6 +828,11 @@ Filtros:
 - `page`, `pageSize`
 
 ### Obtener prescription – `GET /prescriptions/{prescriptionId}`
+
+- 200 OK: receta.
+- 304 Not Modified: receta no modificada si el request incluye una precondición de cache válida.
+- 403 Forbidden: sin permisos para verla.
+- 404 Not Found: no encontrada.
 
 ### Crear prescription – `POST /prescriptions`
 
@@ -741,14 +853,19 @@ Authorization: Bearer {token}
 }
 ```
 
+- 201 Created con `Location` y cuerpo de la receta.
+- 400 Bad Request: body mal formado.
+- 403 Forbidden: sin permisos para crear la receta.
+- 409 Conflict: conflicto con el estado del turno, paciente o pedido asociado.
+- 422 Unprocessable Content: errores de validación por campo.
+
 ---
 
 ## Recurso Prescription Request (RequestPrescription)
 
-Entidad débil que representa un pedido de renovación o modificación de una receta existente. Depende de:
+Entidad fuerte que representa un pedido de renovación o modificación de una receta existente. Tiene URI canónica propia y se relaciona mediante links con la receta original, el paciente y el médico.
 
-- `oldPrescriptionId` (obligatorio)
-- `patientId` (obligatorio)
+Para crearla se requiere una receta original (`oldPrescriptionId`). El paciente se deriva del usuario autenticado y/o de la receta original; no se navega por rutas jerárquicas paralelas.
 
 ### Representación
 
@@ -779,6 +896,11 @@ Filtros:
 
 ### Obtener prescription request – `GET /prescription-requests/{requestId}`
 
+- 200 OK: pedido de receta.
+- 304 Not Modified: pedido no modificado si el request incluye una precondición de cache válida.
+- 403 Forbidden: sin permisos para verlo.
+- 404 Not Found: no encontrado.
+
 ### Crear request (paciente) – `POST /prescription-requests`
 
 ```http
@@ -794,16 +916,27 @@ Authorization: Bearer {token}   ; paciente autenticado
 }
 ```
 
-### Aprobar request (médico) – `POST /prescription-requests/{requestId}/approval`
+- 201 Created con `Location` y cuerpo del pedido.
+- 400 Bad Request: body mal formado.
+- 403 Forbidden: sin permisos para crear el pedido.
+- 409 Conflict: ya existe un pedido pendiente para la misma receta.
+- 422 Unprocessable Content: errores de validación por campo.
+
+### Resolver request (médico) – `PATCH /prescription-requests/{requestId}`
+
+La aprobación o rechazo se modela como cambio de estado del recurso `PrescriptionRequest`, no como subrecursos de acción (`approval` / `rejection`). Si se aprueba, el servidor crea la nueva `Prescription` y expone la relación mediante `links.newPrescription`.
 
 ```http
-POST /prescription-requests/{requestId}/approval HTTP/1.1
+PATCH /prescription-requests/{requestId} HTTP/1.1
 Content-Type: application/json
 Authorization: Bearer {token}   ; médico autenticado
 ```
 
+Ejemplo de aprobación:
+
 ```json
 {
+  "status": "APPROVED",
   "description": "Ibuprofeno 600mg cada 8h por 10 días",
   "frequency": "Every 8 hours",
   "doctorNotes": "Renovación por 10 días",
@@ -811,8 +944,13 @@ Authorization: Bearer {token}   ; médico autenticado
 }
 ```
 
-
-La aprobación crea una nueva `Prescription` y asocia su `id` a `newPrescription`.
+- 200 OK: request actualizado.
+- 400 Bad Request: body mal formado o transición inválida.
+- 403 Forbidden: sin permisos para resolver el pedido.
+- 404 Not Found: request inexistente o no accesible.
+- 409 Conflict: el pedido ya fue resuelto o el estado actual no permite la operación.
+- 412 Precondition Failed: falló `If-Match` o `If-Unmodified-Since`.
+- 422 Unprocessable Content: errores de validación por campo.
 
 #### Ejemplo de representación cuando el request está `APPROVED`
 
@@ -834,16 +972,17 @@ La aprobación crea una nueva `Prescription` y asocia su `id` a `newPrescription
 
 En caso de que el request haya sido aprobado, la relación con la nueva receta se expone mediante `links.newPrescription`. Si todavía no existe una nueva receta asociada, ese link no se incluye.
 
-### Rechazar request – `POST /prescription-requests/{requestId}/rejection`
+Ejemplo de rechazo:
 
 ```http
-POST /prescription-requests/{requestId}/rejection HTTP/1.1
+PATCH /prescription-requests/{requestId} HTTP/1.1
 Content-Type: application/json
 Authorization: Bearer {token}
 ```
 
 ```json
 {
+  "status": "REJECTED",
   "doctorNotes": "No corresponde renovación sin consulta presencial."
 }
 ```
@@ -922,8 +1061,8 @@ Cuerpo: array de schedules.
 - 200 OK: lista de schedules (opcionalmente filtrada por médico)
 - 400 Bad Request: filtro inválido.
 
-### Crear schedules – `POST /schedules`
-Crea una o más franjas horarias recurrentes para un médico.
+### Crear schedule – `POST /schedules`
+Crea una franja horaria recurrente para un médico.
 
 ```http
 POST /schedules HTTP/1.1
@@ -935,37 +1074,33 @@ Authorization: Bearer {token}
 ```json
 {
   "medicId": "a2b3c4d5-1111-2222-3333-444455556666",
-  "weekdays": ["MONDAY", "WEDNESDAY", "FRIDAY"],
+  "weekday": "MONDAY",
   "startTime": "09:00:00",
   "endTime": "12:00:00"
 }
 ```
 
 #### Response 201 Created
+
+- Header `Location` con la URI del schedule creado.
+
 ```json
-[
-  {
-    "id": "c1111111-2222-3333-4444-555555555555",
-    "weekday": "MONDAY",
-    "startTime": "09:00:00",
-    "endTime": "12:00:00",
-    "links": {
-      "self": "/schedules/c1111111-2222-3333-4444-555555555555",
-      "medic": "/medics/a2b3c4d5-1111-2222-3333-444455556666"
-    }
-  },
-  {
-    "id": "c2222222-3333-4444-5555-666666666666",
-    "weekday": "WEDNESDAY",
-    "startTime": "09:00:00",
-    "endTime": "12:00:00",
-    "links": {
-      "self": "/schedules/c2222222-3333-4444-5555-666666666666",
-      "medic": "/medics/a2b3c4d5-1111-2222-3333-444455556666"
-    }
+{
+  "id": "c1111111-2222-3333-4444-555555555555",
+  "weekday": "MONDAY",
+  "startTime": "09:00:00",
+  "endTime": "12:00:00",
+  "links": {
+    "self": "/schedules/c1111111-2222-3333-4444-555555555555",
+    "medic": "/medics/a2b3c4d5-1111-2222-3333-444455556666"
   }
-]
+}
 ```
+
+- 400 Bad Request: body mal formado.
+- 403 Forbidden: sin permisos para crear schedules de ese médico.
+- 409 Conflict: franja superpuesta con otra existente.
+- 422 Unprocessable Content: errores de validación por campo.
 
 ### Eliminar schedule – `DELETE /schedules/{scheduleId}`
 Elimina una franja horaria específica.
@@ -975,8 +1110,10 @@ Elimina una franja horaria específica.
 DELETE /schedules/{scheduleId} HTTP/1.1
 Authorization: Bearer {token}
 ```
-- 204 No Content: eliminado correctamente 
-- 404 Not Found: no existe
+- 204 No Content: eliminado correctamente
+- 403 Forbidden: sin permisos para eliminarlo.
+- 404 Not Found: no existe.
+- 409 Conflict: la franja no puede eliminarse porque tiene turnos asociados.
 
 ---
 
@@ -986,18 +1123,57 @@ Archivos binarios asociados a exámenes y recetas. Entidad fuerte con URN propia
 
 ### Representación JSON
 
-En las colecciones embebidas en otros recursos se usa una vista mínima:
-
 ```json
 {
   "id": "f-order-1",
   "filename": "orden.pdf",
   "contentType": "application/pdf",
+  "sizeBytes": 183245,
+  "role": "ORDER",
   "links": {
-    "self": "/files/f-order-1"
+    "self": "/files/f-order-1",
+    "exam": "/exams/e1111111-2222-3333-4444-555555555555",
+    "content": "/files/f-order-1"
   }
 }
 ```
+
+### Listar files – `GET /files`
+
+Devuelve archivos como entidades fuertes, filtrables por sus relaciones.
+
+Filtros:
+
+- `examId`
+- `prescriptionId`
+- `role` (`ORDER`, `RESULT`, `PRESCRIPTION`)
+- `page`, `pageSize`
+
+```http
+GET /files?examId={examId}&role=RESULT HTTP/1.1
+Accept: application/json
+Authorization: Bearer {token}
+```
+
+La respuesta es un array de `File` con `links.self`; la paginación usa los headers estándar.
+
+### Crear file – `POST /files`
+
+Sube un archivo y crea la entidad `File`. La asociación con exámenes o recetas se realiza luego desde el recurso que declara esa relación (`PATCH /exams/{examId}` o `POST /prescriptions`).
+
+```http
+POST /files HTTP/1.1
+Content-Type: multipart/form-data
+Accept: application/json
+Authorization: Bearer {token}
+```
+
+- 201 Created con `Location: /files/{fileId}`.
+- 400 Bad Request: multipart inválido.
+- 403 Forbidden: sin permisos para subir archivos.
+- 413 Content Too Large: archivo supera el tamaño permitido.
+- 415 Unsupported Media Type: tipo de archivo no permitido.
+- 422 Unprocessable Content: metadata inválida.
 
 ### Descargar/mostrar archivo – `GET /files/{fileId}`
 
@@ -1015,6 +1191,14 @@ Responde contenido binario con:
 
 - `Content-Type` deducido.
 - `Content-Disposition: inline` o `attachment`.
+- `ETag`, `Last-Modified`, `Cache-Control` y `Vary` según las reglas de cache HTTP.
+
+Status:
+
+- 200 OK: contenido binario.
+- 304 Not Modified: archivo no modificado.
+- 403 Forbidden: sin permisos para verlo.
+- 404 Not Found: no encontrado.
 
 ---
 
@@ -1040,6 +1224,9 @@ Las entidades fuertes mantienen una URI canónica propia de primer nivel. Para c
 - **Prescription Requests**
   - `GET /prescription-requests?patientId={patientId}`
   - `GET /prescription-requests?medicId={medicId}`
+- **Files**
+  - `GET /files?examId={examId}`
+  - `GET /files?prescriptionId={prescriptionId}`
 - **Schedules**
   - `GET /schedules?medicId={medicId}`
 
@@ -1072,7 +1259,9 @@ Estas consultas devuelven arrays del recurso correspondiente con sus `links.self
 - `/prescription-requests`, `/prescription-requests/{requestId}`
 - `/prescription-requests?patientId={patientId}`
 - `/prescription-requests?medicId={medicId}`
-- `/files/{fileId}`
+- `/files`, `/files/{fileId}`
+- `/files?examId={examId}`
+- `/files?prescriptionId={prescriptionId}`
 - `/schedules`, `/schedules/{scheduleId}`
 - `/schedules?medicId={medicId}`
 
@@ -1083,14 +1272,13 @@ Estas consultas devuelven arrays del recurso correspondiente con sus `links.self
 - `POST /medics`
 - `PATCH /medics/{medicId}`
 - `POST /appointments`
-- `DELETE /appointments/{appointmentId}`
+- `PATCH /appointments/{appointmentId}`
 - `POST /exams`
-- `POST /exams/{examId}/results`
-- `POST /exams/{examId}/comment`
+- `PATCH /exams/{examId}`
+- `POST /files`
 - `POST /prescriptions`
 - `POST /prescription-requests`
-- `POST /prescription-requests/{requestId}/approval`
-- `POST /prescription-requests/{requestId}/rejection`
+- `PATCH /prescription-requests/{requestId}`
 - `POST /schedules`
 - `DELETE /schedules/{scheduleId}`
 
@@ -1099,4 +1287,4 @@ Todas las operaciones respetan:
 - **URNs con solo sustantivos**.
 - **Autodescubrimiento** vía `links` en recursos y descriptor en `/`.
 - **Verbos HTTP estándar**, códigos de respuesta adecuados (`200`, `201`, `204`, `400`, `401`, `404`, etc.).
-- **Autenticación Basic→JWT** disponible en cualquier endpoint.
+- **Autenticación stateless** como concern transversal, sin modelar login, sessions o password reset como recursos del dominio.
