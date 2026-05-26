@@ -6,7 +6,7 @@ API REST JSON para turnos médicos, exámenes y recetas, pensada para convivir c
 
 - **Base URL**: `/`
 - **Formato**: `application/json; charset=utf-8`
-- **Auth**: `Authorization: Basic ...` para autenticar credenciales o `Authorization: Bearer {accessToken}` para llamadas autenticadas. La emisión y renovación de tokens es un concern transversal de seguridad, no un recurso de dominio de la API REST.
+- **Auth**: `POST /token` emite `accessToken` y las llamadas autenticadas usan `Authorization: Bearer {accessToken}`. La emisión y renovación de tokens es un concern transversal de seguridad, no un recurso de dominio de la API REST.
 
 ---
 
@@ -108,7 +108,7 @@ Vary: Accept, Authorization
 Cache-Control: no-store
 ```
 
-- Los binarios privados servidos desde `/files/{fileId}` también usan cache condicional (`ETag` / `Last-Modified`) y `Cache-Control: private, no-cache`. Si un archivo es público e inmutable, puede usar `public, max-age=31536000, immutable`.
+- Los binarios privados servidos desde `/files/{fileId}/content` también usan cache condicional (`ETag` / `Last-Modified`) y `Cache-Control: private, no-cache`. Si un archivo es público e inmutable, puede usar `public, max-age=31536000, immutable`.
 - `Vary` solo debe incluir headers que cambian la representación (`Accept`, `Accept-Language` si se localiza contenido, `Authorization` cuando la respuesta depende del usuario). No debe incluir headers de CORS como `Access-Control-Request-Method` o `Access-Control-Request-Headers` salvo en respuestas preflight.
 
 - **Paginación**
@@ -141,57 +141,28 @@ X-Total-Count: 87
 
 La autenticación se resuelve a nivel de seguridad HTTP/Spring Security. No se modelan recursos de dominio como `/login`, `/sessions` o `/password-resets`, porque no representan entidades del dominio Medlink.
 
-Esta sección documenta el flujo de seguridad para que la implementación sea verificable, pero esos pasos no forman parte del descriptor de recursos REST (`GET /`) ni del resumen de endpoints de dominio.
+Para el MVP de la SPA se documentan endpoints técnicos mínimos de seguridad. Esta decisión es operativa y puede ajustarse más adelante sin cambiar los recursos del dominio (`/patients`, `/appointments`, `/files`, etc.).
 
-### 1. Autenticación con Basic
+### 1. Emisión inicial de token - `POST /token`
 
-Cualquier request puede autenticarse con Basic:
+El cliente envía credenciales y recibe un token de acceso utilizable en requests posteriores.
 
 ```http
-Authorization: Basic base64(username:password)
+POST /token HTTP/1.1
+Content-Type: application/json
 Accept: application/json
 ```
 
-Si las credenciales son válidas:
-
-- La respuesta incluye los recursos solicitados normalmente.
-- El filtro de seguridad puede emitir un par `accessToken` / `refreshToken` en una respuesta de autenticación inicial. Estos tokens no forman parte de ninguna entidad REST del dominio.
-
-Si son inválidas:
-
-- `401 Unauthorized`
-- `WWW-Authenticate: Basic realm="Medlink API"`
-- `Cache-Control: no-store`
-
-### 2. Autenticación con Bearer
-
-Una vez obtenido el `accessToken`:
-
-```http
-Authorization: Bearer {jwtAccessToken}
-Accept: application/json
+```json
+{
+  "email": "paciente@gmail.com",
+  "password": "123"
+}
 ```
 
-Si el access token expiró, el cliente utiliza el refresh token solo contra el mecanismo de seguridad encargado de emitir un nuevo par de tokens. El refresh token no se envía en cada request de negocio.
-
-Las respuestas que emiten tokens deben incluir:
+#### Response 200
 
 ```http
-Cache-Control: no-store
-```
-
-### 3. Security flow fuera de recursos REST
-
-#### Emisión inicial de tokens
-
-El cliente puede enviar credenciales con `Authorization: Basic ...` contra cualquier request que requiera autenticación. Si el filtro de seguridad valida las credenciales, puede devolver los tokens en headers o en una respuesta de seguridad específica de la capa de autenticación.
-
-Esa respuesta no se considera una representación de una entidad del dominio Medlink y no se publica como link navegable desde `GET /`.
-
-Ejemplo conceptual:
-
-```http
-HTTP/1.1 200 OK
 Cache-Control: no-store
 Content-Type: application/json
 ```
@@ -199,26 +170,68 @@ Content-Type: application/json
 ```json
 {
   "accessToken": "{jwtAccessToken}",
-  "refreshToken": "{jwtRefreshToken}",
-  "tokenType": "Bearer"
+  "tokenType": "Bearer",
+  "expiresIn": 3600
 }
 ```
 
-#### Renovación de tokens
+Si las credenciales son inválidas:
 
-El refresh token solo se envía cuando el access token expira o está por expirar. No se envía en requests de negocio.
+- `401 Unauthorized`
+- `WWW-Authenticate: Bearer`
+- `Cache-Control: no-store`
 
-La renovación pertenece a la capa de seguridad. Si se implementa una URL técnica para este intercambio, no debe aparecer como recurso de dominio ni como relación hipermedia de la API.
+### 2. Requests autenticados con Bearer
+
+Una vez obtenido el `accessToken`, las llamadas autenticadas envían:
+
+```http
+Authorization: Bearer {jwtAccessToken}
+Accept: application/json
+```
+
+Las respuestas que emiten tokens deben incluir:
 
 ```http
 Cache-Control: no-store
 ```
 
-#### Recuperación de contraseña
+### 3. Usuario autenticado actual - `GET /me`
 
-La recuperación de contraseña pertenece al flujo de autenticación y no se expone como entidad de dominio. La inicialización del flujo puede existir como operación del mecanismo de seguridad, pero no aparece en el descriptor de recursos ni en el resumen de endpoints REST.
+La SPA necesita un endpoint de bootstrap para conocer al usuario autenticado actual, su rol y su recurso canónico asociado.
 
-La confirmación de la nueva contraseña se trata como autenticación con un OTP/token de recuperación y también se resuelve fuera de los recursos del dominio.
+```http
+GET /me HTTP/1.1
+Accept: application/json
+Authorization: Bearer {jwtAccessToken}
+```
+
+#### Response 200
+
+```json
+{
+  "id": "b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
+  "role": "PATIENT",
+  "firstName": "Juan",
+  "lastName": "Pérez",
+  "email": "juan.perez@example.com",
+  "links": {
+    "self": "/me",
+    "resource": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc"
+  }
+}
+```
+
+Si no hay autenticación válida:
+
+- `401 Unauthorized`
+
+### 4. Renovación y recuperación de credenciales
+
+La renovación de tokens y la recuperación de contraseña siguen siendo parte del mecanismo de seguridad, no del dominio.
+
+- Si más adelante se agrega refresh token, se documentará como endpoint técnico separado.
+- La recuperación de contraseña no aparece en el descriptor de recursos ni en el resumen de endpoints de dominio.
 
 ## Descriptor de la aplicación – `GET /`
 
@@ -780,7 +793,7 @@ Authorization: Bearer {token}
 
 ### Desasociar archivo de resultado – `PATCH /exams/{examId}`
 
-Para quitar un archivo asociado a un examen se envía la nueva lista de archivos de resultado. El archivo sigue teniendo su URI canónica bajo `/files/{fileId}`; lo que cambia es la relación del examen con ese archivo.
+Para quitar un archivo asociado a un examen se envía la nueva lista de archivos de resultado. El archivo sigue teniendo su URI canónica bajo `/files/{fileId}`; lo que cambia es la relación del examen con ese archivo. Su contenido binario permanece disponible en `/files/{fileId}/content`.
 
 ```http
 PATCH /exams/{examId} HTTP/1.1
@@ -1133,7 +1146,7 @@ Archivos binarios asociados a exámenes y recetas. Entidad fuerte con URN propia
   "links": {
     "self": "/files/f-order-1",
     "exam": "/exams/e1111111-2222-3333-4444-555555555555",
-    "content": "/files/f-order-1"
+    "content": "/files/f-order-1/content"
   }
 }
 ```
@@ -1175,10 +1188,26 @@ Authorization: Bearer {token}
 - 415 Unsupported Media Type: tipo de archivo no permitido.
 - 422 Unprocessable Content: metadata inválida.
 
-### Descargar/mostrar archivo – `GET /files/{fileId}`
+### Obtener metadata del archivo – `GET /files/{fileId}`
 
 ```http
 GET /files/{fileId} HTTP/1.1
+Accept: application/json
+Authorization: Bearer {token}
+```
+
+Devuelve la representación JSON del archivo, incluyendo links a sus relaciones y al contenido binario.
+
+Status:
+
+- 200 OK: metadata del archivo.
+- 403 Forbidden: sin permisos para verlo.
+- 404 Not Found: no encontrado.
+
+### Descargar/mostrar archivo – `GET /files/{fileId}/content`
+
+```http
+GET /files/{fileId}/content HTTP/1.1
 Accept: */*
 Authorization: Bearer {token}
 ```
@@ -1227,6 +1256,8 @@ Las entidades fuertes mantienen una URI canónica propia de primer nivel. Para c
 - **Files**
   - `GET /files?examId={examId}`
   - `GET /files?prescriptionId={prescriptionId}`
+  - `GET /files/{fileId}`
+  - `GET /files/{fileId}/content`
 - **Schedules**
   - `GET /schedules?medicId={medicId}`
 
@@ -1239,6 +1270,7 @@ Estas consultas devuelven arrays del recurso correspondiente con sus `links.self
 ### Lectura (GET)
 
 - `/` – descriptor de la API.
+- `/me`
 - `/patients`, `/patients/{patientId}`
 - `/patients?medicId={medicId}`
 - `/patients/{patientId}/stats`
@@ -1259,7 +1291,7 @@ Estas consultas devuelven arrays del recurso correspondiente con sus `links.self
 - `/prescription-requests`, `/prescription-requests/{requestId}`
 - `/prescription-requests?patientId={patientId}`
 - `/prescription-requests?medicId={medicId}`
-- `/files`, `/files/{fileId}`
+- `/files`, `/files/{fileId}`, `/files/{fileId}/content`
 - `/files?examId={examId}`
 - `/files?prescriptionId={prescriptionId}`
 - `/schedules`, `/schedules/{scheduleId}`
@@ -1267,6 +1299,7 @@ Estas consultas devuelven arrays del recurso correspondiente con sus `links.self
 
 ### Escritura / actualización
 
+- `POST /token`
 - `POST /patients`
 - `PATCH /patients/{patientId}`
 - `POST /medics`
@@ -1287,4 +1320,4 @@ Todas las operaciones respetan:
 - **URNs con solo sustantivos**.
 - **Autodescubrimiento** vía `links` en recursos y descriptor en `/`.
 - **Verbos HTTP estándar**, códigos de respuesta adecuados (`200`, `201`, `204`, `400`, `401`, `404`, etc.).
-- **Autenticación stateless** como concern transversal, sin modelar login, sessions o password reset como recursos del dominio.
+- **Autenticación stateless** como concern transversal, con endpoints técnicos mínimos (`/token`, `/me`) y sin modelar login, sessions o password reset como recursos del dominio.
