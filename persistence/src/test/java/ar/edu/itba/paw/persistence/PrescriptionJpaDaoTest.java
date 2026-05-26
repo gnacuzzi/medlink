@@ -108,17 +108,25 @@ public class PrescriptionJpaDaoTest {
         assertEquals(patientId, created.getPatient().getId());
         assertEquals(medicId, created.getMedic().getId());
         assertEquals(4, JdbcTestUtils.countRowsInTable(jdbcTemplate, "prescriptions"));
-        int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "prescriptions", "id = '" + created.getId().toString() + "'");
-        assertEquals(1, createdCount);
-        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
-            "SELECT description, frequency, patient_id, medic_id FROM prescriptions WHERE id = ?",
-            created.getId().toString()
+
+        int createdCount = JdbcTestUtils.countRowsInTableWhere(
+            jdbcTemplate,
+            "prescriptions",
+            "id = '" + created.getId().toString() + "'"
         );
-        assertNotNull(dbRow);
-        assertEquals("Take one tablet", dbRow.get("description"));
-        assertEquals("Once a day", dbRow.get("frequency"));
-        assertEquals(patientId, dbRow.get("patient_id"));
-        assertEquals(medicId, dbRow.get("medic_id"));
+        assertEquals(1, createdCount);
+
+        int persistedValuesCount = JdbcTestUtils.countRowsInTableWhere(
+            jdbcTemplate,
+            "prescriptions",
+            "id = '" + created.getId().toString() + "'" +
+            " AND description = 'Take one tablet'" +
+            " AND frequency = 'Once a day'" +
+            " AND patient_id = '" + patientId + "'" +
+            " AND medic_id = '" + medicId + "'"
+        );
+        assertEquals(1, persistedValuesCount);
+
     }
 
     @Rollback
@@ -129,21 +137,18 @@ public class PrescriptionJpaDaoTest {
         Prescription res = prescriptionDao.update(prescriptionId, "Updated desc", "Twice a day");
 
         em.flush();
+
         assertNotNull(res);
         assertEquals(prescriptionId, res.getId());
         assertEquals("Updated desc", res.getDescription());
         assertEquals("Twice a day", res.getFrequency());
-        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
-            "SELECT description, frequency FROM prescriptions WHERE id = ?",
-            prescriptionId.toString()
-        );
-        assertNotNull(dbRow);
-        assertEquals("Updated desc", dbRow.get("description"));
-        assertEquals("Twice a day", dbRow.get("frequency"));
+
         int updatedCount = JdbcTestUtils.countRowsInTableWhere(
             jdbcTemplate,
             "prescriptions",
-            "id = '" + prescriptionId.toString() + "' AND description = '" + "Updated desc".replace("'", "''") + "' AND frequency = '" + "Twice a day".replace("'", "''") + "'"
+            "id = '" + prescriptionId.toString() + "'" +
+            " AND description = '" + "Updated desc".replace("'", "''") + "'" +
+            " AND frequency = '" + "Twice a day".replace("'", "''") + "'"
         );
         assertEquals(1, updatedCount);
     }

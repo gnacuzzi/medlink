@@ -138,15 +138,17 @@ public class ExamJpaDaoTest {
         assertEquals(EXAM_TYPE, createdExam.getType());
         assertEquals(patientId, createdExam.getPatient().getId());
         assertEquals(medicId, createdExam.getMedic().getId());
-        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
-            "SELECT description, type, patient_id, medic_id FROM exams WHERE id = ?",
-            createdExam.getId().toString()
+
+        int persistedValuesCount = JdbcTestUtils.countRowsInTableWhere(
+            jdbcTemplate,
+            "exams",
+            "id = '" + createdExam.getId().toString() + "'" +
+            " AND description = '" + EXAM_DESCRIPTION.replace("'", "''") + "'" +
+            " AND type = '" + EXAM_TYPE.replace("'", "''") + "'" +
+            " AND patient_id = '" + patientId + "'" +
+            " AND medic_id = '" + medicId + "'"
         );
-        assertNotNull(dbRow);
-        assertEquals(EXAM_DESCRIPTION, dbRow.get("description"));
-        assertEquals(EXAM_TYPE, dbRow.get("type"));
-        assertEquals(patientId, dbRow.get("patient_id"));
-        assertEquals(medicId, dbRow.get("medic_id"));
+        assertEquals(1, persistedValuesCount);
     }
 
     @Rollback
@@ -165,18 +167,14 @@ public class ExamJpaDaoTest {
         assertEquals(UPDATED_DESCRIPTION, result.getDescription());
         assertEquals(UPDATED_TYPE, result.getType());
         assertEquals(RESULT_RESPONSE, result.getResultResponse());
-        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
-            "SELECT description, type, result_response FROM exams WHERE id = ?",
-            examId.toString()
-        );
-        assertNotNull(dbRow);
-        assertEquals(UPDATED_DESCRIPTION, dbRow.get("description"));
-        assertEquals(UPDATED_TYPE, dbRow.get("type"));
-        assertEquals(RESULT_RESPONSE, dbRow.get("result_response"));
+
         int updatedCount = JdbcTestUtils.countRowsInTableWhere(
             jdbcTemplate,
             "exams",
-            "id = '" + examId.toString() + "' AND description = '" + UPDATED_DESCRIPTION.replace("'", "''") + "' AND type = '" + UPDATED_TYPE.replace("'", "''") + "' AND result_response = '" + RESULT_RESPONSE.replace("'", "''") + "'"
+            "id = '" + examId.toString() + "'" +
+            " AND description = '" + UPDATED_DESCRIPTION.replace("'", "''") + "'" +
+            " AND type = '" + UPDATED_TYPE.replace("'", "''") + "'" +
+            " AND result_response = '" + RESULT_RESPONSE.replace("'", "''") + "'"
         );
         assertEquals(1, updatedCount);
     }

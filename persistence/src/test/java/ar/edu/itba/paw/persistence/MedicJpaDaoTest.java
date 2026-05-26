@@ -326,19 +326,6 @@ public class MedicJpaDaoTest {
         em.flush();
 
         // 3. Postcondiciones
-        final java.util.Map<String, Object> row = jdbcTemplate.queryForMap(
-                "SELECT name, address, city, postal_code, country, appointment_duration FROM medics WHERE id = ?",
-                medicId
-        );
-        assertNotNull(row);
-        assertEquals(NEW_OFFICE_NAME, row.get("name"));
-        assertEquals(NEW_OFFICE_ADDRESS, row.get("address"));
-        assertEquals(NEW_OFFICE_CITY, row.get("city"));
-        assertEquals(NEW_OFFICE_POSTAL_CODE, row.get("postal_code"));
-        assertEquals(NEW_OFFICE_COUNTRY, row.get("country"));
-        Time t = (Time) row.get("appointment_duration");
-        assertNotNull(t);
-        assertEquals(newAppointmentDuration, t.toLocalTime());
         int officeUpdatedCount = JdbcTestUtils.countRowsInTableWhere(
             jdbcTemplate,
             "medics",
