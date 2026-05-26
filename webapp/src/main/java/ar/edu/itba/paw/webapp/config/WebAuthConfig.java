@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.webapp.config;
 
 import ar.edu.itba.paw.webapp.auth.PawUserDetailsService;
+import ar.edu.itba.paw.webapp.auth.ApiBearerTokenFilter;
+import ar.edu.itba.paw.webapp.auth.ApiTokenService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -16,6 +18,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 import java.io.IOException;
 import java.util.concurrent.TimeUnit;
@@ -31,6 +34,8 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
 
     @Autowired
     private PawUserDetailsService userDetailsService;
+    @Autowired
+    private ApiTokenService apiTokenService;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -52,12 +57,19 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
     @Override
     protected void configure(HttpSecurity http) throws Exception {
         http.userDetailsService(userDetailsService)
+                .addFilterBefore(new ApiBearerTokenFilter(apiTokenService), UsernamePasswordAuthenticationFilter.class)
                 .sessionManagement()
                 .invalidSessionUrl("/login")
                 .maximumSessions(1)
                 .maxSessionsPreventsLogin(false)
                 .and()
                 .and().authorizeRequests()
+                .antMatchers("/api/token").permitAll()
+                .antMatchers("/api/").permitAll()
+                .antMatchers("/api").permitAll()
+                .antMatchers("/api/files/**").authenticated()
+                .antMatchers("/api/me").authenticated()
+                .antMatchers("/api/**").authenticated()
                 .antMatchers("/register", "/register/medic", "/register/patient").anonymous()
                 .antMatchers("/request-new-password", "/reset-password/**").permitAll()
                 .antMatchers("/login").permitAll()
@@ -100,10 +112,21 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
                 .logoutSuccessUrl("/")
                 .and().exceptionHandling()
                 .accessDeniedHandler((request, response, accessDeniedException) -> {
+                    if (request.getRequestURI().startsWith(request.getContextPath() + "/api/")) {
+                        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                        response.setContentType("application/json");
+                        response.getWriter().write("{\"status\":403,\"title\":\"Forbidden\"}");
+                        return;
+                    }
                     response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                     request.getRequestDispatcher("/WEB-INF/jsp/error/403.jsp").forward(request, response);
                 })
                 .authenticationEntryPoint((request, response, authException) -> {
+                    if (request.getRequestURI().startsWith(request.getContextPath() + "/api/")) {
+                        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                        response.setHeader("WWW-Authenticate", "Bearer");
+                        return;
+                    }
                     String contextPath = request.getContextPath();
                     response.sendRedirect(contextPath + "/login");
                 })

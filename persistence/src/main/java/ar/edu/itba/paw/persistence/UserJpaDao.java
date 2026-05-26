@@ -101,45 +101,81 @@ public class UserJpaDao implements UserDao {
 
     @Override
     public boolean isEmailTaken(String email, UUID excludeUserId) {
-        final Long count = em.createQuery(
-                        "SELECT COUNT(u) " +
-                                "FROM User u " +
-                                "WHERE LOWER(u.email) = LOWER(:email) " +
-                                "AND (:excludeId IS NULL OR u.id <> :excludeId)",
-                        Long.class)
-                .setParameter("email", email)
-                .setParameter("excludeId", excludeUserId)
-                .getSingleResult();
+        final Long count;
+
+        if (excludeUserId == null) {
+            count = em.createQuery(
+                            "SELECT COUNT(u) " +
+                                    "FROM User u " +
+                                    "WHERE LOWER(u.email) = LOWER(:email)",
+                            Long.class)
+                    .setParameter("email", email)
+                    .getSingleResult();
+        } else {
+            count = em.createQuery(
+                            "SELECT COUNT(u) " +
+                                    "FROM User u " +
+                                    "WHERE LOWER(u.email) = LOWER(:email) " +
+                                    "AND u.id <> :excludeId",
+                            Long.class)
+                    .setParameter("email", email)
+                    .setParameter("excludeId", excludeUserId)
+                    .getSingleResult();
+        }
 
         return count != null && count > 0;
     }
 
     @Override
     public boolean isMobileTaken(String mobile, UUID excludeUserId) {
-        final Long count = em.createQuery(
-                        "SELECT COUNT(u) " +
-                                "FROM User u " +
-                                "WHERE u.mobile = :mobile " +
-                                "AND (:excludeId IS NULL OR u.id <> :excludeId)",
-                        Long.class)
-                .setParameter("mobile", mobile)
-                .setParameter("excludeId", excludeUserId)
-                .getSingleResult();
+        final Long count;
+
+        if (excludeUserId == null) {
+            count = em.createQuery(
+                            "SELECT COUNT(u) " +
+                                    "FROM User u " +
+                                    "WHERE u.mobile = :mobile",
+                            Long.class)
+                    .setParameter("mobile", mobile)
+                    .getSingleResult();
+        } else {
+            count = em.createQuery(
+                            "SELECT COUNT(u) " +
+                                    "FROM User u " +
+                                    "WHERE u.mobile = :mobile " +
+                                    "AND u.id <> :excludeId",
+                            Long.class)
+                    .setParameter("mobile", mobile)
+                    .setParameter("excludeId", excludeUserId)
+                    .getSingleResult();
+        }
 
         return count != null && count > 0;
     }
 
     @Override
     public boolean isIdNumberTaken(String idNumber, UUID excludeUserId) {
-        final Long count = em.createQuery(
-                        "SELECT COUNT(u) " +
-                                "FROM User u " +
-                                "WHERE u.idNumber = :idNumber " +
-                                "AND (:excludeId IS NULL OR u.id <> :excludeId)",
-                        Long.class)
-                .setParameter("idNumber", idNumber)
-                .setParameter("excludeId", excludeUserId)
-                .getSingleResult();
+        final Long count;
+
+        if (excludeUserId == null) {
+            count = em.createQuery(
+                            "SELECT COUNT(u) " +
+                                    "FROM User u " +
+                                    "WHERE u.idNumber = :idNumber",
+                            Long.class)
+                    .setParameter("idNumber", idNumber)
+                    .getSingleResult();
+        } else {
+            count = em.createQuery(
+                            "SELECT COUNT(u) " +
+                                    "FROM User u " +
+                                    "WHERE u.idNumber = :idNumber " +
+                                    "AND u.id <> :excludeId",
+                            Long.class)
+                    .setParameter("idNumber", idNumber)
+                    .setParameter("excludeId", excludeUserId)
+                    .getSingleResult();
+        }
 
         return count != null && count > 0;
     }

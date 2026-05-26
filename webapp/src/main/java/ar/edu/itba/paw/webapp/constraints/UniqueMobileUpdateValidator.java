@@ -6,11 +6,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Component;
 
 import javax.validation.ConstraintValidator;
 import javax.validation.ConstraintValidatorContext;
 import java.util.UUID;
 
+@Component
 public class UniqueMobileUpdateValidator implements ConstraintValidator<UniqueMobileUpdate, String> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UniqueMobileUpdateValidator.class);

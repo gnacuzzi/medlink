@@ -193,15 +193,27 @@ public class PatientJpaDao implements PatientDao {
             return false;
         }
 
-        Long count = em.createQuery(
-                        "SELECT COUNT(p) " +
-                                "FROM Patient p " +
-                                "WHERE p.affiliateNumber = :affiliateNumber " +
-                                "AND (:excludeId IS NULL OR p.id <> :excludeId)",
-                        Long.class)
-                .setParameter("affiliateNumber", affiliateNumber.trim())
-                .setParameter("excludeId", excludePatientId)
-                .getSingleResult();
+        final Long count;
+
+        if (excludePatientId == null) {
+            count = em.createQuery(
+                            "SELECT COUNT(p) " +
+                                    "FROM Patient p " +
+                                    "WHERE p.affiliateNumber = :affiliateNumber",
+                            Long.class)
+                    .setParameter("affiliateNumber", affiliateNumber.trim())
+                    .getSingleResult();
+        } else {
+            count = em.createQuery(
+                            "SELECT COUNT(p) " +
+                                    "FROM Patient p " +
+                                    "WHERE p.affiliateNumber = :affiliateNumber " +
+                                    "AND p.id <> :excludeId",
+                            Long.class)
+                    .setParameter("affiliateNumber", affiliateNumber.trim())
+                    .setParameter("excludeId", excludePatientId)
+                    .getSingleResult();
+        }
 
         return count != null && count > 0;
     }

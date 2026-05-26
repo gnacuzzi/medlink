@@ -1,9 +1,9 @@
-package ar.edu.itba.paw.webapp.dto;
+package ar.edu.itba.paw.webapp.api.dto;
 
 import javax.validation.constraints.Email;
 import javax.validation.constraints.NotBlank;
 
-public class LoginDto {
+public class TokenRequestDto {
 
     @NotBlank
     @Email
@@ -11,9 +11,6 @@ public class LoginDto {
 
     @NotBlank
     private String password;
-
-    public LoginDto() {
-    }
 
     public String getEmail() {
         return email;
