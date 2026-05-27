@@ -224,7 +224,6 @@ public class AppointmentJpaDao implements AppointmentDao {
         TypedQuery<Long> query = em.createQuery(jpql.toString(), Long.class);
         query.setParameter("medicId", medicId);
         query.setParameter("appointmentAt", appointmentAt);
-
         if (excludeAppointmentId != null) {
             query.setParameter("excludeAppointmentId", excludeAppointmentId);
         }

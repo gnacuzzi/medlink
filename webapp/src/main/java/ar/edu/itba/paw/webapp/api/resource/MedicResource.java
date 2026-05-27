@@ -1,0 +1,206 @@
+package ar.edu.itba.paw.webapp.api.resource;
+
+import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.MedicService;
+import ar.edu.itba.paw.interfaces.PaginationConstants;
+import ar.edu.itba.paw.interfaces.RequestPrescriptionService;
+import ar.edu.itba.paw.interfaces.ExamService;
+import ar.edu.itba.paw.model.Medic;
+import ar.edu.itba.paw.model.PaginatedResult;
+import ar.edu.itba.paw.webapp.api.dto.MedicDto;
+import ar.edu.itba.paw.webapp.api.dto.MedicStatsDto;
+import ar.edu.itba.paw.model.RequestPrescriptionStatus;
+import org.springframework.stereotype.Controller;
+
+import javax.ws.rs.DefaultValue;
+import javax.ws.rs.GET;
+import javax.ws.rs.Path;
+import javax.ws.rs.PathParam;
+import javax.ws.rs.Produces;
+import javax.ws.rs.QueryParam;
+import javax.ws.rs.core.Context;
+import javax.ws.rs.core.MediaType;
+import javax.ws.rs.core.Response;
+import javax.ws.rs.core.UriBuilder;
+import javax.ws.rs.core.UriInfo;
+import java.net.URI;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Path("medics")
+@Controller
+@Produces(MediaType.APPLICATION_JSON)
+public class MedicResource {
+
+    private final MedicService medicService;
+    private final AppointmentService appointmentService;
+    private final ExamService examService;
+    private final RequestPrescriptionService requestPrescriptionService;
+
+    @Context
+    private UriInfo uriInfo;
+
+    public MedicResource(final MedicService medicService,
+                         final AppointmentService appointmentService,
+                         final ExamService examService,
+                         final RequestPrescriptionService requestPrescriptionService) {
+        this.medicService = medicService;
+        this.appointmentService = appointmentService;
+        this.examService = examService;
+        this.requestPrescriptionService = requestPrescriptionService;
+    }
+
+    @GET
+    public Response getMedics(@QueryParam("patientId") final String patientId,
+                              @QueryParam("specialty") final String specialty,
+                              @QueryParam("licenseNumber") final String licenseNumber,
+                              @QueryParam("page") @DefaultValue("1") final int page,
+                              @QueryParam("pageSize") @DefaultValue("10") final int pageSize) {
+        final UUID patientUuid = parseUuidOrNull(patientId);
+        if (patientId != null && patientUuid == null) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
+        final int safePage = PaginationConstants.safePage(page);
+        final int safePageSize = PaginationConstants.safePageSize(pageSize);
+        final PaginatedResult<Medic> result = patientUuid == null
+                ? medicService.findAll(null, specialty, licenseNumber, safePage, safePageSize)
+                : appointmentService.findMedicsByPatient(patientUuid, specialty, licenseNumber, safePage, safePageSize);
+
+        final List<MedicDto> body = result.getItems().stream()
+                .map(medic -> MedicDto.fromMedic(medic, uriInfo))
+                .collect(Collectors.toList());
+
+        final Response.ResponseBuilder responseBuilder = Response.ok(body)
+                .header("X-Total-Count", result.getTotalItems());
+
+        final String linkHeader = buildLinkHeader(result, patientId, specialty, licenseNumber, safePageSize);
+        if (!linkHeader.isBlank()) {
+            responseBuilder.header("Link", linkHeader);
+        }
+
+        return responseBuilder.build();
+    }
+
+    @GET
+    @Path("{id}")
+    public Response getMedic(@PathParam("id") final String id) {
+        final Optional<Medic> medicOpt = findMedic(id);
+
+        if (!medicOpt.isPresent()) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        return Response.ok(MedicDto.fromMedic(medicOpt.get(), uriInfo)).build();
+    }
+
+    @GET
+    @Path("{id}/stats")
+    public Response getMedicStats(@PathParam("id") final String id) {
+        final Optional<Medic> medicOpt = findMedic(id);
+
+        if (!medicOpt.isPresent()) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        final Medic medic = medicOpt.get();
+        final long uniquePatientsCount = appointmentService.countUniquePatientsByMedic(medic.getId());
+        final long upcomingAppointmentsCount = appointmentService.countPendingAppointmentsByMedic(medic.getId());
+        final long pendingExamsCount = examService.countPendingExamsByMedic(medic.getId());
+        final long pendingPrescriptionRequestsCount = requestPrescriptionService.countRequests(
+                null,
+                medic.getId(),
+                RequestPrescriptionStatus.PENDING
+        );
+
+        return Response.ok(MedicStatsDto.of(
+                medic.getId().toString(),
+                uniquePatientsCount,
+                upcomingAppointmentsCount,
+                pendingExamsCount,
+                pendingPrescriptionRequestsCount,
+                uriInfo
+        )).build();
+    }
+
+    private Optional<Medic> findMedic(final String id) {
+        final UUID medicId = parseUuidOrNull(id);
+        if (medicId == null) {
+            return Optional.empty();
+        }
+        return medicService.findById(medicId);
+    }
+
+    private UUID parseUuidOrNull(final String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return null;
+        }
+
+        try {
+            return UUID.fromString(value);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private String buildLinkHeader(final PaginatedResult<Medic> result,
+                                   final String patientId,
+                                   final String specialty,
+                                   final String licenseNumber,
+                                   final int pageSize) {
+        if (result.getTotalPages() == 0) {
+            return formatLink(buildCollectionUri(1, pageSize, patientId, specialty, licenseNumber), "self");
+        }
+
+        final StringBuilder linkHeader = new StringBuilder();
+        appendLink(linkHeader, buildCollectionUri(result.getCurrentPage(), pageSize, patientId, specialty, licenseNumber), "self");
+        appendLink(linkHeader, buildCollectionUri(1, pageSize, patientId, specialty, licenseNumber), "first");
+
+        if (result.hasPrevious()) {
+            appendLink(linkHeader, buildCollectionUri(result.getPreviousPage(), pageSize, patientId, specialty, licenseNumber), "prev");
+        }
+
+        if (result.hasNext()) {
+            appendLink(linkHeader, buildCollectionUri(result.getNextPage(), pageSize, patientId, specialty, licenseNumber), "next");
+        }
+
+        appendLink(linkHeader, buildCollectionUri(result.getTotalPages(), pageSize, patientId, specialty, licenseNumber), "last");
+        return linkHeader.toString();
+    }
+
+    private URI buildCollectionUri(final int page,
+                                   final int pageSize,
+                                   final String patientId,
+                                   final String specialty,
+                                   final String licenseNumber) {
+        final UriBuilder builder = uriInfo.getBaseUriBuilder()
+                .path("medics")
+                .queryParam("page", page)
+                .queryParam("pageSize", pageSize);
+
+        if (patientId != null && !patientId.trim().isEmpty()) {
+            builder.queryParam("patientId", patientId);
+        }
+        if (specialty != null && !specialty.trim().isEmpty()) {
+            builder.queryParam("specialty", specialty);
+        }
+        if (licenseNumber != null && !licenseNumber.trim().isEmpty()) {
+            builder.queryParam("licenseNumber", licenseNumber);
+        }
+
+        return builder.build();
+    }
+
+    private void appendLink(final StringBuilder builder, final URI uri, final String rel) {
+        if (builder.length() > 0) {
+            builder.append(", ");
+        }
+        builder.append(formatLink(uri, rel));
+    }
+
+    private String formatLink(final URI uri, final String rel) {
+        return "<" + uri + ">; rel=\"" + rel + "\"";
+    }
+}

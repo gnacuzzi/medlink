@@ -112,6 +112,14 @@ public class Appointment {
         this.duration = duration;
     }
 
+    public String getDerivedStatus() {
+        if (appointmentAt != null && appointmentAt.isBefore(LocalDateTime.now())) {
+            return "COMPLETED";
+        }
+
+        return "SCHEDULED";
+    }
+
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }

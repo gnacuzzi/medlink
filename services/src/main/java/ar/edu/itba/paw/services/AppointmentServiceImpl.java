@@ -73,7 +73,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Override
     public PaginatedResult<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate,
             LocalDateTime endDate, boolean isDescending, int page, int pageSize) {
-        LOGGER.info("Finding appointments - medicId: {}, patientId: {}, startDate: {}, endDate: {}, page: {}, pageSize: {}", 
+        LOGGER.info("Finding appointments - medicId: {}, patientId: {}, startDate: {}, endDate: {}, page: {}, pageSize: {}",
                    medicId, patientId, startDate, endDate, page, pageSize);
         if (page < PaginationConstants.MIN_PAGE) {
             LOGGER.warn("Invalid page number {} provided, defaulting to {}", page, PaginationConstants.DEFAULT_PAGE);

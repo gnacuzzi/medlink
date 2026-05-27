@@ -1,0 +1,168 @@
+package ar.edu.itba.paw.webapp.api.resource;
+
+import ar.edu.itba.paw.interfaces.PaginationConstants;
+import ar.edu.itba.paw.interfaces.PrescriptionService;
+import ar.edu.itba.paw.model.PaginatedResult;
+import ar.edu.itba.paw.model.Prescription;
+import ar.edu.itba.paw.webapp.api.dto.PrescriptionDto;
+import org.springframework.stereotype.Controller;
+
+import javax.ws.rs.DefaultValue;
+import javax.ws.rs.GET;
+import javax.ws.rs.Path;
+import javax.ws.rs.PathParam;
+import javax.ws.rs.Produces;
+import javax.ws.rs.QueryParam;
+import javax.ws.rs.core.Context;
+import javax.ws.rs.core.MediaType;
+import javax.ws.rs.core.Response;
+import javax.ws.rs.core.UriBuilder;
+import javax.ws.rs.core.UriInfo;
+import java.net.URI;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Path("prescriptions")
+@Controller
+@Produces(MediaType.APPLICATION_JSON)
+public class PrescriptionResource {
+
+    private final PrescriptionService prescriptionService;
+
+    @Context
+    private UriInfo uriInfo;
+
+    public PrescriptionResource(final PrescriptionService prescriptionService) {
+        this.prescriptionService = prescriptionService;
+    }
+
+    @GET
+    public Response getPrescriptions(@QueryParam("appointmentId") final String appointmentId,
+                                     @QueryParam("patientId") final String patientId,
+                                     @QueryParam("medicId") final String medicId,
+                                     @QueryParam("isBought") final Boolean isBought,
+                                     @QueryParam("page") @DefaultValue("1") final int page,
+                                     @QueryParam("pageSize") @DefaultValue("10") final int pageSize) {
+        final UUID appointmentUuid = parseUuidOrNull(appointmentId);
+        final UUID patientUuid = parseUuidOrNull(patientId);
+        final UUID medicUuid = parseUuidOrNull(medicId);
+
+        if ((appointmentId != null && appointmentUuid == null)
+                || (patientId != null && patientUuid == null)
+                || (medicId != null && medicUuid == null)) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
+        final int safePage = PaginationConstants.safePage(page);
+        final int safePageSize = PaginationConstants.safePageSize(pageSize);
+        final PaginatedResult<Prescription> result = prescriptionService.findAll(
+                appointmentUuid,
+                patientUuid,
+                isBought,
+                safePage,
+                safePageSize,
+                medicUuid
+        );
+
+        final List<PrescriptionDto> body = result.getItems().stream()
+                .map(prescription -> PrescriptionDto.fromPrescription(prescription, uriInfo))
+                .collect(Collectors.toList());
+
+        final Response.ResponseBuilder responseBuilder = Response.ok(body)
+                .header("X-Total-Count", result.getTotalItems());
+
+        final String linkHeader = buildLinkHeader(result, appointmentId, patientId, medicId, isBought, safePageSize);
+        if (!linkHeader.isBlank()) {
+            responseBuilder.header("Link", linkHeader);
+        }
+
+        return responseBuilder.build();
+    }
+
+    @GET
+    @Path("{id}")
+    public Response getPrescription(@PathParam("id") final String id) {
+        final Optional<Prescription> prescriptionOpt = findPrescription(id);
+        if (!prescriptionOpt.isPresent()) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+        return Response.ok(PrescriptionDto.fromPrescription(prescriptionOpt.get(), uriInfo)).build();
+    }
+
+    private Optional<Prescription> findPrescription(final String id) {
+        final UUID prescriptionId = parseUuidOrNull(id);
+        return prescriptionId == null ? Optional.empty() : prescriptionService.findById(prescriptionId);
+    }
+
+    private UUID parseUuidOrNull(final String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return UUID.fromString(value);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private String buildLinkHeader(final PaginatedResult<Prescription> result,
+                                   final String appointmentId,
+                                   final String patientId,
+                                   final String medicId,
+                                   final Boolean isBought,
+                                   final int pageSize) {
+        if (result.getTotalPages() == 0) {
+            return formatLink(buildCollectionUri(1, pageSize, appointmentId, patientId, medicId, isBought), "self");
+        }
+
+        final StringBuilder linkHeader = new StringBuilder();
+        appendLink(linkHeader, buildCollectionUri(result.getCurrentPage(), pageSize, appointmentId, patientId, medicId, isBought), "self");
+        appendLink(linkHeader, buildCollectionUri(1, pageSize, appointmentId, patientId, medicId, isBought), "first");
+        if (result.hasPrevious()) {
+            appendLink(linkHeader, buildCollectionUri(result.getPreviousPage(), pageSize, appointmentId, patientId, medicId, isBought), "prev");
+        }
+        if (result.hasNext()) {
+            appendLink(linkHeader, buildCollectionUri(result.getNextPage(), pageSize, appointmentId, patientId, medicId, isBought), "next");
+        }
+        appendLink(linkHeader, buildCollectionUri(result.getTotalPages(), pageSize, appointmentId, patientId, medicId, isBought), "last");
+        return linkHeader.toString();
+    }
+
+    private URI buildCollectionUri(final int page,
+                                   final int pageSize,
+                                   final String appointmentId,
+                                   final String patientId,
+                                   final String medicId,
+                                   final Boolean isBought) {
+        final UriBuilder builder = uriInfo.getBaseUriBuilder()
+                .path("prescriptions")
+                .queryParam("page", page)
+                .queryParam("pageSize", pageSize);
+        if (appointmentId != null && !appointmentId.trim().isEmpty()) {
+            builder.queryParam("appointmentId", appointmentId);
+        }
+        if (patientId != null && !patientId.trim().isEmpty()) {
+            builder.queryParam("patientId", patientId);
+        }
+        if (medicId != null && !medicId.trim().isEmpty()) {
+            builder.queryParam("medicId", medicId);
+        }
+        if (isBought != null) {
+            builder.queryParam("isBought", isBought);
+        }
+        return builder.build();
+    }
+
+    private void appendLink(final StringBuilder builder, final URI uri, final String rel) {
+        if (builder.length() > 0) {
+            builder.append(", ");
+        }
+        builder.append(formatLink(uri, rel));
+    }
+
+    private String formatLink(final URI uri, final String rel) {
+        return "<" + uri + ">; rel=\"" + rel + "\"";
+    }
+}
