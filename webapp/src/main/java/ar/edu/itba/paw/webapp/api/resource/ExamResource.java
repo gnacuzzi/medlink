@@ -1,8 +1,8 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
 import ar.edu.itba.paw.interfaces.ExamService;
-import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.model.Exam;
+import ar.edu.itba.paw.model.ExamFilter;
 import ar.edu.itba.paw.model.ExamStatus;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.webapp.api.dto.ExamDto;
@@ -47,29 +47,12 @@ public class ExamResource {
                              @QueryParam("status") final String status,
                              @QueryParam("page") @DefaultValue("1") final int page,
                              @QueryParam("pageSize") @DefaultValue("10") final int pageSize) {
-        final UUID appointmentUuid = parseUuidOrNull(appointmentId);
-        final UUID patientUuid = parseUuidOrNull(patientId);
-        final UUID medicUuid = parseUuidOrNull(medicId);
-        final ExamStatus examStatus = parseStatusOrNull(status);
-
-        if ((appointmentId != null && appointmentUuid == null)
-                || (patientId != null && patientUuid == null)
-                || (medicId != null && medicUuid == null)
-                || (status != null && examStatus == null)) {
+        final ExamFilter filter = buildFilter(appointmentId, patientId, medicId, type, status, page, pageSize);
+        if (filter == null) {
             return Response.status(Response.Status.BAD_REQUEST).build();
         }
 
-        final int safePage = PaginationConstants.safePage(page);
-        final int safePageSize = PaginationConstants.safePageSize(pageSize);
-        final PaginatedResult<Exam> result = examService.findAll(
-                appointmentUuid,
-                patientUuid,
-                type,
-                medicUuid,
-                examStatus,
-                safePage,
-                safePageSize
-        );
+        final PaginatedResult<Exam> result = examService.findAll(filter);
 
         final List<ExamDto> body = result.getItems().stream()
                 .map(exam -> ExamDto.fromExam(exam, uriInfo))
@@ -78,7 +61,7 @@ public class ExamResource {
         final Response.ResponseBuilder responseBuilder = Response.ok(body)
                 .header("X-Total-Count", result.getTotalItems());
 
-        final String linkHeader = buildLinkHeader(result, appointmentId, patientId, medicId, type, status, safePageSize);
+        final String linkHeader = buildLinkHeader(result, appointmentId, patientId, medicId, type, status, filter.getPageSize());
         if (!linkHeader.isBlank()) {
             responseBuilder.header("Link", linkHeader);
         }
@@ -99,6 +82,28 @@ public class ExamResource {
     private Optional<Exam> findExam(final String id) {
         final UUID examId = parseUuidOrNull(id);
         return examId == null ? Optional.empty() : examService.findById(examId);
+    }
+
+    private ExamFilter buildFilter(final String appointmentId,
+                                   final String patientId,
+                                   final String medicId,
+                                   final String type,
+                                   final String status,
+                                   final int page,
+                                   final int pageSize) {
+        final UUID appointmentUuid = parseUuidOrNull(appointmentId);
+        final UUID patientUuid = parseUuidOrNull(patientId);
+        final UUID medicUuid = parseUuidOrNull(medicId);
+        final ExamStatus examStatus = parseStatusOrNull(status);
+
+        if ((appointmentId != null && appointmentUuid == null)
+                || (patientId != null && patientUuid == null)
+                || (medicId != null && medicUuid == null)
+                || (status != null && examStatus == null)) {
+            return null;
+        }
+
+        return new ExamFilter(appointmentUuid, patientUuid, medicUuid, type, examStatus, page, pageSize);
     }
 
     private UUID parseUuidOrNull(final String value) {

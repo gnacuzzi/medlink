@@ -1,8 +1,8 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
-import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.model.Appointment;
+import ar.edu.itba.paw.model.AppointmentFilter;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.webapp.api.dto.AppointmentDto;
 import org.springframework.stereotype.Controller;
@@ -48,43 +48,12 @@ public class AppointmentResource {
                                     @QueryParam("descending") @DefaultValue("false") final boolean descending,
                                     @QueryParam("page") @DefaultValue("1") final int page,
                                     @QueryParam("pageSize") @DefaultValue("10") final int pageSize) {
-        final UUID medicUuid = parseUuidOrNull(medicId);
-        final UUID patientUuid = parseUuidOrNull(patientId);
-        LocalDateTime startDateTime = parseDateTimeOrNull(from);
-        LocalDateTime endDateTime = parseDateTimeOrNull(to);
-
-        if ((medicId != null && medicUuid == null) || (patientId != null && patientUuid == null)
-                || (from != null && startDateTime == null) || (to != null && endDateTime == null)) {
+        final AppointmentFilter filter = buildFilter(medicId, patientId, from, to, status, descending, page, pageSize);
+        if (filter == null) {
             return Response.status(Response.Status.BAD_REQUEST).build();
         }
 
-        if (status != null && !status.trim().isEmpty()) {
-            final String normalizedStatus = status.trim().toUpperCase();
-
-            if ("SCHEDULED".equals(normalizedStatus)) {
-                if (startDateTime == null) {
-                    startDateTime = LocalDateTime.now();
-                }
-            } else if ("COMPLETED".equals(normalizedStatus)) {
-                if (endDateTime == null) {
-                    endDateTime = LocalDateTime.now();
-                }
-            } else {
-                return Response.status(Response.Status.BAD_REQUEST).build();
-            }
-        }
-
-        final int safePage = PaginationConstants.safePage(page);
-        final int safePageSize = PaginationConstants.safePageSize(pageSize);
-        final PaginatedResult<Appointment> result = appointmentService.findAll(
-                medicUuid,
-                patientUuid,
-                startDateTime,
-                endDateTime,
-                descending,
-                safePage,
-                safePageSize
-        );
+        final PaginatedResult<Appointment> result = appointmentService.findAll(filter);
 
         final List<AppointmentDto> body = result.getItems().stream()
                 .map(appointment -> AppointmentDto.fromAppointment(appointment, uriInfo))
@@ -93,7 +62,7 @@ public class AppointmentResource {
         final Response.ResponseBuilder responseBuilder = Response.ok(body)
                 .header("X-Total-Count", result.getTotalItems());
 
-        final String linkHeader = buildLinkHeader(result, medicId, patientId, from, to, status, descending, safePageSize);
+        final String linkHeader = buildLinkHeader(result, medicId, patientId, from, to, status, descending, filter.getPageSize());
         if (!linkHeader.isBlank()) {
             responseBuilder.header("Link", linkHeader);
         }
@@ -116,6 +85,40 @@ public class AppointmentResource {
         return appointmentId == null ? Optional.empty() : appointmentService.findById(appointmentId);
     }
 
+    private AppointmentFilter buildFilter(final String medicId,
+                                          final String patientId,
+                                          final String from,
+                                          final String to,
+                                          final String status,
+                                          final boolean descending,
+                                          final int page,
+                                          final int pageSize) {
+        final UUID medicUuid = parseUuidOrNull(medicId);
+        final UUID patientUuid = parseUuidOrNull(patientId);
+        final LocalDateTime startDateTime = parseDateTimeOrNull(from);
+        final LocalDateTime endDateTime = parseDateTimeOrNull(to);
+        final AppointmentFilter.Status parsedStatus = parseStatusOrNull(status);
+
+        if ((medicId != null && medicUuid == null)
+                || (patientId != null && patientUuid == null)
+                || (from != null && startDateTime == null)
+                || (to != null && endDateTime == null)
+                || (status != null && parsedStatus == null)) {
+            return null;
+        }
+
+        return new AppointmentFilter(
+                medicUuid,
+                patientUuid,
+                startDateTime,
+                endDateTime,
+                parsedStatus,
+                descending,
+                page,
+                pageSize
+        );
+    }
+
     private UUID parseUuidOrNull(final String value) {
         if (value == null || value.trim().isEmpty()) {
             return null;
@@ -134,6 +137,17 @@ public class AppointmentResource {
         try {
             return LocalDateTime.parse(value);
         } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private AppointmentFilter.Status parseStatusOrNull(final String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return AppointmentFilter.Status.valueOf(value.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
             return null;
         }
     }

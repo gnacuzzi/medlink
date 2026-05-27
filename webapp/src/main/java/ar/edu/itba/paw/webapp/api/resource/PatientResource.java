@@ -1,12 +1,12 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
-import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.interfaces.PrescriptionService;
 import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.PatientFilter;
 import ar.edu.itba.paw.webapp.api.dto.PatientDto;
 import ar.edu.itba.paw.webapp.api.dto.PatientStatsDto;
 import org.springframework.stereotype.Controller;
@@ -58,29 +58,21 @@ public class PatientResource {
                                 @QueryParam("coverageName") final String coverageName,
                                 @QueryParam("page") @DefaultValue("1") final int page,
                                 @QueryParam("pageSize") @DefaultValue("10") final int pageSize) {
-        final UUID medicUuid = parseUuidOrNull(medicId);
-        if (medicId != null && medicUuid == null) {
+        final PatientFilter filter = buildFilter(medicId, affiliateNumber, idNumber, coverageName, page, pageSize);
+        if (filter == null) {
             return Response.status(Response.Status.BAD_REQUEST).build();
         }
 
-        final int safePage = PaginationConstants.safePage(page);
-        final int safePageSize = PaginationConstants.safePageSize(pageSize);
-        final PaginatedResult<Patient> result = medicUuid == null
-                ? patientService.findAll(
-                        affiliateNumber,
-                        idNumber,
-                        coverageName,
-                        safePage,
-                        safePageSize
-                )
+        final PaginatedResult<Patient> result = filter.getMedicId() == null
+                ? patientService.findAll(filter)
                 : appointmentService.findPatientsByMedic(
-                        medicUuid,
-                        affiliateNumber,
-                        idNumber,
-                        coverageName,
+                        filter.getMedicId(),
+                        filter.getAffiliateNumber(),
+                        filter.getIdNumber(),
+                        filter.getCoverageName(),
                         null,
-                        safePage,
-                        safePageSize
+                        filter.getPage(),
+                        filter.getPageSize()
                 );
 
         final List<PatientDto> body = result.getItems().stream()
@@ -90,7 +82,7 @@ public class PatientResource {
         final Response.ResponseBuilder responseBuilder = Response.ok(body)
                 .header("X-Total-Count", result.getTotalItems());
 
-        final String linkHeader = buildLinkHeader(result, medicId, affiliateNumber, idNumber, coverageName, safePageSize);
+        final String linkHeader = buildLinkHeader(result, medicId, affiliateNumber, idNumber, coverageName, filter.getPageSize());
         if (!linkHeader.isBlank()) {
             responseBuilder.header("Link", linkHeader);
         }
@@ -143,6 +135,19 @@ public class PatientResource {
             return Optional.empty();
         }
         return patientService.findById(patientId);
+    }
+
+    private PatientFilter buildFilter(final String medicId,
+                                      final String affiliateNumber,
+                                      final String idNumber,
+                                      final String coverageName,
+                                      final int page,
+                                      final int pageSize) {
+        final UUID medicUuid = parseUuidOrNull(medicId);
+        if (medicId != null && medicUuid == null) {
+            return null;
+        }
+        return new PatientFilter(medicUuid, affiliateNumber, idNumber, coverageName, page, pageSize);
     }
 
     private UUID parseUuidOrNull(final String value) {

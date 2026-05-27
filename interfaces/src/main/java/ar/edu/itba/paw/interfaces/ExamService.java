@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.Exam;
+import ar.edu.itba.paw.model.ExamFilter;
 import ar.edu.itba.paw.model.ExamStatus;
 import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.PaginatedResult;
@@ -13,6 +14,8 @@ public interface ExamService {
         Optional<Exam> findById(UUID id);
 
         List<Exam> findByAppointmentId(UUID appointmentId);
+
+        PaginatedResult<Exam> findAll(ExamFilter filter);
 
         PaginatedResult<Exam> findAll(UUID appointmentId, UUID patientId, String type, UUID medicId,
                         ExamStatus status, int page, int pageSize);

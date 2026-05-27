@@ -6,6 +6,7 @@ import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.interfaces.EmailService;
 import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.PatientFilter;
 import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.exceptions.*;
@@ -94,10 +95,42 @@ public class PatientServiceImpl implements PatientService {
 
         @Transactional(readOnly = true)
         @Override
+        public PaginatedResult<Patient> findAll(final PatientFilter filter) {
+                if (filter == null) {
+                        throw new InvalidParameterException("Patient filter cannot be null");
+                }
+
+                final PatientFilter normalizedFilter = normalizeFilter(filter);
+
+                LOGGER.info("Finding paginated patients - affiliate: {}, idNumber: {}, coverage: {}, page: {}, pageSize: {}",
+                                normalizedFilter.getAffiliateNumber(),
+                                normalizedFilter.getIdNumber(),
+                                normalizedFilter.getCoverageName(),
+                                normalizedFilter.getPage(),
+                                normalizedFilter.getPageSize());
+
+                PaginatedResult<Patient> result = patientDao.findAll(
+                                null,
+                                normalizedFilter.getAffiliateNumber(),
+                                normalizedFilter.getIdNumber(),
+                                normalizedFilter.getCoverageName(),
+                                normalizedFilter.getPage(),
+                                normalizedFilter.getPageSize()
+                );
+                LOGGER.info("Found {} patients", result.getItems().size());
+                return result;
+        }
+
+        @Transactional(readOnly = true)
+        @Override
         public PaginatedResult<Patient> findAll(final String affiliateNumber, final String idNumber,
                         final String coverageName, int page, int pageSize) {
-                LOGGER.info("Finding paginated patients - affiliate: {}, idNumber: {}, coverage: {}, page: {}, pageSize: {}",
-                                affiliateNumber, idNumber, coverageName, page, pageSize);
+                return findAll(new PatientFilter(null, affiliateNumber, idNumber, coverageName, page, pageSize));
+        }
+
+        private PatientFilter normalizeFilter(final PatientFilter filter) {
+                int page = filter.getPage();
+                int pageSize = filter.getPageSize();
 
                 if (page < PaginationConstants.MIN_PAGE) {
                         LOGGER.warn("Invalid page number {} provided, defaulting to {}", page, PaginationConstants.DEFAULT_PAGE);
@@ -108,10 +141,7 @@ public class PatientServiceImpl implements PatientService {
                         pageSize = PaginationConstants.DEFAULT_PAGE_SIZE;
                 }
 
-                PaginatedResult<Patient> result = patientDao.findAll(null, affiliateNumber,
-                                idNumber, coverageName, page, pageSize);
-                LOGGER.info("Found {} patients", result.getItems().size());
-                return result;
+                return filter.withPagination(page, pageSize);
         }
 
         @Transactional(readOnly = true)

@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.PatientFilter;
 import ar.edu.itba.paw.model.PaginatedResult;
 
 import java.time.LocalDate;
@@ -16,6 +17,8 @@ public interface PatientService {
         Optional<Patient> findByEmail(String email);
 
         Optional<Patient> findByAffiliateNumber(String affiliateNumber);
+
+        PaginatedResult<Patient> findAll(PatientFilter filter);
 
         PaginatedResult<Patient> findAll(String affiliateNumber, String idNumber, String coverageName,
                         int page, int pageSize);

@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.Appointment;
+import ar.edu.itba.paw.model.AppointmentFilter;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
@@ -14,6 +15,8 @@ import java.util.UUID;
 
 public interface AppointmentService {
     Optional<Appointment> findById(UUID id);
+
+    PaginatedResult<Appointment> findAll(AppointmentFilter filter);
 
     PaginatedResult<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate, LocalDateTime endDate, boolean isDescending,
             int page, int pageSize);

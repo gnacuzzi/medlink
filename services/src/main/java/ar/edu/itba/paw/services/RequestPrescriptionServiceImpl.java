@@ -64,10 +64,42 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
 
     @Transactional(readOnly = true)
     @Override
-    public PaginatedResult<RequestPrescription> findAll(UUID patientId, UUID medicId, UUID oldPrescriptionId, RequestPrescriptionStatus status, int page, int pageSize) {
+    public PaginatedResult<RequestPrescription> findAll(final RequestPrescriptionFilter filter) {
+        if (filter == null) {
+            throw new InvalidParameterException("Request prescription filter cannot be null");
+        }
+
+        final RequestPrescriptionFilter normalizedFilter = normalizeFilter(filter);
+
         LOGGER.info(
                 "Finding paginated requestPrescriptions -  patientId: {}, medicId: {}, oldPrescriptionId: {},  page: {}, pageSize: {}",
-                 patientId, medicId, oldPrescriptionId, page, pageSize);
+                 normalizedFilter.getPatientId(),
+                 normalizedFilter.getMedicId(),
+                 normalizedFilter.getOldPrescriptionId(),
+                 normalizedFilter.getPage(),
+                 normalizedFilter.getPageSize());
+
+        PaginatedResult<RequestPrescription> result = requestPrescriptionDao.findAll(
+                normalizedFilter.getPatientId(),
+                normalizedFilter.getMedicId(),
+                normalizedFilter.getOldPrescriptionId(),
+                normalizedFilter.getStatus(),
+                normalizedFilter.getPage(),
+                normalizedFilter.getPageSize()
+        );
+        LOGGER.info("Found {} requestPrescriptions", result.getItems().size());
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public PaginatedResult<RequestPrescription> findAll(UUID patientId, UUID medicId, UUID oldPrescriptionId, RequestPrescriptionStatus status, int page, int pageSize) {
+        return findAll(new RequestPrescriptionFilter(patientId, medicId, oldPrescriptionId, status, page, pageSize));
+    }
+
+    private RequestPrescriptionFilter normalizeFilter(final RequestPrescriptionFilter filter) {
+        int page = filter.getPage();
+        int pageSize = filter.getPageSize();
 
         if (page < PaginationConstants.MIN_PAGE) {
             LOGGER.warn("Invalid page number {} provided, defaulting to {}", page, PaginationConstants.DEFAULT_PAGE);
@@ -78,9 +110,7 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
             pageSize = PaginationConstants.DEFAULT_PAGE_SIZE;
         }
 
-        PaginatedResult<RequestPrescription> result = requestPrescriptionDao.findAll(patientId, medicId, oldPrescriptionId, status, page, pageSize);
-        LOGGER.info("Found {} requestPrescriptions", result.getItems().size());
-        return result;
+        return filter.withPagination(page, pageSize);
     }
 
     @Override

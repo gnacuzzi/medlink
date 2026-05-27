@@ -60,15 +60,48 @@ public class PrescriptionServiceImpl implements PrescriptionService {
 
     @Transactional(readOnly = true)
     @Override
-    public PaginatedResult<Prescription> findAll(UUID appointmentId, UUID patientId, Boolean isBought, int page, int pageSize, UUID medicId) {
+    public PaginatedResult<Prescription> findAll(final PrescriptionFilter filter) {
+        if (filter == null) {
+            throw new InvalidParameterException("Prescription filter cannot be null");
+        }
+
+        final PrescriptionFilter normalizedFilter = normalizeFilter(filter);
+
         LOGGER.info(
                 "Finding paginated prescriptions - appointmentId: {}, patientId: {}, isBought: {}, medicId: {}, page: {}, pageSize: {}",
-                appointmentId, patientId, isBought, medicId, page, pageSize);
+                normalizedFilter.getAppointmentId(),
+                normalizedFilter.getPatientId(),
+                normalizedFilter.getIsBought(),
+                normalizedFilter.getMedicId(),
+                normalizedFilter.getPage(),
+                normalizedFilter.getPageSize());
 
-        if (appointmentId != null && patientId != null) {
+        if (normalizedFilter.getAppointmentId() != null && normalizedFilter.getPatientId() != null) {
             LOGGER.error("Appointment id and patient id cannot be provided together");
             throw new InvalidParameterException("Appointment id and patient id cannot be provided together");
         }
+
+        PaginatedResult<Prescription> result = prescriptionDao.findAll(
+                normalizedFilter.getAppointmentId(),
+                normalizedFilter.getPatientId(),
+                normalizedFilter.getIsBought(),
+                normalizedFilter.getPage(),
+                normalizedFilter.getPageSize(),
+                normalizedFilter.getMedicId()
+        );
+        LOGGER.info("Found {} prescriptions", result.getItems().size());
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public PaginatedResult<Prescription> findAll(UUID appointmentId, UUID patientId, Boolean isBought, int page, int pageSize, UUID medicId) {
+        return findAll(new PrescriptionFilter(appointmentId, patientId, medicId, isBought, page, pageSize));
+    }
+
+    private PrescriptionFilter normalizeFilter(final PrescriptionFilter filter) {
+        int page = filter.getPage();
+        int pageSize = filter.getPageSize();
 
         if (page < PaginationConstants.MIN_PAGE) {
             LOGGER.warn("Invalid page number {} provided, defaulting to {}", page, PaginationConstants.DEFAULT_PAGE);
@@ -79,10 +112,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
             pageSize = PaginationConstants.DEFAULT_PAGE_SIZE;
         }
 
-        PaginatedResult<Prescription> result = prescriptionDao.findAll(appointmentId, patientId, isBought, page, pageSize,
-                medicId);
-        LOGGER.info("Found {} prescriptions", result.getItems().size());
-        return result;
+        return filter.withPagination(page, pageSize);
     }
 
     @Transactional

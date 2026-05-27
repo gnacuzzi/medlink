@@ -1,9 +1,9 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
-import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.PrescriptionService;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Prescription;
+import ar.edu.itba.paw.model.PrescriptionFilter;
 import ar.edu.itba.paw.webapp.api.dto.PrescriptionDto;
 import org.springframework.stereotype.Controller;
 
@@ -45,26 +45,12 @@ public class PrescriptionResource {
                                      @QueryParam("isBought") final Boolean isBought,
                                      @QueryParam("page") @DefaultValue("1") final int page,
                                      @QueryParam("pageSize") @DefaultValue("10") final int pageSize) {
-        final UUID appointmentUuid = parseUuidOrNull(appointmentId);
-        final UUID patientUuid = parseUuidOrNull(patientId);
-        final UUID medicUuid = parseUuidOrNull(medicId);
-
-        if ((appointmentId != null && appointmentUuid == null)
-                || (patientId != null && patientUuid == null)
-                || (medicId != null && medicUuid == null)) {
+        final PrescriptionFilter filter = buildFilter(appointmentId, patientId, medicId, isBought, page, pageSize);
+        if (filter == null) {
             return Response.status(Response.Status.BAD_REQUEST).build();
         }
 
-        final int safePage = PaginationConstants.safePage(page);
-        final int safePageSize = PaginationConstants.safePageSize(pageSize);
-        final PaginatedResult<Prescription> result = prescriptionService.findAll(
-                appointmentUuid,
-                patientUuid,
-                isBought,
-                safePage,
-                safePageSize,
-                medicUuid
-        );
+        final PaginatedResult<Prescription> result = prescriptionService.findAll(filter);
 
         final List<PrescriptionDto> body = result.getItems().stream()
                 .map(prescription -> PrescriptionDto.fromPrescription(prescription, uriInfo))
@@ -73,7 +59,7 @@ public class PrescriptionResource {
         final Response.ResponseBuilder responseBuilder = Response.ok(body)
                 .header("X-Total-Count", result.getTotalItems());
 
-        final String linkHeader = buildLinkHeader(result, appointmentId, patientId, medicId, isBought, safePageSize);
+        final String linkHeader = buildLinkHeader(result, appointmentId, patientId, medicId, isBought, filter.getPageSize());
         if (!linkHeader.isBlank()) {
             responseBuilder.header("Link", linkHeader);
         }
@@ -94,6 +80,25 @@ public class PrescriptionResource {
     private Optional<Prescription> findPrescription(final String id) {
         final UUID prescriptionId = parseUuidOrNull(id);
         return prescriptionId == null ? Optional.empty() : prescriptionService.findById(prescriptionId);
+    }
+
+    private PrescriptionFilter buildFilter(final String appointmentId,
+                                           final String patientId,
+                                           final String medicId,
+                                           final Boolean isBought,
+                                           final int page,
+                                           final int pageSize) {
+        final UUID appointmentUuid = parseUuidOrNull(appointmentId);
+        final UUID patientUuid = parseUuidOrNull(patientId);
+        final UUID medicUuid = parseUuidOrNull(medicId);
+
+        if ((appointmentId != null && appointmentUuid == null)
+                || (patientId != null && patientUuid == null)
+                || (medicId != null && medicUuid == null)) {
+            return null;
+        }
+
+        return new PrescriptionFilter(appointmentUuid, patientUuid, medicUuid, isBought, page, pageSize);
     }
 
     private UUID parseUuidOrNull(final String value) {

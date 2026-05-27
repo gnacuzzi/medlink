@@ -9,6 +9,7 @@ import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.PatientDao;
 import ar.edu.itba.paw.interfaces.MedicDao;
 import ar.edu.itba.paw.model.Exam;
+import ar.edu.itba.paw.model.ExamFilter;
 import ar.edu.itba.paw.model.ExamStatus;
 import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.Patient;
@@ -83,16 +84,51 @@ public class ExamServiceImpl implements ExamService {
 
     @Transactional(readOnly = true)
     @Override
-    public PaginatedResult<Exam> findAll(UUID appointmentId, UUID patientId, String type, UUID medicId,
-            ExamStatus status, int page, int pageSize) {
+    public PaginatedResult<Exam> findAll(final ExamFilter filter) {
+        if (filter == null) {
+            throw new InvalidParameterException("Exam filter cannot be null");
+        }
+
+        final ExamFilter normalizedFilter = normalizeFilter(filter);
+
         LOGGER.info(
                 "Finding paginated exams - appointmentId: {}, patientId: {}, type: {}, medicId: {}, status: {}, page: {}, pageSize: {}",
-                appointmentId, patientId, type, medicId, status, page, pageSize);
+                normalizedFilter.getAppointmentId(),
+                normalizedFilter.getPatientId(),
+                normalizedFilter.getType(),
+                normalizedFilter.getMedicId(),
+                normalizedFilter.getStatus(),
+                normalizedFilter.getPage(),
+                normalizedFilter.getPageSize());
 
-        if (appointmentId != null && patientId != null) {
+        if (normalizedFilter.getAppointmentId() != null && normalizedFilter.getPatientId() != null) {
             LOGGER.error("Appointment id and patient id cannot be provided together");
             throw new InvalidParameterException("Appointment id and patient id cannot be provided together");
         }
+
+        PaginatedResult<Exam> result = examDao.findAll(
+                normalizedFilter.getAppointmentId(),
+                normalizedFilter.getPatientId(),
+                normalizedFilter.getType(),
+                normalizedFilter.getMedicId(),
+                normalizedFilter.getStatus(),
+                normalizedFilter.getPage(),
+                normalizedFilter.getPageSize()
+        );
+        LOGGER.info("Found {} exams", result.getItems().size());
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public PaginatedResult<Exam> findAll(UUID appointmentId, UUID patientId, String type, UUID medicId,
+            ExamStatus status, int page, int pageSize) {
+        return findAll(new ExamFilter(appointmentId, patientId, medicId, type, status, page, pageSize));
+    }
+
+    private ExamFilter normalizeFilter(final ExamFilter filter) {
+        int page = filter.getPage();
+        int pageSize = filter.getPageSize();
 
         if (page < PaginationConstants.MIN_PAGE) {
             LOGGER.warn("Invalid page number {} provided, defaulting to {}", page, PaginationConstants.DEFAULT_PAGE);
@@ -103,10 +139,7 @@ public class ExamServiceImpl implements ExamService {
             pageSize = PaginationConstants.DEFAULT_PAGE_SIZE;
         }
 
-        PaginatedResult<Exam> result = examDao.findAll(appointmentId, patientId, type, medicId,
-                status, page, pageSize);
-        LOGGER.info("Found {} exams", result.getItems().size());
-        return result;
+        return filter.withPagination(page, pageSize);
     }
 
     @Transactional(readOnly = true)

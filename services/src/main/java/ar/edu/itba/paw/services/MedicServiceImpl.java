@@ -5,6 +5,7 @@ import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.interfaces.EmailService;
+import ar.edu.itba.paw.model.MedicFilter;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Schedule;
@@ -93,10 +94,34 @@ public class MedicServiceImpl implements MedicService {
 
     @Transactional(readOnly = true)
     @Override
+    public PaginatedResult<Medic> findAll(final MedicFilter filter) {
+        if (filter == null) {
+            throw new InvalidParameterException("Medic filter cannot be null");
+        }
+
+        final MedicFilter normalizedFilter = normalizeFilter(filter);
+
+        LOGGER.info("Finding paginated medics - userId: {}, specialty: {}, licenseNumber: {}, page: {}, pageSize: {}", 
+                   null, normalizedFilter.getSpecialty(), normalizedFilter.getLicenseNumber(),
+                   normalizedFilter.getPage(), normalizedFilter.getPageSize());
+        PaginatedResult<Medic> result = medicDao.findAll(
+                null,
+                normalizedFilter.getSpecialty(),
+                normalizedFilter.getLicenseNumber(),
+                normalizedFilter.getPage(),
+                normalizedFilter.getPageSize()
+        );
+        LOGGER.info("Found {} medics", result.getItems().size());
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
     public PaginatedResult<Medic> findAll(UUID userId, String specialty, String licenseNumber, int page,
             int pageSize) {
-        LOGGER.info("Finding paginated medics - userId: {}, specialty: {}, licenseNumber: {}, page: {}, pageSize: {}", 
+        LOGGER.info("Finding paginated medics - userId: {}, specialty: {}, licenseNumber: {}, page: {}, pageSize: {}",
                    userId, specialty, licenseNumber, page, pageSize);
+
         if (page < PaginationConstants.MIN_PAGE) {
             LOGGER.warn("Invalid page number {} provided, defaulting to {}", page, PaginationConstants.DEFAULT_PAGE);
             page = PaginationConstants.DEFAULT_PAGE;
@@ -105,9 +130,26 @@ public class MedicServiceImpl implements MedicService {
             LOGGER.warn("Invalid page size {} provided, defaulting to {}", pageSize, PaginationConstants.DEFAULT_PAGE_SIZE);
             pageSize = PaginationConstants.DEFAULT_PAGE_SIZE;
         }
+
         PaginatedResult<Medic> result = medicDao.findAll(userId, specialty, licenseNumber, page, pageSize);
         LOGGER.info("Found {} medics", result.getItems().size());
         return result;
+    }
+
+    private MedicFilter normalizeFilter(final MedicFilter filter) {
+        int page = filter.getPage();
+        int pageSize = filter.getPageSize();
+
+        if (page < PaginationConstants.MIN_PAGE) {
+            LOGGER.warn("Invalid page number {} provided, defaulting to {}", page, PaginationConstants.DEFAULT_PAGE);
+            page = PaginationConstants.DEFAULT_PAGE;
+        }
+        if (pageSize < PaginationConstants.MIN_PAGE_SIZE || pageSize > PaginationConstants.MAX_PAGE_SIZE) {
+            LOGGER.warn("Invalid page size {} provided, defaulting to {}", pageSize, PaginationConstants.DEFAULT_PAGE_SIZE);
+            pageSize = PaginationConstants.DEFAULT_PAGE_SIZE;
+        }
+
+        return filter.withPagination(page, pageSize);
     }
 
     @Transactional

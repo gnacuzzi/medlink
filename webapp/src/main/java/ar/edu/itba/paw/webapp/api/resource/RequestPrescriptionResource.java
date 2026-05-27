@@ -1,9 +1,9 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
-import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.RequestPrescriptionService;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.RequestPrescription;
+import ar.edu.itba.paw.model.RequestPrescriptionFilter;
 import ar.edu.itba.paw.model.RequestPrescriptionStatus;
 import ar.edu.itba.paw.webapp.api.dto.RequestPrescriptionDto;
 import org.springframework.stereotype.Controller;
@@ -46,28 +46,12 @@ public class RequestPrescriptionResource {
                                             @QueryParam("status") final String status,
                                             @QueryParam("page") @DefaultValue("1") final int page,
                                             @QueryParam("pageSize") @DefaultValue("10") final int pageSize) {
-        final UUID patientUuid = parseUuidOrNull(patientId);
-        final UUID medicUuid = parseUuidOrNull(medicId);
-        final UUID oldPrescriptionUuid = parseUuidOrNull(oldPrescriptionId);
-        final RequestPrescriptionStatus requestStatus = parseStatusOrNull(status);
-
-        if ((patientId != null && patientUuid == null)
-                || (medicId != null && medicUuid == null)
-                || (oldPrescriptionId != null && oldPrescriptionUuid == null)
-                || (status != null && requestStatus == null)) {
+        final RequestPrescriptionFilter filter = buildFilter(patientId, medicId, oldPrescriptionId, status, page, pageSize);
+        if (filter == null) {
             return Response.status(Response.Status.BAD_REQUEST).build();
         }
 
-        final int safePage = PaginationConstants.safePage(page);
-        final int safePageSize = PaginationConstants.safePageSize(pageSize);
-        final PaginatedResult<RequestPrescription> result = requestPrescriptionService.findAll(
-                patientUuid,
-                medicUuid,
-                oldPrescriptionUuid,
-                requestStatus,
-                safePage,
-                safePageSize
-        );
+        final PaginatedResult<RequestPrescription> result = requestPrescriptionService.findAll(filter);
 
         final List<RequestPrescriptionDto> body = result.getItems().stream()
                 .map(request -> RequestPrescriptionDto.fromRequest(request, uriInfo))
@@ -76,7 +60,7 @@ public class RequestPrescriptionResource {
         final Response.ResponseBuilder responseBuilder = Response.ok(body)
                 .header("X-Total-Count", result.getTotalItems());
 
-        final String linkHeader = buildLinkHeader(result, patientId, medicId, oldPrescriptionId, status, safePageSize);
+        final String linkHeader = buildLinkHeader(result, patientId, medicId, oldPrescriptionId, status, filter.getPageSize());
         if (!linkHeader.isBlank()) {
             responseBuilder.header("Link", linkHeader);
         }
@@ -97,6 +81,27 @@ public class RequestPrescriptionResource {
     private Optional<RequestPrescription> findRequest(final String id) {
         final UUID requestId = parseUuidOrNull(id);
         return requestId == null ? Optional.empty() : requestPrescriptionService.findById(requestId);
+    }
+
+    private RequestPrescriptionFilter buildFilter(final String patientId,
+                                                  final String medicId,
+                                                  final String oldPrescriptionId,
+                                                  final String status,
+                                                  final int page,
+                                                  final int pageSize) {
+        final UUID patientUuid = parseUuidOrNull(patientId);
+        final UUID medicUuid = parseUuidOrNull(medicId);
+        final UUID oldPrescriptionUuid = parseUuidOrNull(oldPrescriptionId);
+        final RequestPrescriptionStatus requestStatus = parseStatusOrNull(status);
+
+        if ((patientId != null && patientUuid == null)
+                || (medicId != null && medicUuid == null)
+                || (oldPrescriptionId != null && oldPrescriptionUuid == null)
+                || (status != null && requestStatus == null)) {
+            return null;
+        }
+
+        return new RequestPrescriptionFilter(patientUuid, medicUuid, oldPrescriptionUuid, requestStatus, page, pageSize);
     }
 
     private UUID parseUuidOrNull(final String value) {

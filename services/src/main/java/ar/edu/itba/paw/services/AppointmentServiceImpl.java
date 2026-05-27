@@ -7,6 +7,7 @@ import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.ScheduleService;
 import ar.edu.itba.paw.model.Appointment;
+import ar.edu.itba.paw.model.AppointmentFilter;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
@@ -71,10 +72,58 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Transactional(readOnly = true)
     @Override
+    public PaginatedResult<Appointment> findAll(final AppointmentFilter filter) {
+        if (filter == null) {
+            throw new InvalidParameterException("Appointment filter cannot be null");
+        }
+
+        AppointmentFilter normalizedFilter = normalizeFilter(filter);
+
+        LOGGER.info(
+                "Finding appointments - medicId: {}, patientId: {}, from: {}, to: {}, status: {}, descending: {}, page: {}, pageSize: {}",
+                normalizedFilter.getMedicId(),
+                normalizedFilter.getPatientId(),
+                normalizedFilter.getFrom(),
+                normalizedFilter.getTo(),
+                normalizedFilter.getStatus(),
+                normalizedFilter.isDescending(),
+                normalizedFilter.getPage(),
+                normalizedFilter.getPageSize()
+        );
+
+        PaginatedResult<Appointment> result = appointmentDao.findAll(
+                normalizedFilter.getMedicId(),
+                normalizedFilter.getPatientId(),
+                normalizedFilter.getFrom(),
+                normalizedFilter.getTo(),
+                normalizedFilter.isDescending(),
+                normalizedFilter.getPage(),
+                normalizedFilter.getPageSize()
+        );
+        LOGGER.info("Found {} appointments", result.getItems().size());
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
     public PaginatedResult<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate,
             LocalDateTime endDate, boolean isDescending, int page, int pageSize) {
-        LOGGER.info("Finding appointments - medicId: {}, patientId: {}, startDate: {}, endDate: {}, page: {}, pageSize: {}",
-                   medicId, patientId, startDate, endDate, page, pageSize);
+        return findAll(new AppointmentFilter(
+                medicId,
+                patientId,
+                startDate,
+                endDate,
+                null,
+                isDescending,
+                page,
+                pageSize
+        ));
+    }
+
+    private AppointmentFilter normalizeFilter(final AppointmentFilter filter) {
+        int page = filter.getPage();
+        int pageSize = filter.getPageSize();
+
         if (page < PaginationConstants.MIN_PAGE) {
             LOGGER.warn("Invalid page number {} provided, defaulting to {}", page, PaginationConstants.DEFAULT_PAGE);
             page = PaginationConstants.DEFAULT_PAGE;
@@ -83,9 +132,20 @@ public class AppointmentServiceImpl implements AppointmentService {
             LOGGER.warn("Invalid page size {} provided, defaulting to {}", pageSize, PaginationConstants.DEFAULT_PAGE_SIZE);
             pageSize = PaginationConstants.DEFAULT_PAGE_SIZE;
         }
-        PaginatedResult<Appointment> result = appointmentDao.findAll(medicId, patientId, startDate, endDate, isDescending, page, pageSize);
-        LOGGER.info("Found {} appointments", result.getItems().size());
-        return result;
+
+        AppointmentFilter normalized = filter.withPagination(page, pageSize);
+        if (normalized.getStatus() == null) {
+            return normalized;
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        if (normalized.getStatus() == AppointmentFilter.Status.SCHEDULED && normalized.getFrom() == null) {
+            return normalized.withRange(now, normalized.getTo());
+        }
+        if (normalized.getStatus() == AppointmentFilter.Status.COMPLETED && normalized.getTo() == null) {
+            return normalized.withRange(normalized.getFrom(), now);
+        }
+        return normalized;
     }
 
     @Transactional(readOnly = true)

@@ -3,6 +3,7 @@ package ar.edu.itba.paw.interfaces;
 import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.RequestPrescription;
+import ar.edu.itba.paw.model.RequestPrescriptionFilter;
 import ar.edu.itba.paw.model.RequestPrescriptionStatus;
 
 import java.util.List;
@@ -11,6 +12,8 @@ import java.util.UUID;
 
 public interface RequestPrescriptionService {
     RequestPrescription requestRefill(UUID oldPrescriptionId, UUID patientId, String patientReason);
+
+    PaginatedResult<RequestPrescription> findAll(RequestPrescriptionFilter filter);
 
     PaginatedResult<RequestPrescription> findAll(UUID patientId,
                                                  UUID medicId,

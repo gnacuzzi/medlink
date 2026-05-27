@@ -2,6 +2,7 @@ package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Medic;
+import ar.edu.itba.paw.model.MedicFilter;
 import ar.edu.itba.paw.model.Schedule;
 
 import java.time.LocalDate;
@@ -18,6 +19,8 @@ public interface MedicService {
         Optional<Medic> findByEmail(String email);
 
         Optional<Medic> findByLicenseNumber(String licenseNumber);
+
+        PaginatedResult<Medic> findAll(MedicFilter filter);
 
         PaginatedResult<Medic> findAll(UUID userId, String specialty, String licenseNumber, int page,
                         int pageSize);
