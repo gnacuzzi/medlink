@@ -14,6 +14,7 @@ import javax.ws.rs.PathParam;
 import javax.ws.rs.Produces;
 import javax.ws.rs.QueryParam;
 import javax.ws.rs.core.Context;
+import javax.ws.rs.core.GenericEntity;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriBuilder;
@@ -58,8 +59,9 @@ public class AppointmentResource {
         final List<AppointmentDto> body = result.getItems().stream()
                 .map(appointment -> AppointmentDto.fromAppointment(appointment, uriInfo))
                 .collect(Collectors.toList());
+        final GenericEntity<List<AppointmentDto>> entity = new GenericEntity<List<AppointmentDto>>(body) { };
 
-        final Response.ResponseBuilder responseBuilder = Response.ok(body)
+        final Response.ResponseBuilder responseBuilder = Response.ok(entity)
                 .header("X-Total-Count", result.getTotalItems());
 
         final String linkHeader = buildLinkHeader(result, medicId, patientId, from, to, status, descending, filter.getPageSize());

@@ -15,6 +15,7 @@ import javax.ws.rs.PathParam;
 import javax.ws.rs.Produces;
 import javax.ws.rs.QueryParam;
 import javax.ws.rs.core.Context;
+import javax.ws.rs.core.GenericEntity;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriBuilder;
@@ -56,8 +57,9 @@ public class RequestPrescriptionResource {
         final List<RequestPrescriptionDto> body = result.getItems().stream()
                 .map(request -> RequestPrescriptionDto.fromRequest(request, uriInfo))
                 .collect(Collectors.toList());
+        final GenericEntity<List<RequestPrescriptionDto>> entity = new GenericEntity<List<RequestPrescriptionDto>>(body) { };
 
-        final Response.ResponseBuilder responseBuilder = Response.ok(body)
+        final Response.ResponseBuilder responseBuilder = Response.ok(entity)
                 .header("X-Total-Count", result.getTotalItems());
 
         final String linkHeader = buildLinkHeader(result, patientId, medicId, oldPrescriptionId, status, filter.getPageSize());

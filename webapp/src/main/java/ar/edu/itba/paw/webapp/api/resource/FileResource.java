@@ -19,6 +19,7 @@ import javax.ws.rs.PathParam;
 import javax.ws.rs.Produces;
 import javax.ws.rs.QueryParam;
 import javax.ws.rs.core.Context;
+import javax.ws.rs.core.GenericEntity;
 import javax.ws.rs.core.HttpHeaders;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
@@ -103,8 +104,9 @@ public class FileResource {
         final List<FileDto> body = result.getItems().stream()
                 .map(file -> FileDto.fromFile(file, uriInfo))
                 .collect(Collectors.toList());
+        final GenericEntity<List<FileDto>> entity = new GenericEntity<List<FileDto>>(body) { };
 
-        final Response.ResponseBuilder responseBuilder = Response.ok(body)
+        final Response.ResponseBuilder responseBuilder = Response.ok(entity)
                 .header("X-Total-Count", result.getTotalItems());
 
         final String linkHeader = buildLinkHeader(result, examId, prescriptionId, role, safePageSize);

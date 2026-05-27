@@ -19,6 +19,7 @@ import javax.ws.rs.PathParam;
 import javax.ws.rs.Produces;
 import javax.ws.rs.QueryParam;
 import javax.ws.rs.core.Context;
+import javax.ws.rs.core.GenericEntity;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriBuilder;
@@ -76,8 +77,9 @@ public class MedicResource {
         final List<MedicDto> body = result.getItems().stream()
                 .map(medic -> MedicDto.fromMedic(medic, uriInfo))
                 .collect(Collectors.toList());
+        final GenericEntity<List<MedicDto>> entity = new GenericEntity<List<MedicDto>>(body) { };
 
-        final Response.ResponseBuilder responseBuilder = Response.ok(body)
+        final Response.ResponseBuilder responseBuilder = Response.ok(entity)
                 .header("X-Total-Count", result.getTotalItems());
 
         final String linkHeader = buildLinkHeader(result, patientId, specialty, licenseNumber, filter.getPageSize());

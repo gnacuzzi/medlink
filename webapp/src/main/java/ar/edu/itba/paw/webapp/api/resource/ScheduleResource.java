@@ -10,6 +10,7 @@ import javax.ws.rs.Path;
 import javax.ws.rs.PathParam;
 import javax.ws.rs.Produces;
 import javax.ws.rs.QueryParam;
+import javax.ws.rs.core.GenericEntity;
 import javax.ws.rs.core.Context;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
@@ -43,8 +44,9 @@ public class ScheduleResource {
         final List<ScheduleDto> body = scheduleService.getMedicSchedules(medicUuid).stream()
                 .map(schedule -> ScheduleDto.fromSchedule(schedule, uriInfo))
                 .collect(Collectors.toList());
+        final GenericEntity<List<ScheduleDto>> entity = new GenericEntity<List<ScheduleDto>>(body) { };
 
-        return Response.ok(body)
+        return Response.ok(entity)
                 .header("X-Total-Count", body.size())
                 .build();
     }
