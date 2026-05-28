@@ -9,6 +9,8 @@ import org.slf4j.LoggerFactory;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.ExamService;
+import ar.edu.itba.paw.interfaces.MedicService;
+import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.interfaces.PrescriptionService;
 import ar.edu.itba.paw.interfaces.RequestPrescriptionService;
 import ar.edu.itba.paw.interfaces.ScheduleService;
@@ -19,13 +21,23 @@ public class AccessChecks {
 
     private final ExamService examService;
     private final AppointmentService appointmentService;
+    private final PatientService patientService;
+    private final MedicService medicService;
     private final PrescriptionService prescriptionService;
     private final RequestPrescriptionService requestPrescriptionService;
     private final ScheduleService scheduleService;
 
-    public AccessChecks(ExamService examService, AppointmentService appointmentService, PrescriptionService prescriptionService, RequestPrescriptionService requestPrescriptionService, ScheduleService scheduleService) {
+    public AccessChecks(ExamService examService,
+                        AppointmentService appointmentService,
+                        PatientService patientService,
+                        MedicService medicService,
+                        PrescriptionService prescriptionService,
+                        RequestPrescriptionService requestPrescriptionService,
+                        ScheduleService scheduleService) {
         this.examService = examService;
         this.appointmentService = appointmentService;
+        this.patientService = patientService;
+        this.medicService = medicService;
         this.prescriptionService = prescriptionService;
         this.requestPrescriptionService = requestPrescriptionService;
         this.scheduleService = scheduleService;
@@ -234,6 +246,21 @@ public class AccessChecks {
         }
     }
 
+    public boolean canAccessApiPatientResourceByPath(Authentication auth, String requestUri) {
+        final UUID patientId = extractResourceId(requestUri, "stats");
+        return patientId != null && canAccessApiPatientResource(auth, patientId);
+    }
+
+    public boolean canAccessApiMedicResourceByPath(Authentication auth, String requestUri) {
+        final UUID medicId = extractResourceId(requestUri, "stats");
+        return medicId != null && canAccessApiMedicResource(auth, medicId);
+    }
+
+    public boolean canAccessApiMedicStatsByPath(Authentication auth, String requestUri) {
+        final UUID medicId = extractResourceId(requestUri, "stats");
+        return medicId != null && canAccessApiMedicStats(auth, medicId);
+    }
+
     public boolean canMedicCommentExam(Authentication auth, UUID examId) {
         try {
             if (auth == null || !auth.isAuthenticated())
@@ -423,6 +450,105 @@ public class AccessChecks {
         } catch (Exception e) {
             LOGGER.warn("Unexpected error in canAccessScheduleByIdString for '{}' : {}", scheduleIdStr, e.getMessage());
             return false;
+        }
+    }
+
+    private boolean canAccessApiPatientResource(Authentication auth, UUID patientId) {
+        try {
+            if (auth == null || !auth.isAuthenticated()) {
+                return false;
+            }
+
+            final String username = auth.getName();
+            if (hasRole(auth, "ROLE_PATIENT")) {
+                return patientService.findByEmail(username)
+                        .map(patient -> patient.getId().equals(patientId))
+                        .orElse(false);
+            }
+
+            if (hasRole(auth, "ROLE_MEDIC")) {
+                return appointmentService.hasAppointmentWithMedic(patientId, username)
+                        || examService.hasExamWithMedic(patientId, username);
+            }
+
+            return false;
+        } catch (Exception e) {
+            LOGGER.warn("Error while evaluating API patient access for patientId {}: {}", patientId, e.getMessage());
+            return false;
+        }
+    }
+
+    private boolean canAccessApiMedicResource(Authentication auth, UUID medicId) {
+        try {
+            if (auth == null || !auth.isAuthenticated()) {
+                return false;
+            }
+
+            if (hasRole(auth, "ROLE_PATIENT")) {
+                return true;
+            }
+
+            if (hasRole(auth, "ROLE_MEDIC")) {
+                return medicService.findByEmail(auth.getName())
+                        .map(medic -> medic.getId().equals(medicId))
+                        .orElse(false);
+            }
+
+            return false;
+        } catch (Exception e) {
+            LOGGER.warn("Error while evaluating API medic access for medicId {}: {}", medicId, e.getMessage());
+            return false;
+        }
+    }
+
+    private boolean canAccessApiMedicStats(Authentication auth, UUID medicId) {
+        try {
+            if (auth == null || !auth.isAuthenticated() || !hasRole(auth, "ROLE_MEDIC")) {
+                return false;
+            }
+
+            return medicService.findByEmail(auth.getName())
+                    .map(medic -> medic.getId().equals(medicId))
+                    .orElse(false);
+        } catch (Exception e) {
+            LOGGER.warn("Error while evaluating API medic stats access for medicId {}: {}", medicId, e.getMessage());
+            return false;
+        }
+    }
+
+    private boolean hasRole(Authentication auth, String role) {
+        return auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals(role));
+    }
+
+    private UUID extractResourceId(String requestUri, String trailingSegmentToIgnore) {
+        if (requestUri == null || requestUri.isBlank()) {
+            return null;
+        }
+
+        String normalized = requestUri;
+        if (normalized.endsWith("/")) {
+            normalized = normalized.substring(0, normalized.length() - 1);
+        }
+
+        final int lastSlash = normalized.lastIndexOf('/');
+        if (lastSlash < 0) {
+            return null;
+        }
+
+        String candidate = normalized.substring(lastSlash + 1);
+        if (candidate.equals(trailingSegmentToIgnore)) {
+            final int previousSlash = normalized.lastIndexOf('/', lastSlash - 1);
+            if (previousSlash < 0) {
+                return null;
+            }
+            candidate = normalized.substring(previousSlash + 1, lastSlash);
+        }
+
+        try {
+            return UUID.fromString(candidate);
+        } catch (IllegalArgumentException e) {
+            return null;
         }
     }
 
