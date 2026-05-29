@@ -261,6 +261,52 @@ public class AccessChecks {
         return medicId != null && canAccessApiMedicStats(auth, medicId);
     }
 
+    public boolean canEditOwnMedicByIdString(Authentication auth, String medicIdStr) {
+        if (medicIdStr == null) {
+            return false;
+        }
+
+        try {
+            final UUID medicId = UUID.fromString(medicIdStr);
+            if (auth == null || !auth.isAuthenticated() || !hasRole(auth, "ROLE_MEDIC")) {
+                return false;
+            }
+
+            return medicService.findByEmail(auth.getName())
+                    .map(medic -> medic.getId().equals(medicId))
+                    .orElse(false);
+        } catch (IllegalArgumentException e) {
+            LOGGER.debug("Invalid UUID format for medic id '{}': {}", medicIdStr, e.getMessage());
+            return false;
+        } catch (Exception e) {
+            LOGGER.warn("Error while evaluating own medic edit access for medicId {}: {}", medicIdStr, e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean canEditOwnPatientByIdString(Authentication auth, String patientIdStr) {
+        if (patientIdStr == null) {
+            return false;
+        }
+
+        try {
+            final UUID patientId = UUID.fromString(patientIdStr);
+            if (auth == null || !auth.isAuthenticated() || !hasRole(auth, "ROLE_PATIENT")) {
+                return false;
+            }
+
+            return patientService.findByEmail(auth.getName())
+                    .map(patient -> patient.getId().equals(patientId))
+                    .orElse(false);
+        } catch (IllegalArgumentException e) {
+            LOGGER.debug("Invalid UUID format for patient id '{}': {}", patientIdStr, e.getMessage());
+            return false;
+        } catch (Exception e) {
+            LOGGER.warn("Error while evaluating own patient edit access for patientId {}: {}", patientIdStr, e.getMessage());
+            return false;
+        }
+    }
+
     public boolean canMedicCommentExam(Authentication auth, UUID examId) {
         try {
             if (auth == null || !auth.isAuthenticated())

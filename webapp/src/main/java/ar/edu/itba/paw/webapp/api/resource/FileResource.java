@@ -8,12 +8,18 @@ import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Prescription;
+import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.api.dto.FileDto;
+import org.apache.commons.io.IOUtils;
+import org.glassfish.jersey.media.multipart.FormDataContentDisposition;
+import org.glassfish.jersey.media.multipart.FormDataParam;
 import org.springframework.stereotype.Controller;
 
 import javax.servlet.ServletContext;
+import javax.ws.rs.Consumes;
 import javax.ws.rs.DefaultValue;
 import javax.ws.rs.GET;
+import javax.ws.rs.POST;
 import javax.ws.rs.Path;
 import javax.ws.rs.PathParam;
 import javax.ws.rs.Produces;
@@ -22,9 +28,12 @@ import javax.ws.rs.core.Context;
 import javax.ws.rs.core.GenericEntity;
 import javax.ws.rs.core.HttpHeaders;
 import javax.ws.rs.core.MediaType;
+import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriBuilder;
 import javax.ws.rs.core.UriInfo;
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.URLConnection;
 import java.util.ArrayList;
@@ -128,6 +137,39 @@ public class FileResource {
         }
 
         return Response.ok(FileDto.fromFile(fileOpt.get(), uriInfo)).build();
+    }
+
+    @POST
+    @Consumes(MediaType.MULTIPART_FORM_DATA)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response createFile(@FormDataParam("file") final InputStream fileStream,
+                               @FormDataParam("file") final FormDataContentDisposition fileDisposition) {
+        if (fileStream == null || fileDisposition == null || fileDisposition.getFileName() == null
+                || fileDisposition.getFileName().trim().isEmpty()) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
+        try {
+            final byte[] bytes = IOUtils.toByteArray(fileStream);
+            if (bytes.length == 0) {
+                return Response.status(Response.Status.BAD_REQUEST).build();
+            }
+
+            final UUID folderId = fileService.createFolder();
+            if (folderId == null) {
+                throw new InvalidParameterException("Failed to create staging folder");
+            }
+
+            final File created = fileService.create(folderId, fileDisposition.getFileName().trim(), bytes);
+            return Response.created(uriInfo.getBaseUriBuilder()
+                            .path("files")
+                            .path(created.getId().toString())
+                            .build())
+                    .entity(FileDto.fromFile(created, uriInfo))
+                    .build();
+        } catch (IOException e) {
+            throw new InvalidParameterException("Invalid multipart content");
+        }
     }
 
     @GET

@@ -1,11 +1,22 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
+import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.ScheduleService;
+import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Schedule;
+import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
+import ar.edu.itba.paw.webapp.api.dto.CreateScheduleDto;
 import ar.edu.itba.paw.webapp.api.dto.ScheduleDto;
 import org.springframework.stereotype.Controller;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 
+import javax.validation.Valid;
+import javax.ws.rs.Consumes;
+import javax.ws.rs.DELETE;
 import javax.ws.rs.GET;
+import javax.ws.rs.POST;
 import javax.ws.rs.Path;
 import javax.ws.rs.PathParam;
 import javax.ws.rs.Produces;
@@ -15,6 +26,8 @@ import javax.ws.rs.core.Context;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriInfo;
+import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,12 +39,15 @@ import java.util.stream.Collectors;
 public class ScheduleResource {
 
     private final ScheduleService scheduleService;
+    private final MedicService medicService;
 
     @Context
     private UriInfo uriInfo;
 
-    public ScheduleResource(final ScheduleService scheduleService) {
+    public ScheduleResource(final ScheduleService scheduleService,
+                            final MedicService medicService) {
         this.scheduleService = scheduleService;
+        this.medicService = medicService;
     }
 
     @GET
@@ -61,9 +77,65 @@ public class ScheduleResource {
         return Response.ok(ScheduleDto.fromSchedule(scheduleOpt.get(), uriInfo)).build();
     }
 
+    @POST
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response createSchedule(@Valid final CreateScheduleDto requestDto) {
+        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        final PawUserDetails principal = requirePrincipal(authentication);
+        if (!principal.isMedic()) {
+            return Response.status(Response.Status.FORBIDDEN).build();
+        }
+
+        final UUID medicId = parseUuidOrNull(requestDto.getMedicId());
+        final DayOfWeek weekday = parseWeekdayOrNull(requestDto.getWeekday());
+        final LocalTime startTime = parseTimeOrNull(requestDto.getStartTime());
+        final LocalTime endTime = parseTimeOrNull(requestDto.getEndTime());
+
+        if (medicId == null || weekday == null || startTime == null || endTime == null) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
+        final Medic currentMedic = medicService.findByEmail(principal.getUsername())
+                .orElseThrow(() -> new InvalidParameterException("Medic not found"));
+        if (!currentMedic.getId().equals(medicId)) {
+            return Response.status(Response.Status.FORBIDDEN).build();
+        }
+
+        final Schedule created = scheduleService.createSchedule(medicId, weekday, startTime, endTime);
+        return Response.created(uriInfo.getBaseUriBuilder()
+                        .path("schedules")
+                        .path(created.getId().toString())
+                        .build())
+                .entity(ScheduleDto.fromSchedule(created, uriInfo))
+                .build();
+    }
+
+    @DELETE
+    @Path("{id}")
+    public Response deleteSchedule(@PathParam("id") final String id) {
+        final UUID scheduleId = parseUuidOrNull(id);
+        if (scheduleId == null) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
+        if (!scheduleService.findById(scheduleId).isPresent()) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        scheduleService.deleteSchedule(scheduleId);
+        return Response.noContent().build();
+    }
+
     private Optional<Schedule> findSchedule(final String id) {
         final UUID scheduleId = parseUuidOrNull(id);
         return scheduleId == null ? Optional.empty() : scheduleService.findById(scheduleId);
+    }
+
+    private PawUserDetails requirePrincipal(final Authentication authentication) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof PawUserDetails)) {
+            throw new InvalidParameterException("Authenticated user not available");
+        }
+        return (PawUserDetails) authentication.getPrincipal();
     }
 
     private UUID parseUuidOrNull(final String value) {
@@ -73,6 +145,28 @@ public class ScheduleResource {
         try {
             return UUID.fromString(value);
         } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private DayOfWeek parseWeekdayOrNull(final String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return DayOfWeek.valueOf(value.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private LocalTime parseTimeOrNull(final String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return LocalTime.parse(value.trim());
+        } catch (Exception e) {
             return null;
         }
     }

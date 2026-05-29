@@ -2,17 +2,28 @@ package ar.edu.itba.paw.webapp.api.resource;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.PatientService;
+import ar.edu.itba.paw.interfaces.ProfileService;
 import ar.edu.itba.paw.interfaces.PrescriptionService;
 import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.PatientFilter;
+import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
+import ar.edu.itba.paw.webapp.api.dto.CreatePatientDto;
 import ar.edu.itba.paw.webapp.api.dto.PatientDto;
 import ar.edu.itba.paw.webapp.api.dto.PatientStatsDto;
+import ar.edu.itba.paw.webapp.api.dto.UpdatePatientDto;
+import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.springframework.stereotype.Controller;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
+import javax.validation.Valid;
+import javax.ws.rs.Consumes;
 import javax.ws.rs.DefaultValue;
 import javax.ws.rs.GET;
+import javax.ws.rs.POST;
+import javax.ws.rs.PATCH;
 import javax.ws.rs.Path;
 import javax.ws.rs.PathParam;
 import javax.ws.rs.Produces;
@@ -24,6 +35,7 @@ import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriBuilder;
 import javax.ws.rs.core.UriInfo;
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -35,6 +47,7 @@ import java.util.stream.Collectors;
 public class PatientResource {
 
     private final PatientService patientService;
+    private final ProfileService profileService;
     private final AppointmentService appointmentService;
     private final ExamService examService;
     private final PrescriptionService prescriptionService;
@@ -43,10 +56,12 @@ public class PatientResource {
     private UriInfo uriInfo;
 
     public PatientResource(final PatientService patientService,
+                           final ProfileService profileService,
                            final AppointmentService appointmentService,
                            final ExamService examService,
                            final PrescriptionService prescriptionService) {
         this.patientService = patientService;
+        this.profileService = profileService;
         this.appointmentService = appointmentService;
         this.examService = examService;
         this.prescriptionService = prescriptionService;
@@ -104,6 +119,95 @@ public class PatientResource {
         return Response.ok(PatientDto.fromPatient(patientOpt.get(), uriInfo)).build();
     }
 
+    @POST
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response createPatient(@Valid final CreatePatientDto requestDto) {
+        final LocalDate dateOfBirth = parseDateOrNull(requestDto.getDateOfBirth());
+        if (dateOfBirth == null) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
+        final Patient created = patientService.createOrUpdatePatient(
+                requestDto.getIdNumber().trim(),
+                requestDto.getFirstName().trim(),
+                requestDto.getLastName().trim(),
+                dateOfBirth,
+                requestDto.getEmail().trim(),
+                requestDto.getMobile().trim(),
+                requestDto.getCoverageName().trim(),
+                requestDto.getCoveragePlan().trim(),
+                requestDto.getAffiliateNumber().trim(),
+                requestDto.getPassword(),
+                "es"
+        );
+
+        final Patient persisted = patientService.findById(created.getId())
+                .orElseThrow(() -> new InvalidParameterException("Patient not found"));
+
+        return Response.created(uriInfo.getBaseUriBuilder()
+                        .path("patients")
+                        .path(persisted.getId().toString())
+                        .build())
+                .entity(PatientDto.fromPatient(persisted, uriInfo))
+                .build();
+    }
+
+    @PATCH
+    @Path("{id}")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response updatePatient(@PathParam("id") final String id,
+                                  @Valid final UpdatePatientDto requestDto) {
+        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        final PawUserDetails principal = requirePrincipal(authentication);
+        if (!principal.isPatient()) {
+            return Response.status(Response.Status.FORBIDDEN).build();
+        }
+
+        final UUID patientId = parseUuidOrNull(id);
+        if (patientId == null) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
+        final Optional<Patient> existingOpt = patientService.findById(patientId);
+        if (!existingOpt.isPresent()) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        final Patient ownPatient = patientService.findByEmail(principal.getUsername())
+                .orElseThrow(() -> new InvalidParameterException("Patient not found"));
+        if (!ownPatient.getId().equals(patientId)) {
+            return Response.status(Response.Status.FORBIDDEN).build();
+        }
+
+        final Patient existing = existingOpt.get();
+        final String firstName = coalesceTrimmed(requestDto.getFirstName(), existing.getFirstName());
+        final String lastName = coalesceTrimmed(requestDto.getLastName(), existing.getLastName());
+        final String email = coalesceTrimmed(requestDto.getEmail(), existing.getEmail());
+        final String mobile = coalesceTrimmed(requestDto.getMobile(), existing.getMobile());
+        final String locale = coalesceTrimmed(requestDto.getLocale(), existing.getUser() != null ? existing.getUser().getLocale() : "es");
+        final String coverageName = coalesceTrimmed(requestDto.getCoverageName(), existing.getCoverageName());
+        final String coveragePlan = coalesceTrimmed(requestDto.getCoveragePlan(), existing.getCoveragePlan());
+        final String affiliateNumber = coalesceTrimmed(requestDto.getAffiliateNumber(), existing.getAffiliateNumber());
+
+        profileService.updatePatientProfile(
+                patientId,
+                existing.getUser().getId(),
+                firstName,
+                lastName,
+                existing.getDateOfBirth(),
+                email,
+                mobile,
+                locale,
+                coverageName,
+                coveragePlan,
+                affiliateNumber
+        );
+
+        final Patient updated = patientService.findById(patientId)
+                .orElseThrow(() -> new InvalidParameterException("Patient not found"));
+        return Response.ok(PatientDto.fromPatient(updated, uriInfo)).build();
+    }
+
     @GET
     @Path("{id}/stats")
     public Response getPatientStats(@PathParam("id") final String id) {
@@ -139,6 +243,13 @@ public class PatientResource {
         return patientService.findById(patientId);
     }
 
+    private PawUserDetails requirePrincipal(final Authentication authentication) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof PawUserDetails)) {
+            throw new InvalidParameterException("Authenticated user not available");
+        }
+        return (PawUserDetails) authentication.getPrincipal();
+    }
+
     private PatientFilter buildFilter(final String medicId,
                                       final String affiliateNumber,
                                       final String idNumber,
@@ -162,6 +273,30 @@ public class PatientResource {
         } catch (IllegalArgumentException e) {
             return null;
         }
+    }
+
+    private LocalDate parseDateOrNull(final String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(value.trim());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private String coalesceTrimmed(final String candidate, final String fallback) {
+        final String trimmed = trimToNull(candidate);
+        return trimmed != null ? trimmed : fallback;
+    }
+
+    private String trimToNull(final String value) {
+        if (value == null) {
+            return null;
+        }
+        final String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private String buildLinkHeader(final PaginatedResult<Patient> result,

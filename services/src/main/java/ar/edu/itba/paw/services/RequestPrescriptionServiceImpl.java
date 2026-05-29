@@ -155,6 +155,11 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
         }
         RequestPrescription req = reqOpt.get();
 
+        if (req.getStatus() != RequestPrescriptionStatus.PENDING) {
+            LOGGER.warn("Attempted to approve a non-pending request with id {}", requestId);
+            throw new ConflictException("Only pending requests can be approved");
+        }
+
         Prescription newPrescription = prescriptionService.create(
                 req.getPatient().getId(),
                 req.getMedic().getId(),
@@ -184,7 +189,7 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
 
         if (req.getStatus() != RequestPrescriptionStatus.PENDING) {
             LOGGER.warn("Attempted to reject a non-pending request with id {}", requestId);
-            throw new IllegalStateException("Only pending requests can be rejected");
+            throw new ConflictException("Only pending requests can be rejected");
         }
 
         requestPrescriptionDao.rejectRequest(requestId, doctorNotes);

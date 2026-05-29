@@ -1,14 +1,27 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.MedicService;
+import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.AppointmentFilter;
+import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
+import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.api.dto.AppointmentDto;
+import ar.edu.itba.paw.webapp.api.dto.CreateAppointmentDto;
+import ar.edu.itba.paw.webapp.auth.PawUserDetails;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 
+import javax.validation.Valid;
+import javax.ws.rs.Consumes;
 import javax.ws.rs.DefaultValue;
+import javax.ws.rs.DELETE;
 import javax.ws.rs.GET;
+import javax.ws.rs.POST;
 import javax.ws.rs.Path;
 import javax.ws.rs.PathParam;
 import javax.ws.rs.Produces;
@@ -32,12 +45,18 @@ import java.util.stream.Collectors;
 public class AppointmentResource {
 
     private final AppointmentService appointmentService;
+    private final PatientService patientService;
+    private final MedicService medicService;
 
     @Context
     private UriInfo uriInfo;
 
-    public AppointmentResource(final AppointmentService appointmentService) {
+    public AppointmentResource(final AppointmentService appointmentService,
+                               final PatientService patientService,
+                               final MedicService medicService) {
         this.appointmentService = appointmentService;
+        this.patientService = patientService;
+        this.medicService = medicService;
     }
 
     @GET
@@ -82,9 +101,94 @@ public class AppointmentResource {
         return Response.ok(AppointmentDto.fromAppointment(appointmentOpt.get(), uriInfo)).build();
     }
 
+    @DELETE
+    @Path("{id}")
+    public Response deleteAppointment(@PathParam("id") final String id) {
+        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        final PawUserDetails principal = requirePrincipal(authentication);
+
+        final UUID appointmentId = parseUuidOrNull(id);
+        if (appointmentId == null) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
+        final Optional<Appointment> appointmentOpt = appointmentService.findById(appointmentId);
+        if (!appointmentOpt.isPresent()) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        final boolean canCancel;
+        if (principal.isPatient()) {
+            canCancel = appointmentService.canCancelByPatientUsername(appointmentId, principal.getUsername());
+        } else if (principal.isMedic()) {
+            canCancel = appointmentService.canCancelByMedicUsername(appointmentId, principal.getUsername());
+        } else {
+            canCancel = false;
+        }
+
+        if (!canCancel) {
+            return Response.status(Response.Status.FORBIDDEN).build();
+        }
+
+        appointmentService.delete(appointmentId);
+        return Response.noContent().build();
+    }
+
+    @POST
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response createAppointment(@Valid final CreateAppointmentDto requestDto) {
+        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        final PawUserDetails principal = requirePrincipal(authentication);
+
+        final UUID medicId = parseUuidOrNull(requestDto.getMedicId());
+        final UUID patientId = parseUuidOrNull(requestDto.getPatientId());
+        final LocalDateTime appointmentAt = parseDateTimeOrNull(requestDto.getAppointmentAt());
+
+        if (medicId == null || patientId == null || appointmentAt == null) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
+        if (principal.isPatient()) {
+            final Patient patient = patientService.findByEmail(principal.getUsername())
+                    .orElseThrow(() -> new InvalidParameterException("Patient not found"));
+            if (!patient.getId().equals(patientId)) {
+                return Response.status(Response.Status.FORBIDDEN).build();
+            }
+        } else if (principal.isMedic()) {
+            final Medic medic = medicService.findByEmail(principal.getUsername())
+                    .orElseThrow(() -> new InvalidParameterException("Medic not found"));
+            if (!medic.getId().equals(medicId)) {
+                return Response.status(Response.Status.FORBIDDEN).build();
+            }
+        } else {
+            return Response.status(Response.Status.FORBIDDEN).build();
+        }
+
+        final Appointment created = appointmentService.create(
+                medicId,
+                patientId,
+                appointmentAt,
+                requestDto.getReason().trim()
+        );
+
+        return Response.created(uriInfo.getBaseUriBuilder()
+                        .path("appointments")
+                        .path(created.getId().toString())
+                        .build())
+                .entity(AppointmentDto.fromAppointment(created, uriInfo))
+                .build();
+    }
+
     private Optional<Appointment> findAppointment(final String id) {
         final UUID appointmentId = parseUuidOrNull(id);
         return appointmentId == null ? Optional.empty() : appointmentService.findById(appointmentId);
+    }
+
+    private PawUserDetails requirePrincipal(final Authentication authentication) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof PawUserDetails)) {
+            throw new InvalidParameterException("Authenticated user not available");
+        }
+        return (PawUserDetails) authentication.getPrincipal();
     }
 
     private AppointmentFilter buildFilter(final String medicId,

@@ -141,6 +141,10 @@
           <artifactId>jersey-media-jaxb</artifactId>
       </dependency>
       <dependency>
+          <groupId>org.glassfish.jersey.media</groupId>
+          <artifactId>jersey-media-multipart</artifactId>
+      </dependency>
+      <dependency>
           <groupId>org.glassfish.jersey.ext</groupId>
           <artifactId>jersey-bean-validation</artifactId>
       </dependency>

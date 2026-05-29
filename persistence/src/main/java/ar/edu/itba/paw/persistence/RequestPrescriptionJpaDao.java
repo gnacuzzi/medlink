@@ -261,6 +261,8 @@ public class RequestPrescriptionJpaDao implements RequestPrescriptionDao {
         q.setParameter("doctorNotes", doctorNotes);
         q.setParameter("id", id);
         q.executeUpdate();
+        em.flush();
+        em.clear();
     }
 
     @Override
@@ -276,6 +278,8 @@ public class RequestPrescriptionJpaDao implements RequestPrescriptionDao {
         q.setParameter("doctorNotes", doctorNotes);
         q.setParameter("id", id);
         q.executeUpdate();
+        em.flush();
+        em.clear();
     }
 
 
