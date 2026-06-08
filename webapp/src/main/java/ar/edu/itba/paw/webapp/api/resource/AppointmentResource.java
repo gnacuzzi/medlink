@@ -1,16 +1,14 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
-import ar.edu.itba.paw.interfaces.MedicService;
-import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.AppointmentFilter;
-import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
-import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.api.dto.AppointmentDto;
 import ar.edu.itba.paw.webapp.api.dto.CreateAppointmentDto;
+import ar.edu.itba.paw.webapp.api.handler.CreateAppointmentHandler;
+import ar.edu.itba.paw.webapp.api.handler.DeleteAppointmentHandler;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -45,18 +43,18 @@ import java.util.stream.Collectors;
 public class AppointmentResource {
 
     private final AppointmentService appointmentService;
-    private final PatientService patientService;
-    private final MedicService medicService;
+    private final CreateAppointmentHandler createAppointmentHandler;
+    private final DeleteAppointmentHandler deleteAppointmentHandler;
 
     @Context
     private UriInfo uriInfo;
 
     public AppointmentResource(final AppointmentService appointmentService,
-                               final PatientService patientService,
-                               final MedicService medicService) {
+                               final CreateAppointmentHandler createAppointmentHandler,
+                               final DeleteAppointmentHandler deleteAppointmentHandler) {
         this.appointmentService = appointmentService;
-        this.patientService = patientService;
-        this.medicService = medicService;
+        this.createAppointmentHandler = createAppointmentHandler;
+        this.deleteAppointmentHandler = deleteAppointmentHandler;
     }
 
     @GET
@@ -106,31 +104,13 @@ public class AppointmentResource {
     public Response deleteAppointment(@PathParam("id") final String id) {
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         final PawUserDetails principal = requirePrincipal(authentication);
-
-        final UUID appointmentId = parseUuidOrNull(id);
-        if (appointmentId == null) {
-            return Response.status(Response.Status.BAD_REQUEST).build();
-        }
-
-        final Optional<Appointment> appointmentOpt = appointmentService.findById(appointmentId);
-        if (!appointmentOpt.isPresent()) {
+        try {
+            deleteAppointmentHandler.handle(id, principal);
+        } catch (DeleteAppointmentHandler.AppointmentNotFoundException e) {
             return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        final boolean canCancel;
-        if (principal.isPatient()) {
-            canCancel = appointmentService.canCancelByPatientUsername(appointmentId, principal.getUsername());
-        } else if (principal.isMedic()) {
-            canCancel = appointmentService.canCancelByMedicUsername(appointmentId, principal.getUsername());
-        } else {
-            canCancel = false;
-        }
-
-        if (!canCancel) {
+        } catch (DeleteAppointmentHandler.ForbiddenOperationException e) {
             return Response.status(Response.Status.FORBIDDEN).build();
         }
-
-        appointmentService.delete(appointmentId);
         return Response.noContent().build();
     }
 
@@ -139,37 +119,12 @@ public class AppointmentResource {
     public Response createAppointment(@Valid final CreateAppointmentDto requestDto) {
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         final PawUserDetails principal = requirePrincipal(authentication);
-
-        final UUID medicId = parseUuidOrNull(requestDto.getMedicId());
-        final UUID patientId = parseUuidOrNull(requestDto.getPatientId());
-        final LocalDateTime appointmentAt = parseDateTimeOrNull(requestDto.getAppointmentAt());
-
-        if (medicId == null || patientId == null || appointmentAt == null) {
-            return Response.status(Response.Status.BAD_REQUEST).build();
-        }
-
-        if (principal.isPatient()) {
-            final Patient patient = patientService.findByEmail(principal.getUsername())
-                    .orElseThrow(() -> new InvalidParameterException("Patient not found"));
-            if (!patient.getId().equals(patientId)) {
-                return Response.status(Response.Status.FORBIDDEN).build();
-            }
-        } else if (principal.isMedic()) {
-            final Medic medic = medicService.findByEmail(principal.getUsername())
-                    .orElseThrow(() -> new InvalidParameterException("Medic not found"));
-            if (!medic.getId().equals(medicId)) {
-                return Response.status(Response.Status.FORBIDDEN).build();
-            }
-        } else {
+        final Appointment created;
+        try {
+            created = createAppointmentHandler.handle(requestDto, principal);
+        } catch (CreateAppointmentHandler.ForbiddenOperationException e) {
             return Response.status(Response.Status.FORBIDDEN).build();
         }
-
-        final Appointment created = appointmentService.create(
-                medicId,
-                patientId,
-                appointmentAt,
-                requestDto.getReason().trim()
-        );
 
         return Response.created(uriInfo.getBaseUriBuilder()
                         .path("appointments")
@@ -201,8 +156,8 @@ public class AppointmentResource {
                                           final int pageSize) {
         final UUID medicUuid = parseUuidOrNull(medicId);
         final UUID patientUuid = parseUuidOrNull(patientId);
-        final LocalDateTime startDateTime = parseDateTimeOrNull(from);
-        final LocalDateTime endDateTime = parseDateTimeOrNull(to);
+        final LocalDateTime startDateTime = parseDateTimeFilterOrNull(from);
+        final LocalDateTime endDateTime = parseDateTimeFilterOrNull(to);
         final AppointmentFilter.Status parsedStatus = parseStatusOrNull(status);
 
         if ((medicId != null && medicUuid == null)
@@ -236,7 +191,7 @@ public class AppointmentResource {
         }
     }
 
-    private LocalDateTime parseDateTimeOrNull(final String value) {
+    private LocalDateTime parseDateTimeFilterOrNull(final String value) {
         if (value == null || value.trim().isEmpty()) {
             return null;
         }

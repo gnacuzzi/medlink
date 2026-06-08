@@ -1,16 +1,13 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
-import ar.edu.itba.paw.interfaces.FileService;
-import ar.edu.itba.paw.interfaces.PatientService;
-import ar.edu.itba.paw.interfaces.PrescriptionService;
 import ar.edu.itba.paw.interfaces.RequestPrescriptionService;
-import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.PaginatedResult;
-import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.RequestPrescription;
 import ar.edu.itba.paw.model.RequestPrescriptionFilter;
 import ar.edu.itba.paw.model.RequestPrescriptionStatus;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
+import ar.edu.itba.paw.webapp.api.handler.CreatePrescriptionRequestHandler;
+import ar.edu.itba.paw.webapp.api.handler.UpdatePrescriptionRequestHandler;
 import ar.edu.itba.paw.webapp.api.dto.CreateRequestPrescriptionDto;
 import ar.edu.itba.paw.webapp.api.dto.RequestPrescriptionDto;
 import ar.edu.itba.paw.webapp.api.dto.UpdateRequestPrescriptionDto;
@@ -48,21 +45,18 @@ import java.util.stream.Collectors;
 public class RequestPrescriptionResource {
 
     private final RequestPrescriptionService requestPrescriptionService;
-    private final PatientService patientService;
-    private final PrescriptionService prescriptionService;
-    private final FileService fileService;
+    private final CreatePrescriptionRequestHandler createPrescriptionRequestHandler;
+    private final UpdatePrescriptionRequestHandler updatePrescriptionRequestHandler;
 
     @Context
     private UriInfo uriInfo;
 
     public RequestPrescriptionResource(final RequestPrescriptionService requestPrescriptionService,
-                                       final PatientService patientService,
-                                       final PrescriptionService prescriptionService,
-                                       final FileService fileService) {
+                                       final CreatePrescriptionRequestHandler createPrescriptionRequestHandler,
+                                       final UpdatePrescriptionRequestHandler updatePrescriptionRequestHandler) {
         this.requestPrescriptionService = requestPrescriptionService;
-        this.patientService = patientService;
-        this.prescriptionService = prescriptionService;
-        this.fileService = fileService;
+        this.createPrescriptionRequestHandler = createPrescriptionRequestHandler;
+        this.updatePrescriptionRequestHandler = updatePrescriptionRequestHandler;
     }
 
     @GET
@@ -110,27 +104,12 @@ public class RequestPrescriptionResource {
     public Response createPrescriptionRequest(@Valid final CreateRequestPrescriptionDto requestDto) {
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         final PawUserDetails principal = requirePrincipal(authentication);
-        if (!principal.isPatient()) {
+        final RequestPrescription created;
+        try {
+            created = createPrescriptionRequestHandler.handle(requestDto, principal);
+        } catch (CreatePrescriptionRequestHandler.ForbiddenOperationException e) {
             return Response.status(Response.Status.FORBIDDEN).build();
         }
-
-        final UUID oldPrescriptionId = parseUuidOrNull(requestDto.getOldPrescriptionId());
-        if (oldPrescriptionId == null) {
-            return Response.status(Response.Status.BAD_REQUEST).build();
-        }
-
-        if (!prescriptionService.isOwnedByPatientUsername(oldPrescriptionId, principal.getUsername())) {
-            return Response.status(Response.Status.FORBIDDEN).build();
-        }
-
-        final Patient patient = patientService.findByEmail(principal.getUsername())
-                .orElseThrow(() -> new InvalidParameterException("Patient not found"));
-
-        final RequestPrescription created = requestPrescriptionService.requestRefill(
-                oldPrescriptionId,
-                patient.getId(),
-                requestDto.getPatientReason().trim()
-        );
 
         return Response.created(uriInfo.getBaseUriBuilder()
                         .path("prescription-requests")
@@ -147,43 +126,13 @@ public class RequestPrescriptionResource {
                                               @Valid final UpdateRequestPrescriptionDto requestDto) {
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         final PawUserDetails principal = requirePrincipal(authentication);
-        if (!principal.isMedic()) {
-            return Response.status(Response.Status.FORBIDDEN).build();
-        }
-
-        final UUID requestId = parseUuidOrNull(id);
-        if (requestId == null) {
-            return Response.status(Response.Status.BAD_REQUEST).build();
-        }
-
-        final RequestPrescriptionStatus newStatus = parseStatusOrNull(requestDto.getStatus());
-        if (newStatus == null) {
-            return Response.status(Response.Status.BAD_REQUEST).build();
-        }
-
         final RequestPrescription updated;
-        if (newStatus == RequestPrescriptionStatus.APPROVED) {
-            if (!requestDto.hasApprovalPayload()) {
-                return Response.status(422).build();
-            }
-
-            updated = requestPrescriptionService.approve(
-                    requestId,
-                    requestDto.getDescription().trim(),
-                    requestDto.getFrequency().trim(),
-                    trimToNull(requestDto.getDoctorNotes()),
-                    resolveFiles(requestDto.getFileIds())
-            );
-        } else if (newStatus == RequestPrescriptionStatus.REJECTED) {
-            if (!requestDto.hasRejectionPayload()) {
-                return Response.status(422).build();
-            }
-
-            requestPrescriptionService.reject(requestId, requestDto.getDoctorNotes().trim());
-            updated = requestPrescriptionService.findById(requestId)
-                    .orElseThrow(() -> new InvalidParameterException("Request not found"));
-        } else {
-            return Response.status(Response.Status.BAD_REQUEST).build();
+        try {
+            updated = updatePrescriptionRequestHandler.handle(id, requestDto, principal);
+        } catch (UpdatePrescriptionRequestHandler.ForbiddenOperationException e) {
+            return Response.status(Response.Status.FORBIDDEN).build();
+        } catch (UpdatePrescriptionRequestHandler.InvalidPayloadException e) {
+            return Response.status(422).build();
         }
 
         return Response.ok(RequestPrescriptionDto.fromRequest(updated, uriInfo))
@@ -244,31 +193,6 @@ public class RequestPrescriptionResource {
         } catch (IllegalArgumentException e) {
             return null;
         }
-    }
-
-    private List<File> resolveFiles(final List<String> fileIds) {
-        if (fileIds == null || fileIds.isEmpty()) {
-            return java.util.Collections.emptyList();
-        }
-
-        return fileIds.stream()
-                .map(this::parseUuidOrNull)
-                .map(fileId -> {
-                    if (fileId == null) {
-                        throw new InvalidParameterException("Invalid file id");
-                    }
-                    return fileService.findById(fileId)
-                            .orElseThrow(() -> new InvalidParameterException("File not found"));
-                })
-                .collect(Collectors.toList());
-    }
-
-    private String trimToNull(final String value) {
-        if (value == null) {
-            return null;
-        }
-        final String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private String buildLinkHeader(final PaginatedResult<RequestPrescription> result,
