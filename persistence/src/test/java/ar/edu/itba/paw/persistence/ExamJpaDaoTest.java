@@ -181,22 +181,6 @@ public class ExamJpaDaoTest {
 
     @Rollback
     @Test
-    public void testDelete(){
-        // 1. Precondiciones
-        UUID examId = getExamId();
-
-        // 2. Ejercitar la class under test
-        examDao.delete(examId);
-        em.flush();
-
-        //3. Postcondiciones
-        assertEquals(2, JdbcTestUtils.countRowsInTable(jdbcTemplate, "exams"));
-        int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "exams", "id = '" + examId.toString() + "'");
-        assertEquals(0, deletedCount);
-    }
-
-    @Rollback
-    @Test
     public void testFindById(){
         // 1. Precondiciones
         UUID examId = getExamId();

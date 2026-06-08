@@ -28,6 +28,4 @@ public interface UserService {
         boolean isMobileInUse(String mobile, UUID excludeUserId);
 
         boolean isIdNumberInUse(String idNumber, UUID excludeUserId);
-
-        void delete(UUID id);
 }

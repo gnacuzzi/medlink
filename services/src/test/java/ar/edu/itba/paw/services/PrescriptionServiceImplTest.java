@@ -91,30 +91,4 @@ public class PrescriptionServiceImplTest {
 		assertEquals("2x/day", result.getFrequency());
 	}
 
-	@Test
-	public void testUpdateSuccess() {
-        // 1. Precondiciones
-		UUID prescId = UUID.randomUUID();
-		Prescription existing = new Prescription();
-		existing.setId(prescId);
-		existing.setDescription("Old");
-		existing.setFrequency("1x/day");
-
-		Prescription updated = new Prescription();
-		updated.setId(prescId);
-		updated.setDescription("New");
-		updated.setFrequency("3x/day");
-
-		when(prescriptionDaoMock.findById(prescId)).thenReturn(Optional.of(existing));
-		when(prescriptionDaoMock.update(eq(prescId), eq("New"), eq("3x/day"))).thenReturn(updated);
-
-        // 2. Ejercitar la class under test
-		Prescription res = prescriptionService.update(prescId, "New", "3x/day");
-
-        // 3. Postcondiciones
-		assertNotNull(res);
-		assertEquals("New", res.getDescription());
-		assertEquals("3x/day", res.getFrequency());
-	}
-
 }

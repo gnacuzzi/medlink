@@ -205,23 +205,6 @@ public class UserJpaDaoTest {
 		Assert.assertFalse(isPatient);
 	}
 
-
-	@Rollback
-	@Test
-	public void testDelete(){
-		// 1. Precondiciones
-		String userId = getUserIdByEmail(EMAIL);
-
-		// 2. Ejercitar la class under test
-		userDao.delete(java.util.UUID.fromString(userId));
-		em.flush();
-
-		//3. Postcondiciones
-		assertEquals(10, JdbcTestUtils.countRowsInTable(jdbcTemplate, "users"));
-		int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "users", "id = '" + userId + "'");
-		assertEquals(0, deletedCount);
-	}
-
 	@Rollback
 	@Test
 	public void testUpdatePasswordHash(){

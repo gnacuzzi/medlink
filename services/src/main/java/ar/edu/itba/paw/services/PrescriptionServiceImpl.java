@@ -6,7 +6,6 @@ import ar.edu.itba.paw.model.*;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.model.exceptions.MedicNotFoundException;
 import ar.edu.itba.paw.model.exceptions.PatientNotFoundException;
-import ar.edu.itba.paw.model.exceptions.PrescriptionNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -272,33 +271,4 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         return prescriptionDao.isFileOwnedByMedicUsername(fileId, username);
     }
 
-    @Transactional
-    @Override
-    public Prescription update(UUID id, String description, String frequency) {
-        LOGGER.info("Updating prescription with ID: {}, description: {}, frequency: {}",
-                id, description != null, frequency != null);
-        Optional<Prescription> prescriptionOpt = prescriptionDao.findById(id);
-        if (!prescriptionOpt.isPresent()) {
-            LOGGER.error("Prescription not found with id: {}", id);
-            throw new PrescriptionNotFoundException("Prescription not found with id: " + id.toString());
-        }
-        if (description != null) {
-            LOGGER.info("Updated description for prescription: {}", id);
-        }
-        if (frequency != null) {
-            LOGGER.info("Updated frequency to '{}' for prescription: {}", frequency, id);
-        }
-        Prescription updatedPrescription = prescriptionDao.update(id, description, frequency);
-        LOGGER.info("Successfully updated prescription with ID: {}", id);
-
-        return updatedPrescription;
-    }
-
-    @Transactional
-    @Override
-    public void delete(UUID id) {
-        LOGGER.info("Deleting prescription with ID: {}", id);
-        prescriptionDao.delete(id);
-        LOGGER.info("Successfully deleted prescription with ID: {}", id);
-    }
 }

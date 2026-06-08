@@ -154,33 +154,6 @@ public class MedicServiceImpl implements MedicService {
 
     @Transactional
     @Override
-    public Medic create(final UUID userId, final String licenseNumber, final String specialty) {
-        LOGGER.info("Creating medic for user: {}, license: {}, specialty: {}", userId, licenseNumber, specialty);
-        // Trim input parameters
-        final String trimmedLicenseNumber = licenseNumber != null ? licenseNumber.trim() : null;
-        final String trimmedSpecialty = specialty != null ? specialty.trim() : null;
-
-        Optional<User> userOpt = userService.findById(userId);
-        if (!userOpt.isPresent()) {
-            LOGGER.error("User with id {} does not exist", userId.toString());
-            throw new UserNotFoundException(
-                    "User with id " + userId.toString() + " does not exist");
-        }
-        User user = userOpt.get();
-
-        if (medicDao.findByUserId(user.getId()).isPresent()) {
-            LOGGER.error("Medic with user id {} already exists", userId.toString());
-            throw new DuplicateEntityException(
-                    "Medic with user id " + userId.toString() + " already exists");
-        }
-
-        Medic createdMedic = medicDao.create(userId, trimmedLicenseNumber, trimmedSpecialty);
-        LOGGER.info("Successfully created medic with ID: {} for user: {}", createdMedic.getId(), userId);
-        return createdMedic;
-    }
-
-    @Transactional
-    @Override
     public Medic update(final UUID id, final String licenseNumber, final String specialty, final String address,
             final String city, final String postalCode, final String country) {
         LOGGER.info("Updating medic with ID: {}, license: {}, specialty: {}", id, licenseNumber, specialty);
@@ -229,14 +202,6 @@ public class MedicServiceImpl implements MedicService {
                                                        medic.getPostalCode(), medic.getCountry(), appointmentDuration);
         LOGGER.info("Successfully updated appointment duration for medic: {} to: {}", id, appointmentDuration);
         return updatedMedic;
-    }
-
-    @Transactional
-    @Override
-    public void delete(final UUID id) {
-        LOGGER.info("Deleting medic with ID: {}", id);
-        medicDao.delete(id);
-        LOGGER.info("Successfully deleted medic with ID: {}", id);
     }
 
     @Transactional

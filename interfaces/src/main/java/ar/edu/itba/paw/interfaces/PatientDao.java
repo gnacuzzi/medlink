@@ -22,7 +22,5 @@ public interface PatientDao {
 
     Patient update(UUID id, String coverageName, String coveragePlan, String affiliateNumber);
 
-    void delete(UUID id);
-
     boolean isAffiliateNumberTaken(String affiliateNumber, UUID excludePatientId);
 }

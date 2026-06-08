@@ -204,35 +204,4 @@ public class PrescriptionJpaDao implements PrescriptionDao {
         return query.getSingleResult() > 0;
     }
 
-    @Override
-    public Prescription update(UUID id, String description, String frequency) {
-        if(id == null) {
-            throw new IllegalArgumentException("ID cannot be null");
-        }
-
-        Prescription existingPrescription = em.find(Prescription.class, id);
-        if(existingPrescription == null) {
-            return null;
-        }
-
-        if (description != null) {
-            existingPrescription.setDescription(description);
-        }
-        if (frequency != null) {
-            existingPrescription.setFrequency(frequency);
-        }
-
-        return em.merge(existingPrescription);
-    }
-
-    @Override
-    public void delete(UUID id) {
-        if(id == null) {
-            return;
-        }
-        Prescription prescription = em.find(Prescription.class, id);
-        if(prescription != null) {
-            em.remove(prescription);
-        }
-    }
 }

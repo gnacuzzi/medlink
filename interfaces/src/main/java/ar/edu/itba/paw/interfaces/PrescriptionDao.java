@@ -23,8 +23,4 @@ public interface PrescriptionDao {
     boolean isFileOwnedByMedicUsername(UUID prescriptionId, String username);
 
     boolean hasPrescriptionBetweenMedicAndPatient(UUID patientId, String medicEmail);
-
-    Prescription update(UUID id, String description, String frequency);
-
-    void delete(UUID id);
 }

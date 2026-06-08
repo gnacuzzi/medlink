@@ -118,14 +118,6 @@ public class UserServiceImpl implements UserService {
         return updatedUser;
     }
 
-    @Transactional
-    @Override
-    public void delete(UUID id) {
-        LOGGER.info("Deleting user with ID: {}", id);
-        userDao.delete(id);
-        LOGGER.info("Successfully deleted user with ID: {}", id);
-    }
-
     @Transactional(readOnly = true)
     @Override
     public boolean isPatient(UUID id) {

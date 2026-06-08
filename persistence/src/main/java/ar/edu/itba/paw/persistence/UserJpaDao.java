@@ -83,14 +83,6 @@ public class UserJpaDao implements UserDao {
     }
 
     @Override
-    public User delete(UUID id) {
-        final User toDelete = em.find(User.class, id);
-        if (toDelete == null) return null;
-        em.remove(toDelete);
-        return toDelete;
-    }
-
-    @Override
     public void updatePasswordHash(UUID userId, String newHash) {
         final User user = em.find(User.class, userId);
         if (user != null) {

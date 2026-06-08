@@ -178,37 +178,6 @@ public class AppointmentJpaDaoTest {
 
     @Rollback
     @Test
-    public void testUpdate(){
-        // 1. Precondiciones
-        UUID appointmentId = getAppointmentId();
-        UUID medicId = getMedicId1();
-        UUID patientId = getPatientId1();
-
-        LocalDateTime newAppointmentAt = LocalDateTime.now().plusDays(2);
-
-        // 2. Ejercitar la class under test
-        Appointment updatedAppointment = appointmentDao.update(appointmentId, medicId, patientId, newAppointmentAt, UPDATED_REASON);
-        em.flush();
-
-        // 3. Postcondiciones
-        assertNotNull(updatedAppointment);
-        assertEquals(appointmentId, updatedAppointment.getId());
-        assertEquals(newAppointmentAt, updatedAppointment.getAppointmentAt());
-        assertEquals(UPDATED_REASON, updatedAppointment.getReason());
-
-        int updatedCount = JdbcTestUtils.countRowsInTableWhere(
-            jdbcTemplate,
-            "appointments",
-            "id = '" + appointmentId + "'" +
-            " AND medic_id = '" + medicId + "'" +
-            " AND patient_id = '" + patientId + "'" +
-            " AND reason = '" + UPDATED_REASON + "'"
-        );
-        assertEquals(1, updatedCount);
-    }
-
-    @Rollback
-    @Test
     public void testHasConflictingAppointment(){
         // 1. Precondiciones
         UUID medicId = getAppointmentId();

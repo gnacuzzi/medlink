@@ -180,24 +180,6 @@ public class AppointmentJpaDao implements AppointmentDao {
     }
 
     @Override
-    public Appointment update(UUID id, UUID medicId, UUID patientId, LocalDateTime appointmentAt, String reason) {
-        if (id == null) {
-            throw new IllegalArgumentException("Appointment ID cannot be null");
-        }
-        Appointment appointment = em.find(Appointment.class, id);
-        if (appointment == null) {
-            throw new IllegalArgumentException("Appointment not found with ID: " + id);
-        }
-        Medic medic = em.getReference(Medic.class, medicId);
-        Patient patient = em.getReference(Patient.class, patientId);
-        appointment.setMedic(medic);
-        appointment.setPatient(patient);
-        appointment.setAppointmentAt(appointmentAt);
-        appointment.setReason(reason);
-        return em.merge(appointment);
-    }
-
-    @Override
     public void delete(UUID id) {
         if (id == null) {
             return;

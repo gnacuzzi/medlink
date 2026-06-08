@@ -25,16 +25,12 @@ public interface MedicService {
         PaginatedResult<Medic> findAll(UUID userId, String specialty, String licenseNumber, int page,
                         int pageSize);
 
-        Medic create(UUID userId, String licenseNumber, String specialty);
-
         Medic update(UUID id, String licenseNumber, String specialty, String address, String city, String postalCode,
                         String country);
 
         Medic updateAppointmentDuration(UUID id, LocalTime appointmentDuration);
 
         LocalTime getAppointmentDuration(UUID id);
-
-        void delete(UUID id);
 
         Medic createOrUpdateMedic(String idNumber, String firstName, String lastName, LocalDate dateOfBirth,
                         String email, String mobile, String licenseNumber, String specialty, String password,

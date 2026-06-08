@@ -20,8 +20,6 @@ public interface AppointmentDao {
 
     Appointment create(UUID medicId, UUID patientId, LocalDateTime appointmentAt, String reason);
 
-    Appointment update(UUID id, UUID medicId, UUID patientId, LocalDateTime appointmentAt, String reason);
-
     void delete(UUID id);
 
     boolean hasConflictingAppointment(UUID medicId, LocalDateTime appointmentAt, UUID excludeAppointmentId);

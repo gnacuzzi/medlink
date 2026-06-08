@@ -395,17 +395,6 @@ public class ExamJpaDao implements ExamDao {
         }
     }
 
-    @Override
-    public void delete(UUID id) {
-        if (id == null) {
-            return;
-        }
-        Exam exam = em.find(Exam.class, id);
-        if (exam != null) {
-            em.remove(exam);
-        }
-    }
-
     private static String containsParam(final String raw) {
         final String s = raw.trim().toLowerCase(Locale.ROOT);
         final String escaped = s

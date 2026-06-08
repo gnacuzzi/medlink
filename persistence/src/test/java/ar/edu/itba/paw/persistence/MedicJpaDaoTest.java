@@ -132,51 +132,6 @@ public class MedicJpaDaoTest {
 
     @Rollback
     @Test
-    public void testCreate(){
-        // 1. Precondiciones
-        User user = getUser();
-
-        // 2. Ejercitar la class under test
-        Medic medic = medicDao.create(user.getId(), "MED999999", SPECIALTY);
-        em.flush();
-
-        //3. Postcondiciones
-        assertNotNull(medic);
-        assertEquals(4, JdbcTestUtils.countRowsInTable(jdbcTemplate, "medics"));
-        int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "medics", "id = '" + medic.getId().toString() + "'");
-        assertEquals(1, createdCount);
-        assertEquals(user.getId(), medic.getUser().getId());
-        assertEquals("MED999999", medic.getLicenseNumber());
-        assertEquals(SPECIALTY, medic.getSpecialty());
-    }
-
-    @Rollback
-    @Test
-    public void testDelete(){
-        // 1. Precondiciones
-        String medicId = jdbcTemplate.queryForObject(
-                "SELECT id FROM medics WHERE license_number = ?",
-                String.class,
-                LICENSE_NUMBER
-        );
-        jdbcTemplate.update("DELETE FROM appointments WHERE medic_id = ?", medicId);
-        jdbcTemplate.update("DELETE FROM exams WHERE medic_id = ?", medicId);
-        jdbcTemplate.update("DELETE FROM request_prescriptions WHERE medic_id = ?", medicId);
-        jdbcTemplate.update("DELETE FROM prescriptions WHERE medic_id = ?", medicId);
-
-
-        // 2. Ejercitar la class under test
-        medicDao.delete(UUID.fromString(medicId));
-        em.flush();
-
-        // 3. Postcondiciones
-        assertEquals(2, JdbcTestUtils.countRowsInTable(jdbcTemplate, "medics"));
-        int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "medics", "id = '" + medicId + "'");
-        assertEquals(0, deletedCount);
-    }
-
-    @Rollback
-    @Test
     public void testFindById(){
         // 1. Precondiciones
         String medicId = getMedicIdByLicenseNumber(LICENSE_NUMBER);

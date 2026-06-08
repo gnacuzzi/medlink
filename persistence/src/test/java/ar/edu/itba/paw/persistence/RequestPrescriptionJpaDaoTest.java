@@ -318,26 +318,6 @@ public class RequestPrescriptionJpaDaoTest {
 
     @Rollback
     @Test
-    public void testUpdateStatus(){
-        // 1. Precondiciones
-        UUID requestId = getPendingRequestId();
-
-        // 2. Ejercitar la class under test
-        requestPrescriptionDao.updateStatus(requestId, RequestPrescriptionStatus.REJECTED);
-        em.flush();
-
-        // 3. Postcondiciones
-        int updatedCount = JdbcTestUtils.countRowsInTableWhere(
-            jdbcTemplate,
-            "request_prescriptions",
-            "id = '" + requestId.toString() + "'" +
-            " AND status = '" + RequestPrescriptionStatus.REJECTED.name() + "'"
-        );
-        assertEquals(1, updatedCount);
-    }
-
-    @Rollback
-    @Test
     public void testApproveRequest(){
         // 1. Precondiciones
         UUID requestId = getPendingRequestId();

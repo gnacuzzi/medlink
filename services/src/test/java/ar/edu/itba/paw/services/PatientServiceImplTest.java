@@ -22,7 +22,6 @@ import static org.mockito.Mockito.when;
 
 import ar.edu.itba.paw.model.exceptions.PatientNotFoundException;
 import ar.edu.itba.paw.model.exceptions.UserNotFoundException;
-import ar.edu.itba.paw.model.exceptions.DuplicateEntityException;
 
 @RunWith(MockitoJUnitRunner.class)
 public class PatientServiceImplTest {
@@ -47,83 +46,6 @@ public class PatientServiceImplTest {
     
     @Mock
     private UserService userServiceMock;
-
-    @Test
-    public void testCreatePatientSuccess(){
-        // 1. Precondiciones
-        UUID userId = UUID.randomUUID();
-        User user = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH, "en");
-
-        Patient expectedPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
-
-        when(userServiceMock.findById(userId)).thenReturn(Optional.of(user));
-        when(patientDaoMock.create(eq(userId), eq(COVERAGE_NAME), eq(COVERAGE_PLAN), eq(AFFILIATE_NUMBER))).thenReturn(expectedPatient);
-        
-        // 2. Ejercitar la class under test
-        Patient result = patientService.create(userId, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
-        
-        // 3. Postcondiciones
-        assertNotNull(result);
-        assertEquals(expectedPatient.getId(), result.getId());
-        assertEquals(COVERAGE_NAME, result.getCoverageName());
-        assertEquals(COVERAGE_PLAN, result.getCoveragePlan());
-        assertEquals(AFFILIATE_NUMBER, result.getAffiliateNumber());
-    }
-    
-    @Test
-    public void testCreatePatientUserNotFound(){
-        // 1. Precondiciones
-        UUID userId = UUID.randomUUID();
-        
-        when(userServiceMock.findById(userId)).thenReturn(Optional.empty());
-        
-        // 2. Ejercitar la class under test y 3. Postcondiciones
-        UserNotFoundException e = assertThrows(UserNotFoundException.class, () ->
-                patientService.create(userId, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER)
-        );
-        assertEquals("User with id " + userId + " does not exist", e.getMessage());
-    }
-    
-    @Test
-    public void testCreatePatientAlreadyExists(){
-        // 1. Precondiciones
-        UUID userId = UUID.randomUUID();
-        User user = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH, "en");
-        user.setId(userId);
-        
-        Patient existingPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
-        
-        when(userServiceMock.findById(userId)).thenReturn(Optional.of(user));
-        when(patientDaoMock.findByUserId(userId)).thenReturn(Optional.of(existingPatient));
-        
-        // 2. Ejercitar la class under test y 3. Postcondiciones
-        DuplicateEntityException e = assertThrows(DuplicateEntityException.class, () ->
-                patientService.create(userId, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER)
-        );
-        assertEquals("Patient with user id " + userId + " already exists", e.getMessage());
-    }
-    
-    @Test
-    public void testCreatePatientTrimsAffiliateNumber(){
-        // 1. Precondiciones
-        UUID userId = UUID.randomUUID();
-        String affiliateWithSpaces = "  " + AFFILIATE_NUMBER + "  ";
-        User user = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH, "en");
-        user.setId(userId);
-        
-        Patient expectedPatient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
-        
-        when(userServiceMock.findById(userId)).thenReturn(Optional.of(user));
-        when(patientDaoMock.findByUserId(userId)).thenReturn(Optional.empty());
-        when(patientDaoMock.create(eq(userId), eq(COVERAGE_NAME), eq(COVERAGE_PLAN), eq(AFFILIATE_NUMBER))).thenReturn(expectedPatient);
-        
-        // 2. Ejercitar la class under test
-        Patient result = patientService.create(userId, COVERAGE_NAME, COVERAGE_PLAN, affiliateWithSpaces);
-        
-        // 3. Postcondiciones
-        assertNotNull(result);
-        assertEquals(AFFILIATE_NUMBER, result.getAffiliateNumber());
-    }
 
     @Test
     public void testUpdatePatientSuccess(){

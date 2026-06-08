@@ -10,8 +10,6 @@ import ar.edu.itba.paw.model.PatientFilter;
 import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.exceptions.*;
-import ar.edu.itba.paw.model.exceptions.DataInconsistencyException;
-
 import java.time.LocalDate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -157,34 +155,6 @@ public class PatientServiceImpl implements PatientService {
 
         @Transactional
         @Override
-        public Patient create(UUID userId, String coverageName, String coveragePlan, String affiliateNumber) {
-                LOGGER.info("Creating patient for user: {}, coverage: {}, affiliate: {}", userId, coverageName,
-                                affiliateNumber);
-
-                Optional<User> userOpt = userService.findById(userId);
-                if (!userOpt.isPresent()) {
-                        LOGGER.error("User with id {} does not exist", userId);
-                        throw new UserNotFoundException(
-                                        "User with id " + userId + " does not exist");
-                }
-                User user = userOpt.get();
-                if (patientDao.findByUserId(user.getId()).isPresent()) {
-                        LOGGER.error("Patient with user id {} already exists", userId);
-                        throw new DuplicateEntityException(
-                                        "Patient with user id " + userId
-                                                        + " already exists");
-                }
-
-                // Trim affiliate number if not null
-                String trimmedAffiliateNumber = affiliateNumber != null ? affiliateNumber.trim() : null;
-
-                Patient createdPatient = patientDao.create(userId, coverageName, coveragePlan, trimmedAffiliateNumber);
-                LOGGER.info("Successfully created patient with ID: {} for user: {}", createdPatient.getId(), userId);
-                return createdPatient;
-        }
-
-        @Transactional
-        @Override
         public Patient update(UUID id, String coverageName, String coveragePlan, String affiliateNumber) {
                 LOGGER.info("Updating patient with ID: {}, coverage: {}, affiliate: {}", id, coverageName,
                                 affiliateNumber);
@@ -200,14 +170,6 @@ public class PatientServiceImpl implements PatientService {
                 Patient updatedPatient = patientDao.update(id, coverageName, coveragePlan, trimmedAffiliateNumber);
                 LOGGER.info("Successfully updated patient with ID: {}", id);
                 return updatedPatient;
-        }
-
-        @Transactional
-        @Override
-        public void delete(final UUID id) {
-                LOGGER.info("Deleting patient with ID: {}", id);
-                patientDao.delete(id);
-                LOGGER.info("Successfully deleted patient with ID: {}", id);
         }
 
         @Transactional

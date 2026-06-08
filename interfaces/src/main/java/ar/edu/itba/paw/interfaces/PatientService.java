@@ -23,11 +23,7 @@ public interface PatientService {
         PaginatedResult<Patient> findAll(String affiliateNumber, String idNumber, String coverageName,
                         int page, int pageSize);
 
-        Patient create(UUID userId, String coverageName, String coveragePlan, String affiliateNumber);
-
         Patient update(UUID id, String coverageName, String coveragePlan, String affiliateNumber);
-
-        void delete(UUID id);
 
         boolean isAffiliateNumberInUse(String affiliateNumber, UUID excludePatientId);
 

@@ -150,26 +150,6 @@ public class PatientJpaDaoTest {
 
     @Rollback
     @Test
-    public void testDelete(){
-        // 1. Precondiciones
-        UUID patientId = getPatientId1();
-        jdbcTemplate.update("DELETE FROM appointments WHERE patient_id = ?", patientId);
-        jdbcTemplate.update("DELETE FROM exams WHERE patient_id = ?", patientId);
-        jdbcTemplate.update("DELETE FROM request_prescriptions WHERE patient_id = ?", patientId);
-        jdbcTemplate.update("DELETE FROM prescriptions WHERE patient_id = ?", patientId);
-
-        // 2. Ejercitar la class under test
-        patientDao.delete(patientId);
-        em.flush();
-
-        //3. Postcondiciones
-        assertEquals(2, JdbcTestUtils.countRowsInTable(jdbcTemplate, "patients"));
-        int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "patients", "id = '" + patientId.toString() + "'");
-        assertEquals(0, deletedCount);
-    }
-
-    @Rollback
-    @Test
     public void testFindByAffiliateNumber(){
         // 1. Precondiciones
 

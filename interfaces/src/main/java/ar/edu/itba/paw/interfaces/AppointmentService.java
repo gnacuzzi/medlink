@@ -29,15 +29,7 @@ public interface AppointmentService {
 
     Appointment create(UUID medicId, UUID patientId, LocalDateTime appointmentAt, String reason);
 
-    Appointment update(Appointment appointment);
-
     void delete(UUID id);
-
-    boolean canUserCancelAppointment(UUID appointmentId, UUID userId, boolean isPatient);
-    
-    boolean canUserAccessAppointment(UUID appointmentId, UUID userId, boolean isPatient);
-    
-    boolean isAppointmentInPast(UUID appointmentId);
 
     List<TimeSlotDto> getTimeSlotsAvailableByDate(UUID medicId, UUID patientId, LocalDate date);
 

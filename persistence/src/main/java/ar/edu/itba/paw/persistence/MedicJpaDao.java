@@ -182,14 +182,6 @@ public class MedicJpaDao implements MedicDao {
     }
 
     @Override
-    public void delete(UUID id) {
-        final Medic medic = em.find(Medic.class, id);
-        if (medic != null) {
-            em.remove(medic);
-        }
-    }
-
-    @Override
     public Medic updateOfficeData(UUID medicId, String name, String address, String city, String postalCode, String country, LocalTime appointmentDuration) {
         final Medic medic = em.find(Medic.class, medicId);
         if (medic != null) {

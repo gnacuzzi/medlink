@@ -30,9 +30,4 @@ public interface PrescriptionService {
     boolean isFileOwnedByMedicUsername(UUID fileId, String username);
 
     boolean hasPrescriptionBetweenMedicAndPatient(UUID patientId, String medicEmail);
-
-
-    Prescription update(UUID id, String description, String frequency);
-    void delete(UUID id);
-
 }

@@ -232,20 +232,6 @@ public class RequestPrescriptionJpaDao implements RequestPrescriptionDao {
         return ((Number) q.getSingleResult()).intValue();
     }
 
-
-    @Override
-    public void updateStatus(UUID id, RequestPrescriptionStatus status) {
-        if (id == null || status == null) {
-            throw new IllegalArgumentException("ID and status cannot be null");
-        }
-
-        RequestPrescription existingRequestPrescription = em.find(RequestPrescription.class, id);
-        if (existingRequestPrescription != null) {
-            existingRequestPrescription.setStatus(status);
-            em.merge(existingRequestPrescription);
-        }
-    }
-
     @Override
     public void approveRequest(UUID id, UUID newPrescriptionId, String doctorNotes) {
         String sql = "UPDATE request_prescriptions " +

@@ -445,14 +445,6 @@ public class ExamServiceImpl implements ExamService {
 
     @Transactional
     @Override
-    public void delete(final UUID id) {
-        LOGGER.info("Deleting exam with ID: {}", id);
-        examDao.delete(id);
-        LOGGER.info("Successfully deleted exam with ID: {}", id);
-    }
-
-    @Transactional
-    @Override
     public void addResultFiles(UUID examId, List<File> resultFiles) {
         LOGGER.info("Adding {} result files to exam: {}", resultFiles != null ? resultFiles.size() : 0, examId);
         final UUID folderId = examDao.getResultsFolderId(examId);

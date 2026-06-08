@@ -41,6 +41,4 @@ public interface ExamDao {
     Exam update(UUID id, String description, String type, String resultResponse);
 
     void updateStatus(UUID id, ExamStatus status);
-
-    void delete(UUID id);
 }

@@ -180,14 +180,6 @@ public class PatientJpaDao implements PatientDao {
     }
 
     @Override
-    public void delete(UUID id) {
-        Patient patient = em.find(Patient.class, id);
-        if (patient != null) {
-            em.remove(patient);
-        }
-    }
-
-    @Override
     public boolean isAffiliateNumberTaken(String affiliateNumber, UUID excludePatientId) {
         if (affiliateNumber == null || affiliateNumber.trim().isEmpty()) {
             return false;

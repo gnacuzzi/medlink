@@ -21,7 +21,6 @@ import static org.mockito.Mockito.when;
 
 import ar.edu.itba.paw.model.exceptions.MedicNotFoundException;
 import ar.edu.itba.paw.model.exceptions.UserNotFoundException;
-import ar.edu.itba.paw.model.exceptions.DuplicateEntityException;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import java.time.LocalTime;
 
@@ -46,83 +45,6 @@ public class MedicServiceImplTest {
     
     @Mock
     private UserService userServiceMock;
-
-    @Test
-    public void testCreateSuccess(){
-        // 1. Precondiciones
-        UUID userId = UUID.randomUUID();
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "en");
-
-        when(userServiceMock.findById(userId)).thenReturn(Optional.of(user));
-        when(medicDaoMock.create(eq(userId), eq(LICENSE_NUMBER), eq(SPECIALTY)))
-                .thenReturn(new Medic(user, LICENSE_NUMBER, SPECIALTY));
-
-        // 2. Ejercitar la class under test
-        Medic createdMedic = medicService.create(userId, LICENSE_NUMBER, SPECIALTY);
-
-        // 3. Postcondiciones
-        assertNotNull(createdMedic);
-        assertEquals(LICENSE_NUMBER, createdMedic.getLicenseNumber());
-        assertEquals(SPECIALTY, createdMedic.getSpecialty());
-    }
-    
-    @Test
-    public void testCreateUserNotFound(){
-        // 1. Precondiciones
-        UUID userId = UUID.randomUUID();
-        
-        when(userServiceMock.findById(userId)).thenReturn(Optional.empty());
-        
-        // 2. Ejercitar la class under test y 3. Postcondiciones
-        UserNotFoundException e = assertThrows(UserNotFoundException.class, () ->
-                medicService.create(userId, LICENSE_NUMBER, SPECIALTY)
-        );
-        assertEquals("User with id " + userId.toString() + " does not exist", e.getMessage());
-    }
-    
-    @Test
-    public void testCreateMedicAlreadyExists(){
-        // 1. Precondiciones
-        UUID userId = UUID.randomUUID();
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "en");
-        user.setId(userId);
-        
-        Medic existingMedic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
-        
-        when(userServiceMock.findById(userId)).thenReturn(Optional.of(user));
-        when(medicDaoMock.findByUserId(userId)).thenReturn(Optional.of(existingMedic));
-        
-        // 2. Ejercitar la class under test y 3. Postcondiciones
-        DuplicateEntityException e = assertThrows(DuplicateEntityException.class, () ->
-                medicService.create(userId, LICENSE_NUMBER, SPECIALTY)
-        );
-        assertEquals("Medic with user id " + userId.toString() + " already exists", e.getMessage());
-    }
-    
-    @Test
-    public void testCreateTrimsInputs(){
-        // 1. Precondiciones
-        UUID userId = UUID.randomUUID();
-        String licenseWithSpaces = "  " + LICENSE_NUMBER + "  ";
-        String specialtyWithSpaces = "  " + SPECIALTY + "  ";
-        
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "en");
-        user.setId(userId);
-        
-        Medic expectedMedic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
-        
-        when(userServiceMock.findById(userId)).thenReturn(Optional.of(user));
-        when(medicDaoMock.findByUserId(userId)).thenReturn(Optional.empty());
-        when(medicDaoMock.create(eq(userId), eq(LICENSE_NUMBER), eq(SPECIALTY))).thenReturn(expectedMedic);
-        
-        // 2. Ejercitar la class under test
-        Medic result = medicService.create(userId, licenseWithSpaces, specialtyWithSpaces);
-        
-        // 3. Postcondiciones
-        assertNotNull(result);
-        assertEquals(LICENSE_NUMBER, result.getLicenseNumber());
-        assertEquals(SPECIALTY, result.getSpecialty());
-    }
 
     @Test
     public void testUpdateSuccess(){

@@ -26,8 +26,6 @@ public interface MedicDao {
 
         Medic update(UUID id, String licenseNumber, String specialty, String address, String city, String postalCode, String country);
 
-        void delete(UUID id);
-
         Medic updateOfficeData(UUID medicId, String name, String address, String city,
                         String postalCode, String country, LocalTime appointmentDuration);
 

@@ -131,48 +131,6 @@ public class PrescriptionJpaDaoTest {
 
     @Rollback
     @Test
-    public void testUpdate(){
-        UUID prescriptionId = getPrescriptionId();
-
-        Prescription res = prescriptionDao.update(prescriptionId, "Updated desc", "Twice a day");
-
-        em.flush();
-
-        assertNotNull(res);
-        assertEquals(prescriptionId, res.getId());
-        assertEquals("Updated desc", res.getDescription());
-        assertEquals("Twice a day", res.getFrequency());
-
-        int updatedCount = JdbcTestUtils.countRowsInTableWhere(
-            jdbcTemplate,
-            "prescriptions",
-            "id = '" + prescriptionId.toString() + "'" +
-            " AND description = '" + "Updated desc".replace("'", "''") + "'" +
-            " AND frequency = '" + "Twice a day".replace("'", "''") + "'"
-        );
-        assertEquals(1, updatedCount);
-    }
-
-    @Rollback
-    @Test
-    public void testDelete(){
-        // 1. Precondiciones
-        UUID prescriptionId = getPrescriptionId();
-        UUID patientId = getPatientId1();
-        jdbcTemplate.update("DELETE FROM request_prescriptions WHERE patient_id = ?", patientId);
-
-        // 2. Ejercitar la class under test
-        prescriptionDao.delete(prescriptionId);
-        em.flush();
-
-        // 3. Postcondiciones
-        assertEquals(2, JdbcTestUtils.countRowsInTable(jdbcTemplate, "prescriptions"));
-        int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "prescriptions", "id = '" + prescriptionId.toString() + "'");
-        assertEquals(0, deletedCount);
-    }
-
-    @Rollback
-    @Test
     public void testFindById(){
         // 1. Precondiciones
         UUID prescriptionId = getPrescriptionId();
