@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.api.handler;
 
 import ar.edu.itba.paw.interfaces.MedicService;
+import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.api.dto.CreateMedicDto;
@@ -19,11 +20,14 @@ import java.util.Set;
 public class CreateMedicHandler {
 
     private final MedicService medicService;
+    private final UserService userService;
     private final Validator validator;
 
     public CreateMedicHandler(final MedicService medicService,
+                              final UserService userService,
                               final Validator validator) {
         this.medicService = medicService;
+        this.userService = userService;
         this.validator = validator;
     }
 
@@ -75,14 +79,35 @@ public class CreateMedicHandler {
     }
 
     private void validate(final CreateMedicDto requestDto) {
-        final Set<ConstraintViolation<CreateMedicDto>> violations = validator.validate(requestDto);
-        if (violations.isEmpty()) {
-            return;
-        }
-
         final Map<String, String> fieldErrors = new LinkedHashMap<>();
+
+        final Set<ConstraintViolation<CreateMedicDto>> violations = validator.validate(requestDto);
         for (ConstraintViolation<CreateMedicDto> violation : violations) {
             fieldErrors.putIfAbsent(violation.getPropertyPath().toString(), violation.getMessage());
+        }
+
+        final String idNumber = trimToNull(requestDto.getIdNumber());
+        if (idNumber != null && userService.isIdNumberInUse(idNumber, null)) {
+            fieldErrors.putIfAbsent("idNumber", "ID number already exists");
+        }
+
+        final String email = trimToNull(requestDto.getEmail());
+        if (email != null && userService.isEmailInUse(email, null)) {
+            fieldErrors.putIfAbsent("email", "This email is already in use by another user");
+        }
+
+        final String mobile = trimToNull(requestDto.getMobile());
+        if (mobile != null && userService.isMobileInUse(mobile, null)) {
+            fieldErrors.putIfAbsent("mobile", "This phone number is already in use by another user");
+        }
+
+        final String licenseNumber = trimToNull(requestDto.getLicenseNumber());
+        if (licenseNumber != null && medicService.isLicenseNumberInUse(licenseNumber, null)) {
+            fieldErrors.putIfAbsent("licenseNumber", "This license number is already in use by another medic");
+        }
+
+        if (fieldErrors.isEmpty()) {
+            return;
         }
 
         throw new ApiValidationException("Validation failed.", fieldErrors);

@@ -148,7 +148,7 @@ export function RegisterMedicForm() {
       </div>
 
       <div className="text-center text-sm text-slate-500">
-        <Link className="font-medium text-[#0d47a1] hover:text-[#1565c0]" href="/register/patient">
+        <Link className="font-medium text-[#0d47a1] hover:text-[#1565c0]" href="/patients/new">
           {t("login.registerPatient")}
         </Link>
       </div>

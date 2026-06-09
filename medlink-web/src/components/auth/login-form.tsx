@@ -104,13 +104,13 @@ export function LoginForm() {
         <div className="space-y-2">
           <Link
             className="block w-full rounded-xl border border-[#0d47a1] px-4 py-2 text-sm font-medium text-[#0d47a1] transition hover:bg-[#0d47a1] hover:text-white"
-            href="/register/medic"
+            href="/medics/new"
           >
             {t("login.registerMedic")}
           </Link>
           <Link
             className="block w-full rounded-xl border border-[#0d47a1] px-4 py-2 text-sm font-medium text-[#0d47a1] transition hover:bg-[#0d47a1] hover:text-white"
-            href="/register/patient"
+            href="/patients/new"
           >
             {t("login.registerPatient")}
           </Link>
