@@ -122,7 +122,7 @@ public class MedicResource {
 
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
-    public Response createMedic(@Valid final CreateMedicDto requestDto) {
+    public Response createMedic(final CreateMedicDto requestDto) {
         final Medic persisted = createMedicHandler.handle(requestDto);
 
         return Response.created(uriInfo.getBaseUriBuilder()

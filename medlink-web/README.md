@@ -1,36 +1,58 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+Frontend SPA de Medlink basado en Next.js.
 
-## Getting Started
+## Desarrollo
 
-First, run the development server:
+Primero levantá el backend en `http://localhost:8080` y después corré el frontend:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abrí [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Configuración
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+La SPA usa por defecto:
 
-## Learn More
+- `NEXT_PUBLIC_API_BASE_URL=/api`
+- `MEDLINK_API_PROXY_TARGET=http://localhost:8080/api`
 
-To learn more about Next.js, take a look at the following resources:
+Si querés cambiarlo, definí:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+NEXT_PUBLIC_API_BASE_URL=/api
+MEDLINK_API_PROXY_TARGET=http://localhost:8080/api
+NEXT_PUBLIC_LEGACY_APP_URL=http://localhost:8080
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+en tu `.env.local`.
 
-## Deploy on Vercel
+## Estructura base
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `app/`: routing con App Router
+- `src/config`: configuración global del frontend
+- `src/lib/api`: cliente HTTP para `/api`
+- `src/lib/auth`: manejo del token del lado cliente
+- `src/components`: componentes reutilizables
+- `src/features`: verticales funcionales de la app
+- `src/types`: tipos compartidos del frontend
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Auth cliente
+
+La estrategia elegida para arrancar es:
+
+- token Bearer por header `Authorization`
+- persistencia en `localStorage`
+- copia en memoria para no leer storage en cada request
+- reconstrucción de sesión con `GET /api/me`
+
+Esto es simple y funcional para el TP, pero hay que recordar el trade-off:
+`localStorage` tiene riesgo frente a XSS, así que más adelante conviene seguir endureciendo la SPA y su manejo de inputs.
+
+También, como Next puede renderizar del lado servidor, el acceso a `window`/`localStorage` quedó encapsulado en utilidades cliente para no depender de eso en server render.
+
+## Próximo paso
+
+- implementar login real contra `POST /api/token`
+- bootstrap de sesión con `GET /api/me`
+- armar shell autenticado mínimo

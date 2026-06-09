@@ -35,6 +35,7 @@ reemplace los flujos JSP y podamos decidir el cutover final.
 | 4. Escritura | Hecha con observaciones | Quedó cubierto el slice principal de escrituras del contrato; faltan validación runtime más profunda y decisiones chicas de auth | Pruebas end-to-end y cierre de gaps |
 | 4B. Limpieza interna | Hecha con observaciones | Se podaron métodos legacy sin callers productivos en varias familias; quedó una revisión final sin nuevos candidatos claros, pero puede quedar alguna cosa menor aislada | Solo cleanup chico si aparece algo puntual |
 | 5. SPA real | Pendiente | El frontend visible sigue siendo MVC/JSP | Bootstrap real en `medlink-web` |
+| 5B. Decommission MVC | Pendiente | No conviene borrar MVC/JSP de una: primero la SPA tiene que reemplazar flujos equivalentes para poder verificar paridad funcional | Retiro gradual por verticales una vez que la SPA cubra cada flujo |
 | 6. Packaging final | Pendiente | No se integró todavía el build frontend al WAR | Empaquetado y cutover |
 
 ## Pendiente Pero No Bloqueante
@@ -318,6 +319,19 @@ Estado actual:
 - reemplazar el template actual de `medlink-web`;
 - definir routing, layout, cliente HTTP y bootstrap con `/api/me`;
 - migrar pantallas por slices usando la API nueva.
+
+### Etapa 5B - Decommission MVC
+
+- retirar controllers, JSPs y wiring MVC por verticales, no de una sola vez;
+- usar la SPA nueva como criterio de reemplazo real antes de borrar cada flujo viejo;
+- verificar paridad funcional mínima antes de apagar cada slice MVC;
+- recién después de esa cobertura, podar dependencias internas que hoy siguen vivas solo porque MVC todavía existe.
+
+Objetivo:
+
+- evitar borrar la referencia de comportamiento antes de que la SPA haga lo mismo;
+- poder confirmar que cada flujo migrado realmente reemplaza al JSP anterior;
+- llegar al cutover final con evidencia de reemplazo y no solo con cleanup agresivo.
 
 ### Etapa 6 - Packaging y corte final
 

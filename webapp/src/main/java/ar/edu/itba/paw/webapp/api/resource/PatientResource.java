@@ -124,7 +124,7 @@ public class PatientResource {
 
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
-    public Response createPatient(@Valid final CreatePatientDto requestDto) {
+    public Response createPatient(final CreatePatientDto requestDto) {
         final Patient persisted = createPatientHandler.handle(requestDto);
 
         return Response.created(uriInfo.getBaseUriBuilder()

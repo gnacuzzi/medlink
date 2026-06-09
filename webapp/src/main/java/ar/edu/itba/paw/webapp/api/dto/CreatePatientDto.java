@@ -1,5 +1,10 @@
 package ar.edu.itba.paw.webapp.api.dto;
 
+import ar.edu.itba.paw.webapp.constraints.UniqueAffiliateNumber;
+import ar.edu.itba.paw.webapp.constraints.UniqueEmail;
+import ar.edu.itba.paw.webapp.constraints.UniqueIdNumber;
+import ar.edu.itba.paw.webapp.constraints.UniqueMobile;
+
 import javax.validation.constraints.Email;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
@@ -7,6 +12,7 @@ import javax.validation.constraints.NotNull;
 public class CreatePatientDto {
 
     @NotBlank
+    @UniqueIdNumber
     private String idNumber;
 
     @NotBlank
@@ -20,9 +26,11 @@ public class CreatePatientDto {
 
     @NotBlank
     @Email
+    @UniqueEmail
     private String email;
 
     @NotBlank
+    @UniqueMobile
     private String mobile;
 
     @NotBlank
@@ -32,6 +40,7 @@ public class CreatePatientDto {
     private String coveragePlan;
 
     @NotBlank
+    @UniqueAffiliateNumber
     private String affiliateNumber;
 
     @NotBlank
