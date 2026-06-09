@@ -8,6 +8,7 @@ export const esMessages: Messages = {
     logout: "Cerrar sesión",
     backToLogin: "Volver al login",
     register: "Registrarse",
+    save: "Guardar cambios",
   },
   locale: {
     spanish: "ES",
@@ -106,6 +107,11 @@ export const esMessages: Messages = {
     personal: "Información Personal",
     medical: "Información Médica",
     professional: "Información Profesional",
+    saveSuccess: "Perfil actualizado correctamente.",
+    saveError: "No se pudo guardar el perfil. Probá de nuevo.",
+    validationError: "No se pudo guardar el perfil. Revisá los datos cargados.",
+    saving: "Guardando...",
+    readOnly: "Datos no editables",
     firstName: "Nombre",
     lastName: "Apellido",
     email: "Email",
@@ -125,6 +131,6 @@ export const esMessages: Messages = {
     country: "País",
     appointmentDuration: "Duración de turno",
     minutes: "{count} minutos",
+    officeNamePlaceholder: "Nombre visible del consultorio",
   },
 };
-

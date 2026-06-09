@@ -1,20 +1,36 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
-import { getCurrentMedic, getCurrentPatient } from "@/src/lib/api/resources";
+import {
+  getCurrentMedic,
+  getCurrentPatient,
+  updateCurrentMedic,
+  updateCurrentPatient,
+  type UpdateMedicPayload,
+  type UpdatePatientPayload,
+} from "@/src/lib/api/resources";
+import { getApiDetail, getApiFieldErrors } from "@/src/lib/api/validation";
 import type { Medic } from "@/src/types/medic";
 import type { Patient } from "@/src/types/patient";
+
+type PatientFormState = UpdatePatientPayload;
+type MedicFormState = UpdateMedicPayload;
 
 export function ProfilePanel() {
   const { t } = useI18n();
   const currentUser = useCurrentUser();
   const [patient, setPatient] = useState<Patient | null>(null);
   const [medic, setMedic] = useState<Medic | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [patientForm, setPatientForm] = useState<PatientFormState | null>(null);
+  const [medicForm, setMedicForm] = useState<MedicFormState | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (!currentUser?.links.resource) {
@@ -33,14 +49,39 @@ export function ProfilePanel() {
             return;
           }
           setPatient(nextPatient);
+          setPatientForm({
+            firstName: nextPatient.firstName,
+            lastName: nextPatient.lastName,
+            email: nextPatient.email,
+            mobile: nextPatient.mobile,
+            coverageName: nextPatient.coverageName,
+            coveragePlan: nextPatient.coveragePlan,
+            affiliateNumber: nextPatient.affiliateNumber,
+          });
           setMedic(null);
+          setMedicForm(null);
         } else {
           const nextMedic = await getCurrentMedic(currentUser.links.resource);
           if (!isMounted) {
             return;
           }
           setMedic(nextMedic);
+          setMedicForm({
+            firstName: nextMedic.firstName,
+            lastName: nextMedic.lastName,
+            email: nextMedic.email,
+            mobile: nextMedic.mobile,
+            specialty: nextMedic.specialty,
+            licenseNumber: nextMedic.licenseNumber,
+            name: nextMedic.name ?? "",
+            address: nextMedic.address,
+            city: nextMedic.city,
+            postalCode: nextMedic.postalCode,
+            country: nextMedic.country,
+            appointmentDurationMinutes: nextMedic.appointmentDurationMinutes ?? 30,
+          });
           setPatient(null);
+          setPatientForm(null);
         }
         setErrorMessage(null);
       } catch {
@@ -62,11 +103,92 @@ export function ProfilePanel() {
     };
   }, [currentUser, t]);
 
+  function clearMessages() {
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    setFieldErrors({});
+  }
+
+  async function handlePatientSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!currentUser?.links.resource || !patientForm) {
+      return;
+    }
+
+    clearMessages();
+    setIsSubmitting(true);
+
+    try {
+      const updated = await updateCurrentPatient(currentUser.links.resource, patientForm);
+      setPatient(updated);
+      setPatientForm({
+        firstName: updated.firstName,
+        lastName: updated.lastName,
+        email: updated.email,
+        mobile: updated.mobile,
+        coverageName: updated.coverageName,
+        coveragePlan: updated.coveragePlan,
+        affiliateNumber: updated.affiliateNumber,
+      });
+      setSuccessMessage(t("profilePage.saveSuccess"));
+    } catch (error) {
+      const nextFieldErrors = getApiFieldErrors(error);
+      if (Object.keys(nextFieldErrors).length > 0) {
+        setFieldErrors(nextFieldErrors);
+        setErrorMessage(t("profilePage.validationError"));
+      } else {
+        setErrorMessage(getApiDetail(error) ?? t("profilePage.saveError"));
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleMedicSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!currentUser?.links.resource || !medicForm) {
+      return;
+    }
+
+    clearMessages();
+    setIsSubmitting(true);
+
+    try {
+      const updated = await updateCurrentMedic(currentUser.links.resource, medicForm);
+      setMedic(updated);
+      setMedicForm({
+        firstName: updated.firstName,
+        lastName: updated.lastName,
+        email: updated.email,
+        mobile: updated.mobile,
+        specialty: updated.specialty,
+        licenseNumber: updated.licenseNumber,
+        name: updated.name ?? "",
+        address: updated.address,
+        city: updated.city,
+        postalCode: updated.postalCode,
+        country: updated.country,
+        appointmentDurationMinutes: updated.appointmentDurationMinutes ?? 30,
+      });
+      setSuccessMessage(t("profilePage.saveSuccess"));
+    } catch (error) {
+      const nextFieldErrors = getApiFieldErrors(error);
+      if (Object.keys(nextFieldErrors).length > 0) {
+        setFieldErrors(nextFieldErrors);
+        setErrorMessage(t("profilePage.validationError"));
+      } else {
+        setErrorMessage(getApiDetail(error) ?? t("profilePage.saveError"));
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
   if (isLoading) {
     return <ProfileCard title={t("profilePage.loading")}>{t("profilePage.loadingDescription")}</ProfileCard>;
   }
 
-  if (errorMessage) {
+  if (errorMessage && !patientForm && !medicForm) {
     return (
       <ProfileCard title={t("profilePage.unavailable")}>
         <p className="text-sm text-red-600">{errorMessage}</p>
@@ -74,71 +196,94 @@ export function ProfilePanel() {
     );
   }
 
-  if (patient) {
+  if (patient && patientForm) {
     return (
-      <div className="grid gap-6">
+      <form className="grid gap-6" onSubmit={handlePatientSubmit}>
+        <FeedbackBanner errorMessage={errorMessage} successMessage={successMessage} />
         <ProfileCard title={t("profilePage.personal")}>
-          <ProfileGrid
-            items={[
-              [t("profilePage.firstName"), patient.firstName],
-              [t("profilePage.lastName"), patient.lastName],
-              [t("profilePage.email"), patient.email],
-              [t("profilePage.mobile"), patient.mobile],
-              [t("profilePage.idNumber"), patient.idNumber],
-              [t("profilePage.dateOfBirth"), patient.dateOfBirth],
-            ]}
-          />
+          <div className="mb-5 grid gap-4 md:grid-cols-2">
+            <ReadOnlyField label={t("profilePage.idNumber")} value={patient.idNumber} />
+            <ReadOnlyField label={t("profilePage.dateOfBirth")} value={patient.dateOfBirth} />
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <InputField label={t("profilePage.firstName")} value={patientForm.firstName} error={fieldErrors.firstName} onChange={(value) => setPatientForm((current) => current ? { ...current, firstName: value } : current)} />
+            <InputField label={t("profilePage.lastName")} value={patientForm.lastName} error={fieldErrors.lastName} onChange={(value) => setPatientForm((current) => current ? { ...current, lastName: value } : current)} />
+            <InputField label={t("profilePage.email")} type="email" value={patientForm.email} error={fieldErrors.email} onChange={(value) => setPatientForm((current) => current ? { ...current, email: value } : current)} />
+            <InputField label={t("profilePage.mobile")} value={patientForm.mobile} error={fieldErrors.mobile} onChange={(value) => setPatientForm((current) => current ? { ...current, mobile: value } : current)} />
+          </div>
         </ProfileCard>
         <ProfileCard title={t("profilePage.medical")}>
-          <ProfileGrid
-            items={[
-              [t("profilePage.coverageName"), patient.coverageName],
-              [t("profilePage.coveragePlan"), patient.coveragePlan],
-              [t("profilePage.affiliateNumber"), patient.affiliateNumber],
-              [t("profilePage.age"), patient.age ? String(patient.age) : "-"],
-            ]}
-          />
+          <div className="mb-5 grid gap-4 md:grid-cols-2">
+            <ReadOnlyField label={t("profilePage.age")} value={patient.age ? String(patient.age) : "-"} />
+            <ReadOnlyField label={t("profilePage.readOnly")} value={t("profilePage.idNumber")} />
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <InputField label={t("profilePage.coverageName")} value={patientForm.coverageName} error={fieldErrors.coverageName} onChange={(value) => setPatientForm((current) => current ? { ...current, coverageName: value } : current)} />
+            <InputField label={t("profilePage.coveragePlan")} value={patientForm.coveragePlan} error={fieldErrors.coveragePlan} onChange={(value) => setPatientForm((current) => current ? { ...current, coveragePlan: value } : current)} />
+            <InputField label={t("profilePage.affiliateNumber")} value={patientForm.affiliateNumber} error={fieldErrors.affiliateNumber} onChange={(value) => setPatientForm((current) => current ? { ...current, affiliateNumber: value } : current)} />
+          </div>
         </ProfileCard>
-      </div>
+        <FormActions isSubmitting={isSubmitting} label={t("common.save")} savingLabel={t("profilePage.saving")} />
+      </form>
     );
   }
 
-  if (medic) {
+  if (medic && medicForm) {
     return (
-      <div className="grid gap-6">
+      <form className="grid gap-6" onSubmit={handleMedicSubmit}>
+        <FeedbackBanner errorMessage={errorMessage} successMessage={successMessage} />
         <ProfileCard title={t("profilePage.personal")}>
-          <ProfileGrid
-            items={[
-              [t("profilePage.firstName"), medic.firstName],
-              [t("profilePage.lastName"), medic.lastName],
-              [t("profilePage.email"), medic.email],
-              [t("profilePage.specialty"), medic.specialty],
-              [t("profilePage.licenseNumber"), medic.licenseNumber],
-            ]}
-          />
+          <div className="grid gap-4 md:grid-cols-2">
+            <InputField label={t("profilePage.firstName")} value={medicForm.firstName} error={fieldErrors.firstName} onChange={(value) => setMedicForm((current) => current ? { ...current, firstName: value } : current)} />
+            <InputField label={t("profilePage.lastName")} value={medicForm.lastName} error={fieldErrors.lastName} onChange={(value) => setMedicForm((current) => current ? { ...current, lastName: value } : current)} />
+            <InputField label={t("profilePage.email")} type="email" value={medicForm.email} error={fieldErrors.email} onChange={(value) => setMedicForm((current) => current ? { ...current, email: value } : current)} />
+            <InputField label={t("profilePage.mobile")} value={medicForm.mobile} error={fieldErrors.mobile} onChange={(value) => setMedicForm((current) => current ? { ...current, mobile: value } : current)} />
+            <InputField label={t("profilePage.specialty")} value={medicForm.specialty} error={fieldErrors.specialty} onChange={(value) => setMedicForm((current) => current ? { ...current, specialty: value } : current)} />
+            <InputField label={t("profilePage.licenseNumber")} value={medicForm.licenseNumber} error={fieldErrors.licenseNumber} onChange={(value) => setMedicForm((current) => current ? { ...current, licenseNumber: value } : current)} />
+          </div>
         </ProfileCard>
         <ProfileCard title={t("profilePage.professional")}>
-          <ProfileGrid
-            items={[
-              [t("profilePage.officeName"), medic.name || "-"],
-              [t("profilePage.address"), medic.address],
-              [t("profilePage.city"), medic.city],
-              [t("profilePage.postalCode"), medic.postalCode],
-              [t("profilePage.country"), medic.country],
-              [
-                t("profilePage.appointmentDuration"),
-                medic.appointmentDurationMinutes
-                  ? t("profilePage.minutes", { count: medic.appointmentDurationMinutes })
-                  : "-",
-              ],
-            ]}
-          />
+          <div className="grid gap-4 md:grid-cols-2">
+            <InputField label={t("profilePage.officeName")} placeholder={t("profilePage.officeNamePlaceholder")} value={medicForm.name} error={fieldErrors.name} onChange={(value) => setMedicForm((current) => current ? { ...current, name: value } : current)} />
+            <InputField label={t("profilePage.address")} value={medicForm.address} error={fieldErrors.address} onChange={(value) => setMedicForm((current) => current ? { ...current, address: value } : current)} />
+            <InputField label={t("profilePage.city")} value={medicForm.city} error={fieldErrors.city} onChange={(value) => setMedicForm((current) => current ? { ...current, city: value } : current)} />
+            <InputField label={t("profilePage.postalCode")} value={medicForm.postalCode} error={fieldErrors.postalCode} onChange={(value) => setMedicForm((current) => current ? { ...current, postalCode: value } : current)} />
+            <InputField label={t("profilePage.country")} value={medicForm.country} error={fieldErrors.country} onChange={(value) => setMedicForm((current) => current ? { ...current, country: value } : current)} />
+            <InputField label={t("profilePage.appointmentDuration")} type="number" min={1} max={1439} value={String(medicForm.appointmentDurationMinutes)} error={fieldErrors.appointmentDurationMinutes} onChange={(value) => setMedicForm((current) => current ? { ...current, appointmentDurationMinutes: Number.parseInt(value || "0", 10) } : current)} />
+          </div>
         </ProfileCard>
-      </div>
+        <FormActions isSubmitting={isSubmitting} label={t("common.save")} savingLabel={t("profilePage.saving")} />
+      </form>
     );
   }
 
   return <ProfileCard title={t("profilePage.empty")}>{t("profilePage.emptyDescription")}</ProfileCard>;
+}
+
+function FeedbackBanner({
+  errorMessage,
+  successMessage,
+}: {
+  errorMessage: string | null;
+  successMessage: string | null;
+}) {
+  if (errorMessage) {
+    return (
+      <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        {errorMessage}
+      </div>
+    );
+  }
+
+  if (successMessage) {
+    return (
+      <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+        {successMessage}
+      </div>
+    );
+  }
+
+  return null;
 }
 
 function ProfileCard({
@@ -156,17 +301,73 @@ function ProfileCard({
   );
 }
 
-function ProfileGrid({ items }: { items: Array<[string, string]> }) {
+function ReadOnlyField({ label, value }: { label: string; value: string }) {
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      {items.map(([label, value]) => (
-        <div key={label} className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-            {label}
-          </p>
-          <p className="mt-2 text-sm text-slate-900">{value}</p>
-        </div>
-      ))}
+    <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{label}</p>
+      <p className="mt-2 text-sm text-slate-900">{value}</p>
+    </div>
+  );
+}
+
+function InputField({
+  error,
+  label,
+  max,
+  min,
+  onChange,
+  placeholder,
+  type = "text",
+  value,
+}: {
+  error?: string;
+  label: string;
+  max?: number;
+  min?: number;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  type?: string;
+  value: string;
+}) {
+  return (
+    <label className="flex flex-col gap-2">
+      <span className="text-sm font-medium text-slate-900">{label}</span>
+      <input
+        className={`w-full rounded-xl border bg-white px-3 py-2.5 text-sm text-slate-950 outline-none transition ${
+          error
+            ? "border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/15"
+            : "border-slate-200 focus:border-[#0d47a1] focus:ring-2 focus:ring-[#0d47a1]/15"
+        }`}
+        max={max}
+        min={min}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        type={type}
+        value={value}
+      />
+      {error ? <span className="text-xs text-red-600">{error}</span> : null}
+    </label>
+  );
+}
+
+function FormActions({
+  isSubmitting,
+  label,
+  savingLabel,
+}: {
+  isSubmitting: boolean;
+  label: string;
+  savingLabel: string;
+}) {
+  return (
+    <div className="flex justify-end">
+      <button
+        className="inline-flex rounded-xl bg-[#0d47a1] px-6 py-2.5 text-sm font-medium text-white transition hover:bg-[#1565c0] disabled:cursor-not-allowed disabled:opacity-60"
+        disabled={isSubmitting}
+        type="submit"
+      >
+        {isSubmitting ? savingLabel : label}
+      </button>
     </div>
   );
 }

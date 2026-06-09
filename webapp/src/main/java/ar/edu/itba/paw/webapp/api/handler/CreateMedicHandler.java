@@ -34,16 +34,11 @@ public class CreateMedicHandler {
     public Medic handle(final CreateMedicDto requestDto) {
         validate(requestDto);
 
-        final LocalDate dateOfBirth = parseDateOrNull(requestDto.getDateOfBirth());
-        if (dateOfBirth == null) {
-            throw new InvalidParameterException("Invalid date of birth");
-        }
-
         final Medic created = medicService.createOrUpdateMedic(
                 requestDto.getIdNumber().trim(),
                 requestDto.getFirstName().trim(),
                 requestDto.getLastName().trim(),
-                dateOfBirth,
+                requestDto.getDateOfBirth(),
                 requestDto.getEmail().trim(),
                 requestDto.getMobile().trim(),
                 requestDto.getLicenseNumber().trim(),
@@ -111,17 +106,6 @@ public class CreateMedicHandler {
         }
 
         throw new ApiValidationException("Validation failed.", fieldErrors);
-    }
-
-    private LocalDate parseDateOrNull(final String value) {
-        if (value == null || value.trim().isEmpty()) {
-            return null;
-        }
-        try {
-            return LocalDate.parse(value.trim());
-        } catch (Exception e) {
-            return null;
-        }
     }
 
     private LocalTime parseDurationOrNull(final Integer minutes) {

@@ -11,6 +11,7 @@ export interface Medic {
   firstName: string;
   lastName: string;
   email: string;
+  mobile: string;
   licenseNumber: string;
   specialty: string;
   name: string | null;
@@ -22,4 +23,3 @@ export interface Medic {
   appointmentPrice: string | null;
   links: MedicLinks;
 }
-

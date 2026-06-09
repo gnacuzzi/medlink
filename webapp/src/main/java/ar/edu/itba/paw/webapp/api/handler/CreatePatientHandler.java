@@ -33,16 +33,11 @@ public class CreatePatientHandler {
     public Patient handle(final CreatePatientDto requestDto) {
         validate(requestDto);
 
-        final LocalDate dateOfBirth = parseDateOrNull(requestDto.getDateOfBirth());
-        if (dateOfBirth == null) {
-            throw new InvalidParameterException("Invalid date of birth");
-        }
-
         final Patient created = patientService.createOrUpdatePatient(
                 requestDto.getIdNumber().trim(),
                 requestDto.getFirstName().trim(),
                 requestDto.getLastName().trim(),
-                dateOfBirth,
+                requestDto.getDateOfBirth(),
                 requestDto.getEmail().trim(),
                 requestDto.getMobile().trim(),
                 requestDto.getCoverageName().trim(),
@@ -89,17 +84,6 @@ public class CreatePatientHandler {
         }
 
         throw new ApiValidationException("Validation failed.", fieldErrors);
-    }
-
-    private LocalDate parseDateOrNull(final String value) {
-        if (value == null || value.trim().isEmpty()) {
-            return null;
-        }
-        try {
-            return LocalDate.parse(value.trim());
-        } catch (Exception e) {
-            return null;
-        }
     }
 
     private String trimToNull(final String value) {

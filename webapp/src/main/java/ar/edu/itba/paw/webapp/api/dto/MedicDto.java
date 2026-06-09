@@ -17,6 +17,7 @@ public class MedicDto {
     private String firstName;
     private String lastName;
     private String email;
+    private String mobile;
     private String licenseNumber;
     private String specialty;
     private String name;
@@ -37,6 +38,7 @@ public class MedicDto {
         dto.firstName = medic.getFirstName();
         dto.lastName = medic.getLastName();
         dto.email = medic.getEmail();
+        dto.mobile = medic.getMobile();
         dto.licenseNumber = medic.getLicenseNumber();
         dto.specialty = medic.getSpecialty();
         dto.name = medic.getName();

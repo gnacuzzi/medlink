@@ -8,42 +8,55 @@ import ar.edu.itba.paw.webapp.constraints.UniqueMobile;
 import javax.validation.constraints.Email;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
+import javax.validation.constraints.PastOrPresent;
+import javax.validation.constraints.Pattern;
+import javax.validation.constraints.Size;
+import java.time.LocalDate;
 
 public class CreatePatientDto {
 
-    @NotBlank
+    @NotBlank(message = "{patientForm.idNumber.required}")
+    @Size(max = 8, message = "{patientForm.idNumber.tooLong}")
     @UniqueIdNumber
     private String idNumber;
 
-    @NotBlank
+    @NotBlank(message = "{patientForm.firstName.required}")
+    @Size(max = 64, message = "{patientForm.firstName.tooLong}")
     private String firstName;
 
-    @NotBlank
+    @NotBlank(message = "{patientForm.lastName.required}")
+    @Size(max = 64, message = "{patientForm.lastName.tooLong}")
     private String lastName;
 
-    @NotNull
-    private String dateOfBirth;
+    @NotNull(message = "{patientForm.dateOfBirth.required}")
+    @PastOrPresent(message = "{patientForm.dateOfBirth.invalid}")
+    private LocalDate dateOfBirth;
 
-    @NotBlank
-    @Email
+    @NotBlank(message = "{patientForm.email.required}")
+    @Email(message = "{patientForm.email.invalid}")
     @UniqueEmail
     private String email;
 
-    @NotBlank
+    @NotBlank(message = "{validation.mobile.required}")
+    @Pattern(regexp = "^\\+?[1-9]\\d{1,14}$", message = "{validation.mobile.invalid}")
+    @Size(max = 20, message = "{validation.mobile.size}")
     @UniqueMobile
     private String mobile;
 
-    @NotBlank
+    @NotBlank(message = "{validation.coverageName.required}")
+    @Size(max = 255, message = "{patientForm.coverageName.tooLong}")
     private String coverageName;
 
-    @NotBlank
+    @NotBlank(message = "{validation.coveragePlan.required}")
+    @Size(max = 255, message = "{patientForm.coveragePlan.tooLong}")
     private String coveragePlan;
 
-    @NotBlank
+    @NotBlank(message = "{validation.affiliateNumber.required}")
+    @Size(max = 50, message = "{patientForm.affiliateNumber.tooLong}")
     @UniqueAffiliateNumber
     private String affiliateNumber;
 
-    @NotBlank
+    @NotBlank(message = "{patientForm.password.required}")
     private String password;
 
     public String getIdNumber() {
@@ -70,11 +83,11 @@ public class CreatePatientDto {
         this.lastName = lastName;
     }
 
-    public String getDateOfBirth() {
+    public LocalDate getDateOfBirth() {
         return dateOfBirth;
     }
 
-    public void setDateOfBirth(final String dateOfBirth) {
+    public void setDateOfBirth(final LocalDate dateOfBirth) {
         this.dateOfBirth = dateOfBirth;
     }
 

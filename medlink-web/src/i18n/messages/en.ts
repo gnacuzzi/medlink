@@ -8,6 +8,7 @@ export const enMessages: Messages = {
     logout: "Log out",
     backToLogin: "Back to login",
     register: "Register",
+    save: "Save changes",
   },
   locale: {
     spanish: "ES",
@@ -106,6 +107,11 @@ export const enMessages: Messages = {
     personal: "Personal information",
     medical: "Medical information",
     professional: "Professional information",
+    saveSuccess: "Profile updated successfully.",
+    saveError: "We could not save the profile. Please try again.",
+    validationError: "We could not save the profile. Please review the data.",
+    saving: "Saving...",
+    readOnly: "Read-only data",
     firstName: "First name",
     lastName: "Last name",
     email: "Email",
@@ -125,6 +131,6 @@ export const enMessages: Messages = {
     country: "Country",
     appointmentDuration: "Appointment duration",
     minutes: "{count} minutes",
+    officeNamePlaceholder: "Visible office name",
   },
 };
-
