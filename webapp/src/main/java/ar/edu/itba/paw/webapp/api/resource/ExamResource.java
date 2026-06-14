@@ -18,7 +18,6 @@ import org.springframework.stereotype.Controller;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-import javax.validation.Valid;
 import javax.ws.rs.Consumes;
 import javax.ws.rs.DefaultValue;
 import javax.ws.rs.GET;
@@ -105,7 +104,7 @@ public class ExamResource {
 
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
-    public Response createExam(@Valid final CreateExamDto requestDto) {
+    public Response createExam(final CreateExamDto requestDto) {
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         final PawUserDetails principal = requirePrincipal(authentication);
         final Exam persisted;
@@ -127,7 +126,7 @@ public class ExamResource {
     @Path("{id}")
     @Consumes(MediaType.APPLICATION_JSON)
     public Response updateExam(@PathParam("id") final String id,
-                               @Valid final UpdateExamDto requestDto) {
+                               final UpdateExamDto requestDto) {
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         final PawUserDetails principal = requirePrincipal(authentication);
         final Exam updated;

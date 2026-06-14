@@ -19,6 +19,31 @@ import type { Patient } from "@/src/types/patient";
 type PatientFormState = UpdatePatientPayload;
 type MedicFormState = UpdateMedicPayload;
 
+const PATIENT_FIELD_ORDER: Array<keyof PatientFormState> = [
+  "firstName",
+  "lastName",
+  "email",
+  "mobile",
+  "coverageName",
+  "coveragePlan",
+  "affiliateNumber",
+];
+
+const MEDIC_FIELD_ORDER: Array<keyof MedicFormState> = [
+  "firstName",
+  "lastName",
+  "email",
+  "mobile",
+  "specialty",
+  "licenseNumber",
+  "name",
+  "address",
+  "city",
+  "postalCode",
+  "country",
+  "appointmentDurationMinutes",
+];
+
 export function ProfilePanel() {
   const { t } = useI18n();
   const currentUser = useCurrentUser();
@@ -109,6 +134,38 @@ export function ProfilePanel() {
     setFieldErrors({});
   }
 
+  function focusField(fieldName: string) {
+    if (typeof document === "undefined") {
+      return;
+    }
+
+    const input = document.querySelector<HTMLInputElement>(`input[name="${fieldName}"]`);
+    if (!input) {
+      return;
+    }
+
+    input.scrollIntoView({ behavior: "smooth", block: "center" });
+    input.focus();
+  }
+
+  function applyValidationErrors(
+    nextFieldErrors: Record<string, string>,
+    fieldOrder: readonly string[],
+  ) {
+    setFieldErrors(nextFieldErrors);
+
+    const firstInvalidField =
+      fieldOrder.find((fieldName) => nextFieldErrors[fieldName]) ?? Object.keys(nextFieldErrors)[0];
+
+    if (firstInvalidField) {
+      focusField(firstInvalidField);
+      setErrorMessage(nextFieldErrors[firstInvalidField]);
+      return;
+    }
+
+    setErrorMessage(t("profilePage.validationError"));
+  }
+
   async function handlePatientSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!currentUser?.links.resource || !patientForm) {
@@ -134,8 +191,7 @@ export function ProfilePanel() {
     } catch (error) {
       const nextFieldErrors = getApiFieldErrors(error);
       if (Object.keys(nextFieldErrors).length > 0) {
-        setFieldErrors(nextFieldErrors);
-        setErrorMessage(t("profilePage.validationError"));
+        applyValidationErrors(nextFieldErrors, PATIENT_FIELD_ORDER);
       } else {
         setErrorMessage(getApiDetail(error) ?? t("profilePage.saveError"));
       }
@@ -174,8 +230,7 @@ export function ProfilePanel() {
     } catch (error) {
       const nextFieldErrors = getApiFieldErrors(error);
       if (Object.keys(nextFieldErrors).length > 0) {
-        setFieldErrors(nextFieldErrors);
-        setErrorMessage(t("profilePage.validationError"));
+        applyValidationErrors(nextFieldErrors, MEDIC_FIELD_ORDER);
       } else {
         setErrorMessage(getApiDetail(error) ?? t("profilePage.saveError"));
       }
@@ -206,10 +261,10 @@ export function ProfilePanel() {
             <ReadOnlyField label={t("profilePage.dateOfBirth")} value={patient.dateOfBirth} />
           </div>
           <div className="grid gap-4 md:grid-cols-2">
-            <InputField label={t("profilePage.firstName")} value={patientForm.firstName} error={fieldErrors.firstName} onChange={(value) => setPatientForm((current) => current ? { ...current, firstName: value } : current)} />
-            <InputField label={t("profilePage.lastName")} value={patientForm.lastName} error={fieldErrors.lastName} onChange={(value) => setPatientForm((current) => current ? { ...current, lastName: value } : current)} />
-            <InputField label={t("profilePage.email")} type="email" value={patientForm.email} error={fieldErrors.email} onChange={(value) => setPatientForm((current) => current ? { ...current, email: value } : current)} />
-            <InputField label={t("profilePage.mobile")} value={patientForm.mobile} error={fieldErrors.mobile} onChange={(value) => setPatientForm((current) => current ? { ...current, mobile: value } : current)} />
+            <InputField fieldName="firstName" label={t("profilePage.firstName")} value={patientForm.firstName} error={fieldErrors.firstName} onChange={(value) => setPatientForm((current) => current ? { ...current, firstName: value } : current)} />
+            <InputField fieldName="lastName" label={t("profilePage.lastName")} value={patientForm.lastName} error={fieldErrors.lastName} onChange={(value) => setPatientForm((current) => current ? { ...current, lastName: value } : current)} />
+            <InputField fieldName="email" label={t("profilePage.email")} type="email" value={patientForm.email} error={fieldErrors.email} onChange={(value) => setPatientForm((current) => current ? { ...current, email: value } : current)} />
+            <InputField fieldName="mobile" label={t("profilePage.mobile")} value={patientForm.mobile} error={fieldErrors.mobile} onChange={(value) => setPatientForm((current) => current ? { ...current, mobile: value } : current)} />
           </div>
         </ProfileCard>
         <ProfileCard title={t("profilePage.medical")}>
@@ -218,9 +273,9 @@ export function ProfilePanel() {
             <ReadOnlyField label={t("profilePage.readOnly")} value={t("profilePage.idNumber")} />
           </div>
           <div className="grid gap-4 md:grid-cols-2">
-            <InputField label={t("profilePage.coverageName")} value={patientForm.coverageName} error={fieldErrors.coverageName} onChange={(value) => setPatientForm((current) => current ? { ...current, coverageName: value } : current)} />
-            <InputField label={t("profilePage.coveragePlan")} value={patientForm.coveragePlan} error={fieldErrors.coveragePlan} onChange={(value) => setPatientForm((current) => current ? { ...current, coveragePlan: value } : current)} />
-            <InputField label={t("profilePage.affiliateNumber")} value={patientForm.affiliateNumber} error={fieldErrors.affiliateNumber} onChange={(value) => setPatientForm((current) => current ? { ...current, affiliateNumber: value } : current)} />
+            <InputField fieldName="coverageName" label={t("profilePage.coverageName")} value={patientForm.coverageName} error={fieldErrors.coverageName} onChange={(value) => setPatientForm((current) => current ? { ...current, coverageName: value } : current)} />
+            <InputField fieldName="coveragePlan" label={t("profilePage.coveragePlan")} value={patientForm.coveragePlan} error={fieldErrors.coveragePlan} onChange={(value) => setPatientForm((current) => current ? { ...current, coveragePlan: value } : current)} />
+            <InputField fieldName="affiliateNumber" label={t("profilePage.affiliateNumber")} value={patientForm.affiliateNumber} error={fieldErrors.affiliateNumber} onChange={(value) => setPatientForm((current) => current ? { ...current, affiliateNumber: value } : current)} />
           </div>
         </ProfileCard>
         <FormActions isSubmitting={isSubmitting} label={t("common.save")} savingLabel={t("profilePage.saving")} />
@@ -234,22 +289,22 @@ export function ProfilePanel() {
         <FeedbackBanner errorMessage={errorMessage} successMessage={successMessage} />
         <ProfileCard title={t("profilePage.personal")}>
           <div className="grid gap-4 md:grid-cols-2">
-            <InputField label={t("profilePage.firstName")} value={medicForm.firstName} error={fieldErrors.firstName} onChange={(value) => setMedicForm((current) => current ? { ...current, firstName: value } : current)} />
-            <InputField label={t("profilePage.lastName")} value={medicForm.lastName} error={fieldErrors.lastName} onChange={(value) => setMedicForm((current) => current ? { ...current, lastName: value } : current)} />
-            <InputField label={t("profilePage.email")} type="email" value={medicForm.email} error={fieldErrors.email} onChange={(value) => setMedicForm((current) => current ? { ...current, email: value } : current)} />
-            <InputField label={t("profilePage.mobile")} value={medicForm.mobile} error={fieldErrors.mobile} onChange={(value) => setMedicForm((current) => current ? { ...current, mobile: value } : current)} />
-            <InputField label={t("profilePage.specialty")} value={medicForm.specialty} error={fieldErrors.specialty} onChange={(value) => setMedicForm((current) => current ? { ...current, specialty: value } : current)} />
-            <InputField label={t("profilePage.licenseNumber")} value={medicForm.licenseNumber} error={fieldErrors.licenseNumber} onChange={(value) => setMedicForm((current) => current ? { ...current, licenseNumber: value } : current)} />
+            <InputField fieldName="firstName" label={t("profilePage.firstName")} value={medicForm.firstName} error={fieldErrors.firstName} onChange={(value) => setMedicForm((current) => current ? { ...current, firstName: value } : current)} />
+            <InputField fieldName="lastName" label={t("profilePage.lastName")} value={medicForm.lastName} error={fieldErrors.lastName} onChange={(value) => setMedicForm((current) => current ? { ...current, lastName: value } : current)} />
+            <InputField fieldName="email" label={t("profilePage.email")} type="email" value={medicForm.email} error={fieldErrors.email} onChange={(value) => setMedicForm((current) => current ? { ...current, email: value } : current)} />
+            <InputField fieldName="mobile" label={t("profilePage.mobile")} value={medicForm.mobile} error={fieldErrors.mobile} onChange={(value) => setMedicForm((current) => current ? { ...current, mobile: value } : current)} />
+            <InputField fieldName="specialty" label={t("profilePage.specialty")} value={medicForm.specialty} error={fieldErrors.specialty} onChange={(value) => setMedicForm((current) => current ? { ...current, specialty: value } : current)} />
+            <InputField fieldName="licenseNumber" label={t("profilePage.licenseNumber")} value={medicForm.licenseNumber} error={fieldErrors.licenseNumber} onChange={(value) => setMedicForm((current) => current ? { ...current, licenseNumber: value } : current)} />
           </div>
         </ProfileCard>
         <ProfileCard title={t("profilePage.professional")}>
           <div className="grid gap-4 md:grid-cols-2">
-            <InputField label={t("profilePage.officeName")} placeholder={t("profilePage.officeNamePlaceholder")} value={medicForm.name} error={fieldErrors.name} onChange={(value) => setMedicForm((current) => current ? { ...current, name: value } : current)} />
-            <InputField label={t("profilePage.address")} value={medicForm.address} error={fieldErrors.address} onChange={(value) => setMedicForm((current) => current ? { ...current, address: value } : current)} />
-            <InputField label={t("profilePage.city")} value={medicForm.city} error={fieldErrors.city} onChange={(value) => setMedicForm((current) => current ? { ...current, city: value } : current)} />
-            <InputField label={t("profilePage.postalCode")} value={medicForm.postalCode} error={fieldErrors.postalCode} onChange={(value) => setMedicForm((current) => current ? { ...current, postalCode: value } : current)} />
-            <InputField label={t("profilePage.country")} value={medicForm.country} error={fieldErrors.country} onChange={(value) => setMedicForm((current) => current ? { ...current, country: value } : current)} />
-            <InputField label={t("profilePage.appointmentDuration")} type="number" min={1} max={1439} value={String(medicForm.appointmentDurationMinutes)} error={fieldErrors.appointmentDurationMinutes} onChange={(value) => setMedicForm((current) => current ? { ...current, appointmentDurationMinutes: Number.parseInt(value || "0", 10) } : current)} />
+            <InputField fieldName="name" label={t("profilePage.officeName")} placeholder={t("profilePage.officeNamePlaceholder")} value={medicForm.name} error={fieldErrors.name} onChange={(value) => setMedicForm((current) => current ? { ...current, name: value } : current)} />
+            <InputField fieldName="address" label={t("profilePage.address")} value={medicForm.address} error={fieldErrors.address} onChange={(value) => setMedicForm((current) => current ? { ...current, address: value } : current)} />
+            <InputField fieldName="city" label={t("profilePage.city")} value={medicForm.city} error={fieldErrors.city} onChange={(value) => setMedicForm((current) => current ? { ...current, city: value } : current)} />
+            <InputField fieldName="postalCode" label={t("profilePage.postalCode")} value={medicForm.postalCode} error={fieldErrors.postalCode} onChange={(value) => setMedicForm((current) => current ? { ...current, postalCode: value } : current)} />
+            <InputField fieldName="country" label={t("profilePage.country")} value={medicForm.country} error={fieldErrors.country} onChange={(value) => setMedicForm((current) => current ? { ...current, country: value } : current)} />
+            <InputField fieldName="appointmentDurationMinutes" label={t("profilePage.appointmentDuration")} type="number" min={1} max={1439} value={String(medicForm.appointmentDurationMinutes)} error={fieldErrors.appointmentDurationMinutes} onChange={(value) => setMedicForm((current) => current ? { ...current, appointmentDurationMinutes: Number.parseInt(value || "0", 10) } : current)} />
           </div>
         </ProfileCard>
         <FormActions isSubmitting={isSubmitting} label={t("common.save")} savingLabel={t("profilePage.saving")} />
@@ -312,6 +367,7 @@ function ReadOnlyField({ label, value }: { label: string; value: string }) {
 
 function InputField({
   error,
+  fieldName,
   label,
   max,
   min,
@@ -321,6 +377,7 @@ function InputField({
   value,
 }: {
   error?: string;
+  fieldName: string;
   label: string;
   max?: number;
   min?: number;
@@ -338,8 +395,10 @@ function InputField({
             ? "border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/15"
             : "border-slate-200 focus:border-[#0d47a1] focus:ring-2 focus:ring-[#0d47a1]/15"
         }`}
+        aria-invalid={error ? "true" : "false"}
         max={max}
         min={min}
+        name={fieldName}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         type={type}

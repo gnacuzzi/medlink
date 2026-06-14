@@ -5,10 +5,16 @@ import ar.edu.itba.paw.interfaces.ProfileService;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.api.dto.UpdateMedicDto;
+import ar.edu.itba.paw.webapp.api.exception.ApiValidationException;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.springframework.stereotype.Component;
 
+import javax.validation.ConstraintViolation;
+import javax.validation.Validator;
 import java.time.LocalTime;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Component
@@ -16,17 +22,22 @@ public class UpdateMedicHandler {
 
     private final MedicService medicService;
     private final ProfileService profileService;
+    private final Validator validator;
 
     public UpdateMedicHandler(final MedicService medicService,
-                              final ProfileService profileService) {
+                              final ProfileService profileService,
+                              final Validator validator) {
         this.medicService = medicService;
         this.profileService = profileService;
+        this.validator = validator;
     }
 
     public Medic handle(final String id, final UpdateMedicDto requestDto, final PawUserDetails principal) {
         if (principal == null || !principal.isMedic()) {
             throw new ForbiddenOperationException();
         }
+
+        final UpdateMedicDto safeRequestDto = requestDto == null ? new UpdateMedicDto() : requestDto;
 
         final UUID medicId = parseUuidOrNull(id);
         if (medicId == null) {
@@ -42,21 +53,39 @@ public class UpdateMedicHandler {
             throw new ForbiddenOperationException();
         }
 
-        final String firstName = coalesceTrimmed(requestDto.getFirstName(), existing.getFirstName());
-        final String lastName = coalesceTrimmed(requestDto.getLastName(), existing.getLastName());
-        final String email = coalesceTrimmed(requestDto.getEmail(), existing.getEmail());
-        final String mobile = coalesceTrimmed(requestDto.getMobile(), existing.getMobile());
-        final String locale = coalesceTrimmed(requestDto.getLocale(), existing.getUser() != null ? existing.getUser().getLocale() : "es");
-        final String specialty = coalesceTrimmed(requestDto.getSpecialty(), existing.getSpecialty());
-        final String licenseNumber = coalesceTrimmed(requestDto.getLicenseNumber(), existing.getLicenseNumber());
-        final String name = coalesceTrimmed(requestDto.getName(), existing.getName());
-        final String address = coalesceTrimmed(requestDto.getAddress(), existing.getAddress());
-        final String city = coalesceTrimmed(requestDto.getCity(), existing.getCity());
-        final String postalCode = coalesceTrimmed(requestDto.getPostalCode(), existing.getPostalCode());
-        final String country = coalesceTrimmed(requestDto.getCountry(), existing.getCountry());
-        final LocalTime appointmentDuration = requestDto.getAppointmentDurationMinutes() == null
+        final String firstName = coalesceTrimmed(safeRequestDto.getFirstName(), existing.getFirstName());
+        final String lastName = coalesceTrimmed(safeRequestDto.getLastName(), existing.getLastName());
+        final String email = coalesceTrimmed(safeRequestDto.getEmail(), existing.getEmail());
+        final String mobile = coalesceTrimmed(safeRequestDto.getMobile(), existing.getMobile());
+        final String locale = coalesceTrimmed(safeRequestDto.getLocale(), existing.getUser() != null ? existing.getUser().getLocale() : "es");
+        final String specialty = coalesceTrimmed(safeRequestDto.getSpecialty(), existing.getSpecialty());
+        final String licenseNumber = coalesceTrimmed(safeRequestDto.getLicenseNumber(), existing.getLicenseNumber());
+        final String name = coalesceTrimmed(safeRequestDto.getName(), existing.getName());
+        final String address = coalesceTrimmed(safeRequestDto.getAddress(), existing.getAddress());
+        final String city = coalesceTrimmed(safeRequestDto.getCity(), existing.getCity());
+        final String postalCode = coalesceTrimmed(safeRequestDto.getPostalCode(), existing.getPostalCode());
+        final String country = coalesceTrimmed(safeRequestDto.getCountry(), existing.getCountry());
+        final LocalTime appointmentDuration = safeRequestDto.getAppointmentDurationMinutes() == null
                 ? existing.getAppointmentDuration()
-                : parseDurationOrNull(requestDto.getAppointmentDurationMinutes());
+                : parseDurationOrNull(safeRequestDto.getAppointmentDurationMinutes());
+
+        validateMergedRequest(
+                firstName,
+                lastName,
+                email,
+                mobile,
+                locale,
+                specialty,
+                licenseNumber,
+                name,
+                address,
+                city,
+                postalCode,
+                country,
+                safeRequestDto.getAppointmentDurationMinutes() == null
+                        ? existing.getAppointmentDuration().getHour() * 60 + existing.getAppointmentDuration().getMinute()
+                        : safeRequestDto.getAppointmentDurationMinutes()
+        );
 
         if (appointmentDuration == null) {
             throw new InvalidParameterException("Invalid appointment duration");
@@ -114,6 +143,47 @@ public class UpdateMedicHandler {
         }
         final String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private void validateMergedRequest(final String firstName,
+                                       final String lastName,
+                                       final String email,
+                                       final String mobile,
+                                       final String locale,
+                                       final String specialty,
+                                       final String licenseNumber,
+                                       final String name,
+                                       final String address,
+                                       final String city,
+                                       final String postalCode,
+                                       final String country,
+                                       final Integer appointmentDurationMinutes) {
+        final UpdateMedicDto mergedDto = new UpdateMedicDto();
+        mergedDto.setFirstName(firstName);
+        mergedDto.setLastName(lastName);
+        mergedDto.setEmail(email);
+        mergedDto.setMobile(mobile);
+        mergedDto.setLocale(locale);
+        mergedDto.setSpecialty(specialty);
+        mergedDto.setLicenseNumber(licenseNumber);
+        mergedDto.setName(name);
+        mergedDto.setAddress(address);
+        mergedDto.setCity(city);
+        mergedDto.setPostalCode(postalCode);
+        mergedDto.setCountry(country);
+        mergedDto.setAppointmentDurationMinutes(appointmentDurationMinutes);
+
+        final Set<ConstraintViolation<UpdateMedicDto>> violations = validator.validate(mergedDto);
+        if (violations.isEmpty()) {
+            return;
+        }
+
+        final Map<String, String> fieldErrors = new LinkedHashMap<>();
+        for (ConstraintViolation<UpdateMedicDto> violation : violations) {
+            fieldErrors.putIfAbsent(violation.getPropertyPath().toString(), violation.getMessage());
+        }
+
+        throw new ApiValidationException("Validation failed.", fieldErrors);
     }
 
     public static class ForbiddenOperationException extends RuntimeException {

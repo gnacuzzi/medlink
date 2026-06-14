@@ -11,12 +11,34 @@ type ApiErrorPayload = {
   errors?: Array<{ field?: string; message?: string }>;
 };
 
+type ApiLikeError = {
+  status?: number;
+  payload?: unknown;
+};
+
+function getApiPayload(error: unknown): ApiErrorPayload | null {
+  if (error instanceof ApiError && typeof error.payload === "object" && error.payload !== null) {
+    return error.payload as ApiErrorPayload;
+  }
+
+  if (typeof error !== "object" || error === null) {
+    return null;
+  }
+
+  const candidate = error as ApiLikeError;
+  if (typeof candidate.payload !== "object" || candidate.payload === null) {
+    return null;
+  }
+
+  return candidate.payload as ApiErrorPayload;
+}
+
 export function getApiFieldErrors(error: unknown): ApiFieldErrors {
-  if (!(error instanceof ApiError) || typeof error.payload !== "object" || error.payload === null) {
+  const payload = getApiPayload(error);
+  if (!payload) {
     return {};
   }
 
-  const payload = error.payload as ApiErrorPayload;
   if (Array.isArray(payload.fieldErrors)) {
     return payload.fieldErrors.reduce<ApiFieldErrors>((acc, item) => {
       if (item.field && item.message && !acc[item.field]) {
@@ -57,10 +79,9 @@ export function getApiFieldErrors(error: unknown): ApiFieldErrors {
 }
 
 export function getApiDetail(error: unknown): string | null {
-  if (!(error instanceof ApiError) || typeof error.payload !== "object" || error.payload === null) {
+  const payload = getApiPayload(error);
+  if (!payload) {
     return null;
   }
-
-  const payload = error.payload as ApiErrorPayload;
   return payload.detail ?? null;
 }

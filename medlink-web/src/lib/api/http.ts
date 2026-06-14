@@ -17,12 +17,19 @@ export class ApiError extends Error {
 
 export type ApiRequestInit = Omit<RequestInit, "body" | "method"> & {
   method?: HttpMethod;
+  body?: BodyInit | null;
   bodyJson?: unknown;
   auth?: boolean;
   token?: string | null;
 };
 
-function buildApiUrl(path: string): string {
+export type ApiResponse<T> = {
+  data: T;
+  headers: Headers;
+  status: number;
+};
+
+export function buildApiUrl(path: string): string {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   return `${apiBaseUrl}${normalizedPath}`;
 }
@@ -45,8 +52,17 @@ export async function apiFetch<T>(
   path: string,
   init: ApiRequestInit = {},
 ): Promise<T> {
+  const response = await apiFetchResponse<T>(path, init);
+  return response.data;
+}
+
+export async function apiFetchResponse<T>(
+  path: string,
+  init: ApiRequestInit = {},
+): Promise<ApiResponse<T>> {
   const {
     auth = true,
+    body,
     bodyJson,
     headers,
     method = "GET",
@@ -70,7 +86,7 @@ export async function apiFetch<T>(
     ...rest,
     method,
     headers: requestHeaders,
-    body: bodyJson !== undefined ? JSON.stringify(bodyJson) : undefined,
+    body: bodyJson !== undefined ? JSON.stringify(bodyJson) : body,
   });
 
   const payload = await parseResponseBody(response);
@@ -83,5 +99,57 @@ export async function apiFetch<T>(
     );
   }
 
-  return payload as T;
+  return {
+    data: payload as T,
+    headers: response.headers,
+    status: response.status,
+  };
+}
+
+export async function apiFetchBlob(
+  path: string,
+  init: ApiRequestInit = {},
+): Promise<ApiResponse<Blob>> {
+  const {
+    auth = true,
+    body,
+    bodyJson,
+    headers,
+    method = "GET",
+    token,
+    ...rest
+  } = init;
+
+  const requestHeaders = new Headers(headers);
+
+  const accessToken = token ?? (auth ? getAccessToken() : null);
+  if (accessToken) {
+    requestHeaders.set("Authorization", `Bearer ${accessToken}`);
+  }
+
+  if (bodyJson !== undefined) {
+    requestHeaders.set("Content-Type", "application/json");
+  }
+
+  const response = await fetch(buildApiUrl(path), {
+    ...rest,
+    method,
+    headers: requestHeaders,
+    body: bodyJson !== undefined ? JSON.stringify(bodyJson) : body,
+  });
+
+  if (!response.ok) {
+    const payload = await parseResponseBody(response);
+    throw new ApiError(
+      `API request failed with status ${response.status}`,
+      response.status,
+      payload,
+    );
+  }
+
+  return {
+    data: await response.blob(),
+    headers: response.headers,
+    status: response.status,
+  };
 }

@@ -27,7 +27,7 @@ export type UpdateMedicPayload = {
   appointmentDurationMinutes: number;
 };
 
-function toApiPath(resourceHref: string): string {
+export function toApiPath(resourceHref: string): string {
   if (resourceHref.startsWith("/api/")) {
     return resourceHref.slice("/api".length);
   }

@@ -75,6 +75,56 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
     router.refresh();
   }
 
+  const pageCopy = pathname.startsWith("/profile")
+    ? {
+        title: t("shell.profileTitle"),
+        subtitle: t("shell.profileSubtitle"),
+      }
+    : pathname.startsWith("/prescriptions/new")
+      ? {
+          title: t("shell.prescriptionsCreateTitle"),
+          subtitle: t("shell.prescriptionsCreateSubtitle"),
+        }
+      : pathname.startsWith("/exams/new")
+        ? {
+            title: t("shell.examsCreateTitle"),
+            subtitle: t("shell.examsCreateSubtitle"),
+          }
+        : pathname.startsWith("/exams/") && pathname.endsWith("/upload")
+          ? {
+              title: t("shell.examsUploadTitle"),
+              subtitle: t("shell.examsUploadSubtitle"),
+            }
+          : pathname.startsWith("/exams/") && pathname.endsWith("/comment")
+            ? {
+                title: t("shell.examsCommentTitle"),
+                subtitle: t("shell.examsCommentSubtitle"),
+              }
+            : pathname.startsWith("/exams/")
+              ? {
+                  title: t("shell.examsDetailTitle"),
+                  subtitle: t("shell.examsDetailSubtitle"),
+                }
+      : pathname.startsWith("/prescriptions/")
+        ? {
+            title: t("shell.prescriptionsDetailTitle"),
+            subtitle: t("shell.prescriptionsDetailSubtitle"),
+          }
+        : pathname.startsWith("/exams")
+          ? {
+              title: t("shell.examsTitle"),
+              subtitle: t("shell.examsSubtitle"),
+            }
+        : pathname.startsWith("/prescriptions")
+          ? {
+              title: t("shell.prescriptionsTitle"),
+              subtitle: t("shell.prescriptionsSubtitle"),
+            }
+          : {
+              title: t("common.home"),
+              subtitle: t("shell.homeSubtitle"),
+            };
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-stone-100 px-6 py-8 text-stone-900">
@@ -128,6 +178,12 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
               <NavLink href="/dashboard" isActive={pathname === "/dashboard"}>
                 {t("common.home")}
               </NavLink>
+              <NavLink href="/exams" isActive={pathname.startsWith("/exams")}>
+                {t("common.exams")}
+              </NavLink>
+              <NavLink href="/prescriptions" isActive={pathname.startsWith("/prescriptions")}>
+                {t("common.prescriptions")}
+              </NavLink>
               <NavLink href="/profile" isActive={pathname.startsWith("/profile")}>
                 {t("common.profile")}
               </NavLink>
@@ -148,14 +204,8 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
             <header className="border-b border-slate-200 bg-white px-6 py-4 md:px-10">
               <div className="flex items-center justify-between gap-4">
                 <div className="min-w-0">
-                  <h1 className="text-xl font-semibold text-slate-950 md:text-2xl">
-                    {pathname.startsWith("/profile") ? t("shell.profileTitle") : t("common.home")}
-                  </h1>
-                  <p className="mt-0.5 text-sm text-slate-500">
-                    {pathname.startsWith("/profile")
-                      ? t("shell.profileSubtitle")
-                      : t("shell.homeSubtitle")}
-                  </p>
+                  <h1 className="text-xl font-semibold text-slate-950 md:text-2xl">{pageCopy.title}</h1>
+                  <p className="mt-0.5 text-sm text-slate-500">{pageCopy.subtitle}</p>
                 </div>
 
                 <div className="flex items-center gap-3">

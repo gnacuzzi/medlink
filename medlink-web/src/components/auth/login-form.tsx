@@ -30,10 +30,14 @@ export function LoginForm() {
     setErrorMessage(null);
     setIsSubmitting(true);
 
+    const formData = new FormData(event.currentTarget);
+    const submittedEmail = String(formData.get("email") ?? "").trim();
+    const submittedPassword = String(formData.get("password") ?? "");
+
     try {
       const response = await login({
-        email: email.trim(),
-        password,
+        email: submittedEmail,
+        password: submittedPassword,
       });
 
       setAccessToken(response.accessToken);

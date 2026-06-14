@@ -13,11 +13,17 @@ import ar.edu.itba.paw.model.Prescription;
 import ar.edu.itba.paw.model.exceptions.ConflictException;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.api.dto.CreatePrescriptionDto;
+import ar.edu.itba.paw.webapp.api.exception.ApiValidationException;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.springframework.stereotype.Component;
 
+import javax.validation.ConstraintViolation;
+import javax.validation.Validator;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Component
@@ -28,17 +34,20 @@ public class CreatePrescriptionHandler {
     private final MedicService medicService;
     private final PatientService patientService;
     private final AppointmentService appointmentService;
+    private final Validator validator;
 
     public CreatePrescriptionHandler(final PrescriptionService prescriptionService,
                                      final FileService fileService,
                                      final MedicService medicService,
                                      final PatientService patientService,
-                                     final AppointmentService appointmentService) {
+                                     final AppointmentService appointmentService,
+                                     final Validator validator) {
         this.prescriptionService = prescriptionService;
         this.fileService = fileService;
         this.medicService = medicService;
         this.patientService = patientService;
         this.appointmentService = appointmentService;
+        this.validator = validator;
     }
 
     public Prescription handle(final CreatePrescriptionDto requestDto, final PawUserDetails principal) {
@@ -46,13 +55,14 @@ public class CreatePrescriptionHandler {
             throw new ForbiddenOperationException();
         }
 
+        final CreatePrescriptionDto safeRequestDto = requestDto == null ? new CreatePrescriptionDto() : requestDto;
+        validate(safeRequestDto);
+
         final Medic currentMedic = medicService.findByEmail(principal.getUsername())
                 .orElseThrow(() -> new InvalidParameterException("Medic not found"));
-        final UUID appointmentId = parseUuidOrNull(requestDto.getAppointmentId());
-        final UUID patientId = parseUuidOrNull(requestDto.getPatientId());
-        final UUID medicId = parseUuidOrNull(requestDto.getMedicId());
-
-        validateRequestIds(requestDto, appointmentId, patientId, medicId);
+        final UUID appointmentId = parseUuidOrNull(safeRequestDto.getAppointmentId());
+        final UUID patientId = parseUuidOrNull(safeRequestDto.getPatientId());
+        final UUID medicId = parseUuidOrNull(safeRequestDto.getMedicId());
 
         if (medicId != null && !currentMedic.getId().equals(medicId)) {
             throw new ForbiddenOperationException();
@@ -61,12 +71,12 @@ public class CreatePrescriptionHandler {
         final UUID effectiveMedicId = currentMedic.getId();
         final UUID effectivePatientId = resolvePatientId(appointmentId, patientId, effectiveMedicId, principal.getUsername());
 
-        final List<File> prescriptionFiles = resolveFiles(requestDto.getFileIds());
+        final List<File> prescriptionFiles = resolveFiles(safeRequestDto.getFileIds());
         final Prescription created = prescriptionService.create(
                 effectivePatientId,
                 effectiveMedicId,
-                requestDto.getDescription().trim(),
-                requestDto.getFrequency().trim(),
+                safeRequestDto.getDescription().trim(),
+                safeRequestDto.getFrequency().trim(),
                 prescriptionFiles,
                 appointmentId
         );
@@ -75,19 +85,35 @@ public class CreatePrescriptionHandler {
                 .orElseThrow(() -> new InvalidParameterException("Prescription not found"));
     }
 
-    private void validateRequestIds(final CreatePrescriptionDto requestDto,
-                                    final UUID appointmentId,
-                                    final UUID patientId,
-                                    final UUID medicId) {
-        if (requestDto.getAppointmentId() != null && appointmentId == null) {
-            throw new InvalidParameterException("Invalid appointment id");
+    private void validate(final CreatePrescriptionDto requestDto) {
+        final Map<String, String> fieldErrors = new LinkedHashMap<>();
+
+        final Set<ConstraintViolation<CreatePrescriptionDto>> violations = validator.validate(requestDto);
+        for (ConstraintViolation<CreatePrescriptionDto> violation : violations) {
+            fieldErrors.putIfAbsent(violation.getPropertyPath().toString(), violation.getMessage());
         }
-        if (requestDto.getPatientId() != null && patientId == null) {
-            throw new InvalidParameterException("Invalid patient id");
+
+        if (requestDto.getAppointmentId() == null && trimToNull(requestDto.getPatientId()) == null) {
+            fieldErrors.putIfAbsent("patientId", "Patient is required");
         }
-        if (requestDto.getMedicId() != null && medicId == null) {
-            throw new InvalidParameterException("Invalid medic id");
+
+        if (requestDto.getAppointmentId() != null && parseUuidOrNull(requestDto.getAppointmentId()) == null) {
+            fieldErrors.putIfAbsent("appointmentId", "Invalid appointment id");
         }
+
+        if (requestDto.getPatientId() != null && parseUuidOrNull(requestDto.getPatientId()) == null) {
+            fieldErrors.putIfAbsent("patientId", "Invalid patient id");
+        }
+
+        if (requestDto.getMedicId() != null && parseUuidOrNull(requestDto.getMedicId()) == null) {
+            fieldErrors.putIfAbsent("medicId", "Invalid medic id");
+        }
+
+        if (fieldErrors.isEmpty()) {
+            return;
+        }
+
+        throw new ApiValidationException("Validation failed.", fieldErrors);
     }
 
     private UUID resolvePatientId(final UUID appointmentId,
@@ -151,6 +177,15 @@ public class CreatePrescriptionHandler {
         } catch (IllegalArgumentException e) {
             return null;
         }
+    }
+
+    private String trimToNull(final String value) {
+        if (value == null) {
+            return null;
+        }
+
+        final String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     public static class ForbiddenOperationException extends RuntimeException {

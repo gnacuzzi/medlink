@@ -14,7 +14,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 
-import javax.validation.Valid;
 import javax.ws.rs.Consumes;
 import javax.ws.rs.DefaultValue;
 import javax.ws.rs.GET;
@@ -97,7 +96,7 @@ public class PrescriptionResource {
 
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
-    public Response createPrescription(@Valid final CreatePrescriptionDto requestDto) {
+    public Response createPrescription(final CreatePrescriptionDto requestDto) {
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         final PawUserDetails principal = requirePrincipal(authentication);
         final Prescription persisted;
