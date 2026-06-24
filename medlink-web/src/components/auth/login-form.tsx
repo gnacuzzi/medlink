@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { login } from "@/src/lib/api/auth";
 import { ApiError } from "@/src/lib/api/http";
-import { setAccessToken } from "@/src/lib/auth/access-token";
+import { clearAccessToken, setAccessToken } from "@/src/lib/auth/access-token";
 
 function getErrorMessage(error: unknown, t: (key: string) => string): string {
   if (error instanceof ApiError && error.status === 401) {
@@ -24,6 +24,10 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    clearAccessToken();
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

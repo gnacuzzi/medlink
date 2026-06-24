@@ -1,10 +1,15 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.MedicService;
+import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.AppointmentFilter;
+import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
+import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
+import ar.edu.itba.paw.webapp.api.dto.AppointmentAvailabilityDayDto;
 import ar.edu.itba.paw.webapp.api.dto.AppointmentDto;
 import ar.edu.itba.paw.webapp.api.dto.CreateAppointmentDto;
 import ar.edu.itba.paw.webapp.api.handler.CreateAppointmentHandler;
@@ -31,7 +36,9 @@ import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriBuilder;
 import javax.ws.rs.core.UriInfo;
 import java.net.URI;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -43,6 +50,8 @@ import java.util.stream.Collectors;
 public class AppointmentResource {
 
     private final AppointmentService appointmentService;
+    private final PatientService patientService;
+    private final MedicService medicService;
     private final CreateAppointmentHandler createAppointmentHandler;
     private final DeleteAppointmentHandler deleteAppointmentHandler;
 
@@ -50,9 +59,13 @@ public class AppointmentResource {
     private UriInfo uriInfo;
 
     public AppointmentResource(final AppointmentService appointmentService,
+                               final PatientService patientService,
+                               final MedicService medicService,
                                final CreateAppointmentHandler createAppointmentHandler,
                                final DeleteAppointmentHandler deleteAppointmentHandler) {
         this.appointmentService = appointmentService;
+        this.patientService = patientService;
+        this.medicService = medicService;
         this.createAppointmentHandler = createAppointmentHandler;
         this.deleteAppointmentHandler = deleteAppointmentHandler;
     }
@@ -97,6 +110,44 @@ public class AppointmentResource {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
         return Response.ok(AppointmentDto.fromAppointment(appointmentOpt.get(), uriInfo)).build();
+    }
+
+    @GET
+    @Path("availability")
+    public Response getAvailability(@QueryParam("medicId") final String medicId,
+                                    @QueryParam("patientId") final String patientId,
+                                    @QueryParam("from") final String from,
+                                    @QueryParam("days") @DefaultValue("15") final int days) {
+        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        final PawUserDetails principal = requirePrincipal(authentication);
+
+        final UUID medicUuid = parseUuidOrNull(medicId);
+        final UUID patientUuid = parseUuidOrNull(patientId);
+        final LocalDate startDate = parseDateOrNull(from);
+
+        if (medicUuid == null || patientUuid == null || startDate == null || days < 1 || days > 30) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
+        if (!canAccessAvailability(principal, medicUuid, patientUuid)) {
+            return Response.status(Response.Status.FORBIDDEN).build();
+        }
+
+        final List<AppointmentAvailabilityDayDto> body = new ArrayList<>();
+        for (int offset = 0; offset < days; offset++) {
+            final LocalDate currentDate = startDate.plusDays(offset);
+            body.add(AppointmentAvailabilityDayDto.of(
+                    currentDate,
+                    appointmentService.getTimeSlotsAvailableByDate(medicUuid, patientUuid, currentDate)
+            ));
+        }
+
+        final GenericEntity<List<AppointmentAvailabilityDayDto>> entity =
+                new GenericEntity<List<AppointmentAvailabilityDayDto>>(body) { };
+
+        return Response.ok(entity)
+                .header("X-Total-Count", body.size())
+                .build();
     }
 
     @DELETE
@@ -144,6 +195,24 @@ public class AppointmentResource {
             throw new InvalidParameterException("Authenticated user not available");
         }
         return (PawUserDetails) authentication.getPrincipal();
+    }
+
+    private boolean canAccessAvailability(final PawUserDetails principal,
+                                          final UUID medicId,
+                                          final UUID patientId) {
+        if (principal.isPatient()) {
+            final Patient patient = patientService.findByEmail(principal.getUsername())
+                    .orElseThrow(() -> new InvalidParameterException("Patient not found"));
+            return patient.getId().equals(patientId);
+        }
+
+        if (principal.isMedic()) {
+            final Medic medic = medicService.findByEmail(principal.getUsername())
+                    .orElseThrow(() -> new InvalidParameterException("Medic not found"));
+            return medic.getId().equals(medicId);
+        }
+
+        return false;
     }
 
     private AppointmentFilter buildFilter(final String medicId,
@@ -197,6 +266,17 @@ public class AppointmentResource {
         }
         try {
             return LocalDateTime.parse(value);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private LocalDate parseDateOrNull(final String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(value.trim());
         } catch (Exception e) {
             return null;
         }

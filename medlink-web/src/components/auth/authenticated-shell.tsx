@@ -8,7 +8,8 @@ import { SessionProvider } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { getCurrentUser } from "@/src/lib/api/auth";
 import { ApiError } from "@/src/lib/api/http";
-import { clearAccessToken, getAccessToken } from "@/src/lib/auth/access-token";
+import { getAccessToken } from "@/src/lib/auth/access-token";
+import { logout } from "@/src/lib/auth/logout";
 import type { CurrentUser } from "@/src/types/auth";
 
 function isUnauthorized(error: unknown): boolean {
@@ -49,8 +50,8 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
         }
 
         if (isUnauthorized(error)) {
-          clearAccessToken();
-          router.replace("/login");
+          logout();
+          window.location.replace("/login");
           return;
         }
 
@@ -70,9 +71,8 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
   }, [pathname, router, t]);
 
   function handleLogout() {
-    clearAccessToken();
-    router.replace("/login");
-    router.refresh();
+    logout();
+    window.location.replace("/login");
   }
 
   const pageCopy = pathname.startsWith("/profile")
@@ -80,11 +80,66 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
         title: t("shell.profileTitle"),
         subtitle: t("shell.profileSubtitle"),
       }
+    : pathname.startsWith("/schedules")
+      ? {
+          title: t("shell.schedulesTitle"),
+          subtitle: t("shell.schedulesSubtitle"),
+        }
+    : pathname.startsWith("/prescription-requests/new")
+      ? {
+          title: t("shell.prescriptionRequestsCreateTitle"),
+          subtitle: t("shell.prescriptionRequestsCreateSubtitle"),
+        }
+      : pathname.startsWith("/prescription-requests/")
+        ? {
+            title: t("shell.prescriptionRequestsDetailTitle"),
+            subtitle: t("shell.prescriptionRequestsDetailSubtitle"),
+          }
+        : pathname.startsWith("/prescription-requests")
+          ? {
+              title: t("shell.prescriptionRequestsTitle"),
+              subtitle: t("shell.prescriptionRequestsSubtitle"),
+            }
+      : pathname.startsWith("/appointments/new")
+      ? {
+          title: t("shell.appointmentsCreateTitle"),
+          subtitle: t("shell.appointmentsCreateSubtitle"),
+        }
+      : pathname.startsWith("/appointments/")
+      ? {
+          title: t("shell.appointmentDetailTitle"),
+          subtitle: t("shell.appointmentDetailSubtitle"),
+        }
+      : pathname.startsWith("/appointments")
+        ? {
+            title: t("shell.appointmentsTitle"),
+            subtitle: t("shell.appointmentsSubtitle"),
+          }
     : pathname.startsWith("/prescriptions/new")
       ? {
           title: t("shell.prescriptionsCreateTitle"),
           subtitle: t("shell.prescriptionsCreateSubtitle"),
         }
+      : pathname.startsWith("/patients/")
+        ? {
+            title: t("shell.patientDetailTitle"),
+            subtitle: t("shell.patientDetailSubtitle"),
+          }
+        : pathname.startsWith("/patients")
+          ? {
+              title: t("shell.patientsTitle"),
+              subtitle: t("shell.patientsSubtitle"),
+            }
+          : pathname.startsWith("/medics/")
+            ? {
+                title: t("shell.medicDetailTitle"),
+                subtitle: t("shell.medicDetailSubtitle"),
+              }
+            : pathname.startsWith("/medics")
+              ? {
+                  title: t("shell.medicsTitle"),
+                  subtitle: t("shell.medicsSubtitle"),
+                }
       : pathname.startsWith("/exams/new")
         ? {
             title: t("shell.examsCreateTitle"),
@@ -178,8 +233,29 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
               <NavLink href="/dashboard" isActive={pathname === "/dashboard"}>
                 {t("common.home")}
               </NavLink>
+              {currentUser?.role === "MEDIC" ? (
+                <NavLink href="/patients" isActive={pathname.startsWith("/patients")}>
+                  {t("common.patients")}
+                </NavLink>
+              ) : null}
+              {currentUser?.role === "MEDIC" ? (
+                <NavLink href="/schedules" isActive={pathname.startsWith("/schedules")}>
+                  {t("common.schedules")}
+                </NavLink>
+              ) : null}
+              {currentUser?.role === "PATIENT" ? (
+                <NavLink href="/medics" isActive={pathname.startsWith("/medics")}>
+                  {t("common.medics")}
+                </NavLink>
+              ) : null}
               <NavLink href="/exams" isActive={pathname.startsWith("/exams")}>
                 {t("common.exams")}
+              </NavLink>
+              <NavLink href="/appointments" isActive={pathname.startsWith("/appointments")}>
+                {t("common.appointments")}
+              </NavLink>
+              <NavLink href="/prescription-requests" isActive={pathname.startsWith("/prescription-requests")}>
+                {t("common.prescriptionRequests")}
               </NavLink>
               <NavLink href="/prescriptions" isActive={pathname.startsWith("/prescriptions")}>
                 {t("common.prescriptions")}

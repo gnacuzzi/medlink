@@ -66,6 +66,35 @@ public class RequestPrescriptionResource {
                                             @QueryParam("status") final String status,
                                             @QueryParam("page") @DefaultValue("1") final int page,
                                             @QueryParam("pageSize") @DefaultValue("10") final int pageSize) {
+        if (status != null && "COMPLETED".equalsIgnoreCase(status.trim())) {
+            final UUID patientUuid = parseUuidOrNull(patientId);
+            final UUID medicUuid = parseUuidOrNull(medicId);
+
+            if ((patientId != null && patientUuid == null)
+                    || (medicId != null && medicUuid == null)
+                    || (oldPrescriptionId != null && !oldPrescriptionId.trim().isEmpty())) {
+                return Response.status(Response.Status.BAD_REQUEST).build();
+            }
+
+            final PaginatedResult<RequestPrescription> result =
+                    requestPrescriptionService.findApprovedAndRejectedPaginated(patientUuid, medicUuid, page, pageSize);
+
+            final List<RequestPrescriptionDto> body = result.getItems().stream()
+                    .map(request -> RequestPrescriptionDto.fromRequest(request, uriInfo))
+                    .collect(Collectors.toList());
+            final GenericEntity<List<RequestPrescriptionDto>> entity = new GenericEntity<List<RequestPrescriptionDto>>(body) { };
+
+            final Response.ResponseBuilder responseBuilder = Response.ok(entity)
+                    .header("X-Total-Count", result.getTotalItems());
+
+            final String linkHeader = buildLinkHeader(result, patientId, medicId, null, "COMPLETED", pageSize);
+            if (!linkHeader.isBlank()) {
+                responseBuilder.header("Link", linkHeader);
+            }
+
+            return responseBuilder.build();
+        }
+
         final RequestPrescriptionFilter filter = buildFilter(patientId, medicId, oldPrescriptionId, status, page, pageSize);
         if (filter == null) {
             return Response.status(Response.Status.BAD_REQUEST).build();

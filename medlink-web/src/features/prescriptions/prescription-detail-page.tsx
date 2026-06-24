@@ -186,10 +186,18 @@ export function PrescriptionDetailPage({ prescriptionId }: { prescriptionId: str
 
   return (
     <div className="grid gap-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <Link className="text-sm font-medium text-[#0d47a1] hover:text-[#1565c0]" href="/prescriptions">
           {t("prescriptionDetail.back")}
         </Link>
+        {currentUser?.role === "PATIENT" ? (
+          <Link
+            className="inline-flex items-center justify-center rounded-xl bg-[#0d47a1] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#1565c0]"
+            href={`/prescription-requests/new?oldPrescriptionId=${prescription.id}`}
+          >
+            {t("prescriptionDetail.requestRenewal")}
+          </Link>
+        ) : null}
       </div>
 
       <SectionCard title={prescription.description}>
