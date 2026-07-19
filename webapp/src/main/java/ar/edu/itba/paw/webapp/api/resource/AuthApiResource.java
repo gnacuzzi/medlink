@@ -9,6 +9,7 @@ import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.webapp.api.dto.CurrentUserDto;
 import ar.edu.itba.paw.webapp.api.dto.TokenRequestDto;
 import ar.edu.itba.paw.webapp.api.dto.TokenResponseDto;
+import ar.edu.itba.paw.webapp.api.exception.ApiValidationException;
 import ar.edu.itba.paw.webapp.auth.ApiTokenService;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -18,7 +19,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 
-import javax.validation.Valid;
+import javax.validation.ConstraintViolation;
+import javax.validation.Validator;
 import javax.ws.rs.Consumes;
 import javax.ws.rs.GET;
 import javax.ws.rs.POST;
@@ -30,7 +32,10 @@ import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.SecurityContext;
 import javax.ws.rs.core.UriInfo;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @Path("/")
 @Controller
@@ -42,6 +47,7 @@ public class AuthApiResource {
     private final UserService userService;
     private final PatientService patientService;
     private final MedicService medicService;
+    private final Validator validator;
 
     @Context
     private UriInfo uriInfo;
@@ -53,18 +59,22 @@ public class AuthApiResource {
                            final ApiTokenService apiTokenService,
                            final UserService userService,
                            final PatientService patientService,
-                           final MedicService medicService) {
+                           final MedicService medicService,
+                           final Validator validator) {
         this.authenticationManager = authenticationManager;
         this.apiTokenService = apiTokenService;
         this.userService = userService;
         this.patientService = patientService;
         this.medicService = medicService;
+        this.validator = validator;
     }
 
     @POST
     @Path("token")
     @Consumes(MediaType.APPLICATION_JSON)
-    public Response createToken(@Valid final TokenRequestDto requestDto) {
+    public Response createToken(final TokenRequestDto requestDto) {
+        validate(requestDto);
+
         try {
             final Authentication authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(requestDto.getEmail(), requestDto.getPassword())
@@ -81,6 +91,23 @@ public class AuthApiResource {
                     .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
                     .header(HttpHeaders.CACHE_CONTROL, "no-store")
                     .build();
+        }
+    }
+
+    private void validate(final TokenRequestDto requestDto) {
+        final Map<String, String> fieldErrors = new LinkedHashMap<>();
+
+        if (requestDto == null) {
+            throw new ApiValidationException("Validation failed.", fieldErrors);
+        }
+
+        final Set<ConstraintViolation<TokenRequestDto>> violations = validator.validate(requestDto);
+        for (ConstraintViolation<TokenRequestDto> violation : violations) {
+            fieldErrors.putIfAbsent(violation.getPropertyPath().toString(), violation.getMessage());
+        }
+
+        if (!fieldErrors.isEmpty()) {
+            throw new ApiValidationException("Validation failed.", fieldErrors);
         }
     }
 

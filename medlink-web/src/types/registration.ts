@@ -9,6 +9,7 @@ export interface CreatePatientPayload {
   coveragePlan: string;
   affiliateNumber: string;
   password: string;
+  repeatPassword: string;
 }
 
 export interface CreateMedicPayload {
@@ -21,6 +22,7 @@ export interface CreateMedicPayload {
   specialty: string;
   licenseNumber: string;
   password: string;
+  repeatPassword: string;
   address: string;
   city: string;
   postalCode: string;

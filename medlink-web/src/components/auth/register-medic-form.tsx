@@ -50,11 +50,6 @@ export function RegisterMedicForm() {
     setErrorMessage(null);
     setFieldErrors({});
 
-    if (form.password !== form.confirmPassword) {
-      setFieldErrors({ confirmPassword: t("registerMedic.passwordMismatch") });
-      return;
-    }
-
     setIsSubmitting(true);
 
     try {
@@ -68,6 +63,7 @@ export function RegisterMedicForm() {
         specialty: form.specialty.trim(),
         licenseNumber: form.licenseNumber.trim(),
         password: form.password,
+        repeatPassword: form.confirmPassword,
         address: form.address.trim(),
         city: form.city.trim(),
         postalCode: form.postalCode.trim(),
@@ -78,6 +74,9 @@ export function RegisterMedicForm() {
       router.push("/login?registered=medic");
     } catch (error) {
       const nextFieldErrors = getApiFieldErrors(error);
+      if (nextFieldErrors.repeatPassword && !nextFieldErrors.confirmPassword) {
+        nextFieldErrors.confirmPassword = nextFieldErrors.repeatPassword;
+      }
       if (Object.keys(nextFieldErrors).length > 0) {
         setFieldErrors(nextFieldErrors);
         setErrorMessage(t("registerMedic.validationError"));
@@ -91,7 +90,7 @@ export function RegisterMedicForm() {
   }
 
   return (
-    <form className="space-y-6" onSubmit={handleSubmit}>
+    <form className="space-y-6" noValidate onSubmit={handleSubmit}>
       {errorMessage ? (
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {errorMessage}
@@ -179,7 +178,6 @@ function Input({
             : "border-slate-200 focus:border-[#0d47a1] focus:ring-2 focus:ring-[#0d47a1]/15"
         }`}
         onChange={(event) => onChange(event.target.value)}
-        required
         type={type}
         value={value}
       />

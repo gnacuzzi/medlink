@@ -59,6 +59,8 @@ public class CreatePatientDto {
     @NotBlank(message = "{patientForm.password.required}")
     private String password;
 
+    private String repeatPassword;
+
     public String getIdNumber() {
         return idNumber;
     }
@@ -137,5 +139,13 @@ public class CreatePatientDto {
 
     public void setPassword(final String password) {
         this.password = password;
+    }
+
+    public String getRepeatPassword() {
+        return repeatPassword;
+    }
+
+    public void setRepeatPassword(final String repeatPassword) {
+        this.repeatPassword = repeatPassword;
     }
 }

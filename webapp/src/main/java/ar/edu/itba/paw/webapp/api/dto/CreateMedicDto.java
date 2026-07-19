@@ -55,6 +55,8 @@ public class CreateMedicDto {
     @NotBlank(message = "{patientForm.password.required}")
     private String password;
 
+    private String repeatPassword;
+
     private String name;
 
     @NotBlank(message = "{officeForm.address.required}")
@@ -193,5 +195,13 @@ public class CreateMedicDto {
 
     public void setAppointmentDurationMinutes(final Integer appointmentDurationMinutes) {
         this.appointmentDurationMinutes = appointmentDurationMinutes;
+    }
+
+    public String getRepeatPassword() {
+        return repeatPassword;
+    }
+
+    public void setRepeatPassword(final String repeatPassword) {
+        this.repeatPassword = repeatPassword;
     }
 }

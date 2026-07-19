@@ -5,11 +5,11 @@ import javax.validation.constraints.NotBlank;
 
 public class TokenRequestDto {
 
-    @NotBlank
-    @Email
+    @NotBlank(message = "{patientForm.email.required}")
+    @Email(message = "{patientForm.email.invalid}")
     private String email;
 
-    @NotBlank
+    @NotBlank(message = "{patientForm.password.required}")
     private String password;
 
     public String getEmail() {

@@ -46,11 +46,6 @@ export function RegisterPatientForm() {
     setErrorMessage(null);
     setFieldErrors({});
 
-    if (form.password !== form.confirmPassword) {
-      setFieldErrors({ confirmPassword: t("registerPatient.passwordMismatch") });
-      return;
-    }
-
     setIsSubmitting(true);
 
     try {
@@ -65,11 +60,15 @@ export function RegisterPatientForm() {
         coveragePlan: form.coveragePlan.trim(),
         affiliateNumber: form.affiliateNumber.trim(),
         password: form.password,
+        repeatPassword: form.confirmPassword,
       });
 
       router.push("/login?registered=patient");
     } catch (error) {
       const nextFieldErrors = getApiFieldErrors(error);
+      if (nextFieldErrors.repeatPassword && !nextFieldErrors.confirmPassword) {
+        nextFieldErrors.confirmPassword = nextFieldErrors.repeatPassword;
+      }
       if (Object.keys(nextFieldErrors).length > 0) {
         setFieldErrors(nextFieldErrors);
         setErrorMessage(t("registerPatient.validationError"));
@@ -83,7 +82,7 @@ export function RegisterPatientForm() {
   }
 
   return (
-    <form className="space-y-6" onSubmit={handleSubmit}>
+    <form className="space-y-6" noValidate onSubmit={handleSubmit}>
       {errorMessage ? (
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {errorMessage}
@@ -161,7 +160,6 @@ function Input({
             : "border-slate-200 focus:border-[#0d47a1] focus:ring-2 focus:ring-[#0d47a1]/15"
         }`}
         onChange={(event) => onChange(event.target.value)}
-        required
         type={type}
         value={value}
       />

@@ -304,7 +304,7 @@ export function ProfilePanel() {
             <InputField fieldName="city" label={t("profilePage.city")} value={medicForm.city} error={fieldErrors.city} onChange={(value) => setMedicForm((current) => current ? { ...current, city: value } : current)} />
             <InputField fieldName="postalCode" label={t("profilePage.postalCode")} value={medicForm.postalCode} error={fieldErrors.postalCode} onChange={(value) => setMedicForm((current) => current ? { ...current, postalCode: value } : current)} />
             <InputField fieldName="country" label={t("profilePage.country")} value={medicForm.country} error={fieldErrors.country} onChange={(value) => setMedicForm((current) => current ? { ...current, country: value } : current)} />
-            <InputField fieldName="appointmentDurationMinutes" label={t("profilePage.appointmentDuration")} type="number" min={1} max={1439} value={String(medicForm.appointmentDurationMinutes)} error={fieldErrors.appointmentDurationMinutes} onChange={(value) => setMedicForm((current) => current ? { ...current, appointmentDurationMinutes: Number.parseInt(value || "0", 10) } : current)} />
+            <InputField fieldName="appointmentDurationMinutes" label={t("profilePage.appointmentDuration")} type="number" value={String(medicForm.appointmentDurationMinutes)} error={fieldErrors.appointmentDurationMinutes} onChange={(value) => setMedicForm((current) => current ? { ...current, appointmentDurationMinutes: Number.parseInt(value || "0", 10) } : current)} />
           </div>
         </ProfileCard>
         <FormActions isSubmitting={isSubmitting} label={t("common.save")} savingLabel={t("profilePage.saving")} />

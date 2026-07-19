@@ -81,6 +81,11 @@ public class CreateMedicHandler {
             fieldErrors.putIfAbsent(violation.getPropertyPath().toString(), violation.getMessage());
         }
 
+        if (requestDto.getRepeatPassword() != null
+                && !requestDto.getRepeatPassword().equals(requestDto.getPassword())) {
+            fieldErrors.putIfAbsent("repeatPassword", "Passwords must match");
+        }
+
         final String idNumber = trimToNull(requestDto.getIdNumber());
         if (idNumber != null && userService.isIdNumberInUse(idNumber, null)) {
             fieldErrors.putIfAbsent("idNumber", "ID number already exists");

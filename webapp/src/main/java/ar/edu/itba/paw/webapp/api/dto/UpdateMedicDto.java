@@ -5,6 +5,8 @@ import ar.edu.itba.paw.webapp.constraints.UniqueLicenseNumberUpdate;
 import ar.edu.itba.paw.webapp.constraints.UniqueMobileUpdate;
 
 import javax.validation.constraints.Email;
+import javax.validation.constraints.Max;
+import javax.validation.constraints.Min;
 import javax.validation.constraints.Pattern;
 import javax.validation.constraints.Size;
 
@@ -39,6 +41,8 @@ public class UpdateMedicDto {
     private String postalCode;
     @Size(max = 100, message = "{validation.country.size}")
     private String country;
+    @Min(value = 1, message = "Appointment duration must be at least 1 minute")
+    @Max(value = 1439, message = "Appointment duration must be less than a day")
     private Integer appointmentDurationMinutes;
 
     public String getFirstName() {

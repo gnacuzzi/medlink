@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { login } from "@/src/lib/api/auth";
 import { ApiError } from "@/src/lib/api/http";
+import { getApiDetail, getApiFieldErrors } from "@/src/lib/api/validation";
 import { clearAccessToken, setAccessToken } from "@/src/lib/auth/access-token";
 
 function getErrorMessage(error: unknown, t: (key: string) => string): string {
@@ -23,6 +24,7 @@ export function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -32,6 +34,7 @@ export function LoginForm() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
+    setFieldErrors({});
     setIsSubmitting(true);
 
     const formData = new FormData(event.currentTarget);
@@ -47,7 +50,12 @@ export function LoginForm() {
       setAccessToken(response.accessToken);
       router.replace("/dashboard");
     } catch (error) {
-      setErrorMessage(getErrorMessage(error, t));
+      const nextFieldErrors = getApiFieldErrors(error);
+      if (Object.keys(nextFieldErrors).length > 0) {
+        setFieldErrors(nextFieldErrors);
+      } else {
+        setErrorMessage(getApiDetail(error) ?? getErrorMessage(error, t));
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -60,28 +68,36 @@ export function LoginForm() {
           <span className="text-sm font-medium text-slate-900">{t("login.email")}</span>
           <input
             autoComplete="email"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-950 outline-none transition focus:border-[#0d47a1] focus:ring-2 focus:ring-[#0d47a1]/15"
+            className={`w-full rounded-xl border bg-white px-3 py-2.5 text-sm text-slate-950 outline-none transition ${
+              fieldErrors.email
+                ? "border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/15"
+                : "border-slate-200 focus:border-[#0d47a1] focus:ring-2 focus:ring-[#0d47a1]/15"
+            }`}
             name="email"
             onChange={(event) => setEmail(event.target.value)}
             placeholder={t("login.emailPlaceholder")}
-            required
-            type="email"
+            type="text"
             value={email}
           />
+          {fieldErrors.email ? <span className="text-xs text-red-600">{fieldErrors.email}</span> : null}
         </label>
 
         <label className="flex flex-col gap-2">
           <span className="text-sm font-medium text-slate-900">{t("login.password")}</span>
           <input
             autoComplete="current-password"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-950 outline-none transition focus:border-[#0d47a1] focus:ring-2 focus:ring-[#0d47a1]/15"
+            className={`w-full rounded-xl border bg-white px-3 py-2.5 text-sm text-slate-950 outline-none transition ${
+              fieldErrors.password
+                ? "border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/15"
+                : "border-slate-200 focus:border-[#0d47a1] focus:ring-2 focus:ring-[#0d47a1]/15"
+            }`}
             name="password"
             onChange={(event) => setPassword(event.target.value)}
             placeholder={t("login.passwordPlaceholder")}
-            required
             type="password"
             value={password}
           />
+          {fieldErrors.password ? <span className="text-xs text-red-600">{fieldErrors.password}</span> : null}
         </label>
 
         <div className="flex items-center justify-end">
