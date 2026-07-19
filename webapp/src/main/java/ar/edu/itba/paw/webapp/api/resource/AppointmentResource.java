@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.webapp.api.VndMediaType;
 import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.Appointment;
@@ -52,7 +53,7 @@ import java.util.stream.Collectors;
 
 @Path("appointments")
 @Controller
-@Produces(MediaType.APPLICATION_JSON)
+@Produces({VndMediaType.APPOINTMENT_V1, MediaType.APPLICATION_JSON})
 public class AppointmentResource {
 
     private final AppointmentService appointmentService;
@@ -168,7 +169,7 @@ public class AppointmentResource {
 
     @PATCH
     @Path("{id}")
-    @Consumes(MediaType.APPLICATION_JSON)
+    @Consumes({VndMediaType.APPOINTMENT_V1, MediaType.APPLICATION_JSON})
     public Response updateAppointment(@PathParam("id") final String id,
                                       final UpdateAppointmentDto requestDto) {
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -202,7 +203,7 @@ public class AppointmentResource {
     }
 
     @POST
-    @Consumes(MediaType.APPLICATION_JSON)
+    @Consumes({VndMediaType.APPOINTMENT_V1, MediaType.APPLICATION_JSON})
     public Response createAppointment(final CreateAppointmentDto requestDto) {
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         final PawUserDetails principal = requirePrincipal(authentication);

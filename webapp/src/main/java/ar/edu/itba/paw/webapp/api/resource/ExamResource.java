@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.webapp.api.VndMediaType;
 import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.ExamFilter;
@@ -43,7 +44,7 @@ import java.util.stream.Collectors;
 
 @Path("exams")
 @Controller
-@Produces(MediaType.APPLICATION_JSON)
+@Produces({VndMediaType.EXAM_V1, MediaType.APPLICATION_JSON})
 public class ExamResource {
 
     private final ExamService examService;
@@ -116,7 +117,7 @@ public class ExamResource {
     }
 
     @POST
-    @Consumes(MediaType.APPLICATION_JSON)
+    @Consumes({VndMediaType.EXAM_V1, MediaType.APPLICATION_JSON})
     public Response createExam(final CreateExamDto requestDto) {
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         final PawUserDetails principal = requirePrincipal(authentication);
@@ -137,7 +138,7 @@ public class ExamResource {
 
     @PATCH
     @Path("{id}")
-    @Consumes(MediaType.APPLICATION_JSON)
+    @Consumes({VndMediaType.EXAM_V1, MediaType.APPLICATION_JSON})
     public Response updateExam(@PathParam("id") final String id,
                                final UpdateExamDto requestDto) {
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

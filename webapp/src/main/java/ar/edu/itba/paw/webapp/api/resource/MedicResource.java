@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.webapp.api.VndMediaType;
 import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.RequestPrescriptionService;
 import ar.edu.itba.paw.interfaces.ExamService;
@@ -46,7 +47,7 @@ import java.util.stream.Collectors;
 
 @Path("medics")
 @Controller
-@Produces(MediaType.APPLICATION_JSON)
+@Produces({VndMediaType.MEDIC_V1, MediaType.APPLICATION_JSON})
 public class MedicResource {
 
     private final MedicService medicService;
@@ -133,7 +134,7 @@ public class MedicResource {
     }
 
     @POST
-    @Consumes(MediaType.APPLICATION_JSON)
+    @Consumes({VndMediaType.MEDIC_V1, MediaType.APPLICATION_JSON})
     public Response createMedic(final CreateMedicDto requestDto) {
         final Medic persisted = createMedicHandler.handle(requestDto);
 
@@ -147,7 +148,7 @@ public class MedicResource {
 
     @PATCH
     @Path("{id}")
-    @Consumes(MediaType.APPLICATION_JSON)
+    @Consumes({VndMediaType.MEDIC_V1, MediaType.APPLICATION_JSON})
     public Response updateMedic(@PathParam("id") final String id,
                                 final UpdateMedicDto requestDto) {
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

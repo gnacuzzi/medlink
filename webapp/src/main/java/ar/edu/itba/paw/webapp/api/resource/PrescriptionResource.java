@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.webapp.api.VndMediaType;
 import ar.edu.itba.paw.interfaces.PrescriptionService;
 import ar.edu.itba.paw.webapp.api.handler.CreatePrescriptionHandler;
 import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
@@ -39,7 +40,7 @@ import java.util.stream.Collectors;
 
 @Path("prescriptions")
 @Controller
-@Produces(MediaType.APPLICATION_JSON)
+@Produces({VndMediaType.PRESCRIPTION_V1, MediaType.APPLICATION_JSON})
 public class PrescriptionResource {
 
     private final PrescriptionService prescriptionService;
@@ -108,7 +109,7 @@ public class PrescriptionResource {
     }
 
     @POST
-    @Consumes(MediaType.APPLICATION_JSON)
+    @Consumes({VndMediaType.PRESCRIPTION_V1, MediaType.APPLICATION_JSON})
     public Response createPrescription(final CreatePrescriptionDto requestDto) {
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         final PawUserDetails principal = requirePrincipal(authentication);

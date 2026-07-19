@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
 import ar.edu.itba.paw.interfaces.ExamService;
+import ar.edu.itba.paw.webapp.api.VndMediaType;
 import ar.edu.itba.paw.interfaces.FileService;
 import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.PrescriptionService;
@@ -69,7 +70,7 @@ public class FileResource {
     }
 
     @GET
-    @Produces(MediaType.APPLICATION_JSON)
+    @Produces({VndMediaType.FILE_V1, MediaType.APPLICATION_JSON})
     public Response getFiles(@QueryParam("examId") final String examId,
                              @QueryParam("prescriptionId") final String prescriptionId,
                              @QueryParam("role") final String role,
@@ -131,7 +132,7 @@ public class FileResource {
 
     @GET
     @Path("{id}")
-    @Produces(MediaType.APPLICATION_JSON)
+    @Produces({VndMediaType.FILE_V1, MediaType.APPLICATION_JSON})
     public Response getFileMetadata(@PathParam("id") final String id) {
         final Optional<File> fileOpt = findFile(id);
 
@@ -144,7 +145,7 @@ public class FileResource {
 
     @POST
     @Consumes(MediaType.MULTIPART_FORM_DATA)
-    @Produces(MediaType.APPLICATION_JSON)
+    @Produces({VndMediaType.FILE_V1, MediaType.APPLICATION_JSON})
     public Response createFile(@FormDataParam("file") final InputStream fileStream,
                                @FormDataParam("file") final FormDataContentDisposition fileDisposition) {
         if (fileStream == null || fileDisposition == null || fileDisposition.getFileName() == null

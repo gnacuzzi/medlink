@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
 import ar.edu.itba.paw.webapp.api.dto.ApiDescriptorDto;
+import ar.edu.itba.paw.webapp.api.VndMediaType;
 import org.springframework.stereotype.Controller;
 
 import javax.ws.rs.GET;
@@ -13,7 +14,7 @@ import javax.ws.rs.core.UriInfo;
 
 @Path("/")
 @Controller
-@Produces(MediaType.APPLICATION_JSON)
+@Produces({VndMediaType.API_V1, MediaType.APPLICATION_JSON})
 public class ApiRootResource {
 
     @Context

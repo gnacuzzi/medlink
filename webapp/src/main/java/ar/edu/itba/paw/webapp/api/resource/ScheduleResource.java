@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
 import ar.edu.itba.paw.interfaces.MedicService;
+import ar.edu.itba.paw.webapp.api.VndMediaType;
 import ar.edu.itba.paw.interfaces.ScheduleService;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Schedule;
@@ -40,7 +41,7 @@ import java.util.stream.Collectors;
 
 @Path("schedules")
 @Controller
-@Produces(MediaType.APPLICATION_JSON)
+@Produces({VndMediaType.SCHEDULE_V1, MediaType.APPLICATION_JSON})
 public class ScheduleResource {
 
     private final ScheduleService scheduleService;
@@ -86,7 +87,7 @@ public class ScheduleResource {
     }
 
     @POST
-    @Consumes(MediaType.APPLICATION_JSON)
+    @Consumes({VndMediaType.SCHEDULE_V1, MediaType.APPLICATION_JSON})
     public Response createSchedule(final CreateScheduleDto requestDto) {
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         final PawUserDetails principal = requirePrincipal(authentication);

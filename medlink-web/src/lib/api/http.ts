@@ -48,6 +48,25 @@ async function parseResponseBody(response: Response): Promise<unknown> {
   return response.text();
 }
 
+// Media types versionados del dominio: el cliente pide la versión v1 de cada
+// representación vía Accept (negociación de contenido, sin /v1/ en la URL).
+const VND_BY_SEGMENT: Record<string, string> = {
+  patients: "application/vnd.medlink.patient.v1+json",
+  medics: "application/vnd.medlink.medic.v1+json",
+  appointments: "application/vnd.medlink.appointment.v1+json",
+  exams: "application/vnd.medlink.exam.v1+json",
+  prescriptions: "application/vnd.medlink.prescription.v1+json",
+  "prescription-requests": "application/vnd.medlink.prescription-request.v1+json",
+  schedules: "application/vnd.medlink.schedule.v1+json",
+  files: "application/vnd.medlink.file.v1+json",
+};
+
+function acceptFor(path: string): string {
+  const segment = path.replace(/^\//, "").split(/[/?]/)[0];
+  const vnd = VND_BY_SEGMENT[segment];
+  return vnd ? `${vnd}, application/json;q=0.9` : "application/json";
+}
+
 export async function apiFetch<T>(
   path: string,
   init: ApiRequestInit = {},
@@ -71,7 +90,7 @@ export async function apiFetchResponse<T>(
   } = init;
 
   const requestHeaders = new Headers(headers);
-  requestHeaders.set("Accept", "application/json");
+  requestHeaders.set("Accept", acceptFor(path));
 
   if (bodyJson !== undefined) {
     requestHeaders.set("Content-Type", "application/json");

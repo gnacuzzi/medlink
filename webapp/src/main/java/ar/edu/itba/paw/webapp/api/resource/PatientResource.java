@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.webapp.api.VndMediaType;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.interfaces.PrescriptionService;
 import ar.edu.itba.paw.interfaces.ExamService;
@@ -45,7 +46,7 @@ import java.util.stream.Collectors;
 
 @Path("patients")
 @Controller
-@Produces(MediaType.APPLICATION_JSON)
+@Produces({VndMediaType.PATIENT_V1, MediaType.APPLICATION_JSON})
 public class PatientResource {
 
     private final PatientService patientService;
@@ -135,7 +136,7 @@ public class PatientResource {
     }
 
     @POST
-    @Consumes(MediaType.APPLICATION_JSON)
+    @Consumes({VndMediaType.PATIENT_V1, MediaType.APPLICATION_JSON})
     public Response createPatient(final CreatePatientDto requestDto) {
         final Patient persisted = createPatientHandler.handle(requestDto);
 
@@ -149,7 +150,7 @@ public class PatientResource {
 
     @PATCH
     @Path("{id}")
-    @Consumes(MediaType.APPLICATION_JSON)
+    @Consumes({VndMediaType.PATIENT_V1, MediaType.APPLICATION_JSON})
     public Response updatePatient(@PathParam("id") final String id,
                                   final UpdatePatientDto requestDto) {
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

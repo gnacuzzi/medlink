@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
 import ar.edu.itba.paw.interfaces.RequestPrescriptionService;
+import ar.edu.itba.paw.webapp.api.VndMediaType;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.RequestPrescription;
 import ar.edu.itba.paw.model.RequestPrescriptionFilter;
@@ -40,7 +41,7 @@ import java.util.stream.Collectors;
 
 @Path("prescription-requests")
 @Controller
-@Produces(MediaType.APPLICATION_JSON)
+@Produces({VndMediaType.PRESCRIPTION_REQUEST_V1, MediaType.APPLICATION_JSON})
 public class RequestPrescriptionResource {
 
     private final RequestPrescriptionService requestPrescriptionService;
@@ -128,7 +129,7 @@ public class RequestPrescriptionResource {
     }
 
     @POST
-    @Consumes(MediaType.APPLICATION_JSON)
+    @Consumes({VndMediaType.PRESCRIPTION_REQUEST_V1, MediaType.APPLICATION_JSON})
     public Response createPrescriptionRequest(final CreateRequestPrescriptionDto requestDto) {
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         final PawUserDetails principal = requirePrincipal(authentication);
@@ -149,7 +150,7 @@ public class RequestPrescriptionResource {
 
     @PATCH
     @Path("{id}")
-    @Consumes(MediaType.APPLICATION_JSON)
+    @Consumes({VndMediaType.PRESCRIPTION_REQUEST_V1, MediaType.APPLICATION_JSON})
     public Response updatePrescriptionRequest(@PathParam("id") final String id,
                                               final UpdateRequestPrescriptionDto requestDto) {
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
