@@ -13,7 +13,7 @@ import type { Exam } from "@/src/types/exam";
 import type { Medic } from "@/src/types/medic";
 import type { Prescription } from "@/src/types/prescription";
 
-import { PageStatusCard, SectionCard, formatDate, formatDateTime } from "@/src/features/prescriptions/ui";
+import { PageStatusCard, SectionCard, formatDateTime } from "@/src/features/prescriptions/ui";
 
 export function MedicDetailPage({ medicId }: { medicId: string }) {
   const currentUser = useCurrentUser();
@@ -138,7 +138,6 @@ export function MedicDetailPage({ medicId }: { medicId: string }) {
                   <div>
                     <p className="text-sm font-semibold text-slate-900">{exam.type}</p>
                     <p className="mt-1 text-sm text-slate-600">{exam.description}</p>
-                    <p className="mt-2 text-xs text-slate-500">{formatDate(exam.createdAt, locale)}</p>
                   </div>
                   <Link className="text-sm font-medium text-[#0d47a1] hover:text-[#1565c0]" href={`/exams/${exam.id}`}>
                     {t("medicDetail.viewDetails")}
@@ -161,7 +160,6 @@ export function MedicDetailPage({ medicId }: { medicId: string }) {
                   <div>
                     <p className="text-sm font-semibold text-slate-900">{prescription.frequency}</p>
                     <p className="mt-1 text-sm text-slate-600">{prescription.description}</p>
-                    <p className="mt-2 text-xs text-slate-500">{formatDate(prescription.createdAt, locale)}</p>
                   </div>
                   <Link className="text-sm font-medium text-[#0d47a1] hover:text-[#1565c0]" href={`/prescriptions/${prescription.id}`}>
                     {t("medicDetail.viewDetails")}

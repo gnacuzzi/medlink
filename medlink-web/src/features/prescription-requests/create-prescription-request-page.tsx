@@ -127,7 +127,6 @@ export function CreatePrescriptionRequestPage() {
           <InfoBlock label={t("prescriptionRequestForm.medic")} value={medic ? `${medic.firstName} ${medic.lastName}` : "-"} />
           <InfoBlock label={t("prescriptionRequestForm.frequency")} value={prescription.frequency} />
           <InfoBlock label={t("prescriptionRequestForm.filesCount")} value={String(filesCount)} />
-          <InfoBlock label={t("prescriptionRequestForm.updatedAt")} value={prescription.updatedAt ?? "-"} />
         </div>
         <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{t("prescriptionRequestForm.description")}</p>

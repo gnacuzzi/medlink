@@ -262,7 +262,6 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
         <SectionCard title={t("prescriptionRequestDetail.originalPrescription")}>
           <div className="grid gap-4 md:grid-cols-2">
             <InfoBlock label={t("prescriptionRequestDetail.frequency")} value={oldPrescription.frequency} />
-            <InfoBlock label={t("prescriptionRequestDetail.updatedAt")} value={formatDateTime(oldPrescription.updatedAt, locale)} />
           </div>
           <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{t("prescriptionRequestDetail.description")}</p>
@@ -284,7 +283,6 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
           <SectionCard title={t("prescriptionRequestDetail.newPrescription")}>
             <div className="grid gap-4 md:grid-cols-2">
               <InfoBlock label={t("prescriptionRequestDetail.frequency")} value={newPrescription.frequency} />
-              <InfoBlock label={t("prescriptionRequestDetail.updatedAt")} value={formatDateTime(newPrescription.updatedAt, locale)} />
             </div>
             <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{t("prescriptionRequestDetail.description")}</p>

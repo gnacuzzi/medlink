@@ -215,14 +215,6 @@ export function PrescriptionDetailPage({ prescriptionId }: { prescriptionId: str
                   : "-"
             }
           />
-          <InfoBlock
-            label={t("prescriptionDetail.createdAt")}
-            value={formatDateTime(prescription.createdAt, locale)}
-          />
-          <InfoBlock
-            label={t("prescriptionDetail.updatedAt")}
-            value={formatDateTime(prescription.updatedAt, locale)}
-          />
         </div>
         <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">

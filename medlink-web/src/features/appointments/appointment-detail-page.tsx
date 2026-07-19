@@ -148,7 +148,6 @@ export function AppointmentDetailPage({ appointmentId }: { appointmentId: string
           <InfoBlock label={t("appointmentDetail.reason")} value={appointment.reason} />
           <InfoBlock label={t("appointmentDetail.status")} value={appointment.status ?? "-"} />
           <InfoBlock label={t("appointmentDetail.duration")} value={appointment.durationMinutes ? t("appointmentDetail.minutes", { count: appointment.durationMinutes }) : "-"} />
-          <InfoBlock label={t("appointmentDetail.createdAt")} value={formatDateTime(appointment.createdAt, locale)} />
         </div>
       </SectionCard>
 

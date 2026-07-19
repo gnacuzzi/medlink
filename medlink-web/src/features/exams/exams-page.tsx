@@ -12,7 +12,7 @@ import type { Exam } from "@/src/types/exam";
 import type { Medic } from "@/src/types/medic";
 import type { Patient } from "@/src/types/patient";
 
-import { EmptyState, PageStatusCard, PrimaryLink, SectionCard, formatDate } from "@/src/features/prescriptions/ui";
+import { EmptyState, PageStatusCard, PrimaryLink, SectionCard } from "@/src/features/prescriptions/ui";
 
 type RelatedMap = Map<string, Medic | Patient>;
 
@@ -47,7 +47,7 @@ function getStatusCopy(status: string | null, role: string | undefined, t: (key:
 
 export function ExamsPage() {
   const currentUser = useCurrentUser();
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   const [page, setPage] = useState(1);
   const [exams, setExams] = useState<PaginatedCollection<Exam> | null>(null);
   const [counterparts, setCounterparts] = useState<RelatedMap>(new Map());
@@ -170,9 +170,6 @@ export function ExamsPage() {
                   <div className="flex flex-wrap gap-2">
                     <span className="rounded-full bg-[#e8f1ff] px-3 py-1 text-xs font-semibold text-[#0d47a1]">
                       {getStatusCopy(exam.status, currentUser?.role, t)}
-                    </span>
-                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
-                      {formatDate(exam.createdAt, locale)}
                     </span>
                   </div>
                   <p className="text-sm leading-7 text-slate-600">{exam.description}</p>

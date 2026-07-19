@@ -218,8 +218,6 @@ export function ExamDetailPage({ examId }: { examId: string }) {
                   : "-"
             }
           />
-          <InfoBlock label={t("examDetail.createdAt")} value={formatDateTime(exam.createdAt, locale)} />
-          <InfoBlock label={t("examDetail.updatedAt")} value={formatDateTime(exam.updatedAt, locale)} />
         </div>
         <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{t("examDetail.description")}</p>
