@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
-import { legacyAppBaseUrl } from "@/src/config/env";
 import { getCurrentMedic } from "@/src/lib/api/resources";
 import { apiFetchResponse } from "@/src/lib/api/http";
 import type { Patient } from "@/src/types/patient";
@@ -159,7 +158,7 @@ export function PatientsPage() {
       <div className="grid gap-6">
         <ViewModeSelector currentMode={viewMode} onChange={changeViewMode} t={t} />
         <EmptyState
-          actionHref={viewMode === "MINE" ? `${legacyAppBaseUrl}/appointments/create` : undefined}
+          actionHref={viewMode === "MINE" ? "/appointments/new" : undefined}
           actionLabel={viewMode === "MINE" ? t("patientsPage.emptyAction") : undefined}
           description={viewMode === "MINE" ? t("patientsPage.emptyMineDescription") : t("patientsPage.emptyAllDescription")}
           title={viewMode === "MINE" ? t("patientsPage.emptyMineTitle") : t("patientsPage.emptyAllTitle")}

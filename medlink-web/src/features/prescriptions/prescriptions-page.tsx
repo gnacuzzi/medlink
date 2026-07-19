@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
-import { legacyAppBaseUrl } from "@/src/config/env";
 import {
   fetchManyByHref,
   getMedic,
@@ -111,7 +110,7 @@ export function PrescriptionsPage() {
     if (currentUser?.role === "PATIENT") {
       return (
         <EmptyState
-          actionHref={`${legacyAppBaseUrl}/appointments/create`}
+          actionHref={"/appointments/new"}
           actionLabel={t("prescriptionsPage.emptyPatientAction")}
           description={t("prescriptionsPage.emptyPatientDescription")}
           title={t("prescriptionsPage.emptyPatientTitle")}

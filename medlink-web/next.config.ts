@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
     ? {
         output: "export" as const,
         images: { unoptimized: true },
+        // Cada ruta se exporta como directorio con index.html, que es lo que el
+        // default servlet de Tomcat sabe servir (welcome-file).
+        trailingSlash: true,
         // Context path del WAR (p.ej. /paw2025b-09); vacío si se sirve en la raíz.
         basePath: process.env.MEDLINK_BASE_PATH ?? "",
       }

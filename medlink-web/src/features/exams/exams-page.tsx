@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
-import { legacyAppBaseUrl } from "@/src/config/env";
 import { listExams, resolveCurrentExamContext, type PaginatedCollection } from "@/src/lib/api/exams";
 import { fetchManyByHref, getMedic, getPatient } from "@/src/lib/api/prescriptions";
 import type { Exam } from "@/src/types/exam";
@@ -134,7 +133,7 @@ export function ExamsPage() {
     if (currentUser?.role === "PATIENT") {
       return (
         <EmptyState
-          actionHref={`${legacyAppBaseUrl}/appointments/create`}
+          actionHref={"/appointments/new"}
           actionLabel={t("examsPage.emptyPatientAction")}
           description={t("examsPage.emptyPatientDescription")}
           title={t("examsPage.emptyPatientTitle")}

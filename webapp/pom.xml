@@ -24,6 +24,8 @@
 
   <dependencies>
       <dependency>
+          <!-- spring-web (filtros, DelegatingFilterProxy) llega transitivo; se declara el
+               artifact webmvc porque es el version-managed en el parent. No queda código MVC. -->
           <groupId>org.springframework</groupId>
           <artifactId>spring-webmvc</artifactId>
       </dependency>
@@ -42,10 +44,6 @@
       <dependency>
           <groupId>javax.servlet</groupId>
           <artifactId>servlet-api</artifactId>
-      </dependency>
-      <dependency>
-          <groupId>javax.servlet</groupId>
-          <artifactId>jstl</artifactId>
       </dependency>
       <dependency>
           <groupId>${project.groupId}</groupId>
@@ -114,10 +112,6 @@
       <dependency>
           <groupId>org.springframework.security</groupId>
           <artifactId>spring-security-config</artifactId>
-      </dependency>
-      <dependency>
-          <groupId>org.springframework.security</groupId>
-          <artifactId>spring-security-taglibs</artifactId>
       </dependency>
 
       <dependency>

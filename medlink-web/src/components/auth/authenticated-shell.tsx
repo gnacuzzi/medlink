@@ -53,7 +53,7 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
 
         if (isUnauthorized(error)) {
           logout();
-          window.location.replace("/login");
+          router.replace("/login");
           return;
         }
 
@@ -74,7 +74,7 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
 
   function handleLogout() {
     logout();
-    window.location.replace("/login");
+    router.replace("/login");
   }
 
   const pageCopy = pathname.startsWith("/profile")
