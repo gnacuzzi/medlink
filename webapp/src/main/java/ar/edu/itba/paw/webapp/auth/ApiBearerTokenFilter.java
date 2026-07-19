@@ -33,13 +33,17 @@ public class ApiBearerTokenFilter extends OncePerRequestFilter {
     protected void doFilterInternal(final HttpServletRequest request,
                                     final HttpServletResponse response,
                                     final FilterChain filterChain) throws ServletException, IOException {
+        // La API es stateless: la autenticación sale exclusivamente del Bearer token de este
+        // request. Se descarta cualquier contexto heredado de la sesión (cookie del MVC legacy).
+        SecurityContextHolder.clearContext();
+
         final String header = request.getHeader("Authorization");
 
         if (header != null && header.startsWith("Bearer ")) {
             final String token = header.substring("Bearer ".length()).trim();
-            final Authentication authentication = apiTokenService.parse(token);
+            final Authentication authentication = apiTokenService.parseAccessToken(token);
 
-            if (authentication != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+            if (authentication != null) {
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             }
         }

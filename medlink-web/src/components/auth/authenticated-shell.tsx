@@ -38,7 +38,7 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
 
     async function bootstrapSession() {
       try {
-        const user = await getCurrentUser(accessToken);
+        const user = await getCurrentUser();
 
         if (!isMounted) {
           return;

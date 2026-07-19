@@ -1,5 +1,5 @@
 import { legacyAppBaseUrl } from "@/src/config/env";
-import { clearAccessToken } from "@/src/lib/auth/access-token";
+import { clearAccessToken, clearRefreshToken } from "@/src/lib/auth/access-token";
 
 function notifyLegacyLogout(): void {
   if (typeof window === "undefined") {
@@ -41,5 +41,6 @@ function notifyLegacyLogout(): void {
 
 export function logout(): void {
   clearAccessToken();
+  clearRefreshToken();
   notifyLegacyLogout();
 }

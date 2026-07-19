@@ -54,6 +54,15 @@ public class AuthApiResource {
     @Path("token")
     @Consumes(MediaType.APPLICATION_JSON)
     public Response createToken(final TokenRequestDto requestDto) {
+        // Renovación: un refresh token válido reemite el par de tokens sin credenciales.
+        if (requestDto != null && requestDto.getRefreshToken() != null) {
+            final PawUserDetails principal = apiTokenService.parseRefreshToken(requestDto.getRefreshToken());
+            if (principal == null) {
+                return unauthorized();
+            }
+            return tokens(principal);
+        }
+
         validate(requestDto);
 
         try {
@@ -61,18 +70,28 @@ public class AuthApiResource {
                     new UsernamePasswordAuthenticationToken(requestDto.getEmail(), requestDto.getPassword())
             );
 
-            final PawUserDetails principal = (PawUserDetails) authentication.getPrincipal();
-            final String token = apiTokenService.issue(principal);
-
-            return Response.ok(new TokenResponseDto(token, "Bearer", apiTokenService.getExpirationSeconds()))
-                    .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                    .build();
+            return tokens((PawUserDetails) authentication.getPrincipal());
         } catch (BadCredentialsException e) {
-            return Response.status(Response.Status.UNAUTHORIZED)
-                    .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
-                    .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                    .build();
+            return unauthorized();
         }
+    }
+
+    private Response tokens(final PawUserDetails principal) {
+        final TokenResponseDto body = new TokenResponseDto(
+                apiTokenService.issueAccessToken(principal),
+                apiTokenService.issueRefreshToken(principal),
+                "Bearer",
+                apiTokenService.getExpirationSeconds());
+        return Response.ok(body)
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .build();
+    }
+
+    private Response unauthorized() {
+        return Response.status(Response.Status.UNAUTHORIZED)
+                .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .build();
     }
 
     private void validate(final TokenRequestDto requestDto) {

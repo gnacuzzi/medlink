@@ -8,7 +8,7 @@ import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { login } from "@/src/lib/api/auth";
 import { ApiError } from "@/src/lib/api/http";
 import { getApiDetail, getApiFieldErrors } from "@/src/lib/api/validation";
-import { clearAccessToken, setAccessToken } from "@/src/lib/auth/access-token";
+import { clearAccessToken, clearRefreshToken, setAccessToken, setRefreshToken } from "@/src/lib/auth/access-token";
 
 function getErrorMessage(error: unknown, t: (key: string) => string): string {
   if (error instanceof ApiError && error.status === 401) {
@@ -29,6 +29,7 @@ export function LoginForm() {
 
   useEffect(() => {
     clearAccessToken();
+    clearRefreshToken();
   }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -48,6 +49,9 @@ export function LoginForm() {
       });
 
       setAccessToken(response.accessToken);
+      if (response.refreshToken) {
+        setRefreshToken(response.refreshToken);
+      }
       router.replace("/dashboard");
     } catch (error) {
       const nextFieldErrors = getApiFieldErrors(error);

@@ -12,6 +12,8 @@ public class TokenRequestDto {
     @NotBlank(message = "{patientForm.password.required}")
     private String password;
 
+    private String refreshToken;
+
     public String getEmail() {
         return email;
     }
@@ -26,5 +28,13 @@ public class TokenRequestDto {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public String getRefreshToken() {
+        return refreshToken;
+    }
+
+    public void setRefreshToken(final String refreshToken) {
+        this.refreshToken = refreshToken;
     }
 }

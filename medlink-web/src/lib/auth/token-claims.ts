@@ -12,7 +12,7 @@ function base64UrlDecode(value: string): string {
 }
 
 /**
- * Decodifica el payload del access token en el cliente (criterio del profesor: no hay
+ * Decodifica los claims del access token JWT en el cliente (criterio del profesor: no hay
  * endpoint /me; el cliente conoce su propio id a partir del token y pide /patients/{id}
  * o /medics/{id}).
  */
@@ -21,24 +21,28 @@ export function decodeTokenClaims(token: string | null | undefined): TokenClaims
     return null;
   }
 
-  const [payload] = token.split(".");
-  if (!payload) {
+  const segments = token.split(".");
+  if (segments.length !== 3) {
     return null;
   }
 
   try {
-    const decoded = base64UrlDecode(payload);
-    const fields = decoded.split("|");
-    if (fields.length < 4) {
+    const payload = JSON.parse(base64UrlDecode(segments[1])) as {
+      sub?: string;
+      resourceId?: string;
+      roles?: string;
+      exp?: number;
+    };
+
+    if (!payload.sub || !payload.resourceId) {
       return null;
     }
 
-    const [email, resourceId, roles, expiresAt] = fields;
     return {
-      email,
-      resourceId,
-      roles: roles ? roles.split(",") : [],
-      expiresAt: Number.parseInt(expiresAt, 10) || 0,
+      email: payload.sub,
+      resourceId: payload.resourceId,
+      roles: payload.roles ? payload.roles.split(",") : [],
+      expiresAt: payload.exp ?? 0,
     };
   } catch {
     return null;

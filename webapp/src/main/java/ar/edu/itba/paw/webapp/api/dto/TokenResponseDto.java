@@ -9,14 +9,16 @@ import javax.xml.bind.annotation.XmlRootElement;
 public class TokenResponseDto {
 
     private String accessToken;
+    private String refreshToken;
     private String tokenType;
     private long expiresIn;
 
     public TokenResponseDto() {
     }
 
-    public TokenResponseDto(final String accessToken, final String tokenType, final long expiresIn) {
+    public TokenResponseDto(final String accessToken, final String refreshToken, final String tokenType, final long expiresIn) {
         this.accessToken = accessToken;
+        this.refreshToken = refreshToken;
         this.tokenType = tokenType;
         this.expiresIn = expiresIn;
     }
@@ -43,5 +45,13 @@ public class TokenResponseDto {
 
     public void setExpiresIn(long expiresIn) {
         this.expiresIn = expiresIn;
+    }
+
+    public String getRefreshToken() {
+        return refreshToken;
+    }
+
+    public void setRefreshToken(final String refreshToken) {
+        this.refreshToken = refreshToken;
     }
 }

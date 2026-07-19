@@ -1,5 +1,11 @@
 import { apiBaseUrl } from "@/src/config/env";
-import { getAccessToken } from "@/src/lib/auth/access-token";
+import {
+  clearRefreshToken,
+  getAccessToken,
+  getRefreshToken,
+  setAccessToken,
+  setRefreshToken,
+} from "@/src/lib/auth/access-token";
 
 type HttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
@@ -75,6 +81,51 @@ export async function apiFetch<T>(
   return response.data;
 }
 
+// Renovación con refresh token: ante un 401 con access token vencido se pide un nuevo par
+// a POST /token {refreshToken} una sola vez y se reintenta el request original.
+let refreshPromise: Promise<string | null> | null = null;
+
+async function refreshAccessToken(): Promise<string | null> {
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) {
+    return null;
+  }
+
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      try {
+        const response = await fetch(buildApiUrl("/token"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ refreshToken }),
+        });
+
+        if (!response.ok) {
+          clearRefreshToken();
+          return null;
+        }
+
+        const payload = (await response.json()) as { accessToken?: string; refreshToken?: string };
+        if (!payload.accessToken) {
+          return null;
+        }
+
+        setAccessToken(payload.accessToken);
+        if (payload.refreshToken) {
+          setRefreshToken(payload.refreshToken);
+        }
+        return payload.accessToken;
+      } catch {
+        return null;
+      } finally {
+        refreshPromise = null;
+      }
+    })();
+  }
+
+  return refreshPromise;
+}
+
 export async function apiFetchResponse<T>(
   path: string,
   init: ApiRequestInit = {},
@@ -89,24 +140,36 @@ export async function apiFetchResponse<T>(
     ...rest
   } = init;
 
-  const requestHeaders = new Headers(headers);
-  requestHeaders.set("Accept", acceptFor(path));
+  async function doFetch(accessToken: string | null) {
+    const requestHeaders = new Headers(headers);
+    requestHeaders.set("Accept", acceptFor(path));
 
-  if (bodyJson !== undefined) {
-    requestHeaders.set("Content-Type", "application/json");
+    if (bodyJson !== undefined) {
+      requestHeaders.set("Content-Type", "application/json");
+    }
+
+    if (accessToken) {
+      requestHeaders.set("Authorization", `Bearer ${accessToken}`);
+    }
+
+    return fetch(buildApiUrl(path), {
+      ...rest,
+      method,
+      headers: requestHeaders,
+      body: bodyJson !== undefined ? JSON.stringify(bodyJson) : body,
+    });
   }
 
   const accessToken = token ?? (auth ? getAccessToken() : null);
-  if (accessToken) {
-    requestHeaders.set("Authorization", `Bearer ${accessToken}`);
-  }
+  let response = await doFetch(accessToken);
 
-  const response = await fetch(buildApiUrl(path), {
-    ...rest,
-    method,
-    headers: requestHeaders,
-    body: bodyJson !== undefined ? JSON.stringify(bodyJson) : body,
-  });
+  // Access token vencido: renovar una vez con el refresh token y reintentar.
+  if (response.status === 401 && auth && !token && path !== "/token") {
+    const renewed = await refreshAccessToken();
+    if (renewed) {
+      response = await doFetch(renewed);
+    }
+  }
 
   const payload = await parseResponseBody(response);
 

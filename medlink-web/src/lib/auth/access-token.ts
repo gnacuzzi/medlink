@@ -38,3 +38,40 @@ export function clearAccessToken(): void {
 
   window.localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
 }
+
+const REFRESH_TOKEN_STORAGE_KEY = "medlink.refreshToken";
+
+let inMemoryRefreshToken: string | null = null;
+
+export function getRefreshToken(): string | null {
+  if (inMemoryRefreshToken) {
+    return inMemoryRefreshToken;
+  }
+
+  if (!canUseBrowserStorage()) {
+    return null;
+  }
+
+  inMemoryRefreshToken = window.localStorage.getItem(REFRESH_TOKEN_STORAGE_KEY);
+  return inMemoryRefreshToken;
+}
+
+export function setRefreshToken(refreshToken: string): void {
+  inMemoryRefreshToken = refreshToken;
+
+  if (!canUseBrowserStorage()) {
+    return;
+  }
+
+  window.localStorage.setItem(REFRESH_TOKEN_STORAGE_KEY, refreshToken);
+}
+
+export function clearRefreshToken(): void {
+  inMemoryRefreshToken = null;
+
+  if (!canUseBrowserStorage()) {
+    return;
+  }
+
+  window.localStorage.removeItem(REFRESH_TOKEN_STORAGE_KEY);
+}

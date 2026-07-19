@@ -37,10 +37,10 @@ export async function getCurrentUser(token?: string | null): Promise<CurrentUser
   }
 
   const resourcePath = role === "MEDIC" ? `/medics/${claims.resourceId}` : `/patients/${claims.resourceId}`;
+  // Sin token explícito: si el access token venció, apiFetch renueva con el refresh token.
   const profile = await apiFetch<ResourceProfile>(resourcePath, {
     method: "GET",
     auth: true,
-    token: accessToken,
   });
 
   return {

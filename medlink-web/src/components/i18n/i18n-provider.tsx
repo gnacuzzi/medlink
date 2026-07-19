@@ -61,7 +61,13 @@ function interpolate(template: string, params?: Record<string, string | number>)
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(() => readLocale());
+  // Arranca con el default para que SSR y primer render del cliente coincidan
+  // (evita hydration mismatch); el locale real se aplica tras montar.
+  const [locale, setLocaleState] = useState<Locale>(DEFAULT_LOCALE);
+
+  useEffect(() => {
+    setLocaleState(readLocale());
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = locale;
