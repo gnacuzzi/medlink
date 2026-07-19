@@ -425,8 +425,9 @@ public class ExamServiceImpl implements ExamService {
             }
         }
 
-        // Si se actualizó el resultResponse, enviar email al paciente
-        if (resultResponse != null && updatedExam != null && updatedExam.getPatient() != null
+        // Si se actualizó el resultResponse (a un valor no vacío), enviar email al paciente
+        final boolean commentAdded = resultResponse != null && !resultResponse.trim().isEmpty();
+        if (commentAdded && updatedExam != null && updatedExam.getPatient() != null
                 && updatedExam.getPatient().getUser() != null) {
             String patientEmail = updatedExam.getPatient().getEmail();
             String patientLocale = updatedExam.getPatient().getUser().getLocale();
@@ -436,7 +437,7 @@ public class ExamServiceImpl implements ExamService {
             } else {
                 LOGGER.warn("Could not send exam comment email - patient email not available for exam: {}", id);
             }
-        } else if (resultResponse != null) {
+        } else if (commentAdded) {
             LOGGER.warn("Could not send exam comment email - patient or user is null for exam: {}", id);
         }
 

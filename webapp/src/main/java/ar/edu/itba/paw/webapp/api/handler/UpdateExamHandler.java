@@ -52,7 +52,10 @@ public class UpdateExamHandler {
                 throw new InvalidParameterException("Invalid exam status");
             }
 
-            final String resultComment = trimToNull(requestDto.getResultComment());
+            // null = campo ausente (no tocar); "" = borrar el comentario
+            final String resultComment = requestDto.getResultComment() == null
+                    ? null
+                    : requestDto.getResultComment().trim();
             examService.update(examId, existing.getDescription(), existing.getType(), resultComment);
         } else {
             throw new ForbiddenOperationException();
@@ -125,14 +128,6 @@ public class UpdateExamHandler {
         } catch (IllegalArgumentException e) {
             return null;
         }
-    }
-
-    private String trimToNull(final String value) {
-        if (value == null) {
-            return null;
-        }
-        final String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
     }
 
     public static class ForbiddenOperationException extends RuntimeException {
