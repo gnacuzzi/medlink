@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
@@ -223,9 +224,7 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
           <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white lg:flex lg:flex-col">
             <div className="border-b border-slate-200 px-6 py-6">
               <Link className="flex items-center gap-3" href="/dashboard">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0d47a1] text-sm font-semibold text-white">
-                  M
-                </div>
+                <Image alt="Medlink logo" className="h-9 w-9" height={36} src="/logo.png" width={36} />
                 <span className="text-xl font-semibold text-slate-950">{t("common.appName")}</span>
               </Link>
             </div>
@@ -261,12 +260,12 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
               <NavLink href="/prescriptions" isActive={pathname.startsWith("/prescriptions")}>
                 {t("common.prescriptions")}
               </NavLink>
+            </nav>
+
+            <div className="space-y-1 border-t border-slate-200 px-4 py-4">
               <NavLink href="/profile" isActive={pathname.startsWith("/profile")}>
                 {t("common.profile")}
               </NavLink>
-            </nav>
-
-            <div className="border-t border-slate-200 px-4 py-4">
               <button
                 className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-red-50 hover:text-red-600"
                 onClick={handleLogout}
