@@ -313,6 +313,8 @@ function FileSection({
   selectedFileId: string | null;
   t: (key: string) => string;
 }) {
+  const { locale } = useI18n();
+
   if (files.length === 0) {
     return <p className="text-sm text-slate-500">{emptyLabel}</p>;
   }
@@ -333,7 +335,7 @@ function FileSection({
               <div>
                 <p className="text-sm font-semibold text-slate-900">{file.filename}</p>
                 <p className="mt-1 text-sm text-slate-500">
-                  {file.contentType} · {formatFileSize(file.sizeBytes, "es")}
+                  {file.contentType} · {formatFileSize(file.sizeBytes, locale)}
                 </p>
               </div>
               <div className="flex gap-2">

@@ -20,9 +20,16 @@ type I18nContextValue = {
 
 const I18nContext = createContext<I18nContextValue | null>(null);
 
+const LOCALE_STORAGE_KEY = "medlink.locale";
+
 function readLocale(): Locale {
   if (typeof window === "undefined") {
     return DEFAULT_LOCALE;
+  }
+
+  const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+  if (stored === "es" || stored === "en") {
+    return stored;
   }
 
   return window.navigator.language.toLowerCase().startsWith("en") ? "en" : "es";
@@ -65,6 +72,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       locale,
       setLocale(nextLocale) {
         setLocaleState(nextLocale);
+        if (typeof window !== "undefined") {
+          window.localStorage.setItem(LOCALE_STORAGE_KEY, nextLocale);
+        }
       },
       t(key, params) {
         const currentMessage =

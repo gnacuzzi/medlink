@@ -1,6 +1,10 @@
 import type { Messages } from "@/src/i18n/types";
 
 export const enMessages: Messages = {
+  home: {
+    redirecting: "Redirecting...",
+    redirectingDescription: "We are deciding whether to send you to the login or the authenticated dashboard.",
+  },
   notFound: {
     title: "Page not found",
     description: "The page you are looking for does not exist or was moved.",

@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 
 import { SessionProvider } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
+import { LocaleSwitcher } from "@/src/components/i18n/locale-switcher";
 import { getCurrentUser } from "@/src/lib/api/auth";
 import { ApiError } from "@/src/lib/api/http";
 import { getAccessToken } from "@/src/lib/auth/access-token";
@@ -285,6 +286,7 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
                 </div>
 
                 <div className="flex items-center gap-3">
+                  <LocaleSwitcher />
                   {currentUser ? (
                     <>
                       <div className="hidden text-right sm:block">
