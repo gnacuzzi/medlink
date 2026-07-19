@@ -1,4 +1,6 @@
-import { apiFetch } from "@/src/lib/api/http";
+import { ApiError, apiFetch } from "@/src/lib/api/http";
+import { getAccessToken } from "@/src/lib/auth/access-token";
+import { decodeTokenClaims, roleFromClaims } from "@/src/lib/auth/token-claims";
 import type { CurrentUser, TokenResponse } from "@/src/types/auth";
 
 export interface LoginPayload {
@@ -14,10 +16,42 @@ export function login(payload: LoginPayload): Promise<TokenResponse> {
   });
 }
 
-export function getCurrentUser(token?: string | null): Promise<CurrentUser> {
-  return apiFetch<CurrentUser>("/me", {
+type ResourceProfile = {
+  id: string;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+};
+
+/**
+ * No hay endpoint /me (criterio del profesor): el id y el rol salen del token en el
+ * cliente, y el perfil se pide al recurso canónico /patients/{id} o /medics/{id}.
+ */
+export async function getCurrentUser(token?: string | null): Promise<CurrentUser> {
+  const accessToken = token ?? getAccessToken();
+  const claims = decodeTokenClaims(accessToken);
+  const role = claims ? roleFromClaims(claims) : null;
+
+  if (!claims || !role) {
+    throw new ApiError("Invalid access token", 401, null);
+  }
+
+  const resourcePath = role === "MEDIC" ? `/medics/${claims.resourceId}` : `/patients/${claims.resourceId}`;
+  const profile = await apiFetch<ResourceProfile>(resourcePath, {
     method: "GET",
     auth: true,
-    token,
+    token: accessToken,
   });
+
+  return {
+    id: claims.resourceId,
+    role,
+    firstName: profile.firstName ?? "",
+    lastName: profile.lastName ?? "",
+    email: profile.email ?? claims.email,
+    links: {
+      self: resourcePath,
+      resource: resourcePath,
+    },
+  };
 }

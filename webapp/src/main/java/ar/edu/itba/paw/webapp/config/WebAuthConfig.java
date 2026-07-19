@@ -94,7 +94,6 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
                 .regexMatchers(HttpMethod.GET, "/api/prescription-requests/[0-9a-fA-F\\-]{36}").access("@accessChecks.canAccessRequestPrescriptionByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
                 .regexMatchers(HttpMethod.GET, "/api/schedules/[0-9a-fA-F\\-]{36}").access("@accessChecks.canAccessScheduleByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
                 .antMatchers("/api/files/**").authenticated()
-                .antMatchers("/api/me").authenticated()
                 .antMatchers("/api/**").authenticated()
                 .antMatchers("/register", "/register/medic", "/register/patient").anonymous()
                 .antMatchers("/request-new-password", "/reset-password/**").permitAll()
