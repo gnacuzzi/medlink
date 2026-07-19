@@ -9,6 +9,7 @@ import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.PatientFilter;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.api.handler.CreatePatientHandler;
+import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
 import ar.edu.itba.paw.webapp.api.handler.UpdatePatientHandler;
 import ar.edu.itba.paw.webapp.api.dto.CreatePatientDto;
 import ar.edu.itba.paw.webapp.api.dto.PatientDto;
@@ -31,6 +32,8 @@ import javax.ws.rs.QueryParam;
 import javax.ws.rs.core.Context;
 import javax.ws.rs.core.GenericEntity;
 import javax.ws.rs.core.MediaType;
+import javax.ws.rs.core.EntityTag;
+import javax.ws.rs.core.Request;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriBuilder;
 import javax.ws.rs.core.UriInfo;
@@ -111,14 +114,24 @@ public class PatientResource {
 
     @GET
     @Path("{id}")
-    public Response getPatient(@PathParam("id") final String id) {
+    public Response getPatient(@PathParam("id") final String id,
+                    @Context final Request request) {
         final Optional<Patient> patientOpt = findPatient(id);
 
         if (!patientOpt.isPresent()) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
 
-        return Response.ok(PatientDto.fromPatient(patientOpt.get(), uriInfo)).build();
+        final EntityTag eTag = ApiCacheSupport.eTagOf(patientOpt.get().getId(), patientOpt.get().getUpdatedAt());
+        final Response.ResponseBuilder notModified = ApiCacheSupport.preconditions(request, eTag);
+        if (notModified != null) {
+            return notModified.build();
+        }
+
+        return Response.ok(PatientDto.fromPatient(patientOpt.get(), uriInfo))
+                .tag(eTag)
+                .cacheControl(ApiCacheSupport.revalidate())
+                .build();
     }
 
     @POST

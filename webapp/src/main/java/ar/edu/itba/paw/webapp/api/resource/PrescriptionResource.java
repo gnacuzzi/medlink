@@ -3,6 +3,7 @@ package ar.edu.itba.paw.webapp.api.resource;
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.PrescriptionService;
 import ar.edu.itba.paw.webapp.api.handler.CreatePrescriptionHandler;
+import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Prescription;
 import ar.edu.itba.paw.model.PrescriptionFilter;
@@ -25,6 +26,8 @@ import javax.ws.rs.QueryParam;
 import javax.ws.rs.core.Context;
 import javax.ws.rs.core.GenericEntity;
 import javax.ws.rs.core.MediaType;
+import javax.ws.rs.core.EntityTag;
+import javax.ws.rs.core.Request;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriBuilder;
 import javax.ws.rs.core.UriInfo;
@@ -86,12 +89,22 @@ public class PrescriptionResource {
 
     @GET
     @Path("{id}")
-    public Response getPrescription(@PathParam("id") final String id) {
+    public Response getPrescription(@PathParam("id") final String id,
+                    @Context final Request request) {
         final Optional<Prescription> prescriptionOpt = findPrescription(id);
         if (!prescriptionOpt.isPresent()) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
-        return Response.ok(PrescriptionDto.fromPrescription(prescriptionOpt.get(), uriInfo)).build();
+        final EntityTag eTag = ApiCacheSupport.eTagOf(prescriptionOpt.get().getId(), prescriptionOpt.get().getUpdatedAt());
+        final Response.ResponseBuilder notModified = ApiCacheSupport.preconditions(request, eTag);
+        if (notModified != null) {
+            return notModified.build();
+        }
+
+        return Response.ok(PrescriptionDto.fromPrescription(prescriptionOpt.get(), uriInfo))
+                .tag(eTag)
+                .cacheControl(ApiCacheSupport.revalidate())
+                .build();
     }
 
     @POST

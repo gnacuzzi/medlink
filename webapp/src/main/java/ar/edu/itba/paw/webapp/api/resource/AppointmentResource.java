@@ -10,6 +10,7 @@ import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.api.exception.ApiValidationException;
+import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
 import ar.edu.itba.paw.webapp.api.dto.AppointmentAvailabilityDayDto;
 import ar.edu.itba.paw.webapp.api.dto.AppointmentDto;
 import ar.edu.itba.paw.webapp.api.dto.CreateAppointmentDto;
@@ -33,6 +34,8 @@ import javax.ws.rs.QueryParam;
 import javax.ws.rs.core.Context;
 import javax.ws.rs.core.GenericEntity;
 import javax.ws.rs.core.MediaType;
+import javax.ws.rs.core.EntityTag;
+import javax.ws.rs.core.Request;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriBuilder;
 import javax.ws.rs.core.UriInfo;
@@ -107,12 +110,22 @@ public class AppointmentResource {
 
     @GET
     @Path("{id}")
-    public Response getAppointment(@PathParam("id") final String id) {
+    public Response getAppointment(@PathParam("id") final String id,
+                    @Context final Request request) {
         final Optional<Appointment> appointmentOpt = findAppointment(id);
         if (!appointmentOpt.isPresent()) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
-        return Response.ok(AppointmentDto.fromAppointment(appointmentOpt.get(), uriInfo)).build();
+        final EntityTag eTag = ApiCacheSupport.eTagOf(appointmentOpt.get().getId(), appointmentOpt.get().getUpdatedAt());
+        final Response.ResponseBuilder notModified = ApiCacheSupport.preconditions(request, eTag);
+        if (notModified != null) {
+            return notModified.build();
+        }
+
+        return Response.ok(AppointmentDto.fromAppointment(appointmentOpt.get(), uriInfo))
+                .tag(eTag)
+                .cacheControl(ApiCacheSupport.revalidate())
+                .build();
     }
 
     @GET

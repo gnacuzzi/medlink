@@ -10,6 +10,7 @@ import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Prescription;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.api.dto.FileDto;
+import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
 import org.apache.commons.io.IOUtils;
 import org.glassfish.jersey.media.multipart.FormDataContentDisposition;
 import org.glassfish.jersey.media.multipart.FormDataParam;
@@ -29,6 +30,8 @@ import javax.ws.rs.core.GenericEntity;
 import javax.ws.rs.core.HttpHeaders;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.MediaType;
+import javax.ws.rs.core.EntityTag;
+import javax.ws.rs.core.Request;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriBuilder;
 import javax.ws.rs.core.UriInfo;
@@ -175,7 +178,8 @@ public class FileResource {
     @GET
     @Path("{id}/content")
     public Response getFileContent(@PathParam("id") final String id,
-                                   @QueryParam("download") @DefaultValue("false") final boolean download) {
+                                   @QueryParam("download") @DefaultValue("false") final boolean download,
+                                   @Context final Request request) {
         final Optional<File> fileOpt = findFile(id);
 
         if (!fileOpt.isPresent()) {
@@ -183,14 +187,30 @@ public class FileResource {
         }
 
         final File file = fileOpt.get();
+        final EntityTag eTag = ApiCacheSupport.eTagOf(file.getFile());
+        final Response.ResponseBuilder notModified = ApiCacheSupport.preconditions(request, eTag);
+        if (notModified != null) {
+            return notModified.build();
+        }
+
         final String contentType = detectContentType(file.getFilename());
         final String dispositionType = download ? "attachment" : "inline";
 
         return Response.ok(file.getFile(), contentType)
+                .tag(eTag)
+                .cacheControl(ApiCacheSupport.revalidate())
+                .lastModified(toDate(file.getUpdatedAt()))
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         dispositionType + "; filename=\"" + file.getFilename() + "\"")
                 .header(HttpHeaders.CONTENT_LENGTH, file.getFile().length)
                 .build();
+    }
+
+    private java.util.Date toDate(final java.time.LocalDateTime value) {
+        if (value == null) {
+            return null;
+        }
+        return java.util.Date.from(value.atZone(java.time.ZoneId.systemDefault()).toInstant());
     }
 
     private Optional<File> findFile(final String id) {

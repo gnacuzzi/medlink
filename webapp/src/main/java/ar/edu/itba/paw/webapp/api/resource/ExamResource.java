@@ -8,6 +8,7 @@ import ar.edu.itba.paw.model.ExamStatus;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.api.handler.CreateExamHandler;
+import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
 import ar.edu.itba.paw.webapp.api.handler.UpdateExamHandler;
 import ar.edu.itba.paw.webapp.api.dto.CreateExamDto;
 import ar.edu.itba.paw.webapp.api.dto.ExamDto;
@@ -29,6 +30,8 @@ import javax.ws.rs.QueryParam;
 import javax.ws.rs.core.Context;
 import javax.ws.rs.core.GenericEntity;
 import javax.ws.rs.core.MediaType;
+import javax.ws.rs.core.EntityTag;
+import javax.ws.rs.core.Request;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriBuilder;
 import javax.ws.rs.core.UriInfo;
@@ -94,12 +97,22 @@ public class ExamResource {
 
     @GET
     @Path("{id}")
-    public Response getExam(@PathParam("id") final String id) {
+    public Response getExam(@PathParam("id") final String id,
+                    @Context final Request request) {
         final Optional<Exam> examOpt = findExam(id);
         if (!examOpt.isPresent()) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
-        return Response.ok(ExamDto.fromExam(examOpt.get(), uriInfo)).build();
+        final EntityTag eTag = ApiCacheSupport.eTagOf(examOpt.get().getId(), examOpt.get().getUpdatedAt());
+        final Response.ResponseBuilder notModified = ApiCacheSupport.preconditions(request, eTag);
+        if (notModified != null) {
+            return notModified.build();
+        }
+
+        return Response.ok(ExamDto.fromExam(examOpt.get(), uriInfo))
+                .tag(eTag)
+                .cacheControl(ApiCacheSupport.revalidate())
+                .build();
     }
 
     @POST
