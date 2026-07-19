@@ -63,13 +63,15 @@ export function ExamsPage() {
       return;
     }
 
+    const role = currentUser.role;
+    const resourceHref = currentUser.links.resource;
     let cancelled = false;
 
     async function loadPage() {
       setIsLoading(true);
 
       try {
-        const context = await resolveCurrentExamContext(currentUser.links.resource, currentUser.role);
+        const context = await resolveCurrentExamContext(resourceHref, role);
         const result = await listExams({
           page,
           pageSize: 10,
@@ -78,13 +80,13 @@ export function ExamsPage() {
         });
 
         const hrefs =
-          currentUser.role === "PATIENT"
+          role === "PATIENT"
             ? result.items.map((item) => item.links.medic).filter(Boolean) as string[]
             : result.items.map((item) => item.links.patient).filter(Boolean) as string[];
 
-        const related = await fetchManyByHref(
+        const related = await fetchManyByHref<Medic | Patient>(
           hrefs,
-          currentUser.role === "PATIENT" ? getMedic : getPatient,
+          (role === "PATIENT" ? getMedic : getPatient) as (href: string) => Promise<Medic | Patient>,
         );
 
         if (cancelled) {
@@ -184,7 +186,7 @@ export function ExamsPage() {
 
                 <Link
                   className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-                  href={`/exams/${exam.id}`}
+                  href={`/exams/detail?id=${exam.id}`}
                 >
                   {t("examsPage.viewDetails")}
                 </Link>

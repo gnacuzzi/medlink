@@ -90,7 +90,7 @@ export function UploadExamResultsPage({ examId }: { examId: string }) {
       await updateExam(exam.id, {
         resultFileIds: uploadedFiles.map((file) => file.id),
       });
-      router.push(`/exams/${exam.id}`);
+      router.push(`/exams/detail?id=${exam.id}`);
     } catch (error) {
       const nextFieldErrors = getApiFieldErrors(error);
       if (Object.keys(nextFieldErrors).length > 0) {
@@ -159,7 +159,7 @@ export function UploadExamResultsPage({ examId }: { examId: string }) {
       </SectionCard>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
-        <SecondaryLink href={`/exams/${exam?.id ?? examId}`}>{t("examUpload.cancel")}</SecondaryLink>
+        <SecondaryLink href={`/exams/detail?id=${exam?.id ?? examId}`}>{t("examUpload.cancel")}</SecondaryLink>
         <button
           className="inline-flex items-center justify-center rounded-xl bg-[#0d47a1] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#1565c0] disabled:cursor-not-allowed disabled:opacity-60"
           disabled={isSubmitting}

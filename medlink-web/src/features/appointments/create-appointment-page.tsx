@@ -87,6 +87,7 @@ export function CreateAppointmentPage() {
       return;
     }
 
+    const resourceHref = currentUser.links.resource;
     let cancelled = false;
 
     async function bootstrap() {
@@ -94,7 +95,7 @@ export function CreateAppointmentPage() {
 
       try {
         if (isPatient) {
-          const patient = await getCurrentPatient(currentUser.links.resource);
+          const patient = await getCurrentPatient(resourceHref);
           const medic = initialMedicId ? await getMedic(initialMedicId) : null;
 
           if (cancelled) {
@@ -105,7 +106,7 @@ export function CreateAppointmentPage() {
           setSelectedPatient(patient);
           setSelectedMedic(medic);
         } else {
-          const medic = await getCurrentMedic(currentUser.links.resource);
+          const medic = await getCurrentMedic(resourceHref);
           const patient = initialPatientId ? await getPatient(initialPatientId) : null;
 
           if (cancelled) {
@@ -148,6 +149,8 @@ export function CreateAppointmentPage() {
       return;
     }
 
+    const medicIdValue: string = medicId;
+    const patientIdValue: string = patientId;
     let cancelled = false;
 
     async function loadAvailability() {
@@ -156,8 +159,8 @@ export function CreateAppointmentPage() {
       try {
         const from = new Date().toISOString().slice(0, 10);
         const [nextSchedules, nextAvailability] = await Promise.all([
-          listSchedules(medicId),
-          listAppointmentAvailability({ medicId, patientId, from, days: 15 }),
+          listSchedules(medicIdValue),
+          listAppointmentAvailability({ medicId: medicIdValue, patientId: patientIdValue, from, days: 15 }),
         ]);
 
         if (cancelled) {
@@ -349,7 +352,7 @@ export function CreateAppointmentPage() {
         reason: form.reason.trim(),
       });
 
-      router.push(`/appointments/${created.id}?created=1`);
+      router.push(`/appointments/detail?id=${created.id}&created=1`);
       router.refresh();
     } catch (error) {
       const nextFieldErrors = getApiFieldErrors(error);

@@ -93,12 +93,14 @@ export function PatientsPage() {
       return;
     }
 
-    if (!currentUser.links.resource) {
+    if (!currentUser?.links.resource) {
       setIsLoading(false);
       setErrorMessage(t("patientsPage.unavailableDescription"));
       return;
     }
 
+    const role = currentUser.role;
+    const resourceHref = currentUser.links.resource;
     let cancelled = false;
 
     async function loadPage() {
@@ -108,7 +110,7 @@ export function PatientsPage() {
         let medicId: string | undefined;
 
         if (viewMode === "MINE") {
-          const medic = await getCurrentMedic(currentUser.links.resource);
+          const medic = await getCurrentMedic(resourceHref);
           medicId = medic.id;
         }
 
@@ -194,7 +196,7 @@ export function PatientsPage() {
               </div>
               <Link
                 className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-                href={`/patients/${patient.id}`}
+                href={`/patients/detail?id=${patient.id}`}
               >
                 {t("patientsPage.viewDetails")}
               </Link>

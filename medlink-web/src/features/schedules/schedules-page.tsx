@@ -52,13 +52,15 @@ export function SchedulesPage() {
       return;
     }
 
+    const role = currentUser.role;
+    const resourceHref = currentUser.links.resource;
     let cancelled = false;
 
     async function load() {
       setIsLoading(true);
 
       try {
-        const currentMedic = await getCurrentMedic(currentUser.links.resource);
+        const currentMedic = await getCurrentMedic(resourceHref);
         const currentSchedules = await listSchedules(currentMedic.id);
 
         if (cancelled) {

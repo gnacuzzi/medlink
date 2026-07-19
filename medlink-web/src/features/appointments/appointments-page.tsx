@@ -30,6 +30,8 @@ export function AppointmentsPage() {
       return;
     }
 
+    const role = currentUser.role;
+    const resourceHref = currentUser.links.resource;
     let cancelled = false;
 
     async function load() {
@@ -39,11 +41,11 @@ export function AppointmentsPage() {
         let patientId: string | undefined;
         let medicId: string | undefined;
 
-        if (currentUser.role === "PATIENT") {
-          const patient = await getCurrentPatient(currentUser.links.resource);
+        if (role === "PATIENT") {
+          const patient = await getCurrentPatient(resourceHref);
           patientId = patient.id;
-        } else if (currentUser.role === "MEDIC") {
-          const medic = await getCurrentMedic(currentUser.links.resource);
+        } else if (role === "MEDIC") {
+          const medic = await getCurrentMedic(resourceHref);
           medicId = medic.id;
         } else {
           throw new Error("Unsupported role");
@@ -140,7 +142,7 @@ export function AppointmentsPage() {
               </div>
               <Link
                 className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-                href={`/appointments/${appointment.id}`}
+                href={`/appointments/detail?id=${appointment.id}`}
               >
                 {t("appointmentsPage.viewDetails")}
               </Link>

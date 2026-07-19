@@ -305,7 +305,7 @@ function MedicCard({
         </div>
         <Link
           className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-          href={`/medics/${medic.id}`}
+          href={`/medics/detail?id=${medic.id}`}
         >
           {viewLabel}
         </Link>

@@ -64,12 +64,13 @@ export function ProfilePanel() {
       return;
     }
 
+    const resourceHref = currentUser.links.resource;
     let isMounted = true;
 
     async function loadProfile() {
       try {
-        if (currentUser.role === "PATIENT") {
-          const nextPatient = await getCurrentPatient(currentUser.links.resource);
+        if (currentUser?.role === "PATIENT") {
+          const nextPatient = await getCurrentPatient(resourceHref);
           if (!isMounted) {
             return;
           }
@@ -86,7 +87,7 @@ export function ProfilePanel() {
           setMedic(null);
           setMedicForm(null);
         } else {
-          const nextMedic = await getCurrentMedic(currentUser.links.resource);
+          const nextMedic = await getCurrentMedic(resourceHref);
           if (!isMounted) {
             return;
           }

@@ -63,7 +63,7 @@ export function getApiFieldErrors(error: unknown): ApiFieldErrors {
   }
 
   if (payload.fieldErrors && !Array.isArray(payload.fieldErrors)) {
-    return payload.fieldErrors;
+    return payload.fieldErrors as ApiFieldErrors;
   }
 
   if (Array.isArray(payload.errors)) {

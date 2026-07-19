@@ -139,7 +139,7 @@ export function MedicDetailPage({ medicId }: { medicId: string }) {
                     <p className="text-sm font-semibold text-slate-900">{exam.type}</p>
                     <p className="mt-1 text-sm text-slate-600">{exam.description}</p>
                   </div>
-                  <Link className="text-sm font-medium text-[#0d47a1] hover:text-[#1565c0]" href={`/exams/${exam.id}`}>
+                  <Link className="text-sm font-medium text-[#0d47a1] hover:text-[#1565c0]" href={`/exams/detail?id=${exam.id}`}>
                     {t("medicDetail.viewDetails")}
                   </Link>
                 </div>
@@ -161,7 +161,7 @@ export function MedicDetailPage({ medicId }: { medicId: string }) {
                     <p className="text-sm font-semibold text-slate-900">{prescription.frequency}</p>
                     <p className="mt-1 text-sm text-slate-600">{prescription.description}</p>
                   </div>
-                  <Link className="text-sm font-medium text-[#0d47a1] hover:text-[#1565c0]" href={`/prescriptions/${prescription.id}`}>
+                  <Link className="text-sm font-medium text-[#0d47a1] hover:text-[#1565c0]" href={`/prescriptions/detail?id=${prescription.id}`}>
                     {t("medicDetail.viewDetails")}
                   </Link>
                 </div>

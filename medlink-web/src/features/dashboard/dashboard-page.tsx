@@ -58,14 +58,16 @@ export function DashboardPage() {
       return;
     }
 
+    const role = currentUser.role;
+    const resourceHref = currentUser.links.resource;
     let cancelled = false;
 
     async function loadDashboard() {
       setIsLoading(true);
 
       try {
-        if (currentUser.role === "MEDIC") {
-          const medic = await getCurrentMedic(currentUser.links.resource);
+        if (role === "MEDIC") {
+          const medic = await getCurrentMedic(resourceHref);
           const [stats, appointmentsResult, examsResult, schedules] = await Promise.all([
             getMedicStats(medic.id),
             listAppointments({ medicId: medic.id, page: 1, pageSize: 3, status: "SCHEDULED" }),
@@ -84,8 +86,8 @@ export function DashboardPage() {
           setExams(examsResult.items.filter((item) => item.status !== "COMPLETED").slice(0, 3));
           setCounterparts(related);
           setScheduleCount(schedules.length);
-        } else if (currentUser.role === "PATIENT") {
-          const patient = await getCurrentPatient(currentUser.links.resource);
+        } else if (role === "PATIENT") {
+          const patient = await getCurrentPatient(resourceHref);
           const [stats, appointmentsResult, examsResult] = await Promise.all([
             getPatientStats(patient.id),
             listAppointments({ patientId: patient.id, page: 1, pageSize: 3, status: "SCHEDULED" }),
@@ -206,7 +208,7 @@ export function DashboardPage() {
                         {isMedic ? t("appointmentsPage.patientLabel", { name: appointment.patientName ?? "-" }) : t("appointmentsPage.medicLabel", { name: appointment.medicName ?? "-" })}
                       </p>
                     </div>
-                    <Link className="text-sm font-medium text-[#0d47a1] hover:text-[#1565c0]" href={`/appointments/${appointment.id}`}>
+                    <Link className="text-sm font-medium text-[#0d47a1] hover:text-[#1565c0]" href={`/appointments/detail?id=${appointment.id}`}>
                       {t("dashboard.viewDetails")}
                     </Link>
                   </div>
@@ -249,7 +251,7 @@ export function DashboardPage() {
                           {isMedic ? t("appointmentsPage.patientLabel", { name: relatedName }) : t("appointmentsPage.medicLabel", { name: relatedName })}
                         </p>
                       </div>
-                      <Link className="text-sm font-medium text-[#0d47a1] hover:text-[#1565c0]" href={`/exams/${exam.id}`}>
+                      <Link className="text-sm font-medium text-[#0d47a1] hover:text-[#1565c0]" href={`/exams/detail?id=${exam.id}`}>
                         {t("dashboard.viewDetails")}
                       </Link>
                     </div>

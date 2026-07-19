@@ -190,7 +190,7 @@ export function ExamDetailPage({ examId }: { examId: string }) {
           {canUploadResults ? (
             <Link
               className="inline-flex items-center justify-center rounded-xl bg-[#0d47a1] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#1565c0]"
-              href={`/exams/${exam.id}/upload`}
+              href={`/exams/upload?id=${exam.id}`}
             >
               {t("examDetail.uploadResults")}
             </Link>
@@ -198,7 +198,7 @@ export function ExamDetailPage({ examId }: { examId: string }) {
           {canComment ? (
             <Link
               className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-              href={`/exams/${exam.id}/comment`}
+              href={`/exams/comment?id=${exam.id}`}
             >
               {exam.resultResponse ? t("examDetail.updateComment") : t("examDetail.addComment")}
             </Link>

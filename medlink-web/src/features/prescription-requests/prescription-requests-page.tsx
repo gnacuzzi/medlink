@@ -36,6 +36,8 @@ export function PrescriptionRequestsPage() {
       return;
     }
 
+    const role = currentUser.role;
+    const resourceHref = currentUser.links.resource;
     let cancelled = false;
 
     async function load() {
@@ -45,11 +47,11 @@ export function PrescriptionRequestsPage() {
         let patientId: string | undefined;
         let medicId: string | undefined;
 
-        if (currentUser.role === "PATIENT") {
-          const patient = await getCurrentPatient(currentUser.links.resource);
+        if (role === "PATIENT") {
+          const patient = await getCurrentPatient(resourceHref);
           patientId = patient.id;
-        } else if (currentUser.role === "MEDIC") {
-          const medic = await getCurrentMedic(currentUser.links.resource);
+        } else if (role === "MEDIC") {
+          const medic = await getCurrentMedic(resourceHref);
           medicId = medic.id;
         } else {
           throw new Error("Unsupported role");
@@ -241,7 +243,7 @@ function RequestCard({
         </div>
         <Link
           className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-          href={`/prescription-requests/${request.id}`}
+          href={`/prescription-requests/detail?id=${request.id}`}
         >
           {t("prescriptionRequestsPage.viewDetails")}
         </Link>

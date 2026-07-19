@@ -88,7 +88,7 @@ export function CreatePrescriptionRequestPage() {
         oldPrescriptionId,
         patientReason: patientReason.trim(),
       });
-      router.push(`/prescription-requests/${created.id}?created=1`);
+      router.push(`/prescription-requests/detail?id=${created.id}&created=1`);
     } catch (error) {
       const nextFieldErrors = getApiFieldErrors(error);
       setFieldErrors(nextFieldErrors);

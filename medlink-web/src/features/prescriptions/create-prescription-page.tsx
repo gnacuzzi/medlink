@@ -81,17 +81,19 @@ export function CreatePrescriptionPage() {
       return;
     }
 
-    if (!currentUser.links.resource) {
+    if (!currentUser?.links.resource) {
       setIsLoading(false);
       setErrorMessage(t("prescriptionForm.unavailableDescription"));
       return;
     }
 
+    const role = currentUser.role;
+    const resourceHref = currentUser.links.resource;
     let cancelled = false;
 
     async function loadForm() {
       try {
-        const nextMedic = await getCurrentMedic(currentUser.links.resource);
+        const nextMedic = await getCurrentMedic(resourceHref);
         const [nextPatients, nextAppointment] = await Promise.all([
           listMedicPatients(nextMedic.id),
           appointmentId ? getAppointment(appointmentId) : Promise.resolve(null),
@@ -171,7 +173,7 @@ export function CreatePrescriptionPage() {
         patientId: form.patientId || undefined,
       });
 
-      router.push(`/prescriptions/${created.id}?created=1`);
+      router.push(`/prescriptions/detail?id=${created.id}&created=1`);
     } catch (error) {
       const nextFieldErrors = getApiFieldErrors(error);
       if (Object.keys(nextFieldErrors).length > 0) {

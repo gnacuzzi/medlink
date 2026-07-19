@@ -1,12 +1,13 @@
 "use client";
 
+import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { LoginForm } from "@/src/components/auth/login-form";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { LocaleSwitcher } from "@/src/components/i18n/locale-switcher";
 
-export default function LoginPage() {
+function LoginPageContent() {
   const { t } = useI18n();
   const searchParams = useSearchParams();
   const registrationMessage =
@@ -37,5 +38,13 @@ export default function LoginPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense>
+      <LoginPageContent />
+    </Suspense>
   );
 }

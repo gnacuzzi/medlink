@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+
 import { AuthenticatedShell } from "@/src/components/auth/authenticated-shell";
 
 export default function AuthenticatedLayout({
@@ -5,5 +7,9 @@ export default function AuthenticatedLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  return <AuthenticatedShell>{children}</AuthenticatedShell>;
+  return (
+    <Suspense>
+      <AuthenticatedShell>{children}</AuthenticatedShell>
+    </Suspense>
+  );
 }
