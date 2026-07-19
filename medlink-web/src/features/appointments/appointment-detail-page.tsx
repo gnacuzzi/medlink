@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
@@ -20,6 +20,7 @@ import { FeedbackBanner, PageStatusCard, PrimaryLink, SectionCard, formatDateTim
 
 export function AppointmentDetailPage({ appointmentId }: { appointmentId: string }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const currentUser = useCurrentUser();
   const { locale, t } = useI18n();
   const [appointment, setAppointment] = useState<Appointment | null>(null);
@@ -141,7 +142,7 @@ export function AppointmentDetailPage({ appointmentId }: { appointmentId: string
         </div>
       </div>
 
-      <FeedbackBanner errorMessage={errorMessage} />
+      <FeedbackBanner errorMessage={errorMessage} successMessage={searchParams.get("created") ? t("common.createdSuccess") : null} />
 
       <SectionCard title={formatDateTime(appointment.appointmentAt, locale)}>
         <div className="grid gap-4 md:grid-cols-2">

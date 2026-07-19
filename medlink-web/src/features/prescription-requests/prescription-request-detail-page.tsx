@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
@@ -34,6 +34,7 @@ type ApprovalFormState = {
 
 export function PrescriptionRequestDetailPage({ requestId }: { requestId: string }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const currentUser = useCurrentUser();
   const { locale, t } = useI18n();
   const [request, setRequest] = useState<RequestPrescription | null>(null);
@@ -239,7 +240,7 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
         ) : null}
       </div>
 
-      <FeedbackBanner errorMessage={errorMessage} />
+      <FeedbackBanner errorMessage={errorMessage} successMessage={searchParams.get("created") ? t("common.createdSuccess") : null} />
 
       <SectionCard title={oldPrescription?.description ?? t("prescriptionRequestDetail.requestTitle")}>
         <div className="grid gap-4 md:grid-cols-2">

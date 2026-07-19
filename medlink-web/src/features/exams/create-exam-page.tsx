@@ -145,7 +145,7 @@ export function CreateExamPage() {
         orderFileIds: uploadedFiles.map((file) => file.id),
       });
 
-      router.push(`/exams/${created.id}`);
+      router.push(`/exams/${created.id}?created=1`);
     } catch (error) {
       const nextFieldErrors = getApiFieldErrors(error);
       if (Object.keys(nextFieldErrors).length > 0) {

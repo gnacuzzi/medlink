@@ -1,7 +1,19 @@
 import type { Messages } from "@/src/i18n/types";
 
 export const esMessages: Messages = {
+  notFound: {
+    title: "Página no encontrada",
+    description: "La página que buscás no existe o fue movida.",
+    backHome: "Volver al inicio",
+  },
+  errorPage: {
+    title: "Algo salió mal",
+    description: "Ocurrió un error inesperado. Podés reintentar o volver al inicio.",
+    retry: "Reintentar",
+    backHome: "Volver al inicio",
+  },
   common: {
+    createdSuccess: "Creado con éxito.",
     appName: "Medlink",
     appointments: "Turnos",
     home: "Home",

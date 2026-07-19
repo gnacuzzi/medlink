@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -21,6 +22,7 @@ import type { Patient } from "@/src/types/patient";
 import type { Prescription } from "@/src/types/prescription";
 
 import {
+  FeedbackBanner,
   PageStatusCard,
   SectionCard,
   formatDateTime,
@@ -39,6 +41,7 @@ function isPreviewable(contentType: string) {
 
 export function PrescriptionDetailPage({ prescriptionId }: { prescriptionId: string }) {
   const currentUser = useCurrentUser();
+  const searchParams = useSearchParams();
   const { locale, t } = useI18n();
   const [prescription, setPrescription] = useState<Prescription | null>(null);
   const [patient, setPatient] = useState<Patient | null>(null);
@@ -186,6 +189,7 @@ export function PrescriptionDetailPage({ prescriptionId }: { prescriptionId: str
 
   return (
     <div className="grid gap-6">
+      <FeedbackBanner errorMessage={null} successMessage={searchParams.get("created") ? t("common.createdSuccess") : null} />
       <div className="flex items-center justify-between gap-3">
         <Link className="text-sm font-medium text-[#0d47a1] hover:text-[#1565c0]" href="/prescriptions">
           {t("prescriptionDetail.back")}

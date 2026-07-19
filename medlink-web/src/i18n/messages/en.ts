@@ -1,7 +1,19 @@
 import type { Messages } from "@/src/i18n/types";
 
 export const enMessages: Messages = {
+  notFound: {
+    title: "Page not found",
+    description: "The page you are looking for does not exist or was moved.",
+    backHome: "Back to home",
+  },
+  errorPage: {
+    title: "Something went wrong",
+    description: "An unexpected error occurred. You can retry or go back home.",
+    retry: "Retry",
+    backHome: "Back to home",
+  },
   common: {
+    createdSuccess: "Created successfully.",
     appName: "Medlink",
     appointments: "Appointments",
     home: "Home",

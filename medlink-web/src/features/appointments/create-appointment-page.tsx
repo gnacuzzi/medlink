@@ -349,7 +349,7 @@ export function CreateAppointmentPage() {
         reason: form.reason.trim(),
       });
 
-      router.push(`/appointments/${created.id}`);
+      router.push(`/appointments/${created.id}?created=1`);
       router.refresh();
     } catch (error) {
       const nextFieldErrors = getApiFieldErrors(error);

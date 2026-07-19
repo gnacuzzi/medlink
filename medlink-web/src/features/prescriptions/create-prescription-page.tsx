@@ -171,7 +171,7 @@ export function CreatePrescriptionPage() {
         patientId: form.patientId || undefined,
       });
 
-      router.push(`/prescriptions/${created.id}`);
+      router.push(`/prescriptions/${created.id}?created=1`);
     } catch (error) {
       const nextFieldErrors = getApiFieldErrors(error);
       if (Object.keys(nextFieldErrors).length > 0) {

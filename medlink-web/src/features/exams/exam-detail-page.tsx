@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
@@ -14,7 +15,7 @@ import type { StoredFile } from "@/src/types/file";
 import type { Medic } from "@/src/types/medic";
 import type { Patient } from "@/src/types/patient";
 
-import { PageStatusCard, SectionCard, formatDateTime, formatFileSize } from "@/src/features/prescriptions/ui";
+import { FeedbackBanner, PageStatusCard, SectionCard, formatDateTime, formatFileSize } from "@/src/features/prescriptions/ui";
 
 function isPreviewable(contentType: string) {
   return contentType === "application/pdf" || contentType.startsWith("image/");
@@ -44,6 +45,7 @@ function getStatusCopy(status: string | null, role: string | undefined, t: (key:
 
 export function ExamDetailPage({ examId }: { examId: string }) {
   const currentUser = useCurrentUser();
+  const searchParams = useSearchParams();
   const { locale, t } = useI18n();
   const [exam, setExam] = useState<Exam | null>(null);
   const [patient, setPatient] = useState<Patient | null>(null);
@@ -179,6 +181,7 @@ export function ExamDetailPage({ examId }: { examId: string }) {
 
   return (
     <div className="grid gap-6">
+      <FeedbackBanner errorMessage={null} successMessage={searchParams.get("created") ? t("common.createdSuccess") : null} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Link className="text-sm font-medium text-[#0d47a1] hover:text-[#1565c0]" href="/exams">
           {t("examDetail.back")}
