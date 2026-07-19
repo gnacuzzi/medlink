@@ -13,6 +13,7 @@ import type { Medic } from "@/src/types/medic";
 import type { Patient } from "@/src/types/patient";
 
 import { EmptyState, PageStatusCard, PrimaryLink, SectionCard } from "@/src/features/prescriptions/ui";
+import { enumFromSearchParams, pageFromSearchParams, useUrlListState } from "@/src/lib/hooks/use-url-list-state";
 
 type RelatedMap = Map<string, Medic | Patient>;
 
@@ -48,7 +49,8 @@ function getStatusCopy(status: string | null, role: string | undefined, t: (key:
 export function ExamsPage() {
   const currentUser = useCurrentUser();
   const { t } = useI18n();
-  const [page, setPage] = useState(1);
+  const { searchParams, setParams } = useUrlListState();
+  const page = pageFromSearchParams(searchParams);
   const [exams, setExams] = useState<PaginatedCollection<Exam> | null>(null);
   const [counterparts, setCounterparts] = useState<RelatedMap>(new Map());
   const [isLoading, setIsLoading] = useState(true);
@@ -196,7 +198,7 @@ export function ExamsPage() {
         <button
           className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           disabled={!exams.hasPrevious}
-          onClick={() => setPage((current) => Math.max(1, current - 1))}
+          onClick={() => setParams({ page: Math.max(1, page - 1) })}
           type="button"
         >
           {t("examsPage.previous")}
@@ -210,7 +212,7 @@ export function ExamsPage() {
         <button
           className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           disabled={!exams.hasNext}
-          onClick={() => setPage((current) => current + 1)}
+          onClick={() => setParams({ page: page + 1 })}
           type="button"
         >
           {t("examsPage.next")}

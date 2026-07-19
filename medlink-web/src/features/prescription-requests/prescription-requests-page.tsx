@@ -13,14 +13,16 @@ import type { Patient } from "@/src/types/patient";
 import type { RequestPrescription } from "@/src/types/request-prescription";
 
 import { EmptyState, PageStatusCard, SectionCard, formatDateTime } from "@/src/features/prescriptions/ui";
+import { enumFromSearchParams, pageFromSearchParams, useUrlListState } from "@/src/lib/hooks/use-url-list-state";
 
 type ViewMode = "PENDING" | "COMPLETED";
 
 export function PrescriptionRequestsPage() {
   const currentUser = useCurrentUser();
   const { locale, t } = useI18n();
-  const [viewMode, setViewMode] = useState<ViewMode>("PENDING");
-  const [page, setPage] = useState(1);
+  const { searchParams, setParams } = useUrlListState();
+  const page = pageFromSearchParams(searchParams);
+  const viewMode = enumFromSearchParams(searchParams, "view", ["PENDING", "COMPLETED"] as const, "PENDING");
   const [requests, setRequests] = useState<Awaited<ReturnType<typeof listPrescriptionRequests>> | null>(null);
   const [relatedPatients, setRelatedPatients] = useState<Map<string, Patient>>(new Map());
   const [relatedMedics, setRelatedMedics] = useState<Map<string, Medic>>(new Map());
@@ -96,8 +98,7 @@ export function PrescriptionRequestsPage() {
   }, [currentUser, page, t, viewMode]);
 
   function changeViewMode(nextMode: ViewMode) {
-    setViewMode(nextMode);
-    setPage(1);
+    setParams({ view: nextMode, page: 1 });
   }
 
   if (isLoading) {
@@ -163,7 +164,7 @@ export function PrescriptionRequestsPage() {
         <button
           className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           disabled={!requests.hasPrevious}
-          onClick={() => setPage((current) => Math.max(1, current - 1))}
+          onClick={() => setParams({ page: Math.max(1, page - 1) })}
           type="button"
         >
           {t("prescriptionRequestsPage.previous")}
@@ -174,7 +175,7 @@ export function PrescriptionRequestsPage() {
         <button
           className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           disabled={!requests.hasNext}
-          onClick={() => setPage((current) => current + 1)}
+          onClick={() => setParams({ page: page + 1 })}
           type="button"
         >
           {t("prescriptionRequestsPage.next")}

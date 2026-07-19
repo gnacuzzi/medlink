@@ -11,6 +11,7 @@ import { apiFetchResponse } from "@/src/lib/api/http";
 import type { Patient } from "@/src/types/patient";
 
 import { EmptyState, PageStatusCard, SectionCard } from "@/src/features/prescriptions/ui";
+import { enumFromSearchParams, pageFromSearchParams, useUrlListState } from "@/src/lib/hooks/use-url-list-state";
 
 type PaginatedPatients = {
   items: Patient[];
@@ -78,8 +79,9 @@ async function listPatients(medicId: string | undefined, page: number) {
 export function PatientsPage() {
   const currentUser = useCurrentUser();
   const { t } = useI18n();
-  const [page, setPage] = useState(1);
-  const [viewMode, setViewMode] = useState<ViewMode>("MINE");
+  const { searchParams, setParams } = useUrlListState();
+  const page = pageFromSearchParams(searchParams);
+  const viewMode = enumFromSearchParams(searchParams, "view", ["MINE", "ALL"] as const, "MINE");
   const [patients, setPatients] = useState<PaginatedPatients | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -135,8 +137,7 @@ export function PatientsPage() {
   }, [currentUser, page, t, viewMode]);
 
   function changeViewMode(nextMode: ViewMode) {
-    setViewMode(nextMode);
-    setPage(1);
+    setParams({ view: nextMode, page: 1 });
   }
 
   if (isLoading) {
@@ -206,7 +207,7 @@ export function PatientsPage() {
         <button
           className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           disabled={!patients.hasPrevious}
-          onClick={() => setPage((current) => Math.max(1, current - 1))}
+          onClick={() => setParams({ page: Math.max(1, page - 1) })}
           type="button"
         >
           {t("patientsPage.previous")}
@@ -217,7 +218,7 @@ export function PatientsPage() {
         <button
           className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           disabled={!patients.hasNext}
-          onClick={() => setPage((current) => current + 1)}
+          onClick={() => setParams({ page: page + 1 })}
           type="button"
         >
           {t("patientsPage.next")}

@@ -10,6 +10,7 @@ import { listMedics } from "@/src/lib/api/medics";
 import type { Medic } from "@/src/types/medic";
 
 import { PageStatusCard, SectionCard } from "@/src/features/prescriptions/ui";
+import { enumFromSearchParams, pageFromSearchParams, useUrlListState } from "@/src/lib/hooks/use-url-list-state";
 
 type SearchDraft = {
   specialty: string;
@@ -20,10 +21,11 @@ type ViewMode = "MINE" | "ALL";
 export function MedicsPage() {
   const currentUser = useCurrentUser();
   const { t } = useI18n();
-  const [page, setPage] = useState(1);
-  const [specialty, setSpecialty] = useState("");
-  const [viewMode, setViewMode] = useState<ViewMode>("MINE");
-  const [searchDraft, setSearchDraft] = useState<SearchDraft>({ specialty: "" });
+  const { searchParams, setParams } = useUrlListState();
+  const page = pageFromSearchParams(searchParams);
+  const viewMode = enumFromSearchParams(searchParams, "view", ["MINE", "ALL"] as const, "MINE");
+  const specialty = searchParams.get("specialty") ?? "";
+  const [searchDraft, setSearchDraft] = useState<SearchDraft>({ specialty });
   const [medics, setMedics] = useState<Awaited<ReturnType<typeof listMedics>> | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -84,19 +86,16 @@ export function MedicsPage() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setPage(1);
-    setSpecialty(searchDraft.specialty.trim());
+    setParams({ specialty: searchDraft.specialty.trim(), page: 1 });
   }
 
   function clearFilters() {
     setSearchDraft({ specialty: "" });
-    setSpecialty("");
-    setPage(1);
+    setParams({ specialty: null, page: 1 });
   }
 
   function changeViewMode(nextMode: ViewMode) {
-    setViewMode(nextMode);
-    setPage(1);
+    setParams({ view: nextMode, page: 1 });
   }
 
   if (isLoading) {
@@ -190,7 +189,7 @@ export function MedicsPage() {
         <button
           className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           disabled={!medics.hasPrevious}
-          onClick={() => setPage((current) => Math.max(1, current - 1))}
+          onClick={() => setParams({ page: Math.max(1, page - 1) })}
           type="button"
         >
           {t("medicsPage.previous")}
@@ -201,7 +200,7 @@ export function MedicsPage() {
         <button
           className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           disabled={!medics.hasNext}
-          onClick={() => setPage((current) => current + 1)}
+          onClick={() => setParams({ page: page + 1 })}
           type="button"
         >
           {t("medicsPage.next")}
