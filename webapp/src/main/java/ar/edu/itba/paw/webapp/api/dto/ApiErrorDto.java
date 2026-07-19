@@ -7,14 +7,21 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * RFC 7807 problem details body ({@code application/problem+json}).
+ * {@code errors} es un extension member con los errores por campo.
+ */
 @XmlRootElement
 @XmlAccessorType(XmlAccessType.FIELD)
 public class ApiErrorDto {
 
-    private int status;
+    public static final String DEFAULT_TYPE = "about:blank";
+
+    private String type = DEFAULT_TYPE;
     private String title;
+    private int status;
     private String detail;
-    private Map<String, String> fieldErrors;
+    private String instance;
     private List<ApiFieldErrorDto> errors;
 
     public ApiErrorDto() {
@@ -34,7 +41,6 @@ public class ApiErrorDto {
                                  final String detail,
                                  final Map<String, String> fieldErrors) {
         final ApiErrorDto dto = of(status, title, detail);
-        dto.fieldErrors = fieldErrors;
         if (fieldErrors != null) {
             dto.errors = fieldErrors.entrySet().stream()
                     .map(entry -> ApiFieldErrorDto.of(entry.getKey(), entry.getValue()))
@@ -43,20 +49,29 @@ public class ApiErrorDto {
         return dto;
     }
 
-    public int getStatus() {
-        return status;
+    public ApiErrorDto withInstance(final String instance) {
+        this.instance = instance;
+        return this;
+    }
+
+    public String getType() {
+        return type;
     }
 
     public String getTitle() {
         return title;
     }
 
+    public int getStatus() {
+        return status;
+    }
+
     public String getDetail() {
         return detail;
     }
 
-    public Map<String, String> getFieldErrors() {
-        return fieldErrors;
+    public String getInstance() {
+        return instance;
     }
 
     public List<ApiFieldErrorDto> getErrors() {

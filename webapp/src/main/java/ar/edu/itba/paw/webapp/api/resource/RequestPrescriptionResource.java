@@ -11,13 +11,12 @@ import ar.edu.itba.paw.webapp.api.handler.UpdatePrescriptionRequestHandler;
 import ar.edu.itba.paw.webapp.api.dto.CreateRequestPrescriptionDto;
 import ar.edu.itba.paw.webapp.api.dto.RequestPrescriptionDto;
 import ar.edu.itba.paw.webapp.api.dto.UpdateRequestPrescriptionDto;
-import ar.edu.itba.paw.webapp.api.http.PATCH;
+import javax.ws.rs.PATCH;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-import javax.validation.Valid;
 import javax.ws.rs.Consumes;
 import javax.ws.rs.DefaultValue;
 import javax.ws.rs.GET;
@@ -130,7 +129,7 @@ public class RequestPrescriptionResource {
 
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
-    public Response createPrescriptionRequest(@Valid final CreateRequestPrescriptionDto requestDto) {
+    public Response createPrescriptionRequest(final CreateRequestPrescriptionDto requestDto) {
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         final PawUserDetails principal = requirePrincipal(authentication);
         final RequestPrescription created;
@@ -152,7 +151,7 @@ public class RequestPrescriptionResource {
     @Path("{id}")
     @Consumes(MediaType.APPLICATION_JSON)
     public Response updatePrescriptionRequest(@PathParam("id") final String id,
-                                              @Valid final UpdateRequestPrescriptionDto requestDto) {
+                                              final UpdateRequestPrescriptionDto requestDto) {
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         final PawUserDetails principal = requirePrincipal(authentication);
         final RequestPrescription updated;
@@ -160,8 +159,6 @@ public class RequestPrescriptionResource {
             updated = updatePrescriptionRequestHandler.handle(id, requestDto, principal);
         } catch (UpdatePrescriptionRequestHandler.ForbiddenOperationException e) {
             return Response.status(Response.Status.FORBIDDEN).build();
-        } catch (UpdatePrescriptionRequestHandler.InvalidPayloadException e) {
-            return Response.status(422).build();
         }
 
         return Response.ok(RequestPrescriptionDto.fromRequest(updated, uriInfo))

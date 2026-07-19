@@ -7,10 +7,13 @@ import ar.edu.itba.paw.model.RequestPrescription;
 import ar.edu.itba.paw.model.RequestPrescriptionStatus;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.api.dto.UpdateRequestPrescriptionDto;
+import ar.edu.itba.paw.webapp.api.exception.ApiValidationException;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -39,14 +42,22 @@ public class UpdatePrescriptionRequestHandler {
             throw new InvalidParameterException("Invalid request id");
         }
 
-        final RequestPrescriptionStatus newStatus = parseStatusOrNull(requestDto.getStatus());
+        final RequestPrescriptionStatus newStatus = requestDto == null ? null : parseStatusOrNull(requestDto.getStatus());
         if (newStatus == null) {
-            throw new InvalidParameterException("Invalid request status");
+            throw new ApiValidationException("Validation failed.",
+                    singleFieldError("status", "Status must be APPROVED or REJECTED"));
         }
 
         if (newStatus == RequestPrescriptionStatus.APPROVED) {
             if (!requestDto.hasApprovalPayload()) {
-                throw new InvalidPayloadException();
+                final Map<String, String> fieldErrors = new LinkedHashMap<>();
+                if (isBlank(requestDto.getDescription())) {
+                    fieldErrors.put("description", "Description is required to approve a request");
+                }
+                if (isBlank(requestDto.getFrequency())) {
+                    fieldErrors.put("frequency", "Frequency is required to approve a request");
+                }
+                throw new ApiValidationException("Validation failed.", fieldErrors);
             }
 
             return requestPrescriptionService.approve(
@@ -60,7 +71,8 @@ public class UpdatePrescriptionRequestHandler {
 
         if (newStatus == RequestPrescriptionStatus.REJECTED) {
             if (!requestDto.hasRejectionPayload()) {
-                throw new InvalidPayloadException();
+                throw new ApiValidationException("Validation failed.",
+                        singleFieldError("doctorNotes", "Doctor notes are required to reject a request"));
             }
 
             requestPrescriptionService.reject(requestId, requestDto.getDoctorNotes().trim());
@@ -118,9 +130,16 @@ public class UpdatePrescriptionRequestHandler {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
-    public static class ForbiddenOperationException extends RuntimeException {
+    private Map<String, String> singleFieldError(final String field, final String message) {
+        final Map<String, String> fieldErrors = new LinkedHashMap<>();
+        fieldErrors.put(field, message);
+        return fieldErrors;
     }
 
-    public static class InvalidPayloadException extends RuntimeException {
+    private boolean isBlank(final String value) {
+        return value == null || value.trim().isEmpty();
+    }
+
+    public static class ForbiddenOperationException extends RuntimeException {
     }
 }

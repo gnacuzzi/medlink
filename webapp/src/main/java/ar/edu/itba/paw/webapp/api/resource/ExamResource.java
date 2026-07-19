@@ -12,7 +12,7 @@ import ar.edu.itba.paw.webapp.api.handler.UpdateExamHandler;
 import ar.edu.itba.paw.webapp.api.dto.CreateExamDto;
 import ar.edu.itba.paw.webapp.api.dto.ExamDto;
 import ar.edu.itba.paw.webapp.api.dto.UpdateExamDto;
-import ar.edu.itba.paw.webapp.api.http.PATCH;
+import javax.ws.rs.PATCH;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.security.core.Authentication;

@@ -133,9 +133,10 @@ export function getAppointment(idOrHref: string): Promise<Appointment> {
   return apiFetch<Appointment>(path);
 }
 
-export function deleteAppointment(id: string): Promise<void> {
-  return apiFetch<void>(`/appointments/${id}`, {
-    method: "DELETE",
+export function cancelAppointment(id: string): Promise<Appointment> {
+  return apiFetch<Appointment>(`/appointments/${id}`, {
+    method: "PATCH",
+    bodyJson: { status: "CANCELLED" },
   });
 }
 

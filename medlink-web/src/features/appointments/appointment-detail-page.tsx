@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
-import { deleteAppointment, getAppointment } from "@/src/lib/api/appointments";
+import { cancelAppointment, getAppointment } from "@/src/lib/api/appointments";
 import { listExams } from "@/src/lib/api/exams";
 import { getMedic, getPatient, listPrescriptions } from "@/src/lib/api/prescriptions";
 import { getApiDetail } from "@/src/lib/api/validation";
@@ -84,7 +84,7 @@ export function AppointmentDetailPage({ appointmentId }: { appointmentId: string
     setErrorMessage(null);
 
     try {
-      await deleteAppointment(appointment.id);
+      await cancelAppointment(appointment.id);
       router.push("/appointments");
       router.refresh();
     } catch (error) {

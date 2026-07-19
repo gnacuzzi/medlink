@@ -10,11 +10,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Component
-public class DeleteAppointmentHandler {
+public class CancelAppointmentHandler {
 
     private final AppointmentService appointmentService;
 
-    public DeleteAppointmentHandler(final AppointmentService appointmentService) {
+    public CancelAppointmentHandler(final AppointmentService appointmentService) {
         this.appointmentService = appointmentService;
     }
 

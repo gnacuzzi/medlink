@@ -72,4 +72,8 @@ public class AppointmentDto {
         private URI exams;
         private URI prescriptions;
     }
+
+    public void setStatus(final String status) {
+        this.status = status;
+    }
 }
