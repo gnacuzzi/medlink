@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
@@ -13,7 +13,7 @@ import type { Schedule } from "@/src/types/schedule";
 import { FeedbackBanner, PageStatusCard, SectionCard } from "@/src/features/prescriptions/ui";
 
 type FormState = {
-  weekday: string;
+  weekdays: string[];
   startTime: string;
   endTime: string;
 };
@@ -34,7 +34,7 @@ export function SchedulesPage() {
   const [medic, setMedic] = useState<Medic | null>(null);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [form, setForm] = useState<FormState>({
-    weekday: "MONDAY",
+    weekdays: ["MONDAY"],
     startTime: "",
     endTime: "",
   });
@@ -133,6 +133,20 @@ export function SchedulesPage() {
     });
   }
 
+  function toggleWeekday(weekday: string) {
+    setForm((current) => ({
+      ...current,
+      weekdays: current.weekdays.includes(weekday)
+        ? current.weekdays.filter((day) => day !== weekday)
+        : [...current.weekdays, weekday],
+    }));
+    setFieldErrors((current) => {
+      const next = { ...current };
+      delete next.weekday;
+      return next;
+    });
+  }
+
   async function refreshSchedules(currentMedicId: string) {
     const currentSchedules = await listSchedules(currentMedicId);
     setSchedules(currentSchedules);
@@ -148,25 +162,54 @@ export function SchedulesPage() {
       return;
     }
 
+    if (form.weekdays.length === 0) {
+      setErrorMessage(t("schedulesPage.noWeekdaySelected"));
+      return;
+    }
+
     setIsSubmitting(true);
 
-    try {
-      await createSchedule({
-        medicId: medic.id,
-        weekday: form.weekday,
-        startTime: form.startTime,
-        endTime: form.endTime,
-      });
+    const createdDays: string[] = [];
+    const failedDays: Array<{ day: string; error: unknown }> = [];
 
-      await refreshSchedules(medic.id);
+    for (const weekday of [...form.weekdays].sort((left, right) => weekdayOrder(left) - weekdayOrder(right))) {
+      try {
+        await createSchedule({
+          medicId: medic.id,
+          weekday,
+          startTime: form.startTime,
+          endTime: form.endTime,
+        });
+        createdDays.push(weekday);
+      } catch (error) {
+        failedDays.push({ day: weekday, error });
+      }
+    }
+
+    await refreshSchedules(medic.id);
+
+    if (failedDays.length === 0) {
       setForm((current) => ({
         ...current,
         startTime: "",
         endTime: "",
       }));
-      setSuccessMessage(t("schedulesPage.createSuccess"));
-    } catch (error) {
-      const nextFieldErrors = getApiFieldErrors(error);
+      setSuccessMessage(
+        createdDays.length > 1
+          ? t("schedulesPage.createSuccessMany", { count: createdDays.length })
+          : t("schedulesPage.createSuccess"),
+      );
+    } else {
+      if (createdDays.length > 0) {
+        setSuccessMessage(
+          createdDays.length > 1
+            ? t("schedulesPage.createSuccessMany", { count: createdDays.length })
+            : t("schedulesPage.createSuccess"),
+        );
+      }
+
+      const first = failedDays[0];
+      const nextFieldErrors = getApiFieldErrors(first.error);
       if (Object.keys(nextFieldErrors).length > 0) {
         setFieldErrors(nextFieldErrors);
         const firstField =
@@ -175,18 +218,19 @@ export function SchedulesPage() {
         if (firstField) {
           focusField(firstField);
         }
-        setErrorMessage(
-          nextFieldErrors.weekday ??
-            nextFieldErrors.startTime ??
-            nextFieldErrors.endTime ??
-            t("schedulesPage.validationError"),
-        );
-      } else {
-        setErrorMessage(getApiDetail(error) ?? t("schedulesPage.saveError"));
       }
-    } finally {
-      setIsSubmitting(false);
+      const detail =
+        nextFieldErrors.weekday ??
+        nextFieldErrors.startTime ??
+        nextFieldErrors.endTime ??
+        getApiDetail(first.error) ??
+        t("schedulesPage.saveError");
+      setErrorMessage(
+        t("schedulesPage.createErrorDay", { day: formatWeekday(first.day, locale), message: detail }),
+      );
     }
+
+    setIsSubmitting(false);
   }
 
   async function handleDelete(scheduleId: string) {
@@ -235,20 +279,32 @@ export function SchedulesPage() {
 
       <SectionCard title={t("schedulesPage.formTitle")}>
         <form className="grid gap-5" onSubmit={handleSubmit}>
-          <div className="grid gap-4 md:grid-cols-3">
-            <SelectField
-              error={fieldErrors.weekday}
-              label={t("schedulesPage.weekday")}
-              name="weekday"
-              onChange={(value) => setField("weekday", value)}
-              value={form.weekday}
-            >
-              {WEEKDAYS.map((weekday) => (
-                <option key={weekday} value={weekday}>
-                  {formatWeekday(weekday, locale)}
-                </option>
-              ))}
-            </SelectField>
+          <div className="grid gap-2">
+            <span className="text-sm font-medium text-slate-900">{t("schedulesPage.weekdays")}</span>
+            <div className="flex flex-wrap gap-2">
+              {WEEKDAYS.map((weekday) => {
+                const selected = form.weekdays.includes(weekday);
+                return (
+                  <button
+                    className={`rounded-xl border px-3 py-2 text-sm font-medium capitalize transition ${
+                      selected
+                        ? "border-[#0d47a1] bg-[#0d47a1] text-white"
+                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    }`}
+                    key={weekday}
+                    onClick={() => toggleWeekday(weekday)}
+                    type="button"
+                  >
+                    {formatWeekday(weekday, locale)}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-xs text-slate-500">{t("schedulesPage.weekdaysHint")}</p>
+            {fieldErrors.weekday ? <span className="text-xs text-red-600">{fieldErrors.weekday}</span> : null}
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2">
             <InputField
               error={fieldErrors.startTime}
               label={t("schedulesPage.startTime")}
@@ -413,39 +469,6 @@ function InputField({
   );
 }
 
-function SelectField({
-  children,
-  error,
-  label,
-  name,
-  onChange,
-  value,
-}: {
-  children: ReactNode;
-  error?: string;
-  label: string;
-  name: string;
-  onChange: (value: string) => void;
-  value: string;
-}) {
-  return (
-    <label className="flex flex-col gap-2">
-      <span className="text-sm font-medium text-slate-900">{label}</span>
-      <select
-        className={`w-full rounded-2xl border bg-white px-3 py-2.5 text-sm text-slate-950 outline-none transition ${
-          error ? "border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/15" : "border-slate-200 focus:border-[#0d47a1] focus:ring-2 focus:ring-[#0d47a1]/15"
-        }`}
-        name={name}
-        onChange={(event) => onChange(event.target.value)}
-        value={value}
-      >
-        {children}
-      </select>
-      {error ? <span className="text-xs text-red-600">{error}</span> : null}
-    </label>
-  );
-}
-
 function weekdayOrder(weekday: string | null) {
   return WEEKDAYS.indexOf((weekday ?? "MONDAY") as (typeof WEEKDAYS)[number]);
 }
@@ -471,7 +494,7 @@ function formatWeekday(weekday: string | null, locale: string) {
   }
 
   const reference = new Date(Date.UTC(2024, 0, 7 + dayIndex));
-  return new Intl.DateTimeFormat(locale, { weekday: "long" }).format(reference);
+  return new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(reference);
 }
 
 function formatTimeRange(startTime: string | null, endTime: string | null, locale: string) {

@@ -867,7 +867,7 @@ function formatWeekday(weekday: string | null, locale: string) {
   }
 
   const reference = new Date(Date.UTC(2024, 0, 7 + dayIndex));
-  return new Intl.DateTimeFormat(locale, { weekday: "long" }).format(reference);
+  return new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(reference);
 }
 
 function formatTimeRange(startTime: string | null, endTime: string | null, locale: string) {
