@@ -46,7 +46,6 @@ export function LoginForm() {
 
       setAccessToken(response.accessToken);
       router.replace("/dashboard");
-      router.refresh();
     } catch (error) {
       setErrorMessage(getErrorMessage(error, t));
     } finally {
