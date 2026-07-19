@@ -104,7 +104,7 @@ export const enMessages: Messages = {
     rebuildingSession: "Rebuilding session...",
     sessionUnavailable: "Session unavailable",
     sessionUnavailableDescription: "We could not rebuild the current session.",
-    homeSubtitle: "First authenticated shell of the SPA",
+    homeSubtitle: "Overview of your activity in Medlink",
     appointmentsTitle: "Appointments",
     appointmentsSubtitle: "Review your upcoming appointments and care history",
     appointmentsCreateTitle: "New appointment",
