@@ -28,21 +28,24 @@ export type UpdateMedicPayload = {
 };
 
 export function toApiPath(resourceHref: string): string {
-  if (resourceHref.startsWith("/api/")) {
-    return resourceHref.slice("/api".length);
-  }
+  let pathname = resourceHref;
+  let search = "";
 
   if (resourceHref.startsWith("http://") || resourceHref.startsWith("https://")) {
     const url = new URL(resourceHref);
-
-    if (url.pathname.startsWith("/api/")) {
-      return `${url.pathname.slice("/api".length)}${url.search}`;
-    }
-
-    return `${url.pathname}${url.search}`;
+    pathname = url.pathname;
+    search = url.search;
   }
 
-  return resourceHref.startsWith("/") ? resourceHref : `/${resourceHref}`;
+  // El backend puede estar montado en la raíz (Jetty: /api/...) o bajo un context path
+  // (Tomcat: /paw2025b-09/api/...). Tomamos todo lo que sigue al segmento "/api" para que
+  // el path resultante sea agnóstico a dónde esté montado el backend.
+  const apiIndex = pathname.indexOf("/api/");
+  if (apiIndex !== -1) {
+    return `${pathname.slice(apiIndex + "/api".length)}${search}`;
+  }
+
+  return pathname.startsWith("/") ? `${pathname}${search}` : `/${pathname}${search}`;
 }
 
 export async function getResourceByHref<T>(resourceHref: string): Promise<T> {
