@@ -8,6 +8,7 @@ import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { listAppointments } from "@/src/lib/api/appointments";
 import { getCurrentMedic, getCurrentPatient } from "@/src/lib/api/resources";
 
+import { getAppointmentStatusLabel } from "@/src/features/appointments/ui";
 import { EmptyState, PageStatusCard, SectionCard, formatDateTime } from "@/src/features/prescriptions/ui";
 import { enumFromSearchParams, pageFromSearchParams, useUrlListState } from "@/src/lib/hooks/use-url-list-state";
 
@@ -136,7 +137,7 @@ export function AppointmentsPage() {
             <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
               <div className="grid gap-3 text-sm text-slate-600 md:grid-cols-2">
                 <p>{appointment.reason}</p>
-                <p>{appointment.status ?? "-"}</p>
+                <p>{getAppointmentStatusLabel(appointment.status, t)}</p>
                 <p>{isPatient ? t("appointmentsPage.medicLabel", { name: appointment.medicName ?? "-" }) : t("appointmentsPage.patientLabel", { name: appointment.patientName ?? "-" })}</p>
                 <p>{t("appointmentsPage.duration", { count: appointment.durationMinutes ?? "-" })}</p>
               </div>

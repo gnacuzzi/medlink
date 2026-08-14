@@ -23,6 +23,7 @@ import type { Medic } from "@/src/types/medic";
 import type { Patient } from "@/src/types/patient";
 import type { Schedule } from "@/src/types/schedule";
 
+import { translateAppointmentFieldErrors } from "@/src/features/appointments/ui";
 import { FeedbackBanner, PageStatusCard, SectionCard, SecondaryLink } from "@/src/features/prescriptions/ui";
 
 type ViewMode = "LINKED" | "ALL";
@@ -355,7 +356,7 @@ export function CreateAppointmentPage() {
       router.push(`/appointments/detail?id=${created.id}&created=1`);
       router.refresh();
     } catch (error) {
-      const nextFieldErrors = getApiFieldErrors(error);
+      const nextFieldErrors = translateAppointmentFieldErrors(getApiFieldErrors(error), t);
       if (Object.keys(nextFieldErrors).length > 0) {
         setFieldErrors(nextFieldErrors);
         const firstField =

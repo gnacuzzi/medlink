@@ -198,6 +198,11 @@ export const esMessages: Messages = {
     next: "Siguiente",
     pageIndicator: "Página {page} de {total}",
   },
+  appointmentStatus: {
+    scheduled: "Agendado",
+    completed: "Completado",
+    cancelled: "Cancelado",
+  },
   appointmentForm: {
     loading: "Cargando agenda...",
     loadingDescription: "Estamos preparando la selección y los horarios disponibles.",
@@ -240,6 +245,7 @@ export const esMessages: Messages = {
     reasonTitle: "Motivo de consulta",
     reason: "Motivo",
     reasonPlaceholder: "Contanos brevemente por qué querés reservar este turno.",
+    reasonRequired: "Ingresá el motivo de consulta.",
     validationError: "No se pudo crear el turno. Revisá los datos cargados.",
     saveError: "No se pudo crear el turno.",
     partyMissing: "Primero tenés que elegir con quién querés agendar.",

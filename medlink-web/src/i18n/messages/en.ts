@@ -198,6 +198,11 @@ export const enMessages: Messages = {
     next: "Next",
     pageIndicator: "Page {page} of {total}",
   },
+  appointmentStatus: {
+    scheduled: "Scheduled",
+    completed: "Completed",
+    cancelled: "Cancelled",
+  },
   appointmentForm: {
     loading: "Loading schedule...",
     loadingDescription: "We are preparing selection and available slots.",
@@ -240,6 +245,7 @@ export const enMessages: Messages = {
     reasonTitle: "Consultation reason",
     reason: "Reason",
     reasonPlaceholder: "Briefly tell us why you want to book this appointment.",
+    reasonRequired: "Enter the consultation reason.",
     validationError: "The appointment could not be created. Check the entered data.",
     saveError: "The appointment could not be created.",
     partyMissing: "You need to choose who the appointment is with first.",

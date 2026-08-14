@@ -16,6 +16,7 @@ import type { Medic } from "@/src/types/medic";
 import type { Patient } from "@/src/types/patient";
 import type { Prescription } from "@/src/types/prescription";
 
+import { getAppointmentStatusLabel } from "@/src/features/appointments/ui";
 import { FeedbackBanner, PageStatusCard, PrimaryLink, SectionCard, formatDateTime } from "@/src/features/prescriptions/ui";
 
 export function AppointmentDetailPage({ appointmentId }: { appointmentId: string }) {
@@ -147,7 +148,7 @@ export function AppointmentDetailPage({ appointmentId }: { appointmentId: string
       <SectionCard title={formatDateTime(appointment.appointmentAt, locale)}>
         <div className="grid gap-4 md:grid-cols-2">
           <InfoBlock label={t("appointmentDetail.reason")} value={appointment.reason} />
-          <InfoBlock label={t("appointmentDetail.status")} value={appointment.status ?? "-"} />
+          <InfoBlock label={t("appointmentDetail.status")} value={getAppointmentStatusLabel(appointment.status, t)} />
           <InfoBlock label={t("appointmentDetail.duration")} value={appointment.durationMinutes ? t("appointmentDetail.minutes", { count: appointment.durationMinutes }) : "-"} />
         </div>
       </SectionCard>
