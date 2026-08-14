@@ -221,7 +221,7 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
     <SessionProvider currentUser={currentUser}>
       <div className="min-h-screen bg-[#f5f7fb] text-slate-900">
         <div className="flex min-h-screen">
-          <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white lg:flex lg:flex-col">
+          <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
             <div className="border-b border-slate-200 px-6 py-6">
               <Link className="flex items-center gap-3" href="/dashboard">
                 <Image alt="Medlink logo" className="h-9 w-9" height={36} src="/logo.png" width={36} />
@@ -229,7 +229,7 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
               </Link>
             </div>
 
-            <nav className="flex-1 space-y-1 px-4 py-5">
+            <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-4 py-5">
               <NavLink href="/dashboard" isActive={pathname === "/dashboard"}>
                 {t("common.home")}
               </NavLink>
@@ -262,7 +262,7 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
               </NavLink>
             </nav>
 
-            <div className="space-y-1 border-t border-slate-200 px-4 py-4">
+            <div className="shrink-0 space-y-1 border-t border-slate-200 px-4 py-4">
               <NavLink href="/profile" isActive={pathname.startsWith("/profile")}>
                 {t("common.profile")}
               </NavLink>
