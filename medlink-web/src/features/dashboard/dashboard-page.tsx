@@ -17,7 +17,7 @@ import type { Exam } from "@/src/types/exam";
 import type { Medic } from "@/src/types/medic";
 import type { Patient } from "@/src/types/patient";
 
-import { EmptyState, PageStatusCard, PrimaryLink, SectionCard, formatDate, formatDateTime } from "@/src/features/prescriptions/ui";
+import { EmptyState, PageStatusCard, SectionCard, formatDate, formatDateTime } from "@/src/features/prescriptions/ui";
 
 type RelatedMap = Map<string, Medic | Patient>;
 
@@ -141,33 +141,9 @@ export function DashboardPage() {
   }
 
   const isMedic = currentUser?.role === "MEDIC";
-  const name = currentUser?.firstName ?? t("dashboard.userFallback");
 
   return (
     <div className="grid gap-6">
-      <section className="overflow-hidden rounded-[32px] border border-slate-200 bg-[radial-gradient(circle_at_top_left,_rgba(13,71,161,0.18),_transparent_38%),linear-gradient(135deg,_#ffffff,_#f4f8ff)] px-8 py-10 shadow-sm">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-2xl">
-            <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[#0d47a1]">{t("common.appName")}</p>
-            <h2 className="mt-4 text-3xl font-semibold tracking-tight text-slate-950">{t("dashboard.welcome", { name })}</h2>
-            <p className="mt-4 text-sm leading-7 text-slate-600">{t("dashboard.description")}</p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            {isMedic ? (
-              <>
-                <PrimaryLink href="/patients">{t("dashboard.quickPatients")}</PrimaryLink>
-                <PrimaryLink href="/schedules">{t("dashboard.quickSchedules")}</PrimaryLink>
-              </>
-            ) : (
-              <>
-                <PrimaryLink href="/medics">{t("dashboard.quickMedics")}</PrimaryLink>
-                <PrimaryLink href="/appointments/new">{t("dashboard.quickAppointment")}</PrimaryLink>
-              </>
-            )}
-          </div>
-        </div>
-      </section>
-
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
         {isMedic && medicStats ? (
           <>

@@ -147,14 +147,10 @@ export const esMessages: Messages = {
     profileSubtitle: "Tu información personal dentro de Medlink",
   },
   dashboard: {
-    welcome: "Bienvenida, {name}",
-    description:
-      "Encontrá rápido tu actividad más importante del día, los pendientes clínicos y los accesos directos para seguir trabajando sin dar vueltas.",
     loading: "Cargando dashboard...",
     loadingDescription: "Estamos armando tu resumen personalizado.",
     unavailable: "Dashboard no disponible",
     loadError: "No se pudo cargar el resumen principal por el momento.",
-    userFallback: "usuario",
     patientCount: "Pacientes",
     medicCount: "Médicos",
     pendingExams: "Estudios Pendientes",
@@ -170,7 +166,6 @@ export const esMessages: Messages = {
     emptySchedulesTitle: "Todavía no configuraste horarios",
     emptySchedulesDescription: "Definí tu disponibilidad semanal para que los pacientes puedan sacar turnos.",
     quickPatients: "Ver pacientes",
-    quickMedics: "Ver médicos",
     quickSchedules: "Configurar horarios",
     quickAppointment: "Agendar turno",
     viewDetails: "Ver detalle",

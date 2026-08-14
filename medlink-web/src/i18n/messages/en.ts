@@ -147,14 +147,10 @@ export const enMessages: Messages = {
     profileSubtitle: "Your personal information inside Medlink",
   },
   dashboard: {
-    welcome: "Welcome, {name}",
-    description:
-      "Find the most important activity of your day quickly, your clinical pending items, and direct shortcuts to keep moving without extra clicks.",
     loading: "Loading dashboard...",
     loadingDescription: "We are building your personalized summary.",
     unavailable: "Dashboard unavailable",
     loadError: "We could not load the main summary right now.",
-    userFallback: "user",
     patientCount: "Patients",
     medicCount: "Doctors",
     pendingExams: "Pending exams",
@@ -170,7 +166,6 @@ export const enMessages: Messages = {
     emptySchedulesTitle: "You have not configured schedules yet",
     emptySchedulesDescription: "Define your weekly availability so patients can book appointments.",
     quickPatients: "View patients",
-    quickMedics: "View doctors",
     quickSchedules: "Configure schedules",
     quickAppointment: "Book appointment",
     viewDetails: "View detail",
