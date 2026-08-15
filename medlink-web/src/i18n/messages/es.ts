@@ -33,10 +33,6 @@ export const esMessages: Messages = {
     register: "Registrarse",
     save: "Guardar cambios",
   },
-  locale: {
-    spanish: "ES",
-    english: "EN",
-  },
   login: {
     title: "Iniciar Sesión",
     subtitle: "Accede a tu cuenta",

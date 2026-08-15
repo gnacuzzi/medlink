@@ -33,10 +33,6 @@ export const enMessages: Messages = {
     register: "Register",
     save: "Save changes",
   },
-  locale: {
-    spanish: "ES",
-    english: "EN",
-  },
   login: {
     title: "Sign in",
     subtitle: "Access your account",

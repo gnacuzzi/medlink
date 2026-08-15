@@ -19,7 +19,15 @@ vi.mock("next/navigation", () => ({
 const loginMock = vi.mocked(login);
 
 function renderForm() {
-  window.localStorage.setItem("medlink.locale", "es");
+  Object.defineProperty(window.navigator, "languages", {
+    configurable: true,
+    value: ["es-AR"],
+  });
+  Object.defineProperty(window.navigator, "language", {
+    configurable: true,
+    value: "es-AR",
+  });
+
   return render(
     <I18nProvider>
       <LoginForm />

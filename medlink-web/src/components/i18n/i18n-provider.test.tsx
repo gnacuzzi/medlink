@@ -1,25 +1,29 @@
-import { act, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { I18nProvider, useI18n } from "@/src/components/i18n/i18n-provider";
 
 function Probe() {
-  const { locale, setLocale, t } = useI18n();
+  const { locale, t } = useI18n();
   return (
     <div>
       <span data-testid="locale">{locale}</span>
       <span data-testid="title">{t("login.title")}</span>
       <span data-testid="interpolated">{t("examsPage.pageIndicator", { page: 2, total: 5 })}</span>
-      <button onClick={() => setLocale("en")} type="button">
-        switch
-      </button>
     </div>
   );
 }
 
 describe("I18nProvider", () => {
-  it("usa el locale guardado en localStorage, traduce e interpola parámetros", () => {
-    window.localStorage.setItem("medlink.locale", "es");
+  it("usa español cuando el browser solo reporta español", () => {
+    Object.defineProperty(window.navigator, "languages", {
+      configurable: true,
+      value: ["es-AR"],
+    });
+    Object.defineProperty(window.navigator, "language", {
+      configurable: true,
+      value: "es-AR",
+    });
 
     render(
       <I18nProvider>
@@ -32,8 +36,15 @@ describe("I18nProvider", () => {
     expect(screen.getByTestId("interpolated").textContent).toBe("Página 2 de 5");
   });
 
-  it("setLocale cambia el idioma y lo persiste en localStorage", () => {
-    window.localStorage.setItem("medlink.locale", "es");
+  it("usa inglés si alguna señal del browser reporta inglés", () => {
+    Object.defineProperty(window.navigator, "languages", {
+      configurable: true,
+      value: ["es-AR", "en-US"],
+    });
+    Object.defineProperty(window.navigator, "language", {
+      configurable: true,
+      value: "es-AR",
+    });
 
     render(
       <I18nProvider>
@@ -41,15 +52,8 @@ describe("I18nProvider", () => {
       </I18nProvider>,
     );
 
-    expect(screen.getByTestId("title").textContent).toBe("Iniciar Sesión");
-
-    act(() => {
-      screen.getByRole("button", { name: "switch" }).click();
-    });
-
     expect(screen.getByTestId("locale").textContent).toBe("en");
-    expect(screen.getByTestId("title").textContent).not.toBe("Iniciar Sesión");
-    expect(window.localStorage.getItem("medlink.locale")).toBe("en");
+    expect(screen.getByTestId("title").textContent).toBe("Sign in");
   });
 
   it("devuelve la key cuando no existe la traducción", () => {

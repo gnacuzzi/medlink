@@ -5,7 +5,7 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 
@@ -14,25 +14,45 @@ import type { Locale, Messages } from "@/src/i18n/types";
 
 type I18nContextValue = {
   locale: Locale;
-  setLocale: (locale: Locale) => void;
   t: (key: string, params?: Record<string, string | number>) => string;
 };
 
 const I18nContext = createContext<I18nContextValue | null>(null);
-
-const LOCALE_STORAGE_KEY = "medlink.locale";
 
 function readLocale(): Locale {
   if (typeof window === "undefined") {
     return DEFAULT_LOCALE;
   }
 
-  const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY);
-  if (stored === "es" || stored === "en") {
-    return stored;
+  const browserLanguages = [
+    window.navigator.language,
+    ...(window.navigator.languages ?? []),
+  ]
+    .filter(Boolean)
+    .map((language) => language.toLowerCase());
+
+  if (browserLanguages.some((language) => language.startsWith("en"))) {
+    return "en";
   }
 
-  return window.navigator.language.toLowerCase().startsWith("en") ? "en" : "es";
+  return browserLanguages.some((language) => language.startsWith("es")) ? "es" : DEFAULT_LOCALE;
+}
+
+function readServerLocale(): Locale {
+  return DEFAULT_LOCALE;
+}
+
+function subscribeToBrowserLocale(onStoreChange: () => void) {
+  if (typeof window === "undefined") {
+    return () => {};
+  }
+
+  const timeoutId = window.setTimeout(onStoreChange, 0);
+  window.addEventListener("languagechange", onStoreChange);
+  return () => {
+    window.clearTimeout(timeoutId);
+    window.removeEventListener("languagechange", onStoreChange);
+  };
 }
 
 function getMessage(messages: Messages, key: string): string | null {
@@ -61,13 +81,7 @@ function interpolate(template: string, params?: Record<string, string | number>)
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  // Arranca con el default para que SSR y primer render del cliente coincidan
-  // (evita hydration mismatch); el locale real se aplica tras montar.
-  const [locale, setLocaleState] = useState<Locale>(DEFAULT_LOCALE);
-
-  useEffect(() => {
-    setLocaleState(readLocale());
-  }, []);
+  const locale = useSyncExternalStore(subscribeToBrowserLocale, readLocale, readServerLocale);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -76,12 +90,6 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const value = useMemo<I18nContextValue>(() => {
     return {
       locale,
-      setLocale(nextLocale) {
-        setLocaleState(nextLocale);
-        if (typeof window !== "undefined") {
-          window.localStorage.setItem(LOCALE_STORAGE_KEY, nextLocale);
-        }
-      },
       t(key, params) {
         const currentMessage =
           getMessage(messagesByLocale[locale], key) ??
