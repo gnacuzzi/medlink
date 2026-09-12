@@ -46,14 +46,16 @@ Fuente revisada: `Devolucin_TP2.pdf`. Cada observación de la devolución se con
 
 #### Agregar identificación clara a la página de login
 
-- [ ] Incorporar un header o título de página que deje claro que el usuario está en Medlink y en la pantalla de inicio de sesión.
-- [ ] Mantener ese encabezado internacionalizado y accesible mediante una jerarquía correcta de headings.
+- [x] Incorporar un header o título de página que deje claro que el usuario está en Medlink y en la pantalla de inicio de sesión.
+- [x] Mantener ese encabezado internacionalizado y accesible mediante una jerarquía correcta de headings.
 
 #### Completar los headers de los emails
 
-- [ ] Revisar individualmente todas las plantillas de email.
-- [ ] Agregar a las plantillas que no lo tengan un header consistente con logo o nombre de Medlink e información suficiente para reconocer la aplicación.
+- [x] Revisar individualmente todas las plantillas de email.
+- [x] Agregar a las plantillas que no lo tengan un header consistente con logo o nombre de Medlink e información suficiente para reconocer la aplicación.
 - [ ] Mantener los CTA existentes, que fueron evaluados positivamente, y verificar que sus destinos sean válidos en la SPA actual.
+
+## Antes de resolver estos de abajo solucionaria primero los pasos de abajo que dicen critico y demas porque siento que estan atados
 
 #### Dejar al usuario autenticado después de recuperar la contraseña
 
@@ -402,3 +404,5 @@ Criterio de cierre: `mvn clean package` debe instalar dependencias, ejecutar tes
 - [ ] Migración desde una base anterior conserva la información.
 - [ ] README documenta ejecución, despliegue y usuarios de prueba por rol.
 - [ ] EL FLUJO DE TODA LA APLICACION FUNCIONA BIEN TANTO CON CURL COMO EN EL FRONT (por ejemplo, se muestra nombre del consultorio vacio aunque nunca lo hacemos llenar por eso siempre esta vacio, hay que sacar eso en el detalle del medico. despues tambien en detalle de medico aparece esto "Este profesional todavía no tiene estudios visibles en este resumen." cuando deberia ser un mensaje mas tipo este profesional todavia no te hizo hacer estudios o algo asi. MIRAR TODOS LOS DETALLES DEL FRONT Y AJUSTARLOS SI NO TIENEN SENTIDO LAS COSAS)
+- [ ] el servidor del itba es tomcat, dijarse si nuestro deploy va a funcionar 
+- [ ] antes de hacer el deploy tener un dump de la bd porque si cambiamos el schema quizas haya que hacer migracion

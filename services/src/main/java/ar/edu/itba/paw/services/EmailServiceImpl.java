@@ -85,6 +85,7 @@ public class EmailServiceImpl implements EmailService {
             }
 
             Context ctx = new Context(locale);
+            ctx.setVariable("appUrl", baseURL);
             ctx.setVariable("exam", examVm);
 
             LOGGER.info("Processing exam uploaded email template for patient: {} {}, medic: {} {}",

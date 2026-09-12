@@ -14,18 +14,7 @@
     </style>
 </head>
 <body>
-<div class="header">
-    <h1>
-        <a
-                th:href="${appUrl}"
-                th:attr="target=${appUrl != null ? '_blank' : null}"
-                rel="noopener noreferrer"
-                th:text="#{app.name}"
-                style="color:#ffffff !important; text-decoration:none !important; display:inline-block; line-height:1.2;"
-        >MedLink</a>
-    </h1>
-    <p th:text="#{email.appointment.created.subtitle}">Your appointment has been scheduled</p>
-</div>
+<div th:replace="mail/fragments/header :: header(#{email.appointment.created.subtitle})"></div>
 
 <div class="content">
     <p th:text="#{email.appointment.created.greeting}">Hello!</p>
