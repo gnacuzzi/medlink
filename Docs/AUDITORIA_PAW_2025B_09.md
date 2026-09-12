@@ -26,15 +26,15 @@ Criterio de cierre: el usuario puede elegir una cantidad permitida y el listado,
 
 ### 5. Arreglar el detalle del médico
 
-- [ ] Reproducir el fallo entrando desde el listado de médicos y también mediante un deep link directo.
-- [ ] Confirmar si falla la ruta SPA `/medics/detail?id=...`, el fetch del médico o alguna consulta relacionada.
-- [ ] Verificar que el UUID enviado desde el listado sea el del recurso médico y no el del usuario.
-- [ ] Revisar la transformación de `links.self` mediante `toApiPath` bajo el context path `/paw-2025b-09`.
-- [ ] Verificar la autorización de `GET /api/medics/{id}` para pacientes y médicos.
-- [ ] Distinguir correctamente 401, 403, 404 y errores de red en la pantalla.
-- [ ] Evitar que falle toda la página si una colección relacionada -turnos, estudios o recetas- devuelve vacío o error.
-- [ ] Probar refresh y acceso directo a la URL del detalle en el WAR desplegado, no sólo desde Next en desarrollo.
-- [ ] Agregar un test frontend del flujo listado -> detalle y un test API del recurso individual.
+- [x] Reproducir el fallo entrando desde el listado de médicos y también mediante un deep link directo.
+- [x] Confirmar si falla la ruta SPA `/medics/detail?id=...`, el fetch del médico o alguna consulta relacionada.
+- [x] Verificar que el UUID enviado desde el listado sea el del recurso médico y no el del usuario.
+- [x] Revisar la transformación de `links.self` mediante `toApiPath` bajo el context path `/paw-2025b-09`.
+- [x] Verificar la autorización de `GET /api/medics/{id}` para pacientes y médicos.
+- [x] Distinguir correctamente 401, 403, 404 y errores de red en la pantalla.
+- [x] Evitar que falle toda la página si una colección relacionada -turnos, estudios o recetas- devuelve vacío o error.
+- [x] Probar refresh y acceso directo a la URL del detalle en el WAR desplegado, no sólo desde Next en desarrollo.
+- [x] Agregar un test frontend del flujo listado -> detalle y un test API del recurso individual.
 
 Criterio de cierre: el detalle abre desde el listado y por URL directa para cada rol autorizado, muestra los datos correctos y maneja los estados de error sin romper la pantalla.
 
@@ -401,4 +401,4 @@ Criterio de cierre: `mvn clean package` debe instalar dependencias, ejecutar tes
 - [ ] Todos los enlaces enviados por mail funcionan en producción.
 - [ ] Migración desde una base anterior conserva la información.
 - [ ] README documenta ejecución, despliegue y usuarios de prueba por rol.
-- [ ] EL FLUJO DE TODA LA APLICACION FUNCIONA BIEN TANTO CON CURL COMO EN EL FRONT
+- [ ] EL FLUJO DE TODA LA APLICACION FUNCIONA BIEN TANTO CON CURL COMO EN EL FRONT (por ejemplo, se muestra nombre del consultorio vacio aunque nunca lo hacemos llenar por eso siempre esta vacio, hay que sacar eso en el detalle del medico. despues tambien en detalle de medico aparece esto "Este profesional todavía no tiene estudios visibles en este resumen." cuando deberia ser un mensaje mas tipo este profesional todavia no te hizo hacer estudios o algo asi. MIRAR TODOS LOS DETALLES DEL FRONT Y AJUSTARLOS SI NO TIENEN SENTIDO LAS COSAS)

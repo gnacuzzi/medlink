@@ -1,0 +1,95 @@
+package ar.edu.itba.paw.webapp.api.resource;
+
+import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.ExamService;
+import ar.edu.itba.paw.interfaces.MedicService;
+import ar.edu.itba.paw.interfaces.RequestPrescriptionService;
+import ar.edu.itba.paw.model.Medic;
+import ar.edu.itba.paw.webapp.api.dto.MedicDto;
+import ar.edu.itba.paw.webapp.api.handler.CreateMedicHandler;
+import ar.edu.itba.paw.webapp.api.handler.UpdateMedicHandler;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.mockito.Mock;
+import org.mockito.junit.MockitoJUnitRunner;
+
+import javax.ws.rs.core.Request;
+import javax.ws.rs.core.Response;
+import javax.ws.rs.core.EntityTag;
+import javax.ws.rs.core.UriBuilder;
+import javax.ws.rs.core.UriInfo;
+import java.lang.reflect.Field;
+import java.time.LocalDateTime;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertEquals;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@RunWith(MockitoJUnitRunner.class)
+public class MedicResourceTest {
+
+    private static final UUID MEDIC_ID = UUID.fromString("2c71bb6e-e700-4d51-8c5d-66641341744c");
+
+    @Mock
+    private MedicService medicService;
+    @Mock
+    private AppointmentService appointmentService;
+    @Mock
+    private ExamService examService;
+    @Mock
+    private RequestPrescriptionService requestPrescriptionService;
+    @Mock
+    private CreateMedicHandler createMedicHandler;
+    @Mock
+    private UpdateMedicHandler updateMedicHandler;
+    @Mock
+    private Request request;
+    @Mock
+    private UriInfo uriInfo;
+
+    private MedicResource resource;
+
+    @Before
+    public void setUp() throws Exception {
+        resource = new MedicResource(
+                medicService,
+                appointmentService,
+                examService,
+                requestPrescriptionService,
+                createMedicHandler,
+                updateMedicHandler
+        );
+
+        final Field uriInfoField = MedicResource.class.getDeclaredField("uriInfo");
+        uriInfoField.setAccessible(true);
+        uriInfoField.set(resource, uriInfo);
+        when(uriInfo.getBaseUriBuilder()).thenReturn(UriBuilder.fromUri("http://localhost/api/"));
+    }
+
+    @Test
+    public void getMedicReturnsIndividualResourceForMedicId() {
+        final Medic medic = new Medic(MEDIC_ID);
+        medic.setUpdatedAt(LocalDateTime.of(2026, 1, 1, 12, 0));
+        when(medicService.findById(MEDIC_ID)).thenReturn(Optional.of(medic));
+        when(request.evaluatePreconditions(org.mockito.ArgumentMatchers.any(EntityTag.class))).thenReturn(null);
+
+        final Response response = resource.getMedic(MEDIC_ID.toString(), request);
+
+        assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
+        assertTrue(response.getEntity() instanceof MedicDto);
+        verify(medicService).findById(MEDIC_ID);
+    }
+
+    @Test
+    public void getMedicReturnsNotFoundForUnknownId() {
+        when(medicService.findById(MEDIC_ID)).thenReturn(Optional.empty());
+
+        final Response response = resource.getMedic(MEDIC_ID.toString(), request);
+
+        assertEquals(Response.Status.NOT_FOUND.getStatusCode(), response.getStatus());
+    }
+}

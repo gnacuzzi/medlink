@@ -7,7 +7,9 @@ import { useCurrentUser } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { listAppointments } from "@/src/lib/api/appointments";
 import { listExams } from "@/src/lib/api/exams";
+import { ApiError } from "@/src/lib/api/http";
 import { getMedic, listPrescriptions } from "@/src/lib/api/prescriptions";
+import { getCurrentPatient } from "@/src/lib/api/resources";
 import type { Appointment } from "@/src/types/appointment";
 import type { Exam } from "@/src/types/exam";
 import type { Medic } from "@/src/types/medic";
@@ -22,43 +24,82 @@ export function MedicDetailPage({ medicId }: { medicId: string }) {
   const [exams, setExams] = useState<Exam[]>([]);
   const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [relatedErrors, setRelatedErrors] = useState({ exams: false, prescriptions: false, appointments: false });
   const [showPastAppointments, setShowPastAppointments] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    if (currentUser?.role !== "PATIENT") {
+    if (currentUser?.role !== "PATIENT" && currentUser?.role !== "MEDIC") {
       setIsLoading(false);
       setErrorMessage(t("medicDetail.forbidden"));
       return;
     }
 
+    if (!medicId) {
+      setIsLoading(false);
+      setErrorMessage(t("medicDetail.notFound"));
+      return;
+    }
+
+    const role = currentUser.role;
+    const resourceHref = currentUser.links.resource;
     let cancelled = false;
 
     async function load() {
       setIsLoading(true);
+      setRelatedErrors({ exams: false, prescriptions: false, appointments: false });
 
       try {
-        const appointmentStatus = showPastAppointments ? "COMPLETED" : "PENDING";
-        const [nextMedic, examsResult, prescriptionsResult, appointmentsResult] = await Promise.all([
-          getMedic(medicId),
-          listExams({ medicId, page: 1, pageSize: 5 }),
-          listPrescriptions({ medicId, page: 1, pageSize: 5 }),
-          listAppointments({ medicId, status: appointmentStatus, page: 1, pageSize: 5 }),
-        ]);
+        const nextMedic = await getMedic(medicId);
 
         if (cancelled) {
           return;
         }
 
         setMedic(nextMedic);
-        setExams(examsResult.items);
-        setPrescriptions(prescriptionsResult.items);
-        setAppointments(appointmentsResult.items);
         setErrorMessage(null);
-      } catch {
+
+        let patientId: string | undefined;
+        if (role === "PATIENT") {
+          if (!resourceHref) {
+            setRelatedErrors({ exams: true, prescriptions: true, appointments: true });
+            return;
+          }
+          try {
+            const patient = await getCurrentPatient(resourceHref);
+            patientId = patient.id;
+          } catch {
+            if (!cancelled) {
+              setRelatedErrors({ exams: true, prescriptions: true, appointments: true });
+            }
+            return;
+          }
+        }
+
+        const appointmentStatus = showPastAppointments ? "COMPLETED" : "SCHEDULED";
+        const [examsResult, prescriptionsResult, appointmentsResult] = await Promise.allSettled([
+          listExams({ medicId, patientId, page: 1, pageSize: 5 }),
+          listPrescriptions({ medicId, patientId, page: 1, pageSize: 5 }),
+          listAppointments({ medicId, patientId, status: appointmentStatus, page: 1, pageSize: 5 }),
+        ]);
+
+        if (cancelled) {
+          return;
+        }
+
+        setExams(examsResult.status === "fulfilled" ? examsResult.value.items : []);
+        setPrescriptions(prescriptionsResult.status === "fulfilled" ? prescriptionsResult.value.items : []);
+        setAppointments(appointmentsResult.status === "fulfilled" ? appointmentsResult.value.items : []);
+        setRelatedErrors({
+          exams: examsResult.status === "rejected",
+          prescriptions: prescriptionsResult.status === "rejected",
+          appointments: appointmentsResult.status === "rejected",
+        });
+      } catch (error) {
         if (!cancelled) {
-          setErrorMessage(t("medicDetail.unavailableDescription"));
+          setMedic(null);
+          setErrorMessage(getMedicDetailError(error, t));
         }
       } finally {
         if (!cancelled) {
@@ -92,12 +133,14 @@ export function MedicDetailPage({ medicId }: { medicId: string }) {
         <Link className="text-sm font-medium text-[#0d47a1] hover:text-[#1565c0]" href="/medics">
           {t("medicDetail.back")}
         </Link>
-        <Link
-          className="inline-flex items-center justify-center rounded-xl bg-[#0d47a1] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#1565c0]"
-          href={`/appointments/new?medicId=${medic.id}`}
-        >
-          {t("medicDetail.newAppointment")}
-        </Link>
+        {currentUser?.role === "PATIENT" ? (
+          <Link
+            className="inline-flex items-center justify-center rounded-xl bg-[#0d47a1] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#1565c0]"
+            href={`/appointments/new?medicId=${medic.id}`}
+          >
+            {t("medicDetail.newAppointment")}
+          </Link>
+        ) : null}
       </div>
 
       <SectionCard title={`${medic.firstName} ${medic.lastName}`}>
@@ -128,7 +171,9 @@ export function MedicDetailPage({ medicId }: { medicId: string }) {
       </SectionCard>
 
       <SectionCard title={t("medicDetail.examsTitle")}>
-        {exams.length === 0 ? (
+        {relatedErrors.exams ? (
+          <RelatedError>{t("medicDetail.examsUnavailable")}</RelatedError>
+        ) : exams.length === 0 ? (
           <EmptyText>{t("medicDetail.emptyExams")}</EmptyText>
         ) : (
           <div className="grid gap-3">
@@ -150,7 +195,9 @@ export function MedicDetailPage({ medicId }: { medicId: string }) {
       </SectionCard>
 
       <SectionCard title={t("medicDetail.prescriptionsTitle")}>
-        {prescriptions.length === 0 ? (
+        {relatedErrors.prescriptions ? (
+          <RelatedError>{t("medicDetail.prescriptionsUnavailable")}</RelatedError>
+        ) : prescriptions.length === 0 ? (
           <EmptyText>{t("medicDetail.emptyPrescriptions")}</EmptyText>
         ) : (
           <div className="grid gap-3">
@@ -193,7 +240,9 @@ export function MedicDetailPage({ medicId }: { medicId: string }) {
           </button>
         </div>
 
-        {appointments.length === 0 ? (
+        {relatedErrors.appointments ? (
+          <RelatedError>{t("medicDetail.appointmentsUnavailable")}</RelatedError>
+        ) : appointments.length === 0 ? (
           <EmptyText>{t("medicDetail.emptyAppointments")}</EmptyText>
         ) : (
           <div className="grid gap-3">
@@ -222,4 +271,27 @@ function InfoBlock({ label, value }: { label: string; value: string }) {
 
 function EmptyText({ children }: { children: ReactNode }) {
   return <p className="text-sm text-slate-500">{children}</p>;
+}
+
+function RelatedError({ children }: { children: ReactNode }) {
+  return <p className="text-sm text-amber-700">{children}</p>;
+}
+
+function getMedicDetailError(
+  error: unknown,
+  t: (key: string, values?: Record<string, string | number>) => string,
+) {
+  if (error instanceof ApiError) {
+    if (error.status === 401) {
+      return t("medicDetail.unauthorized");
+    }
+    if (error.status === 403) {
+      return t("medicDetail.forbidden");
+    }
+    if (error.status === 404) {
+      return t("medicDetail.notFound");
+    }
+  }
+
+  return t("medicDetail.networkError");
 }
