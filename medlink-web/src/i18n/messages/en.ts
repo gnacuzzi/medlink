@@ -32,6 +32,7 @@ export const enMessages: Messages = {
     backToLogin: "Back to login",
     register: "Register",
     save: "Save changes",
+    itemsPerPage: "Items per page",
   },
   login: {
     title: "Sign in",

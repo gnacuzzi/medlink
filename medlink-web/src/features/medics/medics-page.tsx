@@ -5,12 +5,13 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
+import { PageSizeSelector } from "@/src/components/pagination/page-size-selector";
 import { getCurrentPatient } from "@/src/lib/api/resources";
 import { listMedics } from "@/src/lib/api/medics";
 import type { Medic } from "@/src/types/medic";
 
 import { PageStatusCard, SectionCard } from "@/src/features/prescriptions/ui";
-import { enumFromSearchParams, pageFromSearchParams, useUrlListState } from "@/src/lib/hooks/use-url-list-state";
+import { enumFromSearchParams, pageFromSearchParams, pageSizeFromSearchParams, useUrlListState } from "@/src/lib/hooks/use-url-list-state";
 
 type SearchDraft = {
   specialty: string;
@@ -23,6 +24,7 @@ export function MedicsPage() {
   const { t } = useI18n();
   const { searchParams, setParams } = useUrlListState();
   const page = pageFromSearchParams(searchParams);
+  const pageSize = pageSizeFromSearchParams(searchParams);
   const viewMode = enumFromSearchParams(searchParams, "view", ["MINE", "ALL"] as const, "MINE");
   const specialty = searchParams.get("specialty") ?? "";
   const [searchDraft, setSearchDraft] = useState<SearchDraft>({ specialty });
@@ -57,7 +59,7 @@ export function MedicsPage() {
           patientId,
           specialty,
           page,
-          pageSize: 10,
+          pageSize,
         });
 
         if (cancelled) {
@@ -82,7 +84,7 @@ export function MedicsPage() {
     return () => {
       cancelled = true;
     };
-  }, [currentUser, page, specialty, t, viewMode]);
+  }, [currentUser, page, pageSize, specialty, t, viewMode]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -113,7 +115,10 @@ export function MedicsPage() {
   if (medics.items.length === 0) {
     return (
       <div className="grid gap-6">
-        <ViewModeSelector currentMode={viewMode} onChange={changeViewMode} t={t} />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <ViewModeSelector currentMode={viewMode} onChange={changeViewMode} t={t} />
+          <PageSizeSelector label={t("common.itemsPerPage")} onChange={(value) => setParams({ pageSize: value, page: 1 })} value={pageSize} />
+        </div>
         <SearchForm
           specialty={searchDraft.specialty}
           onChange={(value) => setSearchDraft({ specialty: value })}
@@ -194,9 +199,12 @@ export function MedicsPage() {
         >
           {t("medicsPage.previous")}
         </button>
-        <p className="text-sm text-slate-500">
-          {t("medicsPage.pageIndicator", { page: medics.page, total: medics.totalPages || 1 })}
-        </p>
+        <div className="flex flex-wrap items-center justify-center gap-4">
+          <p className="text-sm text-slate-500">
+            {t("medicsPage.pageIndicator", { page: medics.page, total: medics.totalPages || 1 })}
+          </p>
+          <PageSizeSelector label={t("common.itemsPerPage")} onChange={(value) => setParams({ pageSize: value, page: 1 })} value={pageSize} />
+        </div>
         <button
           className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           disabled={!medics.hasNext}

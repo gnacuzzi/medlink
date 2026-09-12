@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
+import { PageSizeSelector } from "@/src/components/pagination/page-size-selector";
 import { getCurrentMedic, getCurrentPatient } from "@/src/lib/api/resources";
 import { listPrescriptionRequests } from "@/src/lib/api/prescription-requests";
 import { getMedic, getPatient } from "@/src/lib/api/prescriptions";
@@ -13,7 +14,7 @@ import type { Patient } from "@/src/types/patient";
 import type { RequestPrescription } from "@/src/types/request-prescription";
 
 import { EmptyState, PageStatusCard, SectionCard, formatDateTime } from "@/src/features/prescriptions/ui";
-import { enumFromSearchParams, pageFromSearchParams, useUrlListState } from "@/src/lib/hooks/use-url-list-state";
+import { enumFromSearchParams, pageFromSearchParams, pageSizeFromSearchParams, useUrlListState } from "@/src/lib/hooks/use-url-list-state";
 
 type ViewMode = "PENDING" | "COMPLETED";
 
@@ -22,6 +23,7 @@ export function PrescriptionRequestsPage() {
   const { locale, t } = useI18n();
   const { searchParams, setParams } = useUrlListState();
   const page = pageFromSearchParams(searchParams);
+  const pageSize = pageSizeFromSearchParams(searchParams);
   const viewMode = enumFromSearchParams(searchParams, "view", ["PENDING", "COMPLETED"] as const, "PENDING");
   const [requests, setRequests] = useState<Awaited<ReturnType<typeof listPrescriptionRequests>> | null>(null);
   const [relatedPatients, setRelatedPatients] = useState<Map<string, Patient>>(new Map());
@@ -60,7 +62,7 @@ export function PrescriptionRequestsPage() {
         const result = await listPrescriptionRequests({
           medicId,
           page,
-          pageSize: 10,
+          pageSize,
           patientId,
           status: viewMode === "PENDING" ? "PENDING" : "COMPLETED",
         });
@@ -97,7 +99,7 @@ export function PrescriptionRequestsPage() {
     return () => {
       cancelled = true;
     };
-  }, [currentUser, page, t, viewMode]);
+  }, [currentUser, page, pageSize, t, viewMode]);
 
   function changeViewMode(nextMode: ViewMode) {
     setParams({ view: nextMode, page: 1 });
@@ -118,7 +120,10 @@ export function PrescriptionRequestsPage() {
   if (requests.items.length === 0) {
     return (
       <div className="grid gap-6">
-        <ViewModeSelector currentMode={viewMode} onChange={changeViewMode} t={t} />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <ViewModeSelector currentMode={viewMode} onChange={changeViewMode} t={t} />
+          <PageSizeSelector label={t("common.itemsPerPage")} onChange={(value) => setParams({ pageSize: value, page: 1 })} value={pageSize} />
+        </div>
         <EmptyState
           actionHref={currentUser?.role === "PATIENT" ? "/prescriptions" : undefined}
           actionLabel={currentUser?.role === "PATIENT" ? t("prescriptionRequestsPage.emptyAction") : undefined}
@@ -171,9 +176,12 @@ export function PrescriptionRequestsPage() {
         >
           {t("prescriptionRequestsPage.previous")}
         </button>
-        <p className="text-sm text-slate-500">
-          {t("prescriptionRequestsPage.pageIndicator", { page: requests.page, total: requests.totalPages || 1 })}
-        </p>
+        <div className="flex flex-wrap items-center justify-center gap-4">
+          <p className="text-sm text-slate-500">
+            {t("prescriptionRequestsPage.pageIndicator", { page: requests.page, total: requests.totalPages || 1 })}
+          </p>
+          <PageSizeSelector label={t("common.itemsPerPage")} onChange={(value) => setParams({ pageSize: value, page: 1 })} value={pageSize} />
+        </div>
         <button
           className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           disabled={!requests.hasNext}

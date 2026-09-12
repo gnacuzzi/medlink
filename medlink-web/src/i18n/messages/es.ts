@@ -32,6 +32,7 @@ export const esMessages: Messages = {
     backToLogin: "Volver al login",
     register: "Registrarse",
     save: "Guardar cambios",
+    itemsPerPage: "Elementos por página",
   },
   login: {
     title: "Iniciar Sesión",

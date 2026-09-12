@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
+import { PageSizeSelector } from "@/src/components/pagination/page-size-selector";
 import { listExams, resolveCurrentExamContext, type PaginatedCollection } from "@/src/lib/api/exams";
 import { fetchManyByHref, getMedic, getPatient } from "@/src/lib/api/prescriptions";
 import type { Exam } from "@/src/types/exam";
@@ -12,7 +13,7 @@ import type { Medic } from "@/src/types/medic";
 import type { Patient } from "@/src/types/patient";
 
 import { EmptyState, PageStatusCard, PrimaryLink, SectionCard } from "@/src/features/prescriptions/ui";
-import { enumFromSearchParams, pageFromSearchParams, useUrlListState } from "@/src/lib/hooks/use-url-list-state";
+import { pageFromSearchParams, pageSizeFromSearchParams, useUrlListState } from "@/src/lib/hooks/use-url-list-state";
 
 type RelatedMap = Map<string, Medic | Patient>;
 
@@ -50,6 +51,7 @@ export function ExamsPage() {
   const { t } = useI18n();
   const { searchParams, setParams } = useUrlListState();
   const page = pageFromSearchParams(searchParams);
+  const pageSize = pageSizeFromSearchParams(searchParams);
   const [exams, setExams] = useState<PaginatedCollection<Exam> | null>(null);
   const [counterparts, setCounterparts] = useState<RelatedMap>(new Map());
   const [isLoading, setIsLoading] = useState(true);
@@ -73,7 +75,7 @@ export function ExamsPage() {
         const context = await resolveCurrentExamContext(resourceHref, role);
         const result = await listExams({
           page,
-          pageSize: 10,
+          pageSize,
           patientId: context.patient?.id,
           medicId: context.medic?.id,
         });
@@ -111,7 +113,7 @@ export function ExamsPage() {
     return () => {
       cancelled = true;
     };
-  }, [currentUser, page, t]);
+  }, [currentUser, page, pageSize, t]);
 
   if (isLoading) {
     return (
@@ -132,20 +134,30 @@ export function ExamsPage() {
   if (exams.items.length === 0) {
     if (currentUser?.role === "PATIENT") {
       return (
-        <EmptyState
-          actionHref={"/appointments/new"}
-          actionLabel={t("examsPage.emptyPatientAction")}
-          description={t("examsPage.emptyPatientDescription")}
-          title={t("examsPage.emptyPatientTitle")}
-        />
+        <div className="grid gap-6">
+          <div className="flex justify-end">
+            <PageSizeSelector label={t("common.itemsPerPage")} onChange={(value) => setParams({ pageSize: value, page: 1 })} value={pageSize} />
+          </div>
+          <EmptyState
+            actionHref={"/appointments/new"}
+            actionLabel={t("examsPage.emptyPatientAction")}
+            description={t("examsPage.emptyPatientDescription")}
+            title={t("examsPage.emptyPatientTitle")}
+          />
+        </div>
       );
     }
 
     return (
-      <EmptyState
-        description={t("examsPage.emptyMedicDescription")}
-        title={t("examsPage.emptyMedicTitle")}
-      />
+      <div className="grid gap-6">
+        <div className="flex justify-end">
+          <PageSizeSelector label={t("common.itemsPerPage")} onChange={(value) => setParams({ pageSize: value, page: 1 })} value={pageSize} />
+        </div>
+        <EmptyState
+          description={t("examsPage.emptyMedicDescription")}
+          title={t("examsPage.emptyMedicTitle")}
+        />
+      </div>
     );
   }
 
@@ -153,9 +165,11 @@ export function ExamsPage() {
     <div className="grid gap-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-slate-500">{t("examsPage.results", { count: exams.totalCount })}</p>
-        {currentUser?.role === "MEDIC" ? (
-          <PrimaryLink href="/exams/new">{t("examsPage.new")}</PrimaryLink>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-3">
+          {currentUser?.role === "MEDIC" ? (
+            <PrimaryLink href="/exams/new">{t("examsPage.new")}</PrimaryLink>
+          ) : null}
+        </div>
       </div>
 
       <div className="grid gap-4">
@@ -204,12 +218,15 @@ export function ExamsPage() {
         >
           {t("examsPage.previous")}
         </button>
-        <p className="text-sm text-slate-500">
-          {t("examsPage.pageIndicator", {
-            page: exams.page,
-            total: exams.totalPages || 1,
-          })}
-        </p>
+        <div className="flex flex-wrap items-center justify-center gap-4">
+          <p className="text-sm text-slate-500">
+            {t("examsPage.pageIndicator", {
+              page: exams.page,
+              total: exams.totalPages || 1,
+            })}
+          </p>
+          <PageSizeSelector label={t("common.itemsPerPage")} onChange={(value) => setParams({ pageSize: value, page: 1 })} value={pageSize} />
+        </div>
         <button
           className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           disabled={!exams.hasNext}

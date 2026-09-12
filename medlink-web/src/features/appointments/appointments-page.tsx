@@ -5,12 +5,13 @@ import { useEffect, useState } from "react";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
+import { PageSizeSelector } from "@/src/components/pagination/page-size-selector";
 import { listAppointments } from "@/src/lib/api/appointments";
 import { getCurrentMedic, getCurrentPatient } from "@/src/lib/api/resources";
 
 import { getAppointmentStatusLabel } from "@/src/features/appointments/ui";
 import { EmptyState, PageStatusCard, SectionCard, formatDateTime } from "@/src/features/prescriptions/ui";
-import { enumFromSearchParams, pageFromSearchParams, useUrlListState } from "@/src/lib/hooks/use-url-list-state";
+import { enumFromSearchParams, pageFromSearchParams, pageSizeFromSearchParams, useUrlListState } from "@/src/lib/hooks/use-url-list-state";
 
 type ViewMode = "UPCOMING" | "PAST";
 
@@ -19,6 +20,7 @@ export function AppointmentsPage() {
   const { locale, t } = useI18n();
   const { searchParams, setParams } = useUrlListState();
   const page = pageFromSearchParams(searchParams);
+  const pageSize = pageSizeFromSearchParams(searchParams);
   const viewMode = enumFromSearchParams(searchParams, "view", ["UPCOMING", "PAST"] as const, "UPCOMING");
   const [appointments, setAppointments] = useState<Awaited<ReturnType<typeof listAppointments>> | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -56,7 +58,7 @@ export function AppointmentsPage() {
           descending: viewMode === "PAST",
           medicId,
           page,
-          pageSize: 10,
+          pageSize,
           patientId,
           status: viewMode === "PAST" ? "COMPLETED" : "SCHEDULED",
         });
@@ -83,7 +85,7 @@ export function AppointmentsPage() {
     return () => {
       cancelled = true;
     };
-  }, [currentUser, page, t, viewMode]);
+  }, [currentUser, page, pageSize, t, viewMode]);
 
   function changeViewMode(nextMode: ViewMode) {
     setParams({ view: nextMode, page: 1 });
@@ -106,7 +108,10 @@ export function AppointmentsPage() {
   if (appointments.items.length === 0) {
     return (
       <div className="grid gap-6">
-        <ViewModeSelector currentMode={viewMode} onChange={changeViewMode} t={t} />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <ViewModeSelector currentMode={viewMode} onChange={changeViewMode} t={t} />
+          <PageSizeSelector label={t("common.itemsPerPage")} onChange={(value) => setParams({ pageSize: value, page: 1 })} value={pageSize} />
+        </div>
         <EmptyState
           actionHref="/appointments/new"
           actionLabel={t("appointmentsPage.emptyAction")}
@@ -161,9 +166,12 @@ export function AppointmentsPage() {
         >
           {t("appointmentsPage.previous")}
         </button>
-        <p className="text-sm text-slate-500">
-          {t("appointmentsPage.pageIndicator", { page: appointments.page, total: appointments.totalPages || 1 })}
-        </p>
+        <div className="flex flex-wrap items-center justify-center gap-4">
+          <p className="text-sm text-slate-500">
+            {t("appointmentsPage.pageIndicator", { page: appointments.page, total: appointments.totalPages || 1 })}
+          </p>
+          <PageSizeSelector label={t("common.itemsPerPage")} onChange={(value) => setParams({ pageSize: value, page: 1 })} value={pageSize} />
+        </div>
         <button
           className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           disabled={!appointments.hasNext}

@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
+import { PageSizeSelector } from "@/src/components/pagination/page-size-selector";
 import {
   createAppointment,
   getMedic,
@@ -18,6 +19,7 @@ import { listMedics } from "@/src/lib/api/medics";
 import { getCurrentMedic, getCurrentPatient } from "@/src/lib/api/resources";
 import { listSchedules } from "@/src/lib/api/schedules";
 import { getApiDetail, getApiFieldErrors } from "@/src/lib/api/validation";
+import { pageFromSearchParams, pageSizeFromSearchParams, useUrlListState } from "@/src/lib/hooks/use-url-list-state";
 import type { AppointmentAvailabilityDay } from "@/src/types/appointment-availability";
 import type { Medic } from "@/src/types/medic";
 import type { Patient } from "@/src/types/patient";
@@ -45,7 +47,7 @@ type FormState = {
 
 export function CreateAppointmentPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const { searchParams, setParams } = useUrlListState();
   const currentUser = useCurrentUser();
   const { locale, t } = useI18n();
   const [currentMedic, setCurrentMedic] = useState<Medic | null>(null);
@@ -61,7 +63,6 @@ export function CreateAppointmentPage() {
   const [selectionMode, setSelectionMode] = useState<ViewMode>("LINKED");
   const [medicFilters, setMedicFilters] = useState<MedicFilters>({ specialty: "", licenseNumber: "" });
   const [patientFilters, setPatientFilters] = useState<PatientFilters>({ affiliateNumber: "", idNumber: "", coverageName: "" });
-  const [selectionPage, setSelectionPage] = useState(1);
   const [form, setForm] = useState<FormState>({ reason: "" });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -72,6 +73,8 @@ export function CreateAppointmentPage() {
 
   const initialMedicId = searchParams.get("medicId") ?? "";
   const initialPatientId = searchParams.get("patientId") ?? "";
+  const selectionPage = pageFromSearchParams(searchParams);
+  const selectionPageSize = pageSizeFromSearchParams(searchParams);
   const isPatient = currentUser?.role === "PATIENT";
   const isMedic = currentUser?.role === "MEDIC";
 
@@ -213,7 +216,7 @@ export function CreateAppointmentPage() {
             specialty: medicFilters.specialty.trim() || undefined,
             licenseNumber: medicFilters.licenseNumber.trim() || undefined,
             page: selectionPage,
-            pageSize: 8,
+            pageSize: selectionPageSize,
           });
 
           if (!cancelled) {
@@ -228,7 +231,7 @@ export function CreateAppointmentPage() {
             idNumber: patientFilters.idNumber.trim() || undefined,
             coverageName: patientFilters.coverageName.trim() || undefined,
             page: selectionPage,
-            pageSize: 8,
+            pageSize: selectionPageSize,
           });
 
           if (!cancelled) {
@@ -270,6 +273,7 @@ export function CreateAppointmentPage() {
     selectedPatient,
     selectionMode,
     selectionPage,
+    selectionPageSize,
     t,
   ]);
 
@@ -297,7 +301,7 @@ export function CreateAppointmentPage() {
     } else {
       setSelectedPatient(null);
     }
-    setSelectionPage(1);
+    setParams({ page: 1 });
   }
 
   function handleSelectMedic(medic: Medic) {
@@ -426,7 +430,7 @@ export function CreateAppointmentPage() {
               }`}
               onClick={() => {
                 setSelectionMode("LINKED");
-                setSelectionPage(1);
+                setParams({ page: 1 });
               }}
               type="button"
             >
@@ -438,7 +442,7 @@ export function CreateAppointmentPage() {
               }`}
               onClick={() => {
                 setSelectionMode("ALL");
-                setSelectionPage(1);
+                setParams({ page: 1 });
               }}
               type="button"
             >
@@ -453,7 +457,7 @@ export function CreateAppointmentPage() {
                 name="specialty"
                 onChange={(value) => {
                   setMedicFilters((current) => ({ ...current, specialty: value }));
-                  setSelectionPage(1);
+                  setParams({ page: 1 });
                 }}
                 value={medicFilters.specialty}
               />
@@ -462,7 +466,7 @@ export function CreateAppointmentPage() {
                 name="licenseNumber"
                 onChange={(value) => {
                   setMedicFilters((current) => ({ ...current, licenseNumber: value }));
-                  setSelectionPage(1);
+                  setParams({ page: 1 });
                 }}
                 value={medicFilters.licenseNumber}
               />
@@ -474,7 +478,7 @@ export function CreateAppointmentPage() {
                 name="affiliateNumber"
                 onChange={(value) => {
                   setPatientFilters((current) => ({ ...current, affiliateNumber: value }));
-                  setSelectionPage(1);
+                  setParams({ page: 1 });
                 }}
                 value={patientFilters.affiliateNumber}
               />
@@ -483,7 +487,7 @@ export function CreateAppointmentPage() {
                 name="idNumber"
                 onChange={(value) => {
                   setPatientFilters((current) => ({ ...current, idNumber: value }));
-                  setSelectionPage(1);
+                  setParams({ page: 1 });
                 }}
                 value={patientFilters.idNumber}
               />
@@ -492,7 +496,7 @@ export function CreateAppointmentPage() {
                 name="coverageName"
                 onChange={(value) => {
                   setPatientFilters((current) => ({ ...current, coverageName: value }));
-                  setSelectionPage(1);
+                  setParams({ page: 1 });
                 }}
                 value={patientFilters.coverageName}
               />
@@ -514,9 +518,16 @@ export function CreateAppointmentPage() {
               hasPrevious={medics.hasPrevious}
               items={medics.items}
               nextLabel={t("appointmentsPage.next")}
-              onNext={() => setSelectionPage((current) => current + 1)}
+              onNext={() => setParams({ page: selectionPage + 1 })}
               pageLabel={t("appointmentsPage.pageIndicator", { page: medics.page, total: medics.totalPages || 1 })}
-              onPrevious={() => setSelectionPage((current) => Math.max(1, current - 1))}
+              onPrevious={() => setParams({ page: Math.max(1, selectionPage - 1) })}
+              pageSizeSelector={
+                <PageSizeSelector
+                  label={t("common.itemsPerPage")}
+                  onChange={(value) => setParams({ pageSize: value, page: 1 })}
+                  value={selectionPageSize}
+                />
+              }
               previousLabel={t("appointmentsPage.previous")}
               renderItem={(medic) => (
                 <SelectableCard
@@ -542,9 +553,16 @@ export function CreateAppointmentPage() {
               hasPrevious={patients.hasPrevious}
               items={patients.items}
               nextLabel={t("appointmentsPage.next")}
-              onNext={() => setSelectionPage((current) => current + 1)}
+              onNext={() => setParams({ page: selectionPage + 1 })}
               pageLabel={t("appointmentsPage.pageIndicator", { page: patients.page, total: patients.totalPages || 1 })}
-              onPrevious={() => setSelectionPage((current) => Math.max(1, current - 1))}
+              onPrevious={() => setParams({ page: Math.max(1, selectionPage - 1) })}
+              pageSizeSelector={
+                <PageSizeSelector
+                  label={t("common.itemsPerPage")}
+                  onChange={(value) => setParams({ pageSize: value, page: 1 })}
+                  value={selectionPageSize}
+                />
+              }
               previousLabel={t("appointmentsPage.previous")}
               renderItem={(patient) => (
                 <SelectableCard
@@ -698,6 +716,7 @@ function SelectableList<T>({
   onNext,
   pageLabel,
   onPrevious,
+  pageSizeSelector,
   previousLabel,
   renderItem,
 }: {
@@ -709,11 +728,17 @@ function SelectableList<T>({
   onNext: () => void;
   pageLabel: string;
   onPrevious: () => void;
+  pageSizeSelector: ReactNode;
   previousLabel: string;
   renderItem: (item: T) => ReactNode;
 }) {
   if (items.length === 0) {
-    return <p className="mt-6 text-sm text-slate-500">{emptyDescription}</p>;
+    return (
+      <div className="mt-6 grid gap-4">
+        <div className="flex justify-end">{pageSizeSelector}</div>
+        <p className="text-sm text-slate-500">{emptyDescription}</p>
+      </div>
+    );
   }
 
   return (
@@ -728,7 +753,10 @@ function SelectableList<T>({
         >
           {previousLabel}
         </button>
-        <p className="text-sm text-slate-500">{pageLabel}</p>
+        <div className="flex flex-wrap items-center justify-center gap-4">
+          <p className="text-sm text-slate-500">{pageLabel}</p>
+          {pageSizeSelector}
+        </div>
         <button
           className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           disabled={!hasNext}

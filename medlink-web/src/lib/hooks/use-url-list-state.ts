@@ -3,6 +3,9 @@
 import { useCallback } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
+export const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
+export type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
+
 /**
  * Deep linking: el estado de los listados (página, tabs, filtros) vive en la query string,
  * así el refresh, la historia del browser y los links compartidos funcionan.
@@ -37,6 +40,11 @@ export function useUrlListState() {
 export function pageFromSearchParams(searchParams: URLSearchParams): number {
   const raw = Number.parseInt(searchParams.get("page") ?? "1", 10);
   return Number.isNaN(raw) || raw < 1 ? 1 : raw;
+}
+
+export function pageSizeFromSearchParams(searchParams: URLSearchParams): PageSize {
+  const raw = Number.parseInt(searchParams.get("pageSize") ?? "", 10);
+  return PAGE_SIZE_OPTIONS.find((option) => option === raw) ?? PAGE_SIZE_OPTIONS[0];
 }
 
 export function enumFromSearchParams<T extends string>(

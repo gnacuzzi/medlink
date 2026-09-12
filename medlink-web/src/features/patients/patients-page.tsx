@@ -5,12 +5,13 @@ import { useEffect, useState } from "react";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
+import { PageSizeSelector } from "@/src/components/pagination/page-size-selector";
 import { getCurrentMedic } from "@/src/lib/api/resources";
 import { apiFetchResponse } from "@/src/lib/api/http";
 import type { Patient } from "@/src/types/patient";
 
 import { EmptyState, PageStatusCard, SectionCard } from "@/src/features/prescriptions/ui";
-import { enumFromSearchParams, pageFromSearchParams, useUrlListState } from "@/src/lib/hooks/use-url-list-state";
+import { enumFromSearchParams, pageFromSearchParams, pageSizeFromSearchParams, useUrlListState, type PageSize } from "@/src/lib/hooks/use-url-list-state";
 
 type PaginatedPatients = {
   items: Patient[];
@@ -49,10 +50,10 @@ function pageFromUrl(url: string | undefined): number | null {
   }
 }
 
-async function listPatients(medicId: string | undefined, page: number) {
+async function listPatients(medicId: string | undefined, page: number, pageSize: PageSize) {
   const params = new URLSearchParams();
   params.set("page", String(page));
-  params.set("pageSize", "10");
+  params.set("pageSize", String(pageSize));
 
   if (medicId) {
     params.set("medicId", medicId);
@@ -63,7 +64,7 @@ async function listPatients(medicId: string | undefined, page: number) {
   );
   const links = parseLinkHeader(response.headers.get("Link"));
   const totalCount = Number.parseInt(response.headers.get("X-Total-Count") ?? String(response.data.length), 10) || response.data.length;
-  const totalPages = pageFromUrl(links.last) ?? Math.max(1, Math.ceil(totalCount / 10));
+  const totalPages = pageFromUrl(links.last) ?? Math.max(1, Math.ceil(totalCount / pageSize));
 
   return {
     items: response.data,
@@ -80,6 +81,7 @@ export function PatientsPage() {
   const { t } = useI18n();
   const { searchParams, setParams } = useUrlListState();
   const page = pageFromSearchParams(searchParams);
+  const pageSize = pageSizeFromSearchParams(searchParams);
   const viewMode = enumFromSearchParams(searchParams, "view", ["MINE", "ALL"] as const, "MINE");
   const [patients, setPatients] = useState<PaginatedPatients | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -113,7 +115,7 @@ export function PatientsPage() {
           medicId = medic.id;
         }
 
-        const result = await listPatients(medicId, page);
+        const result = await listPatients(medicId, page, pageSize);
         if (cancelled) {
           return;
         }
@@ -135,7 +137,7 @@ export function PatientsPage() {
     return () => {
       cancelled = true;
     };
-  }, [currentUser, page, t, viewMode]);
+  }, [currentUser, page, pageSize, t, viewMode]);
 
   function changeViewMode(nextMode: ViewMode) {
     setParams({ view: nextMode, page: 1 });
@@ -156,7 +158,10 @@ export function PatientsPage() {
   if (patients.items.length === 0) {
     return (
       <div className="grid gap-6">
-        <ViewModeSelector currentMode={viewMode} onChange={changeViewMode} t={t} />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <ViewModeSelector currentMode={viewMode} onChange={changeViewMode} t={t} />
+          <PageSizeSelector label={t("common.itemsPerPage")} onChange={(value) => setParams({ pageSize: value, page: 1 })} value={pageSize} />
+        </div>
         <EmptyState
           actionHref={viewMode === "MINE" ? "/appointments/new" : undefined}
           actionLabel={viewMode === "MINE" ? t("patientsPage.emptyAction") : undefined}
@@ -213,9 +218,12 @@ export function PatientsPage() {
         >
           {t("patientsPage.previous")}
         </button>
-        <p className="text-sm text-slate-500">
-          {t("patientsPage.pageIndicator", { page: patients.page, total: patients.totalPages || 1 })}
-        </p>
+        <div className="flex flex-wrap items-center justify-center gap-4">
+          <p className="text-sm text-slate-500">
+            {t("patientsPage.pageIndicator", { page: patients.page, total: patients.totalPages || 1 })}
+          </p>
+          <PageSizeSelector label={t("common.itemsPerPage")} onChange={(value) => setParams({ pageSize: value, page: 1 })} value={pageSize} />
+        </div>
         <button
           className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           disabled={!patients.hasNext}
