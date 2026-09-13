@@ -153,6 +153,160 @@ Criterio de cierre: los payloads se muestran como texto inerte en SPA y emails y
 
 Criterio de cierre: ninguna colección potencialmente creciente se obtiene completa de la base para recién después recortarla en Java.
 
+# Seguir resolvienndo desde aca antes de volver a "Completar los headers de los emails" y los que siguen
+
+## Auditoría arquitectónica de resources y handlers
+
+es un error conceptual grave que controllers/resources acumulen lógica de negocio. Para el TP final se aplica la misma separación: el resource recibe y valida el contrato HTTP, delega un caso de uso, convierte el resultado a DTO y construye la respuesta. Las reglas de negocio, ownership, coordinación entre repositorios/servicios y transacciones pertenecen a `services`.
+
+El largo no es por sí solo un error, pero actualmente es un síntoma claro:
+
+| Componente | Líneas aproximadas |
+| --- | ---: |
+| `AppointmentResource` | 399 |
+| `FileResource` | 360 |
+| `PatientResource` | 299 |
+| `MedicResource` | 293 |
+| `RequestPrescriptionResource` | 283 |
+| `ExamResource` | 274 |
+| `PrescriptionResource` | 231 |
+| `ScheduleResource` | 215 |
+| Controllers principales del ejemplo nota 10 | 49-128 |
+| `UsersController` de TP0 | 64 |
+
+No se fija un máximo artificial de líneas. El objetivo es que cada endpoint tenga una lectura corta y evidente: validar entrada HTTP, delegar una sola operación, mapear a DTO y devolver status/headers.
+
+### P1 - Alta prioridad: mover casos de uso fuera de `webapp`
+
+- [ ] Revisar todos los componentes de `webapp/api/handler`: extraer la lógica de negocio a implementaciones de `services` y dejar, como máximo, adaptadores HTTP finos.
+- [ ] No considerar resuelto el problema solamente por mover código de un `Resource` a un `Handler`: ambos siguen perteneciendo a `webapp`.
+- [ ] Hacer que cada alta, modificación, cancelación, aprobación o rechazo sea una única operación de servicio con una transacción que abarque todo el caso de uso.
+- [ ] Evitar que un handler llame secuencialmente a varios servicios transaccionales independientes, porque un fallo intermedio puede dejar cambios parciales.
+- [ ] No hacer que `services` dependa de DTOs de `webapp` ni de `PawUserDetails`; definir command/value objects en `interfaces` o `model` y pasar una identidad de actor independiente de HTTP/Spring Security.
+- [ ] Mantener en Spring Security la decisión HTTP de permitir o rechazar, pero hacer que los servicios vuelvan a verificar invariantes de ownership relevantes para el negocio.
+- [ ] Reemplazar excepciones internas anidadas como `ForbiddenOperationException` y `*NotFoundException` de cada handler por excepciones de dominio/API consistentes y mapeadas centralmente.
+- [ ] Agregar tests de servicio para cada caso de uso extraído y tests de resource que verifiquen solamente adaptación HTTP.
+
+Criterio de cierre: los resources no coordinan múltiples servicios para completar una operación y cada caso de uso de escritura tiene una frontera transaccional única.
+
+#### `AppointmentResource`
+
+- [ ] Extraer el cálculo de disponibilidad a una operación de servicio que reciba médico, paciente, fecha inicial y cantidad de días.
+- [ ] Evitar llamar una vez a `getTimeSlotsAvailableByDate` por cada día desde el resource; resolver el rango completo en el servicio y revisar que no produzca N+1 consultas.
+- [ ] Sacar `canAccessAvailability` del resource; el ownership debe resolverse en seguridad/servicio.
+- [ ] Mover el parseo y la validación de la transición `CANCELLED` a un contrato validado y a la regla de negocio correspondiente.
+- [ ] Hacer que `cancel` devuelva el turno actualizado o volver a consultarlo dentro del caso de uso.
+- [ ] No construir la respuesta a partir de la entidad leída antes de cancelar para después forzar `body.setStatus("CANCELLED")`; eso puede devolver timestamps u otros campos viejos.
+- [ ] Integrar `CreateAppointmentHandler` y `CancelAppointmentHandler` a `AppointmentService` o a servicios de aplicación transaccionales.
+- [ ] Consolidar en el servicio la comprobación de que el paciente/médico del payload corresponde al actor autenticado.
+
+#### `FileResource`
+
+- [ ] Priorizar este resource en el refactor: actualmente mezcla consulta de entidades padre, selección de carpetas, combinación de archivos, paginación, upload, persistencia y respuesta HTTP.
+- [ ] Crear operaciones de servicio paginadas como `findByExam` y `findByPrescription`, con autorización del recurso padre.
+- [ ] Eliminar `extractExamFiles`, `safeFiles` y `paginate` del resource.
+- [ ] No cargar todas las relaciones lazy para recién después aplicar `subList`; paginar mediante una query de persistence con count separado.
+- [ ] Mover la creación de folder + archivo a una única operación transaccional de `FileService`.
+- [ ] Evitar que un fallo después de crear la carpeta deje staging huérfano.
+- [ ] Mantener en web únicamente multipart, headers de descarga, content negotiation y traducción del resultado a HTTP.
+- [ ] Centralizar detección/sanitización de nombre y tipo de archivo junto con las validaciones de upload.
+- [ ] Agregar tests para paginación real, ownership del padre, upload parcial y limpieza ante errores.
+
+Criterio de cierre: `FileResource` no navega grafos de entidades ni pagina colecciones en memoria y ningún archivo puede consultarse sin autorizar su examen/receta padre.
+
+#### `ExamResource` y `CreateExamHandler`/`UpdateExamHandler`
+
+- [ ] Eliminar la dependencia no utilizada de `AppointmentService` en `ExamResource`.
+- [ ] Mover a `ExamService` la resolución de médico actual, turno, paciente y archivos del pedido.
+- [ ] Resolver dentro del caso de uso la coherencia entre `appointmentId`, `patientId` y `medicId`.
+- [ ] Hacer atómica la creación del examen junto con la asociación de archivos.
+- [ ] Mover a servicio las transiciones de estado, carga de resultados y comentarios.
+- [ ] Evitar el patrón create/update seguido por `findById` desde el handler; el servicio debería devolver el agregado actualizado si la API lo necesita.
+- [ ] Sacar validación manual repetida y utilizar Bean Validation más validadores de dominio para reglas cruzadas.
+- [ ] Mantener en el resource únicamente filtros HTTP, DTO, ETag, `Location` y status.
+
+#### `PrescriptionResource` y `CreatePrescriptionHandler`
+
+- [ ] Eliminar la dependencia no utilizada de `AppointmentService` en `PrescriptionResource`.
+- [ ] Mover a `PrescriptionService` la resolución de médico, paciente, turno y archivos.
+- [ ] Validar en el caso de uso que el médico autenticado puede prescribir al paciente indicado y que el turno relacionado es coherente.
+- [ ] Hacer atómica la creación de folder/archivos/receta según el modelo elegido.
+- [ ] Evitar create seguido de `findById` en el handler si el servicio puede devolver la entidad completa.
+- [ ] Mantener en el resource sólo adaptación HTTP, paginación, mapeo y `Location`.
+
+#### `RequestPrescriptionResource` y sus handlers
+
+- [ ] Integrar `CreatePrescriptionRequestHandler` y `UpdatePrescriptionRequestHandler` a casos de uso transaccionales de `RequestPrescriptionService`.
+- [ ] Mover al servicio la validación de que la receta anterior pertenece al paciente autenticado y que la solicitud se dirige al médico correcto.
+- [ ] Mover al servicio las reglas de transición `PENDING -> APPROVED/REJECTED` y los campos requeridos para cada transición.
+- [ ] Resolver archivos de la nueva receta dentro del caso de uso de aprobación.
+- [ ] Evitar `reject` seguido por `findById` como dos operaciones independientes; devolver el resultado actualizado.
+- [ ] Unificar el caso especial `status=COMPLETED` con el modelo de filtros/paginación para no duplicar todo el armado de la respuesta de colección.
+- [ ] Definir si `COMPLETED` es un filtro virtual de API o un estado de dominio y mantener esa traducción en un único lugar.
+
+#### `MedicResource` y `PatientResource`
+
+- [ ] Crear operaciones `getMedicStats` y `getPatientStats` que devuelvan una proyección de estadísticas desde service/persistence.
+- [ ] No ensamblar estadísticas llamando a tres o cuatro servicios distintos desde el resource.
+- [ ] Revisar que las estadísticas se obtengan con queries de conteo eficientes y dentro de una transacción de lectura coherente.
+- [ ] Integrar `CreateMedicHandler`, `CreatePatientHandler`, `UpdateMedicHandler` y `UpdatePatientHandler` a servicios de aplicación.
+- [ ] Hacer atómica la creación de `User` más `Medic`/`Patient`; nunca dejar un usuario creado sin su perfil de rol si falla el segundo paso.
+- [ ] Hacer atómica la actualización de datos de `User` y datos específicos del médico/paciente.
+- [ ] Mover al servicio el merge de campos de PATCH y las invariantes de email, teléfono, matrícula, afiliado y demás datos únicos.
+- [ ] No construir dentro del handler un DTO web nuevo sólo para volver a validarlo; usar un command validado y reglas de dominio.
+- [ ] Mantener en los resources únicamente filtros, DTOs, ETag, headers y traducción HTTP.
+
+#### `ScheduleResource`
+
+- [ ] Extraer el alta de disponibilidad a una operación de servicio para el médico autenticado.
+- [ ] Mover al servicio ownership, solapamientos, duración mínima y validación del intervalo.
+- [ ] Evitar buscar al médico actual y comparar IDs manualmente dentro del resource.
+- [ ] Hacer que la eliminación verifique ownership y existencia dentro de una única operación de servicio.
+- [ ] Integrar en este diseño el futuro borrado parcial de intervalos y la división atómica en dos franjas.
+- [ ] Sustituir el bloque manual de validación por Bean Validation y validadores cruzados reutilizables.
+- [ ] Evaluar paginación o límites explícitos si la cantidad de intervalos puede crecer; no devolver una colección sin límite por accidente.
+
+#### `AuthApiResource`
+
+- [ ] Eliminar los campos `UriInfo` y `SecurityContext` inyectados que actualmente no se usan.
+- [ ] Reemplazar la validación manual con `Validator` por Bean Validation automática sobre el request, conservando el caso alternativo de refresh.
+- [ ] Separar con claridad autenticación inicial y renovación si compartir el mismo DTO produce estados ambiguos.
+- [ ] Delegar emisión/rotación/revocación de tokens a un caso de uso testeable y mantener en el resource sólo credenciales HTTP, status y headers de cache.
+- [ ] Mapear credenciales inválidas y payload inválido mediante el contrato global de errores.
+
+#### `ApiRootResource`
+
+- [ ] No requiere refactor por tamaño; conservarlo como descriptor pequeño de la API.
+- [ ] Agregar un test contractual para comprobar que todos los links publicados existen y respetan el context path.
+
+### P2 - Prioridad media: eliminar plumbing HTTP repetido
+
+Estas tareas reducen tamaño y errores de mantenimiento, pero no deben hacerse antes de mover los casos de uso y corregir autorización.
+
+- [ ] Extraer la generación de links de paginación (`self`, `first`, `prev`, `next`, `last`) a una utilidad común de web.
+- [ ] Construir links a partir de `uriInfo.getRequestUriBuilder()` y reemplazar sólo `page`/`pageSize`, evitando reconstruir manualmente cada filtro en cada resource.
+- [ ] Reutilizar una única política para páginas vacías, página fuera de rango, `X-Total-Count` y tamaño máximo.
+- [ ] Reemplazar los múltiples `parseUuidOrNull`, `parseStatusOrNull`, parseos de fecha/hora y `try/catch` repetidos por `ParamConverter`, tipos de parámetros o helpers comunes.
+- [ ] Centralizar la obtención del principal autenticado y evitar repetir `SecurityContextHolder.getContext()` + `requirePrincipal`.
+- [ ] Usar validación declarativa (`@Valid`, `@NotNull` y constraints propios) en lugar de invocar `Validator` y construir maps manualmente en cada endpoint/handler.
+- [ ] Eliminar `try/catch` locales que sólo convierten excepciones a 400/403/404 y delegar esa traducción al mapper global `application/problem+json`.
+- [ ] Extraer el armado común de colecciones DTO + headers para evitar duplicación, sin crear una abstracción genérica difícil de entender.
+- [ ] Eliminar imports, campos y dependencias inyectadas que no se usan.
+- [ ] Aplicar nombres consistentes: `Resource` para adaptadores Jersey y `Service`/casos de uso para lógica de aplicación; evitar que `Handler` sea una segunda capa de servicios escondida dentro de web.
+- [ ] Ejecutar análisis estático y tests después de cada extracción para evitar cambiar contratos, media types o links accidentalmente.
+
+Criterio de cierre: cambiar la política de paginación, parseo o errores requiere modificar un único componente común y no ocho resources distintos.
+
+### Resultado arquitectónico esperado
+
+- [ ] Un endpoint de lectura simple ocupa esencialmente: parámetros tipados, una llamada al servicio, mapeo DTO y respuesta.
+- [ ] Un endpoint de escritura ocupa esencialmente: DTO validado, identidad del actor, una llamada transaccional y `201`/`204`/`200`.
+- [ ] Ningún resource crea o modifica entidades de dominio, combina resultados de múltiples servicios ni decide reglas de ownership.
+- [ ] Ningún servicio depende de clases de `webapp`.
+- [ ] DTOs y construcción de URIs/HATEOAS permanecen en web, porque sí son responsabilidades de representación.
+- [ ] Los resources pueden seguir superando 100 líneas si exponen varios endpoints, pero cada método debe ser corto y tener una sola razón de cambio.
+- [ ] La suite distingue tests de contrato HTTP, tests de casos de uso y tests de persistence.
+
 ## P0 — Crítico
 
 ### 1. Retirar y rotar todos los secretos publicados
@@ -404,5 +558,5 @@ Criterio de cierre: `mvn clean package` debe instalar dependencias, ejecutar tes
 - [ ] Migración desde una base anterior conserva la información.
 - [ ] README documenta ejecución, despliegue y usuarios de prueba por rol.
 - [ ] EL FLUJO DE TODA LA APLICACION FUNCIONA BIEN TANTO CON CURL COMO EN EL FRONT (por ejemplo, se muestra nombre del consultorio vacio aunque nunca lo hacemos llenar por eso siempre esta vacio, hay que sacar eso en el detalle del medico. despues tambien en detalle de medico aparece esto "Este profesional todavía no tiene estudios visibles en este resumen." cuando deberia ser un mensaje mas tipo este profesional todavia no te hizo hacer estudios o algo asi. MIRAR TODOS LOS DETALLES DEL FRONT Y AJUSTARLOS SI NO TIENEN SENTIDO LAS COSAS)
-- [ ] el servidor del itba es tomcat, dijarse si nuestro deploy va a funcionar 
+- [ ] el servidor del itba es tomcat, fijarse si nuestro deploy va a funcionar 
 - [ ] antes de hacer el deploy tener un dump de la bd porque si cambiamos el schema quizas haya que hacer migracion
