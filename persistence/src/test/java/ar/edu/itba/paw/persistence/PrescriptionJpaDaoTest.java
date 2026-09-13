@@ -131,6 +131,21 @@ public class PrescriptionJpaDaoTest {
 
     @Rollback
     @Test
+    public void testCreateRejectsMissingPatient() {
+        // 1. Precondiciones
+        UUID medicId = getMedicId1();
+        UUID prescriptionFolderId = insertTestFolder(jdbcTemplate);
+
+        // 2. Ejercitar la class under test
+        assertThrows(IllegalArgumentException.class, () -> prescriptionDao.create(
+                null, medicId, null, "Take one tablet", "Once a day", prescriptionFolderId));
+
+        // 3. Postcondiciones
+        assertEquals(3, JdbcTestUtils.countRowsInTable(jdbcTemplate, "prescriptions"));
+    }
+
+    @Rollback
+    @Test
     public void testFindById(){
         // 1. Precondiciones
         UUID prescriptionId = getPrescriptionId();

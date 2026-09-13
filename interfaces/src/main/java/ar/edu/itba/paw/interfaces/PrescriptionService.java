@@ -21,6 +21,8 @@ public interface PrescriptionService {
     Prescription create(final UUID patientId, UUID medicId, String description, String frequency, List<File> prescriptionFiles,
                                UUID appointmentId);
 
+    Prescription create(CreatePrescriptionCommand command, AuthenticatedActor actor);
+
     boolean isOwnedByPatientUsername(UUID prescriptionId, String username);
 
     boolean isOwnedByMedicUsername(UUID prescriptionId, String username);

@@ -237,13 +237,13 @@ Criterio de cierre: `FileResource` no navega grafos de entidades ni pagina colec
 
 #### `PrescriptionResource` y `CreatePrescriptionHandler`
 
-- [ ] Eliminar la dependencia no utilizada de `AppointmentService` en `PrescriptionResource`.
-- [ ] Mover a `PrescriptionService` la resolución de médico, paciente, turno y archivos.
-- [ ] Validar en el caso de uso que el médico autenticado puede prescribir al paciente indicado y que el turno relacionado es coherente.
-- [ ] Hacer atómica la creación de folder/archivos/receta según el modelo elegido.
-- [ ] Evitar create seguido de `findById` en el handler si el servicio puede devolver la entidad completa.
-- [ ] Mantener en el resource sólo adaptación HTTP, paginación, mapeo y `Location`.
-- [ ] Aplicar la regla de cobertura de service y `JpaDao` en la misma tanda del refactor, con éxito y error/caso borde para cada método nuevo o modificado.
+- [x] Eliminar la dependencia no utilizada de `AppointmentService` en `PrescriptionResource`.
+- [x] Mover a `PrescriptionService` la resolución de médico, paciente, turno y archivos.
+- [x] Validar en el caso de uso que el médico autenticado puede prescribir al paciente indicado y que el turno relacionado es coherente.
+- [x] Hacer atómica la creación de folder/archivos/receta según el modelo elegido.
+- [x] Evitar create seguido de `findById` en el handler si el servicio puede devolver la entidad completa.
+- [x] Mantener en el resource sólo adaptación HTTP, paginación, mapeo y `Location`.
+- [x] Aplicar la regla de cobertura de service y `JpaDao` en la misma tanda del refactor, con éxito y error/caso borde para cada método nuevo o modificado.
 
 #### `RequestPrescriptionResource` y sus handlers
 

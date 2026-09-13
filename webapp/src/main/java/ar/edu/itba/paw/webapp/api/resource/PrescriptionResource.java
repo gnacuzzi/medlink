@@ -1,9 +1,9 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
-import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.AuthenticatedActor;
+import ar.edu.itba.paw.interfaces.CreatePrescriptionCommand;
 import ar.edu.itba.paw.webapp.api.VndMediaType;
 import ar.edu.itba.paw.interfaces.PrescriptionService;
-import ar.edu.itba.paw.webapp.api.handler.CreatePrescriptionHandler;
 import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Prescription;
@@ -32,6 +32,8 @@ import javax.ws.rs.core.Request;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriBuilder;
 import javax.ws.rs.core.UriInfo;
+import javax.validation.Valid;
+import javax.validation.constraints.NotNull;
 import java.net.URI;
 import java.util.List;
 import java.util.Optional;
@@ -44,18 +46,12 @@ import java.util.stream.Collectors;
 public class PrescriptionResource {
 
     private final PrescriptionService prescriptionService;
-    private final AppointmentService appointmentService;
-    private final CreatePrescriptionHandler createPrescriptionHandler;
 
     @Context
     private UriInfo uriInfo;
 
-    public PrescriptionResource(final PrescriptionService prescriptionService,
-                                final AppointmentService appointmentService,
-                                final CreatePrescriptionHandler createPrescriptionHandler) {
+    public PrescriptionResource(final PrescriptionService prescriptionService) {
         this.prescriptionService = prescriptionService;
-        this.appointmentService = appointmentService;
-        this.createPrescriptionHandler = createPrescriptionHandler;
     }
 
     @GET
@@ -110,15 +106,8 @@ public class PrescriptionResource {
 
     @POST
     @Consumes({VndMediaType.PRESCRIPTION_V1, MediaType.APPLICATION_JSON})
-    public Response createPrescription(final CreatePrescriptionDto requestDto) {
-        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        final PawUserDetails principal = requirePrincipal(authentication);
-        final Prescription persisted;
-        try {
-            persisted = createPrescriptionHandler.handle(requestDto, principal);
-        } catch (CreatePrescriptionHandler.ForbiddenOperationException e) {
-            return Response.status(Response.Status.FORBIDDEN).build();
-        }
+    public Response createPrescription(@NotNull @Valid final CreatePrescriptionDto requestDto) {
+        final Prescription persisted = prescriptionService.create(toCreateCommand(requestDto), currentActor());
 
         return Response.created(uriInfo.getBaseUriBuilder()
                         .path("prescriptions")
@@ -133,11 +122,40 @@ public class PrescriptionResource {
         return prescriptionId == null ? Optional.empty() : prescriptionService.findById(prescriptionId);
     }
 
-    private PawUserDetails requirePrincipal(final Authentication authentication) {
+    private AuthenticatedActor currentActor() {
+        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !(authentication.getPrincipal() instanceof PawUserDetails)) {
             throw new InvalidParameterException("Authenticated user not available");
         }
-        return (PawUserDetails) authentication.getPrincipal();
+        final PawUserDetails principal = (PawUserDetails) authentication.getPrincipal();
+        if (!principal.isMedic()) {
+            throw new ar.edu.itba.paw.model.exceptions.ForbiddenOperationException();
+        }
+        return new AuthenticatedActor(principal.getRoleId(), AuthenticatedActor.Role.MEDIC);
+    }
+
+    private CreatePrescriptionCommand toCreateCommand(final CreatePrescriptionDto requestDto) {
+        return new CreatePrescriptionCommand(
+                parseUuidOrNull(requestDto.getPatientId()),
+                parseUuidOrNull(requestDto.getMedicId()),
+                parseUuidOrNull(requestDto.getAppointmentId()),
+                requestDto.getDescription(),
+                requestDto.getFrequency(),
+                parseUuidList(requestDto.getFileIds())
+        );
+    }
+
+    private List<UUID> parseUuidList(final List<String> values) {
+        if (values == null) {
+            return java.util.Collections.emptyList();
+        }
+        return values.stream().map(value -> {
+            final UUID id = parseUuidOrNull(value);
+            if (id == null) {
+                throw new InvalidParameterException("Invalid file id");
+            }
+            return id;
+        }).collect(Collectors.toList());
     }
 
     private PrescriptionFilter buildFilter(final String appointmentId,
