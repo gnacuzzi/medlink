@@ -1,11 +1,15 @@
 package ar.edu.itba.paw.webapp.api.dto;
 
 import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotNull;
+import javax.validation.constraints.Pattern;
 
 public class CreateRequestPrescriptionDto {
 
-    @NotNull
+    private static final String UUID_PATTERN =
+            "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$";
+
+    @NotBlank
+    @Pattern(regexp = UUID_PATTERN, message = "Invalid prescription id")
     private String oldPrescriptionId;
 
     @NotBlank

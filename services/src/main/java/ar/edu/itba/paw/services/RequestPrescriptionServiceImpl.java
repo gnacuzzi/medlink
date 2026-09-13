@@ -4,6 +4,10 @@ import ar.edu.itba.paw.interfaces.*;
 import ar.edu.itba.paw.model.*;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.model.exceptions.ConflictException;
+import ar.edu.itba.paw.model.exceptions.DataInconsistencyException;
+import ar.edu.itba.paw.model.exceptions.FileNotFoundException;
+import ar.edu.itba.paw.model.exceptions.ForbiddenOperationException;
+import ar.edu.itba.paw.model.exceptions.PrescriptionNotFoundException;
 import ar.edu.itba.paw.model.exceptions.RequestPrescriptionNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,44 +26,51 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
 
     private final RequestPrescriptionDao requestPrescriptionDao;
 
-    private final PatientService patientService;
-
     private final PrescriptionService prescriptionService;
+
+    private final FileService fileService;
 
     @Autowired
     public RequestPrescriptionServiceImpl(RequestPrescriptionDao requestPrescriptionDao,
-                                          PatientService patientService,
-                                          PrescriptionService prescriptionService) {
+                                          PrescriptionService prescriptionService,
+                                          FileService fileService) {
         this.requestPrescriptionDao = requestPrescriptionDao;
-        this.patientService = patientService;
         this.prescriptionService = prescriptionService;
+        this.fileService = fileService;
     }
 
     @Transactional
     @Override
-    public RequestPrescription requestRefill(UUID oldPrescriptionId, UUID patientId, String patientReason) {
-        Optional<Prescription> oldPrescriptionOpt = prescriptionService.findById(oldPrescriptionId);
-        if (!oldPrescriptionOpt.isPresent()) {
-            LOGGER.warn("Old prescription with id {} not found", oldPrescriptionId);
-            throw new InvalidParameterException("Prescription not found");
+    public RequestPrescription requestRefill(final CreateRequestPrescriptionCommand command,
+                                             final AuthenticatedActor actor) {
+        if (command == null || command.getOldPrescriptionId() == null) {
+            throw new InvalidParameterException("Prescription id is required");
         }
-        Prescription oldPrescription = oldPrescriptionOpt.get();
+        requireRole(actor, AuthenticatedActor.Role.PATIENT);
+        if (command.getPatientReason() == null || command.getPatientReason().trim().isEmpty()) {
+            throw new InvalidParameterException("Patient reason is required");
+        }
 
-        if (requestPrescriptionDao.existsPendingForPrescription(oldPrescriptionId, patientId)) {
-            LOGGER.warn("There is already a pending request for prescription id {} by patient id {}", oldPrescriptionId, patientId);
+        final Prescription oldPrescription = prescriptionService.findById(command.getOldPrescriptionId())
+                .orElseThrow(() -> new PrescriptionNotFoundException(
+                        "Prescription not found with id: " + command.getOldPrescriptionId()));
+        if (oldPrescription.getPatient() == null
+                || !actor.getRoleId().equals(oldPrescription.getPatient().getId())) {
+            throw new ForbiddenOperationException("The prescription does not belong to the authenticated patient");
+        }
+        if (oldPrescription.getMedic() == null || oldPrescription.getMedic().getId() == null) {
+            throw new DataInconsistencyException("Prescription has no medic");
+        }
+
+        if (requestPrescriptionDao.existsPendingForPrescription(command.getOldPrescriptionId(), actor.getRoleId())) {
             throw new ConflictException("There is already a pending request for this prescription");
         }
 
-        Optional<Patient> patientOpt = patientService.findById(patientId);
-        if (!patientOpt.isPresent()) {
-            throw new InvalidParameterException("Patient not found");
-        }
-        
-        UUID medicId = oldPrescription.getMedic().getId();
-
-        LOGGER.info("Creating new RequestPrescription for oldPrescriptionId: {}, patientId: {}", oldPrescriptionId, patientId);
-
-        return requestPrescriptionDao.create(oldPrescriptionId, patientId, medicId, patientReason);
+        return requestPrescriptionDao.create(
+                command.getOldPrescriptionId(),
+                actor.getRoleId(),
+                oldPrescription.getMedic().getId(),
+                command.getPatientReason().trim());
     }
 
     @Transactional(readOnly = true)
@@ -79,14 +90,17 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
                  normalizedFilter.getPage(),
                  normalizedFilter.getPageSize());
 
-        PaginatedResult<RequestPrescription> result = requestPrescriptionDao.findAll(
-                normalizedFilter.getPatientId(),
-                normalizedFilter.getMedicId(),
-                normalizedFilter.getOldPrescriptionId(),
-                normalizedFilter.getStatus(),
-                normalizedFilter.getPage(),
-                normalizedFilter.getPageSize()
-        );
+        PaginatedResult<RequestPrescription> result = normalizedFilter.isCompleted()
+                ? requestPrescriptionDao.findApprovedAndRejectedPaginated(
+                        normalizedFilter.getPatientId(), normalizedFilter.getMedicId(),
+                        normalizedFilter.getPage(), normalizedFilter.getPageSize())
+                : requestPrescriptionDao.findAll(
+                        normalizedFilter.getPatientId(),
+                        normalizedFilter.getMedicId(),
+                        normalizedFilter.getOldPrescriptionId(),
+                        normalizedFilter.getStatus(),
+                        normalizedFilter.getPage(),
+                        normalizedFilter.getPageSize());
         LOGGER.info("Found {} requestPrescriptions", result.getItems().size());
         return result;
     }
@@ -113,26 +127,6 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
         return filter.withPagination(page, pageSize);
     }
 
-    @Override
-    public PaginatedResult<RequestPrescription> findApprovedAndRejectedPaginated(UUID patientId, UUID medicId, int page, int pageSize) {
-        LOGGER.info(
-                "Finding paginated pending requestPrescriptions -  patientId: {}, medicId: {},  page: {}, pageSize: {}",
-                patientId, medicId, page, pageSize);
-
-        if (page < 1) {
-            LOGGER.warn("Invalid page number {} provided, defaulting to 1", page);
-            page = 1;
-        }
-        if (pageSize < 1 || pageSize > 100) {
-            LOGGER.warn("Invalid page size {} provided, defaulting to 10", pageSize);
-            pageSize = 10;
-        }
-
-        PaginatedResult<RequestPrescription> result = requestPrescriptionDao.findApprovedAndRejectedPaginated(patientId, medicId, page, pageSize);
-        LOGGER.info("Found {} requestPrescriptions", result.getItems().size());
-        return result;
-    }
-
     @Transactional(readOnly = true)
     @Override
     public Optional<RequestPrescription> findById(UUID id) {
@@ -147,56 +141,101 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
 
     @Transactional
     @Override
-    public RequestPrescription approve(UUID requestId, String description, String frequency, String doctorNotes, List<File> prescriptionFiles) {
-        Optional<RequestPrescription> reqOpt = requestPrescriptionDao.findById(requestId);
-        if (!reqOpt.isPresent()) {
-            LOGGER.warn("RequestPrescription with id {} not found for approval", requestId);
-            throw new RequestPrescriptionNotFoundException("Request not found");
+    public RequestPrescription update(final UpdateRequestPrescriptionCommand command,
+                                      final AuthenticatedActor actor) {
+        if (command == null || command.getRequestId() == null) {
+            throw new InvalidParameterException("Request id is required");
         }
-        RequestPrescription req = reqOpt.get();
-
-        if (req.getStatus() != RequestPrescriptionStatus.PENDING) {
-            LOGGER.warn("Attempted to approve a non-pending request with id {}", requestId);
-            throw new ConflictException("Only pending requests can be approved");
+        requireRole(actor, AuthenticatedActor.Role.MEDIC);
+        if (command.getStatus() != RequestPrescriptionStatus.APPROVED
+                && command.getStatus() != RequestPrescriptionStatus.REJECTED) {
+            throw new InvalidParameterException("Status must be APPROVED or REJECTED");
         }
 
-        Prescription newPrescription = prescriptionService.create(
-                req.getPatient().getId(),
-                req.getMedic().getId(),
-                description,
-                frequency,
+        final RequestPrescription request = requestPrescriptionDao.findById(command.getRequestId())
+                .orElseThrow(() -> new RequestPrescriptionNotFoundException("Request not found"));
+        if (request.getMedic() == null || !actor.getRoleId().equals(request.getMedic().getId())) {
+            throw new ForbiddenOperationException("The request does not belong to the authenticated medic");
+        }
+
+        if (request.getStatus() != RequestPrescriptionStatus.PENDING) {
+            throw new ConflictException("Only pending requests can be updated");
+        }
+
+        if (command.getStatus() == RequestPrescriptionStatus.APPROVED) {
+            return approve(request, command);
+        }
+        return reject(request, command);
+    }
+
+    private RequestPrescription approve(final RequestPrescription request,
+                                        final UpdateRequestPrescriptionCommand command) {
+        if (isBlank(command.getDescription()) || isBlank(command.getFrequency())) {
+            throw new InvalidParameterException("Description and frequency are required to approve a request");
+        }
+        if (request.getPatient() == null || request.getPatient().getId() == null) {
+            throw new DataInconsistencyException("Request has no patient");
+        }
+
+        final List<File> prescriptionFiles = resolveCommandFiles(command.getFileIds());
+        final Prescription newPrescription = prescriptionService.create(
+                request.getPatient().getId(),
+                request.getMedic().getId(),
+                command.getDescription().trim(),
+                command.getFrequency().trim(),
                 prescriptionFiles,
-                /* appointmentId */ null
-        );
-
-        requestPrescriptionDao.approveRequest(requestId, newPrescription.getId(), doctorNotes);
-
-        LOGGER.info("Request {} approved and new prescription {} created", requestId, newPrescription.getId());
-
-        Optional<RequestPrescription> result = requestPrescriptionDao.findById(requestId);
-        return result.orElse(null);
+                null);
+        final RequestPrescription updated = requestPrescriptionDao.approveRequest(
+                request.getId(), newPrescription.getId(), trimToNull(command.getDoctorNotes()));
+        if (updated == null) {
+            throw new DataInconsistencyException("Request disappeared while being approved");
+        }
+        return updated;
     }
 
-    @Transactional
-    @Override
-    public void reject(UUID requestId, String doctorNotes) {
-        Optional<RequestPrescription> reqOpt = requestPrescriptionDao.findById(requestId);
-        if (!reqOpt.isPresent()) {
-            LOGGER.warn("RequestPrescription with id {} not found for rejection", requestId);
-            throw new RequestPrescriptionNotFoundException("RequestPrescription not found");
+    private RequestPrescription reject(final RequestPrescription request,
+                                       final UpdateRequestPrescriptionCommand command) {
+        if (isBlank(command.getDoctorNotes())) {
+            throw new InvalidParameterException("Doctor notes are required to reject a request");
         }
-        RequestPrescription req = reqOpt.get();
-
-        if (req.getStatus() != RequestPrescriptionStatus.PENDING) {
-            LOGGER.warn("Attempted to reject a non-pending request with id {}", requestId);
-            throw new ConflictException("Only pending requests can be rejected");
+        final RequestPrescription updated = requestPrescriptionDao.rejectRequest(
+                request.getId(), command.getDoctorNotes().trim());
+        if (updated == null) {
+            throw new DataInconsistencyException("Request disappeared while being rejected");
         }
-
-        requestPrescriptionDao.rejectRequest(requestId, doctorNotes);
-
-        LOGGER.info("Request {} rejected. Notes: {}", requestId, doctorNotes);
+        return updated;
     }
 
+    private List<File> resolveCommandFiles(final List<UUID> fileIds) {
+        final java.util.ArrayList<File> files = new java.util.ArrayList<>();
+        for (final UUID fileId : fileIds) {
+            if (fileId == null) {
+                throw new InvalidParameterException("Invalid file id");
+            }
+            final File file = fileService.findById(fileId)
+                    .orElseThrow(() -> new FileNotFoundException("File not found with id: " + fileId));
+            files.add(new File(file.getFilename(), file.getFile()));
+        }
+        return files;
+    }
+
+    private void requireRole(final AuthenticatedActor actor, final AuthenticatedActor.Role role) {
+        if (actor == null || actor.getRole() != role) {
+            throw new ForbiddenOperationException();
+        }
+    }
+
+    private String trimToNull(final String value) {
+        if (value == null) {
+            return null;
+        }
+        final String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private boolean isBlank(final String value) {
+        return value == null || value.trim().isEmpty();
+    }
 
     @Transactional(readOnly = true)
     @Override

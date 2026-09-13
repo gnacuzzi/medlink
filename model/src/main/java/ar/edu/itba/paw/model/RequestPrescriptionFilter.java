@@ -8,6 +8,7 @@ public class RequestPrescriptionFilter {
     private final UUID medicId;
     private final UUID oldPrescriptionId;
     private final RequestPrescriptionStatus status;
+    private final boolean completed;
     private final int page;
     private final int pageSize;
 
@@ -17,12 +18,30 @@ public class RequestPrescriptionFilter {
                                      final RequestPrescriptionStatus status,
                                      final int page,
                                      final int pageSize) {
+        this(patientId, medicId, oldPrescriptionId, status, false, page, pageSize);
+    }
+
+    private RequestPrescriptionFilter(final UUID patientId,
+                                      final UUID medicId,
+                                      final UUID oldPrescriptionId,
+                                      final RequestPrescriptionStatus status,
+                                      final boolean completed,
+                                      final int page,
+                                      final int pageSize) {
         this.patientId = patientId;
         this.medicId = medicId;
         this.oldPrescriptionId = oldPrescriptionId;
         this.status = status;
+        this.completed = completed;
         this.page = page;
         this.pageSize = pageSize;
+    }
+
+    public static RequestPrescriptionFilter completed(final UUID patientId,
+                                                      final UUID medicId,
+                                                      final int page,
+                                                      final int pageSize) {
+        return new RequestPrescriptionFilter(patientId, medicId, null, null, true, page, pageSize);
     }
 
     public UUID getPatientId() {
@@ -41,6 +60,10 @@ public class RequestPrescriptionFilter {
         return status;
     }
 
+    public boolean isCompleted() {
+        return completed;
+    }
+
     public int getPage() {
         return page;
     }
@@ -50,6 +73,7 @@ public class RequestPrescriptionFilter {
     }
 
     public RequestPrescriptionFilter withPagination(final int newPage, final int newPageSize) {
-        return new RequestPrescriptionFilter(patientId, medicId, oldPrescriptionId, status, newPage, newPageSize);
+        return new RequestPrescriptionFilter(
+                patientId, medicId, oldPrescriptionId, status, completed, newPage, newPageSize);
     }
 }

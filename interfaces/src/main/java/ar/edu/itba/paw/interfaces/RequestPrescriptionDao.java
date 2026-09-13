@@ -21,9 +21,9 @@ public interface RequestPrescriptionDao {
 
     int count(UUID patientId, UUID medicId, RequestPrescriptionStatus status);
 
-    void approveRequest(UUID id, UUID newPrescriptionId, String doctorNotes);
+    RequestPrescription approveRequest(UUID id, UUID newPrescriptionId, String doctorNotes);
 
-    void rejectRequest(UUID id, String doctorNotes);
+    RequestPrescription rejectRequest(UUID id, String doctorNotes);
 
     boolean existsPendingForPrescription(UUID oldPrescriptionId, UUID patientId);
 

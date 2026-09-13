@@ -1,18 +1,31 @@
 package ar.edu.itba.paw.webapp.api.dto;
 
+import javax.validation.constraints.AssertTrue;
 import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotNull;
+import javax.validation.constraints.Pattern;
+import javax.validation.constraints.Size;
 import java.util.List;
 
 public class UpdateRequestPrescriptionDto {
 
-    @NotNull
+    private static final String UUID_PATTERN =
+            "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$";
+
+    @NotBlank
+    @Pattern(regexp = "(?i)APPROVED|REJECTED", message = "Status must be APPROVED or REJECTED")
     private String status;
 
+    @Size(max = 255)
     private String description;
+    @Size(max = 255)
     private String frequency;
     private String doctorNotes;
-    private List<String> fileIds;
+    private List<@Pattern(regexp = UUID_PATTERN, message = "Invalid file id") String> fileIds;
+
+    @AssertTrue(message = "Description and frequency are required for approval; doctor notes are required for rejection")
+    public boolean isPayloadValid() {
+        return (isApproval() && hasApprovalPayload()) || (isRejection() && hasRejectionPayload());
+    }
 
     public String getStatus() {
         return status;

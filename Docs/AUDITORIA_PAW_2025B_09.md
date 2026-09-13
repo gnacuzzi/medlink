@@ -247,13 +247,14 @@ Criterio de cierre: `FileResource` no navega grafos de entidades ni pagina colec
 
 #### `RequestPrescriptionResource` y sus handlers
 
-- [ ] Integrar `CreatePrescriptionRequestHandler` y `UpdatePrescriptionRequestHandler` a casos de uso transaccionales de `RequestPrescriptionService`.
-- [ ] Mover al servicio la validación de que la receta anterior pertenece al paciente autenticado y que la solicitud se dirige al médico correcto.
-- [ ] Mover al servicio las reglas de transición `PENDING -> APPROVED/REJECTED` y los campos requeridos para cada transición.
-- [ ] Resolver archivos de la nueva receta dentro del caso de uso de aprobación.
-- [ ] Evitar `reject` seguido por `findById` como dos operaciones independientes; devolver el resultado actualizado.
-- [ ] Unificar el caso especial `status=COMPLETED` con el modelo de filtros/paginación para no duplicar todo el armado de la respuesta de colección.
-- [ ] Definir si `COMPLETED` es un filtro virtual de API o un estado de dominio y mantener esa traducción en un único lugar.
+- [x] Integrar `CreatePrescriptionRequestHandler` y `UpdatePrescriptionRequestHandler` a casos de uso transaccionales de `RequestPrescriptionService`.
+- [x] Mover al servicio la validación de que la receta anterior pertenece al paciente autenticado y que la solicitud se dirige al médico correcto.
+- [x] Mover al servicio las reglas de transición `PENDING -> APPROVED/REJECTED` y los campos requeridos para cada transición.
+- [x] Resolver archivos de la nueva receta dentro del caso de uso de aprobación.
+- [x] Evitar `reject` seguido por `findById` como dos operaciones independientes; devolver el resultado actualizado.
+- [x] Unificar el caso especial `status=COMPLETED` con el modelo de filtros/paginación para no duplicar todo el armado de la respuesta de colección.
+- [x] Definir `COMPLETED` como filtro virtual de API (`APPROVED` + `REJECTED`) y mantener su traducción dentro de `RequestPrescriptionService`.
+- [x] Cubrir los casos de uso y métodos JPA modificados con éxito y error/caso borde, manteniendo una sola invocación bajo prueba por test.
 
 #### `MedicResource` y `PatientResource`
 

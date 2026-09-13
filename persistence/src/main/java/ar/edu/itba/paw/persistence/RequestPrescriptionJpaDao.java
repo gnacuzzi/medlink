@@ -233,39 +233,26 @@ public class RequestPrescriptionJpaDao implements RequestPrescriptionDao {
     }
 
     @Override
-    public void approveRequest(UUID id, UUID newPrescriptionId, String doctorNotes) {
-        String sql = "UPDATE request_prescriptions " +
-                "SET status = :status, " +
-                "    new_prescription_id = :newPrescriptionId, " +
-                "    doctor_notes = :doctorNotes, " +
-                "    updated_at = now() " +
-                "WHERE id = :id";
-
-        Query q = em.createNativeQuery(sql);
-        q.setParameter("status", RequestPrescriptionStatus.APPROVED.name());
-        q.setParameter("newPrescriptionId", newPrescriptionId);
-        q.setParameter("doctorNotes", doctorNotes);
-        q.setParameter("id", id);
-        q.executeUpdate();
-        em.flush();
-        em.clear();
+    public RequestPrescription approveRequest(UUID id, UUID newPrescriptionId, String doctorNotes) {
+        final RequestPrescription request = em.find(RequestPrescription.class, id);
+        if (request == null) {
+            return null;
+        }
+        request.setStatus(RequestPrescriptionStatus.APPROVED);
+        request.setNewPrescription(em.getReference(ar.edu.itba.paw.model.Prescription.class, newPrescriptionId));
+        request.setDoctorNotes(doctorNotes);
+        return request;
     }
 
     @Override
-    public void rejectRequest(UUID id, String doctorNotes) {
-        String sql = "UPDATE request_prescriptions " +
-                "SET status = :status, " +
-                "    doctor_notes = :doctorNotes, " +
-                "    updated_at = now() " +
-                "WHERE id = :id";
-
-        Query q = em.createNativeQuery(sql);
-        q.setParameter("status", RequestPrescriptionStatus.REJECTED.name());
-        q.setParameter("doctorNotes", doctorNotes);
-        q.setParameter("id", id);
-        q.executeUpdate();
-        em.flush();
-        em.clear();
+    public RequestPrescription rejectRequest(UUID id, String doctorNotes) {
+        final RequestPrescription request = em.find(RequestPrescription.class, id);
+        if (request == null) {
+            return null;
+        }
+        request.setStatus(RequestPrescriptionStatus.REJECTED);
+        request.setDoctorNotes(doctorNotes);
+        return request;
     }
 
 

@@ -330,10 +330,13 @@ public class RequestPrescriptionJpaDaoTest {
                             ));
 
         // 2. Ejercitar la class under test
-        requestPrescriptionDao.approveRequest(requestId, newPrescId, "Approved note");
+        RequestPrescription updated = requestPrescriptionDao.approveRequest(requestId, newPrescId, "Approved note");
         em.flush();
 
         // 3. Postcondiciones
+        assertNotNull(updated);
+        assertEquals(RequestPrescriptionStatus.APPROVED, updated.getStatus());
+        assertEquals(newPrescId, updated.getNewPrescription().getId());
         int updatedCount = JdbcTestUtils.countRowsInTableWhere(
             jdbcTemplate,
             "request_prescriptions",
@@ -346,15 +349,33 @@ public class RequestPrescriptionJpaDaoTest {
 
     @Rollback
     @Test
+    public void testApproveRequestReturnsNullForUnknownRequest() {
+        // 1. Precondiciones
+        UUID requestId = UUID.randomUUID();
+        UUID prescriptionId = getPrescriptionId();
+
+        // 2. Ejercitar la class under test
+        RequestPrescription result = requestPrescriptionDao.approveRequest(
+                requestId, prescriptionId, "Approved note");
+
+        // 3. Postcondiciones
+        assertNull(result);
+    }
+
+    @Rollback
+    @Test
     public void testRejectRequest(){
         // 1. Precondiciones
         UUID requestId = getPendingRequestId();
 
         // 2. Ejercitar the class under test
-        requestPrescriptionDao.rejectRequest(requestId, "Rejected because");
+        RequestPrescription updated = requestPrescriptionDao.rejectRequest(requestId, "Rejected because");
         em.flush();
 
         // 3. Postcondiciones
+        assertNotNull(updated);
+        assertEquals(RequestPrescriptionStatus.REJECTED, updated.getStatus());
+        assertEquals("Rejected because", updated.getDoctorNotes());
         int rejectedCount = JdbcTestUtils.countRowsInTableWhere(
             jdbcTemplate,
             "request_prescriptions",
@@ -363,6 +384,19 @@ public class RequestPrescriptionJpaDaoTest {
             " AND doctor_notes = 'Rejected because'"
         );
         assertEquals(1, rejectedCount);
+    }
+
+    @Rollback
+    @Test
+    public void testRejectRequestReturnsNullForUnknownRequest() {
+        // 1. Precondiciones
+        UUID requestId = UUID.randomUUID();
+
+        // 2. Ejercitar la class under test
+        RequestPrescription result = requestPrescriptionDao.rejectRequest(requestId, "Rejected because");
+
+        // 3. Postcondiciones
+        assertNull(result);
     }
 
     @Rollback
