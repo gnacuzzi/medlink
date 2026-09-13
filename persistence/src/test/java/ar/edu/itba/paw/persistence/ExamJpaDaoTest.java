@@ -181,6 +181,19 @@ public class ExamJpaDaoTest {
 
     @Rollback
     @Test
+    public void testUpdateReturnsNullForUnknownExam() {
+        // 1. Precondiciones
+        UUID unknownExamId = UUID.randomUUID();
+
+        // 2. Ejercitar la class under test
+        Exam result = examDao.update(unknownExamId, UPDATED_DESCRIPTION, UPDATED_TYPE, RESULT_RESPONSE);
+
+        // 3. Postcondiciones
+        assertNull(result);
+    }
+
+    @Rollback
+    @Test
     public void testFindById(){
         // 1. Precondiciones
         UUID examId = getExamId();
@@ -282,6 +295,19 @@ public class ExamJpaDaoTest {
         //3. Postcondiciones
         assertNotNull(retrievedResultFolderId);
         assertEquals(UUID.fromString("00000000-0000-0000-0000-000000000002"), retrievedResultFolderId);
+    }
+
+    @Rollback
+    @Test
+    public void testGetResultsFolderIdReturnsNullForUnknownExam() {
+        // 1. Precondiciones
+        UUID unknownExamId = UUID.randomUUID();
+
+        // 2. Ejercitar la class under test
+        UUID resultFolderId = examDao.getResultsFolderId(unknownExamId);
+
+        // 3. Postcondiciones
+        assertNull(resultFolderId);
     }
 
     @Rollback
@@ -577,6 +603,20 @@ public class ExamJpaDaoTest {
         assertEquals("COMPLETED", status);
         int statusCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "exams", "id = '" + examId.toString() + "' AND status = 'COMPLETED'");
         assertEquals(1, statusCount);
+    }
+
+    @Rollback
+    @Test
+    public void testUpdateStatusDoesNotModifyRowsForUnknownExam() {
+        // 1. Precondiciones
+        UUID unknownExamId = UUID.randomUUID();
+        int rowsBefore = JdbcTestUtils.countRowsInTable(jdbcTemplate, "exams");
+
+        // 2. Ejercitar la class under test
+        examDao.updateStatus(unknownExamId, ar.edu.itba.paw.model.ExamStatus.COMPLETED);
+
+        // 3. Postcondiciones
+        assertEquals(rowsBefore, JdbcTestUtils.countRowsInTable(jdbcTemplate, "exams"));
     }
 
     @Rollback

@@ -193,36 +193,85 @@ public class FileJpaDaoTest {
         assertEquals(2, result.getTotalPages());
         assertEquals(9, result.getItems().size());
         assertTrue(result.getItems().stream().anyMatch(file -> file.getFilename().startsWith("result-")));
-
-        final PaginatedResult<File> orderOnly = fileDao.findByExam(examId, FileCollectionRole.ORDER, 1, 10);
-        assertEquals(15, orderOnly.getTotalItems());
-        assertEquals(10, orderOnly.getItems().size());
-        assertTrue(orderOnly.getItems().stream().allMatch(file -> file.getFolderId().equals(orderFolderId)));
     }
 
     @Rollback
     @Test
-    public void testParentAndFileOwnershipUsesActorRoleId() {
+    public void testFindByExamFiltersOrderFolder() {
+        final UUID patientId = firstId("patients");
+        final UUID medicId = firstId("medics");
+        final UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        final UUID resultFolderId = insertTestFolder(jdbcTemplate);
+        final UUID examId = insertExam(patientId, medicId, orderFolderId, resultFolderId);
+        insertTestFile(jdbcTemplate, orderFolderId, "order.pdf", FILE_CONTENT);
+        insertTestFile(jdbcTemplate, resultFolderId, "result.pdf", FILE_CONTENT);
+        em.clear();
+
+        final PaginatedResult<File> result = fileDao.findByExam(examId, FileCollectionRole.ORDER, 1, 10);
+
+        assertEquals(1, result.getTotalItems());
+        assertEquals(1, result.getItems().size());
+        assertEquals(orderFolderId, result.getItems().get(0).getFolderId());
+    }
+
+    @Rollback
+    @Test
+    public void testFindByExamReturnsEmptyPageForUnknownExam() {
+        final PaginatedResult<File> result = fileDao.findByExam(UUID.randomUUID(), null, 1, 10);
+
+        assertEquals(0, result.getTotalItems());
+        assertEquals(0, result.getTotalPages());
+        assertTrue(result.getItems().isEmpty());
+    }
+
+    @Rollback
+    @Test
+    public void testExamExistsReturnsTrue() {
         final UUID patientId = firstId("patients");
         final UUID medicId = firstId("medics");
         final UUID folderId = insertTestFolder(jdbcTemplate);
-        final UUID fileId = insertTestFile(jdbcTemplate, folderId, FILENAME, FILE_CONTENT);
-        final UUID examId = UUID.randomUUID();
-        jdbcTemplate.update("INSERT INTO exams (id, patient_id, medic_id, description, order_folder_id)"
-                        + " VALUES (?, ?, ?, ?, ?)",
-                examId.toString(), patientId.toString(), medicId.toString(), "Ownership exam", folderId.toString());
+        final UUID examId = insertExam(patientId, medicId, folderId, null);
 
+        final boolean exists = fileDao.examExists(examId);
+
+        assertTrue(exists);
+    }
+
+    @Rollback
+    @Test
+    public void testExamExistsReturnsFalse() {
+        final boolean exists = fileDao.examExists(UUID.randomUUID());
+
+        assertFalse(exists);
+    }
+
+    @Rollback
+    @Test
+    public void testCanAccessExamReturnsTrueForOwner() {
+        final UUID patientId = firstId("patients");
+        final UUID medicId = firstId("medics");
+        final UUID folderId = insertTestFolder(jdbcTemplate);
+        final UUID examId = insertExam(patientId, medicId, folderId, null);
         final AuthenticatedActor patient = new AuthenticatedActor(patientId, AuthenticatedActor.Role.PATIENT);
-        final AuthenticatedActor medic = new AuthenticatedActor(medicId, AuthenticatedActor.Role.MEDIC);
+
+        final boolean canAccess = fileDao.canAccessExam(examId, patient);
+
+        assertTrue(canAccess);
+    }
+
+    @Rollback
+    @Test
+    public void testCanAccessExamReturnsFalseForStranger() {
+        final UUID patientId = firstId("patients");
+        final UUID medicId = firstId("medics");
+        final UUID folderId = insertTestFolder(jdbcTemplate);
+        final UUID examId = insertExam(patientId, medicId, folderId, null);
         final AuthenticatedActor stranger =
                 new AuthenticatedActor(UUID.randomUUID(), AuthenticatedActor.Role.PATIENT);
 
-        assertTrue(fileDao.canAccessExam(examId, patient));
-        assertTrue(fileDao.canAccessExam(examId, medic));
-        assertTrue(fileDao.canAccess(fileId, patient));
-        assertTrue(fileDao.canAccess(fileId, medic));
-        assertFalse(fileDao.canAccessExam(examId, stranger));
-        assertFalse(fileDao.canAccess(fileId, stranger));
+        final boolean canAccess = fileDao.canAccessExam(examId, stranger);
+
+        assertFalse(canAccess);
     }
 
     @Rollback
@@ -247,6 +296,117 @@ public class FileJpaDaoTest {
         assertEquals(13, result.getTotalItems());
         assertEquals(3, result.getTotalPages());
         assertEquals(5, result.getItems().size());
+    }
+
+    @Rollback
+    @Test
+    public void testFindByPrescriptionReturnsEmptyPageForUnknownPrescription() {
+        final PaginatedResult<File> result = fileDao.findByPrescription(UUID.randomUUID(), 1, 10);
+
+        assertEquals(0, result.getTotalItems());
+        assertEquals(0, result.getTotalPages());
+        assertTrue(result.getItems().isEmpty());
+    }
+
+    @Rollback
+    @Test
+    public void testPrescriptionExistsReturnsTrue() {
+        final UUID patientId = firstId("patients");
+        final UUID medicId = firstId("medics");
+        final UUID folderId = insertTestFolder(jdbcTemplate);
+        final UUID prescriptionId = insertPrescription(patientId, medicId, folderId);
+
+        final boolean exists = fileDao.prescriptionExists(prescriptionId);
+
+        assertTrue(exists);
+    }
+
+    @Rollback
+    @Test
+    public void testPrescriptionExistsReturnsFalse() {
+        final boolean exists = fileDao.prescriptionExists(UUID.randomUUID());
+
+        assertFalse(exists);
+    }
+
+    @Rollback
+    @Test
+    public void testCanAccessPrescriptionReturnsTrueForOwner() {
+        final UUID patientId = firstId("patients");
+        final UUID medicId = firstId("medics");
+        final UUID folderId = insertTestFolder(jdbcTemplate);
+        final UUID prescriptionId = insertPrescription(patientId, medicId, folderId);
+        final AuthenticatedActor medic = new AuthenticatedActor(medicId, AuthenticatedActor.Role.MEDIC);
+
+        final boolean canAccess = fileDao.canAccessPrescription(prescriptionId, medic);
+
+        assertTrue(canAccess);
+    }
+
+    @Rollback
+    @Test
+    public void testCanAccessPrescriptionReturnsFalseForStranger() {
+        final UUID patientId = firstId("patients");
+        final UUID medicId = firstId("medics");
+        final UUID folderId = insertTestFolder(jdbcTemplate);
+        final UUID prescriptionId = insertPrescription(patientId, medicId, folderId);
+        final AuthenticatedActor stranger =
+                new AuthenticatedActor(UUID.randomUUID(), AuthenticatedActor.Role.MEDIC);
+
+        final boolean canAccess = fileDao.canAccessPrescription(prescriptionId, stranger);
+
+        assertFalse(canAccess);
+    }
+
+    @Rollback
+    @Test
+    public void testCanAccessFileReturnsTrueForParentOwner() {
+        final UUID patientId = firstId("patients");
+        final UUID medicId = firstId("medics");
+        final UUID folderId = insertTestFolder(jdbcTemplate);
+        final UUID fileId = insertTestFile(jdbcTemplate, folderId, FILENAME, FILE_CONTENT);
+        insertExam(patientId, medicId, folderId, null);
+        final AuthenticatedActor patient = new AuthenticatedActor(patientId, AuthenticatedActor.Role.PATIENT);
+
+        final boolean canAccess = fileDao.canAccess(fileId, patient);
+
+        assertTrue(canAccess);
+    }
+
+    @Rollback
+    @Test
+    public void testCanAccessFileReturnsFalseForStranger() {
+        final UUID patientId = firstId("patients");
+        final UUID medicId = firstId("medics");
+        final UUID folderId = insertTestFolder(jdbcTemplate);
+        final UUID fileId = insertTestFile(jdbcTemplate, folderId, FILENAME, FILE_CONTENT);
+        insertExam(patientId, medicId, folderId, null);
+        final AuthenticatedActor stranger =
+                new AuthenticatedActor(UUID.randomUUID(), AuthenticatedActor.Role.PATIENT);
+
+        final boolean canAccess = fileDao.canAccess(fileId, stranger);
+
+        assertFalse(canAccess);
+    }
+
+    private UUID insertExam(final UUID patientId, final UUID medicId,
+                            final UUID orderFolderId, final UUID resultFolderId) {
+        final UUID examId = UUID.randomUUID();
+        jdbcTemplate.update("INSERT INTO exams (id, patient_id, medic_id, description, order_folder_id, result_folder_id)"
+                        + " VALUES (?, ?, ?, ?, ?, ?)",
+                examId.toString(), patientId.toString(), medicId.toString(), "File DAO exam",
+                orderFolderId.toString(), resultFolderId == null ? null : resultFolderId.toString());
+        return examId;
+    }
+
+    private UUID insertPrescription(final UUID patientId, final UUID medicId, final UUID folderId) {
+        final UUID prescriptionId = UUID.randomUUID();
+        jdbcTemplate.update("INSERT INTO prescriptions"
+                        + " (id, patient_id, medic_id, frequency, description, prescription_folder_id)"
+                        + " VALUES (?, ?, ?, ?, ?, ?)",
+                prescriptionId.toString(), patientId.toString(), medicId.toString(), "daily",
+                "File DAO prescription", folderId.toString());
+        return prescriptionId;
     }
 
     private UUID firstId(final String table) {

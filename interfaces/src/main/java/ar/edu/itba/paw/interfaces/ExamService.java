@@ -42,6 +42,10 @@ public interface ExamService {
 
         boolean isFileOwnedByMedicUsername(UUID fileId, String username);
 
+        Exam create(CreateExamCommand command, AuthenticatedActor actor);
+
+        Exam update(UpdateExamCommand command, AuthenticatedActor actor);
+
         Exam create(UUID patientId, UUID medicId, String description, String type, List<File> orderFiles,
                         UUID appointmentId);
 

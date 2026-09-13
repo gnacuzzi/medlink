@@ -8,6 +8,7 @@ import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.exceptions.ExamNotFoundException;
 import ar.edu.itba.paw.model.exceptions.ForbiddenOperationException;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
+import ar.edu.itba.paw.model.exceptions.PrescriptionNotFoundException;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.InjectMocks;
@@ -79,6 +80,64 @@ public class FileServiceImplTest {
 
         assertEquals(Optional.empty(), fileService.findById(fileId, PATIENT));
         verify(fileDao, never()).findById(fileId);
+    }
+
+    @Test
+    public void findByIdReturnsOwnedFile() {
+        final UUID fileId = UUID.randomUUID();
+        final File expected = new File();
+        expected.setId(fileId);
+        when(fileDao.canAccess(fileId, PATIENT)).thenReturn(true);
+        when(fileDao.findById(fileId)).thenReturn(Optional.of(expected));
+
+        final Optional<File> result = fileService.findById(fileId, PATIENT);
+
+        assertTrue(result.isPresent());
+        assertSame(expected, result.get());
+    }
+
+    @Test
+    public void findByPrescriptionReturnsAuthorizedPage() {
+        final UUID prescriptionId = UUID.randomUUID();
+        final PaginatedResult<File> expected = new PaginatedResult<>(List.of(new File()), 1, 10, 1, 1);
+        when(fileDao.prescriptionExists(prescriptionId)).thenReturn(true);
+        when(fileDao.canAccessPrescription(prescriptionId, PATIENT)).thenReturn(true);
+        when(fileDao.findByPrescription(prescriptionId, 1, 10)).thenReturn(expected);
+
+        final PaginatedResult<File> result = fileService.findByPrescription(prescriptionId, 1, 10, PATIENT);
+
+        assertSame(expected, result);
+    }
+
+    @Test
+    public void findByPrescriptionReportsMissingParent() {
+        final UUID prescriptionId = UUID.randomUUID();
+        when(fileDao.prescriptionExists(prescriptionId)).thenReturn(false);
+
+        assertThrows(PrescriptionNotFoundException.class,
+                () -> fileService.findByPrescription(prescriptionId, 1, 10, PATIENT));
+
+        verify(fileDao, never()).findByPrescription(any(), anyInt(), anyInt());
+    }
+
+    @Test
+    public void canAccessReturnsTrueForOwnedFile() {
+        final UUID fileId = UUID.randomUUID();
+        when(fileDao.canAccess(fileId, PATIENT)).thenReturn(true);
+
+        final boolean result = fileService.canAccess(fileId, PATIENT);
+
+        assertTrue(result);
+    }
+
+    @Test
+    public void canAccessReturnsFalseForUnownedFile() {
+        final UUID fileId = UUID.randomUUID();
+        when(fileDao.canAccess(fileId, PATIENT)).thenReturn(false);
+
+        final boolean result = fileService.canAccess(fileId, PATIENT);
+
+        assertFalse(result);
     }
 
     @Test

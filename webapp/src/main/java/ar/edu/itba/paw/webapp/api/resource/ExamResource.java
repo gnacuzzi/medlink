@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
-import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.AuthenticatedActor;
+import ar.edu.itba.paw.interfaces.CreateExamCommand;
+import ar.edu.itba.paw.interfaces.UpdateExamCommand;
 import ar.edu.itba.paw.webapp.api.VndMediaType;
 import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.model.Exam;
@@ -8,9 +10,7 @@ import ar.edu.itba.paw.model.ExamFilter;
 import ar.edu.itba.paw.model.ExamStatus;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
-import ar.edu.itba.paw.webapp.api.handler.CreateExamHandler;
 import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
-import ar.edu.itba.paw.webapp.api.handler.UpdateExamHandler;
 import ar.edu.itba.paw.webapp.api.dto.CreateExamDto;
 import ar.edu.itba.paw.webapp.api.dto.ExamDto;
 import ar.edu.itba.paw.webapp.api.dto.UpdateExamDto;
@@ -36,6 +36,8 @@ import javax.ws.rs.core.Request;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriBuilder;
 import javax.ws.rs.core.UriInfo;
+import javax.validation.Valid;
+import javax.validation.constraints.NotNull;
 import java.net.URI;
 import java.util.List;
 import java.util.Optional;
@@ -48,21 +50,12 @@ import java.util.stream.Collectors;
 public class ExamResource {
 
     private final ExamService examService;
-    private final AppointmentService appointmentService;
-    private final CreateExamHandler createExamHandler;
-    private final UpdateExamHandler updateExamHandler;
 
     @Context
     private UriInfo uriInfo;
 
-    public ExamResource(final ExamService examService,
-                        final AppointmentService appointmentService,
-                        final CreateExamHandler createExamHandler,
-                        final UpdateExamHandler updateExamHandler) {
+    public ExamResource(final ExamService examService) {
         this.examService = examService;
-        this.appointmentService = appointmentService;
-        this.createExamHandler = createExamHandler;
-        this.updateExamHandler = updateExamHandler;
     }
 
     @GET
@@ -118,15 +111,8 @@ public class ExamResource {
 
     @POST
     @Consumes({VndMediaType.EXAM_V1, MediaType.APPLICATION_JSON})
-    public Response createExam(final CreateExamDto requestDto) {
-        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        final PawUserDetails principal = requirePrincipal(authentication);
-        final Exam persisted;
-        try {
-            persisted = createExamHandler.handle(requestDto, principal);
-        } catch (CreateExamHandler.ForbiddenOperationException e) {
-            return Response.status(Response.Status.FORBIDDEN).build();
-        }
+    public Response createExam(@NotNull @Valid final CreateExamDto requestDto) {
+        final Exam persisted = examService.create(toCreateCommand(requestDto), currentActor());
 
         return Response.created(uriInfo.getBaseUriBuilder()
                         .path("exams")
@@ -140,15 +126,12 @@ public class ExamResource {
     @Path("{id}")
     @Consumes({VndMediaType.EXAM_V1, MediaType.APPLICATION_JSON})
     public Response updateExam(@PathParam("id") final String id,
-                               final UpdateExamDto requestDto) {
-        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        final PawUserDetails principal = requirePrincipal(authentication);
-        final Exam updated;
-        try {
-            updated = updateExamHandler.handle(id, requestDto, principal);
-        } catch (UpdateExamHandler.ForbiddenOperationException e) {
-            return Response.status(Response.Status.FORBIDDEN).build();
+                               @NotNull @Valid final UpdateExamDto requestDto) {
+        final UUID examId = parseUuidOrNull(id);
+        if (examId == null) {
+            throw new InvalidParameterException("Invalid exam id");
         }
+        final Exam updated = examService.update(toUpdateCommand(examId, requestDto), currentActor());
         return Response.ok(ExamDto.fromExam(updated, uriInfo)).build();
     }
 
@@ -157,11 +140,69 @@ public class ExamResource {
         return examId == null ? Optional.empty() : examService.findById(examId);
     }
 
-    private PawUserDetails requirePrincipal(final Authentication authentication) {
+    private AuthenticatedActor currentActor() {
+        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !(authentication.getPrincipal() instanceof PawUserDetails)) {
             throw new InvalidParameterException("Authenticated user not available");
         }
-        return (PawUserDetails) authentication.getPrincipal();
+        final PawUserDetails principal = (PawUserDetails) authentication.getPrincipal();
+        if (principal.isMedic()) {
+            return new AuthenticatedActor(principal.getRoleId(), AuthenticatedActor.Role.MEDIC);
+        }
+        if (principal.isPatient()) {
+            return new AuthenticatedActor(principal.getRoleId(), AuthenticatedActor.Role.PATIENT);
+        }
+        throw new ar.edu.itba.paw.model.exceptions.ForbiddenOperationException();
+    }
+
+    private CreateExamCommand toCreateCommand(final CreateExamDto requestDto) {
+        return new CreateExamCommand(
+                parseUuidOrNull(requestDto.getPatientId()),
+                parseUuidOrNull(requestDto.getMedicId()),
+                parseUuidOrNull(requestDto.getAppointmentId()),
+                requestDto.getDescription(),
+                requestDto.getType(),
+                parseUuidList(requestDto.getOrderFileIds(), "Invalid file id")
+        );
+    }
+
+    private UpdateExamCommand toUpdateCommand(final UUID examId, final UpdateExamDto requestDto) {
+        return new UpdateExamCommand(
+                examId,
+                parseUpdateStatus(requestDto.getStatus()),
+                requestDto.getResultFileIds() == null
+                        ? null
+                        : parseUuidList(requestDto.getResultFileIds(), "Invalid file id"),
+                requestDto.getResultComment()
+        );
+    }
+
+    private List<UUID> parseUuidList(final List<String> values, final String errorMessage) {
+        if (values == null) {
+            return java.util.Collections.emptyList();
+        }
+        return values.stream().map(value -> {
+            final UUID id = parseUuidOrNull(value);
+            if (id == null) {
+                throw new InvalidParameterException(errorMessage);
+            }
+            return id;
+        }).collect(Collectors.toList());
+    }
+
+    private ExamStatus parseUpdateStatus(final String value) {
+        if (value == null) {
+            return null;
+        }
+        final String normalized = value.trim().toUpperCase();
+        if ("RESULTS_AVAILABLE".equals(normalized)) {
+            return ExamStatus.PENDING_DOCTOR;
+        }
+        try {
+            return ExamStatus.valueOf(normalized);
+        } catch (IllegalArgumentException e) {
+            throw new InvalidParameterException("Invalid exam status");
+        }
     }
 
     private ExamFilter buildFilter(final String appointmentId,

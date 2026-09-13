@@ -1,21 +1,40 @@
 package ar.edu.itba.paw.webapp.api.dto;
 
 import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.AssertTrue;
+import javax.validation.constraints.Pattern;
+import javax.validation.constraints.Size;
 import java.util.List;
 
 public class CreateExamDto {
 
+    private static final String UUID_PATTERN =
+            "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$";
+
+    @Pattern(regexp = UUID_PATTERN, message = "Invalid patient id")
     private String patientId;
+    @Pattern(regexp = UUID_PATTERN, message = "Invalid medic id")
     private String medicId;
+    @Pattern(regexp = UUID_PATTERN, message = "Invalid appointment id")
     private String appointmentId;
 
     @NotBlank
     private String description;
 
     @NotBlank
+    @Size(max = 64)
     private String type;
 
-    private List<String> orderFileIds;
+    private List<@Pattern(regexp = UUID_PATTERN, message = "Invalid file id") String> orderFileIds;
+
+    @AssertTrue(message = "Patient or appointment is required")
+    public boolean isPatientOrAppointmentPresent() {
+        return hasText(patientId) || hasText(appointmentId);
+    }
+
+    private boolean hasText(final String value) {
+        return value != null && !value.trim().isEmpty();
+    }
 
     public String getPatientId() {
         return patientId;

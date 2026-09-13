@@ -176,6 +176,14 @@ El largo no es por sí solo un error, pero actualmente es un síntoma claro:
 
 No se fija un máximo artificial de líneas. El objetivo es que cada endpoint tenga una lectura corta y evidente: validar entrada HTTP, delegar una sola operación, mapear a DTO y devolver status/headers.
 
+### Regla de tests para cada refactor arquitectónico
+
+- Todo método nuevo o modificado en `services` debe tener, como mínimo, un test de éxito y uno de error o caso borde.
+- Todo método nuevo o modificado en un `JpaDao` debe tener, como mínimo, un test de éxito y uno de error o caso borde contra la base de tests.
+- Cada test debe respetar preparación, **una única invocación al método bajo prueba** y luego las verificaciones necesarias. No agrupar varias acciones del mismo DAO o servicio dentro de un único test.
+- Los tests de servicio deben aislar el caso de uso y sus colaboradores; los tests de persistence deben comprobar además el efecto real de queries, paginación, ownership y escritura cuando corresponda.
+- Esta cobertura forma parte del criterio de cierre de cada resource/handler refactorizado y debe agregarse en la misma tanda que el código productivo.
+
 ### P1 - Alta prioridad: mover casos de uso fuera de `webapp`
 
 - [ ] Revisar todos los componentes de `webapp/api/handler`: extraer la lógica de negocio a implementaciones de `services` y dejar, como máximo, adaptadores HTTP finos.
@@ -211,19 +219,21 @@ Criterio de cierre: los resources no coordinan múltiples servicios para complet
 - [x] Mantener en web únicamente multipart, headers de descarga, content negotiation y traducción del resultado a HTTP.
 - [x] Centralizar detección/sanitización de nombre y tipo de archivo junto con las validaciones de upload.
 - [x] Agregar tests para paginación real, ownership del padre, upload parcial y limpieza ante errores.
+- [x] Cubrir cada método agregado en `FileService` y `FileJpaDao` con éxito y error/caso borde, manteniendo una sola invocación bajo prueba por test.
 
 Criterio de cierre: `FileResource` no navega grafos de entidades ni pagina colecciones en memoria y ningún archivo puede consultarse sin autorizar su examen/receta padre.
 
 #### `ExamResource` y `CreateExamHandler`/`UpdateExamHandler`
 
-- [ ] Eliminar la dependencia no utilizada de `AppointmentService` en `ExamResource`.
-- [ ] Mover a `ExamService` la resolución de médico actual, turno, paciente y archivos del pedido.
-- [ ] Resolver dentro del caso de uso la coherencia entre `appointmentId`, `patientId` y `medicId`.
-- [ ] Hacer atómica la creación del examen junto con la asociación de archivos.
-- [ ] Mover a servicio las transiciones de estado, carga de resultados y comentarios.
-- [ ] Evitar el patrón create/update seguido por `findById` desde el handler; el servicio debería devolver el agregado actualizado si la API lo necesita.
-- [ ] Sacar validación manual repetida y utilizar Bean Validation más validadores de dominio para reglas cruzadas.
-- [ ] Mantener en el resource únicamente filtros HTTP, DTO, ETag, `Location` y status.
+- [x] Eliminar la dependencia no utilizada de `AppointmentService` en `ExamResource`.
+- [x] Mover a `ExamService` la resolución de médico actual, turno, paciente y archivos del pedido.
+- [x] Resolver dentro del caso de uso la coherencia entre `appointmentId`, `patientId` y `medicId`.
+- [x] Hacer atómica la creación del examen junto con la asociación de archivos.
+- [x] Mover a servicio las transiciones de estado, carga de resultados y comentarios.
+- [x] Evitar el patrón create/update seguido por `findById` desde el handler; el servicio debería devolver el agregado actualizado si la API lo necesita.
+- [x] Sacar validación manual repetida y utilizar Bean Validation más validadores de dominio para reglas cruzadas.
+- [x] Mantener en el resource únicamente filtros HTTP, DTO, ETag, `Location` y status.
+- [x] Cubrir los nuevos casos de uso de `ExamService` y las operaciones de persistence involucradas con éxito y error/caso borde, manteniendo una sola invocación bajo prueba por test.
 
 #### `PrescriptionResource` y `CreatePrescriptionHandler`
 
@@ -233,6 +243,7 @@ Criterio de cierre: `FileResource` no navega grafos de entidades ni pagina colec
 - [ ] Hacer atómica la creación de folder/archivos/receta según el modelo elegido.
 - [ ] Evitar create seguido de `findById` en el handler si el servicio puede devolver la entidad completa.
 - [ ] Mantener en el resource sólo adaptación HTTP, paginación, mapeo y `Location`.
+- [ ] Aplicar la regla de cobertura de service y `JpaDao` en la misma tanda del refactor, con éxito y error/caso borde para cada método nuevo o modificado.
 
 #### `RequestPrescriptionResource` y sus handlers
 
