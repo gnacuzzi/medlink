@@ -202,15 +202,15 @@ Criterio de cierre: los resources no coordinan múltiples servicios para complet
 
 #### `FileResource`
 
-- [ ] Priorizar este resource en el refactor: actualmente mezcla consulta de entidades padre, selección de carpetas, combinación de archivos, paginación, upload, persistencia y respuesta HTTP.
-- [ ] Crear operaciones de servicio paginadas como `findByExam` y `findByPrescription`, con autorización del recurso padre.
-- [ ] Eliminar `extractExamFiles`, `safeFiles` y `paginate` del resource.
-- [ ] No cargar todas las relaciones lazy para recién después aplicar `subList`; paginar mediante una query de persistence con count separado.
-- [ ] Mover la creación de folder + archivo a una única operación transaccional de `FileService`.
-- [ ] Evitar que un fallo después de crear la carpeta deje staging huérfano.
-- [ ] Mantener en web únicamente multipart, headers de descarga, content negotiation y traducción del resultado a HTTP.
-- [ ] Centralizar detección/sanitización de nombre y tipo de archivo junto con las validaciones de upload.
-- [ ] Agregar tests para paginación real, ownership del padre, upload parcial y limpieza ante errores.
+- [x] Priorizar este resource en el refactor: actualmente mezcla consulta de entidades padre, selección de carpetas, combinación de archivos, paginación, upload, persistencia y respuesta HTTP.
+- [x] Crear operaciones de servicio paginadas como `findByExam` y `findByPrescription`, con autorización del recurso padre.
+- [x] Eliminar `extractExamFiles`, `safeFiles` y `paginate` del resource.
+- [x] No cargar todas las relaciones lazy para recién después aplicar `subList`; paginar mediante una query de persistence con count separado.
+- [x] Mover la creación de folder + archivo a una única operación transaccional de `FileService`.
+- [x] Evitar que un fallo después de crear la carpeta deje staging huérfano.
+- [x] Mantener en web únicamente multipart, headers de descarga, content negotiation y traducción del resultado a HTTP.
+- [x] Centralizar detección/sanitización de nombre y tipo de archivo junto con las validaciones de upload.
+- [x] Agregar tests para paginación real, ownership del padre, upload parcial y limpieza ante errores.
 
 Criterio de cierre: `FileResource` no navega grafos de entidades ni pagina colecciones en memoria y ningún archivo puede consultarse sin autorizar su examen/receta padre.
 

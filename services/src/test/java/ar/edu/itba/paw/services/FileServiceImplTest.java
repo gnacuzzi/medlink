@@ -1,0 +1,121 @@
+package ar.edu.itba.paw.services;
+
+import ar.edu.itba.paw.interfaces.AuthenticatedActor;
+import ar.edu.itba.paw.interfaces.FileCollectionRole;
+import ar.edu.itba.paw.interfaces.FileDao;
+import ar.edu.itba.paw.model.File;
+import ar.edu.itba.paw.model.PaginatedResult;
+import ar.edu.itba.paw.model.exceptions.ExamNotFoundException;
+import ar.edu.itba.paw.model.exceptions.ForbiddenOperationException;
+import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.MockitoJUnitRunner;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.lang.reflect.Method;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
+
+@RunWith(MockitoJUnitRunner.class)
+public class FileServiceImplTest {
+
+    private static final UUID PATIENT_ID = UUID.fromString("10000000-0000-0000-0000-000000000001");
+    private static final AuthenticatedActor PATIENT =
+            new AuthenticatedActor(PATIENT_ID, AuthenticatedActor.Role.PATIENT);
+
+    @Mock
+    private FileDao fileDao;
+
+    @InjectMocks
+    private FileServiceImpl fileService;
+
+    @Test
+    public void findByExamDelegatesRealPaginationAfterOwnershipCheck() {
+        final UUID examId = UUID.randomUUID();
+        final PaginatedResult<File> expected = new PaginatedResult<>(List.of(new File()), 11, 10, 2, 2);
+        when(fileDao.examExists(examId)).thenReturn(true);
+        when(fileDao.canAccessExam(examId, PATIENT)).thenReturn(true);
+        when(fileDao.findByExam(examId, FileCollectionRole.ORDER, 2, 10)).thenReturn(expected);
+
+        final PaginatedResult<File> result =
+                fileService.findByExam(examId, FileCollectionRole.ORDER, 2, 10, PATIENT);
+
+        assertSame(expected, result);
+        verify(fileDao).findByExam(examId, FileCollectionRole.ORDER, 2, 10);
+    }
+
+    @Test
+    public void findByExamRejectsActorThatDoesNotOwnParent() {
+        final UUID examId = UUID.randomUUID();
+        when(fileDao.examExists(examId)).thenReturn(true);
+        when(fileDao.canAccessExam(examId, PATIENT)).thenReturn(false);
+
+        assertThrows(ForbiddenOperationException.class,
+                () -> fileService.findByExam(examId, null, 1, 10, PATIENT));
+
+        verify(fileDao, never()).findByExam(any(), any(), anyInt(), anyInt());
+    }
+
+    @Test
+    public void findByExamReportsMissingParent() {
+        final UUID examId = UUID.randomUUID();
+        when(fileDao.examExists(examId)).thenReturn(false);
+
+        assertThrows(ExamNotFoundException.class,
+                () -> fileService.findByExam(examId, null, 1, 10, PATIENT));
+    }
+
+    @Test
+    public void findByIdDoesNotExposeUnownedFile() {
+        final UUID fileId = UUID.randomUUID();
+        when(fileDao.canAccess(fileId, PATIENT)).thenReturn(false);
+
+        assertEquals(Optional.empty(), fileService.findById(fileId, PATIENT));
+        verify(fileDao, never()).findById(fileId);
+    }
+
+    @Test
+    public void createStagedFileCreatesFolderAndFileAsOneUseCase() {
+        final UUID folderId = UUID.randomUUID();
+        final byte[] pdf = "%PDF-1.7 content".getBytes();
+        final File expected = new File("report_.pdf", pdf);
+        when(fileDao.createFolder()).thenReturn(folderId);
+        when(fileDao.create(folderId, "report_.pdf", pdf)).thenReturn(expected);
+
+        final File result = fileService.createStagedFile("../report\".pdf", pdf);
+
+        assertSame(expected, result);
+        final org.mockito.InOrder order = inOrder(fileDao);
+        order.verify(fileDao).createFolder();
+        order.verify(fileDao).create(folderId, "report_.pdf", pdf);
+    }
+
+    @Test
+    public void createStagedFileRejectsExtensionContentMismatchBeforeCreatingFolder() {
+        assertThrows(InvalidParameterException.class,
+                () -> fileService.createStagedFile("not-really.pdf", "plain text".getBytes()));
+
+        verify(fileDao, never()).createFolder();
+    }
+
+    @Test
+    public void createStagedFileHasSingleTransactionalBoundaryEvenWhenFileInsertFails() throws Exception {
+        final UUID folderId = UUID.randomUUID();
+        final byte[] png = new byte[]{(byte) 0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a};
+        when(fileDao.createFolder()).thenReturn(folderId);
+        when(fileDao.create(folderId, "scan.png", png)).thenThrow(new IllegalStateException("insert failed"));
+
+        assertThrows(IllegalStateException.class, () -> fileService.createStagedFile("scan.png", png));
+
+        final Method method = FileServiceImpl.class
+                .getMethod("createStagedFile", String.class, byte[].class);
+        assertNotNull(method.getAnnotation(Transactional.class));
+    }
+}

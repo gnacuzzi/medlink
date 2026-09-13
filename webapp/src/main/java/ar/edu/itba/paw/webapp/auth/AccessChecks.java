@@ -9,6 +9,8 @@ import org.slf4j.LoggerFactory;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.ExamService;
+import ar.edu.itba.paw.interfaces.AuthenticatedActor;
+import ar.edu.itba.paw.interfaces.FileService;
 import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.interfaces.PrescriptionService;
@@ -26,6 +28,7 @@ public class AccessChecks {
     private final PrescriptionService prescriptionService;
     private final RequestPrescriptionService requestPrescriptionService;
     private final ScheduleService scheduleService;
+    private final FileService fileService;
 
     public AccessChecks(ExamService examService,
                         AppointmentService appointmentService,
@@ -33,7 +36,8 @@ public class AccessChecks {
                         MedicService medicService,
                         PrescriptionService prescriptionService,
                         RequestPrescriptionService requestPrescriptionService,
-                        ScheduleService scheduleService) {
+                        ScheduleService scheduleService,
+                        FileService fileService) {
         this.examService = examService;
         this.appointmentService = appointmentService;
         this.patientService = patientService;
@@ -41,6 +45,7 @@ public class AccessChecks {
         this.prescriptionService = prescriptionService;
         this.requestPrescriptionService = requestPrescriptionService;
         this.scheduleService = scheduleService;
+        this.fileService = fileService;
     }
 
     public boolean canSeeExam(Authentication auth, UUID examId) {
@@ -174,23 +179,19 @@ public class AccessChecks {
 
     public boolean canAccessFile(Authentication auth, UUID fileId) {
         try {
-            if (auth == null || !auth.isAuthenticated())
+            if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof PawUserDetails))
                 return false;
 
-            String username = auth.getName();
-
-            boolean isMedic = auth.getAuthorities().stream()
-                    .anyMatch(a -> a.getAuthority().equals("ROLE_MEDIC"));
-            if (isMedic) {
-                return true;
+            final PawUserDetails principal = (PawUserDetails) auth.getPrincipal();
+            final AuthenticatedActor.Role role;
+            if (principal.isMedic()) {
+                role = AuthenticatedActor.Role.MEDIC;
+            } else if (principal.isPatient()) {
+                role = AuthenticatedActor.Role.PATIENT;
+            } else {
+                return false;
             }
-
-            boolean isPatient = auth.getAuthorities().stream()
-                    .anyMatch(a -> a.getAuthority().equals("ROLE_PATIENT"));
-            if (!isPatient)
-                return false;
-
-            return examService.isFileOwnedByPatientUsername(fileId, username) || prescriptionService.isFileOwnedByPatientUsername(fileId, username);
+            return fileService.canAccess(fileId, new AuthenticatedActor(principal.getRoleId(), role));
         } catch (Exception e) {
             LOGGER.warn("Error while evaluating canAccessFile for fileId {}: {}", fileId, e.getMessage());
             return false;

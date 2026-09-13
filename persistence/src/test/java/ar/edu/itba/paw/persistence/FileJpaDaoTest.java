@@ -1,8 +1,11 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.FileDao;
+import ar.edu.itba.paw.interfaces.AuthenticatedActor;
+import ar.edu.itba.paw.interfaces.FileCollectionRole;
 import ar.edu.itba.paw.persistence.config.TestConfig;
 import ar.edu.itba.paw.model.File;
+import ar.edu.itba.paw.model.PaginatedResult;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -18,6 +21,7 @@ import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 
 import static ar.edu.itba.paw.persistence.TestUtils.insertTestFile;
@@ -160,6 +164,96 @@ public class FileJpaDaoTest {
 
         //3. Postcondiciones
         assertFalse(notExists);
+    }
+
+    @Rollback
+    @Test
+    public void testFindByExamPaginatesInDatabaseAcrossOrderAndResultFolders() {
+        final UUID patientId = firstId("patients");
+        final UUID medicId = firstId("medics");
+        final UUID orderFolderId = insertTestFolder(jdbcTemplate);
+        final UUID resultFolderId = insertTestFolder(jdbcTemplate);
+        final UUID examId = UUID.randomUUID();
+        jdbcTemplate.update("INSERT INTO exams (id, patient_id, medic_id, description, order_folder_id, result_folder_id)"
+                        + " VALUES (?, ?, ?, ?, ?, ?)",
+                examId.toString(), patientId.toString(), medicId.toString(), "Pagination exam",
+                orderFolderId.toString(), resultFolderId.toString());
+
+        for (int i = 0; i < 15; i++) {
+            insertTestFile(jdbcTemplate, orderFolderId, String.format("order-%02d.pdf", i), new byte[]{(byte) i});
+        }
+        for (int i = 0; i < 4; i++) {
+            insertTestFile(jdbcTemplate, resultFolderId, String.format("result-%02d.pdf", i), new byte[]{(byte) i});
+        }
+        em.clear();
+
+        final PaginatedResult<File> result = fileDao.findByExam(examId, null, 2, 10);
+
+        assertEquals(19, result.getTotalItems());
+        assertEquals(2, result.getTotalPages());
+        assertEquals(9, result.getItems().size());
+        assertTrue(result.getItems().stream().anyMatch(file -> file.getFilename().startsWith("result-")));
+
+        final PaginatedResult<File> orderOnly = fileDao.findByExam(examId, FileCollectionRole.ORDER, 1, 10);
+        assertEquals(15, orderOnly.getTotalItems());
+        assertEquals(10, orderOnly.getItems().size());
+        assertTrue(orderOnly.getItems().stream().allMatch(file -> file.getFolderId().equals(orderFolderId)));
+    }
+
+    @Rollback
+    @Test
+    public void testParentAndFileOwnershipUsesActorRoleId() {
+        final UUID patientId = firstId("patients");
+        final UUID medicId = firstId("medics");
+        final UUID folderId = insertTestFolder(jdbcTemplate);
+        final UUID fileId = insertTestFile(jdbcTemplate, folderId, FILENAME, FILE_CONTENT);
+        final UUID examId = UUID.randomUUID();
+        jdbcTemplate.update("INSERT INTO exams (id, patient_id, medic_id, description, order_folder_id)"
+                        + " VALUES (?, ?, ?, ?, ?)",
+                examId.toString(), patientId.toString(), medicId.toString(), "Ownership exam", folderId.toString());
+
+        final AuthenticatedActor patient = new AuthenticatedActor(patientId, AuthenticatedActor.Role.PATIENT);
+        final AuthenticatedActor medic = new AuthenticatedActor(medicId, AuthenticatedActor.Role.MEDIC);
+        final AuthenticatedActor stranger =
+                new AuthenticatedActor(UUID.randomUUID(), AuthenticatedActor.Role.PATIENT);
+
+        assertTrue(fileDao.canAccessExam(examId, patient));
+        assertTrue(fileDao.canAccessExam(examId, medic));
+        assertTrue(fileDao.canAccess(fileId, patient));
+        assertTrue(fileDao.canAccess(fileId, medic));
+        assertFalse(fileDao.canAccessExam(examId, stranger));
+        assertFalse(fileDao.canAccess(fileId, stranger));
+    }
+
+    @Rollback
+    @Test
+    public void testFindByPrescriptionPaginatesInDatabase() {
+        final UUID patientId = firstId("patients");
+        final UUID medicId = firstId("medics");
+        final UUID folderId = insertTestFolder(jdbcTemplate);
+        final UUID prescriptionId = UUID.randomUUID();
+        jdbcTemplate.update("INSERT INTO prescriptions"
+                        + " (id, patient_id, medic_id, frequency, description, prescription_folder_id)"
+                        + " VALUES (?, ?, ?, ?, ?, ?)",
+                prescriptionId.toString(), patientId.toString(), medicId.toString(), "daily",
+                "Pagination prescription", folderId.toString());
+        for (int i = 0; i < 13; i++) {
+            insertTestFile(jdbcTemplate, folderId, String.format("prescription-%02d.pdf", i), new byte[]{(byte) i});
+        }
+        em.clear();
+
+        final PaginatedResult<File> result = fileDao.findByPrescription(prescriptionId, 2, 5);
+
+        assertEquals(13, result.getTotalItems());
+        assertEquals(3, result.getTotalPages());
+        assertEquals(5, result.getItems().size());
+    }
+
+    private UUID firstId(final String table) {
+        final List<String> ids = jdbcTemplate.queryForList(
+                "SELECT CAST(id AS VARCHAR(36)) FROM " + table, String.class);
+        assertFalse("Expected seeded rows in " + table, ids.isEmpty());
+        return UUID.fromString(ids.get(0));
     }
 
 
