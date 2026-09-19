@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.Appointment;
+import ar.edu.itba.paw.model.AppointmentAvailabilityDay;
 import ar.edu.itba.paw.model.AppointmentFilter;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
@@ -29,9 +30,16 @@ public interface AppointmentService {
 
     Appointment create(UUID medicId, UUID patientId, LocalDateTime appointmentAt, String reason);
 
+    Appointment create(CreateAppointmentCommand command, AuthenticatedActor actor);
+
     void delete(UUID id);
 
+    void cancel(CancelAppointmentCommand command, AuthenticatedActor actor);
+
     List<TimeSlotDto> getTimeSlotsAvailableByDate(UUID medicId, UUID patientId, LocalDate date);
+
+    List<AppointmentAvailabilityDay> getAvailability(UUID medicId, UUID patientId, LocalDate startDate,
+                                                     int days, AuthenticatedActor actor);
 
     boolean isOwnedByPatientUsername(UUID appointmentId, String username);
 

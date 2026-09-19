@@ -1,11 +1,11 @@
 package ar.edu.itba.paw.model.exceptions;
 
-public class AppointmentNotFoundException extends RuntimeException {
-    public AppointmentNotFoundException(String message) {
-        super(message);
+public class AppointmentNotFoundException extends GenericRuntimeException {
+    public AppointmentNotFoundException() {
+        super(StatusCodes.NOT_FOUND, "Appointment not found");
     }
-    
-    public AppointmentNotFoundException(String message, Throwable cause) {
-        super(message, cause);
+
+    public AppointmentNotFoundException(String message) {
+        super(StatusCodes.NOT_FOUND, message);
     }
 }

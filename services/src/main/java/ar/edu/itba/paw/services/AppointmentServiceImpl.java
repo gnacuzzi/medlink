@@ -2,11 +2,15 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.interfaces.AppointmentDao;
 import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.AuthenticatedActor;
+import ar.edu.itba.paw.interfaces.CancelAppointmentCommand;
+import ar.edu.itba.paw.interfaces.CreateAppointmentCommand;
 import ar.edu.itba.paw.interfaces.EmailService;
 import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.ScheduleService;
 import ar.edu.itba.paw.model.Appointment;
+import ar.edu.itba.paw.model.AppointmentAvailabilityDay;
 import ar.edu.itba.paw.model.AppointmentFilter;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
@@ -15,6 +19,7 @@ import ar.edu.itba.paw.model.Schedule;
 import ar.edu.itba.paw.model.TimeSlotDto;
 import ar.edu.itba.paw.model.exceptions.AppointmentConflictException;
 import ar.edu.itba.paw.model.exceptions.AppointmentNotFoundException;
+import ar.edu.itba.paw.model.exceptions.ForbiddenOperationException;
 import ar.edu.itba.paw.model.exceptions.InvalidAppointmentTimeException;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import org.slf4j.Logger;
@@ -32,8 +37,11 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class AppointmentServiceImpl implements AppointmentService {
@@ -260,6 +268,17 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Transactional
     @Override
+    public Appointment create(final CreateAppointmentCommand command, final AuthenticatedActor actor) {
+        if (command == null) {
+            throw new InvalidParameterException("Appointment command cannot be null");
+        }
+        validateActorOwnsPayload(actor, command.getMedicId(), command.getPatientId());
+        final String reason = command.getReason() == null ? null : command.getReason().trim();
+        return create(command.getMedicId(), command.getPatientId(), command.getAppointmentAt(), reason);
+    }
+
+    @Transactional
+    @Override
     public void delete(UUID id) {
         LOGGER.info("Deleting appointment with ID: {}", id);
         if (id == null) {
@@ -275,6 +294,45 @@ public class AppointmentServiceImpl implements AppointmentService {
 
         appointmentDao.delete(id);
         LOGGER.info("Successfully deleted appointment with ID: {}", id);
+    }
+
+    @Transactional
+    @Override
+    public void cancel(final CancelAppointmentCommand command, final AuthenticatedActor actor) {
+        if (command == null || command.getAppointmentId() == null) {
+            throw new InvalidParameterException("Appointment ID cannot be null");
+        }
+        if (command.getRequestedTransition() != CancelAppointmentCommand.Transition.CANCELLED) {
+            throw new InvalidParameterException("Only the CANCELLED status transition is supported");
+        }
+        if (actor == null) {
+            throw new ForbiddenOperationException();
+        }
+
+        final Appointment appointment = appointmentDao.findById(command.getAppointmentId())
+                .orElseThrow(() -> new AppointmentNotFoundException(
+                        "Appointment with ID " + command.getAppointmentId() + " does not exist"));
+
+        validateActorOwnsPayload(actor, appointment.getMedic().getId(), appointment.getPatient().getId());
+        if (!appointment.getAppointmentAt().isAfter(LocalDateTime.now())) {
+            throw new ForbiddenOperationException("Past appointments cannot be cancelled");
+        }
+
+        appointmentDao.delete(command.getAppointmentId());
+    }
+
+    private void validateActorOwnsPayload(final AuthenticatedActor actor,
+                                          final UUID medicId,
+                                          final UUID patientId) {
+        if (actor == null) {
+            throw new ForbiddenOperationException();
+        }
+        final boolean ownsPayload = actor.getRole() == AuthenticatedActor.Role.MEDIC
+                ? actor.getRoleId().equals(medicId)
+                : actor.getRole() == AuthenticatedActor.Role.PATIENT && actor.getRoleId().equals(patientId);
+        if (!ownsPayload) {
+            throw new ForbiddenOperationException();
+        }
     }
 
     private void validateAppointmentParameters(UUID medicId, UUID patientId, LocalDateTime appointmentAt,
@@ -429,6 +487,104 @@ public class AppointmentServiceImpl implements AppointmentService {
         LOGGER.info("Found {} available time slots for medic {} and patient {} on {}", result.size(), medicId,
                 patientId, date);
         return result;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<AppointmentAvailabilityDay> getAvailability(final UUID medicId,
+                                                            final UUID patientId,
+                                                            final LocalDate startDate,
+                                                            final int days,
+                                                            final AuthenticatedActor actor) {
+        if (medicId == null || patientId == null || startDate == null || days < 1 || days > 30) {
+            throw new InvalidParameterException("Medic, patient, start date and between 1 and 30 days are required");
+        }
+        validateActorOwnsPayload(actor, medicId, patientId);
+
+        final LocalDate endDate = startDate.plusDays(days - 1L);
+        final LocalDateTime rangeStart = startDate.atStartOfDay();
+        final LocalDateTime rangeEnd = endDate.atTime(23, 59, 59);
+        final List<Schedule> schedules = scheduleService.getMedicSchedules(medicId);
+        final Map<DayOfWeek, List<Schedule>> schedulesByDay = schedules.stream()
+                .collect(Collectors.groupingBy(Schedule::getWeekday));
+        final List<Appointment> medicAppointments = appointmentDao.findInRange(
+                medicId, null, rangeStart, rangeEnd, false);
+        final List<Appointment> patientAppointments = appointmentDao.findInRange(
+                null, patientId, rangeStart, rangeEnd, false);
+        final long durationMinutes = toMinutes(medicService.getAppointmentDuration(medicId));
+        if (durationMinutes <= 0) {
+            throw new InvalidParameterException("Appointment duration must be positive");
+        }
+
+        final List<AppointmentAvailabilityDay> result = new ArrayList<>(days);
+        for (int offset = 0; offset < days; offset++) {
+            final LocalDate date = startDate.plusDays(offset);
+            final List<Schedule> daySchedules = schedulesByDay.getOrDefault(date.getDayOfWeek(), Collections.emptyList());
+            result.add(new AppointmentAvailabilityDay(
+                    date,
+                    calculateSlots(date, daySchedules, medicAppointments, patientAppointments, durationMinutes)
+            ));
+        }
+        return result;
+    }
+
+    private List<TimeSlotDto> calculateSlots(final LocalDate date,
+                                              final List<Schedule> schedules,
+                                              final List<Appointment> medicAppointments,
+                                              final List<Appointment> patientAppointments,
+                                              final long durationMinutes) {
+        List<Interval> availability = schedules.stream()
+                .sorted(Comparator.comparing(Schedule::getStartTime))
+                .map(schedule -> new Interval(date.atTime(schedule.getStartTime()), date.atTime(schedule.getEndTime())))
+                .filter(interval -> interval.end.isAfter(interval.start))
+                .collect(Collectors.toCollection(ArrayList::new));
+        if (availability.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        final LocalDateTime now = LocalDateTime.now();
+        if (date.isEqual(now.toLocalDate())) {
+            final LocalDateTime floor = roundUpToGrid(now.withSecond(0).withNano(0), durationMinutes);
+            availability = availability.stream()
+                    .map(block -> new Interval(block.start.isBefore(floor) ? floor : block.start, block.end))
+                    .filter(block -> block.end.isAfter(block.start))
+                    .collect(Collectors.toCollection(ArrayList::new));
+        }
+
+        final List<Interval> busy = new ArrayList<>();
+        addBusyIntervalsForDate(busy, medicAppointments, date);
+        addBusyIntervalsForDate(busy, patientAppointments, date);
+        final List<Interval> mergedBusy = mergeIntervals(busy);
+
+        final List<TimeSlotDto> slots = new ArrayList<>();
+        for (Interval block : availability) {
+            LocalDateTime time = block.start;
+            int busyIndex = 0;
+            while (!time.plusMinutes(durationMinutes).isAfter(block.end)) {
+                while (busyIndex < mergedBusy.size() && !mergedBusy.get(busyIndex).end.isAfter(time)) {
+                    busyIndex++;
+                }
+                if (busyIndex < mergedBusy.size()
+                        && overlaps(time, time.plusMinutes(durationMinutes), mergedBusy.get(busyIndex))) {
+                    time = mergedBusy.get(busyIndex).end;
+                } else {
+                    slots.add(new TimeSlotDto(time, time.plusMinutes(durationMinutes)));
+                    time = time.plusMinutes(durationMinutes);
+                }
+            }
+        }
+        return slots;
+    }
+
+    private void addBusyIntervalsForDate(final List<Interval> target,
+                                         final List<Appointment> appointments,
+                                         final LocalDate date) {
+        appointments.stream()
+                .filter(appointment -> appointment.getAppointmentAt().toLocalDate().equals(date))
+                .forEach(appointment -> target.add(new Interval(
+                        appointment.getAppointmentAt(),
+                        appointment.getAppointmentAt().plusMinutes(toMinutes(appointment.getDuration()))
+                )));
     }
 
     @Transactional(readOnly = true)

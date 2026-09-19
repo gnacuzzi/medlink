@@ -1,20 +1,27 @@
 package ar.edu.itba.paw.webapp.api.dto;
 
 import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotNull;
+import javax.validation.constraints.Pattern;
+import javax.validation.constraints.Size;
 
 public class CreateAppointmentDto {
 
-    @NotNull
+    private static final String UUID_PATTERN =
+            "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$";
+
+    @NotBlank
+    @Pattern(regexp = UUID_PATTERN, message = "Invalid medic id")
     private String medicId;
 
-    @NotNull
+    @NotBlank
+    @Pattern(regexp = UUID_PATTERN, message = "Invalid patient id")
     private String patientId;
 
-    @NotNull
+    @NotBlank
     private String appointmentAt;
 
     @NotBlank
+    @Size(max = 255)
     private String reason;
 
     public String getMedicId() {

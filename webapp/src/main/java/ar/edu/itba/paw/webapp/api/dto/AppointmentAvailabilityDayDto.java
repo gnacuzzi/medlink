@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.webapp.api.dto;
 
+import ar.edu.itba.paw.model.AppointmentAvailabilityDay;
 import ar.edu.itba.paw.model.TimeSlotDto;
 
 import javax.xml.bind.annotation.XmlAccessType;
@@ -28,5 +29,9 @@ public class AppointmentAvailabilityDayDto {
                         .map(AppointmentAvailabilitySlotDto::fromTimeSlot)
                         .collect(Collectors.toList());
         return dto;
+    }
+
+    public static AppointmentAvailabilityDayDto fromAvailability(final AppointmentAvailabilityDay availability) {
+        return of(availability.getDate(), availability.getSlots());
     }
 }

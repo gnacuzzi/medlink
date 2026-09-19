@@ -199,14 +199,16 @@ Criterio de cierre: los resources no coordinan múltiples servicios para complet
 
 #### `AppointmentResource`
 
-- [ ] Extraer el cálculo de disponibilidad a una operación de servicio que reciba médico, paciente, fecha inicial y cantidad de días.
-- [ ] Evitar llamar una vez a `getTimeSlotsAvailableByDate` por cada día desde el resource; resolver el rango completo en el servicio y revisar que no produzca N+1 consultas.
-- [ ] Sacar `canAccessAvailability` del resource; el ownership debe resolverse en seguridad/servicio.
-- [ ] Mover el parseo y la validación de la transición `CANCELLED` a un contrato validado y a la regla de negocio correspondiente.
-- [ ] Hacer que `cancel` devuelva el turno actualizado o volver a consultarlo dentro del caso de uso.
-- [ ] No construir la respuesta a partir de la entidad leída antes de cancelar para después forzar `body.setStatus("CANCELLED")`; eso puede devolver timestamps u otros campos viejos.
-- [ ] Integrar `CreateAppointmentHandler` y `CancelAppointmentHandler` a `AppointmentService` o a servicios de aplicación transaccionales.
-- [ ] Consolidar en el servicio la comprobación de que el paciente/médico del payload corresponde al actor autenticado.
+- [x] Extraer el cálculo de disponibilidad a una operación de servicio que reciba médico, paciente, fecha inicial y cantidad de días.
+- [x] Evitar llamar una vez a `getTimeSlotsAvailableByDate` por cada día desde el resource; resolver el rango completo en el servicio y revisar que no produzca N+1 consultas.
+- [x] Sacar `canAccessAvailability` del resource; el ownership debe resolverse en seguridad/servicio.
+- [x] Mover el parseo y la validación de la transición `CANCELLED` a un contrato validado y a la regla de negocio correspondiente.
+- [x] Definir explícitamente la semántica de cancelación: se conserva el borrado físico existente y el endpoint responde `204 No Content`, porque no hay un flujo funcional de historial de cancelaciones.
+- [x] No construir una respuesta a partir de la entidad previa ni forzar `body.setStatus("CANCELLED")`; después del borrado no se devuelve representación.
+- [x] Integrar `CreateAppointmentHandler` y `CancelAppointmentHandler` a `AppointmentService` o a servicios de aplicación transaccionales.
+- [x] Consolidar en el servicio la comprobación de que el paciente/médico del payload corresponde al actor autenticado.
+- [x] Mantener el esquema de base sin cambios: cancelar continúa eliminando el turno físicamente dentro del caso de uso transaccional.
+- [x] Cubrir creación, cancelación y disponibilidad por rango en tests de servicio, y las consultas de rango usadas por disponibilidad en tests de `AppointmentJpaDao`, con una sola invocación bajo prueba por test.
 
 #### `FileResource`
 

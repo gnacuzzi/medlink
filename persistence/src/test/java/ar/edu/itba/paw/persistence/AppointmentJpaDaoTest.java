@@ -310,6 +310,37 @@ public class AppointmentJpaDaoTest {
 
     @Rollback
     @Test
+    public void testFindInRangeReturnsActiveAppointments() {
+        // 1. Precondiciones
+        UUID medicId = getMedicId1();
+        LocalDateTime from = LocalDateTime.of(2025, 10, 25, 0, 0);
+        LocalDateTime to = LocalDateTime.of(2025, 10, 31, 23, 59);
+
+        // 2. Ejercitar la clase bajo prueba
+        List<Appointment> result = appointmentDao.findInRange(medicId, null, from, to, false);
+
+        // 3. Postcondiciones
+        assertEquals(2, result.size());
+        assertTrue(result.stream().allMatch(appointment -> appointment.getMedic().getId().equals(medicId)));
+    }
+
+    @Rollback
+    @Test
+    public void testFindInRangeReturnsEmptyOutsideRange() {
+        // 1. Precondiciones
+        UUID medicId = getMedicId1();
+        LocalDateTime from = LocalDateTime.of(2035, 1, 1, 0, 0);
+        LocalDateTime to = LocalDateTime.of(2035, 1, 2, 23, 59);
+
+        // 2. Ejercitar la clase bajo prueba
+        List<Appointment> result = appointmentDao.findInRange(medicId, null, from, to, false);
+
+        // 3. Postcondiciones
+        assertTrue(result.isEmpty());
+    }
+
+    @Rollback
+    @Test
     public void testFindAll(){
         // 1. Precondiciones
 

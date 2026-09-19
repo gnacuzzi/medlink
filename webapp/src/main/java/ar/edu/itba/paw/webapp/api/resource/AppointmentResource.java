@@ -1,23 +1,19 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
+import ar.edu.itba.paw.interfaces.AuthenticatedActor;
+import ar.edu.itba.paw.interfaces.CancelAppointmentCommand;
+import ar.edu.itba.paw.interfaces.CreateAppointmentCommand;
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.webapp.api.VndMediaType;
-import ar.edu.itba.paw.interfaces.MedicService;
-import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.AppointmentFilter;
-import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
-import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
-import ar.edu.itba.paw.webapp.api.exception.ApiValidationException;
 import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
 import ar.edu.itba.paw.webapp.api.dto.AppointmentAvailabilityDayDto;
 import ar.edu.itba.paw.webapp.api.dto.AppointmentDto;
 import ar.edu.itba.paw.webapp.api.dto.CreateAppointmentDto;
 import ar.edu.itba.paw.webapp.api.dto.UpdateAppointmentDto;
-import ar.edu.itba.paw.webapp.api.handler.CancelAppointmentHandler;
-import ar.edu.itba.paw.webapp.api.handler.CreateAppointmentHandler;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -40,12 +36,11 @@ import javax.ws.rs.core.Request;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriBuilder;
 import javax.ws.rs.core.UriInfo;
+import javax.validation.Valid;
+import javax.validation.constraints.NotNull;
 import java.net.URI;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -57,24 +52,12 @@ import java.util.stream.Collectors;
 public class AppointmentResource {
 
     private final AppointmentService appointmentService;
-    private final PatientService patientService;
-    private final MedicService medicService;
-    private final CreateAppointmentHandler createAppointmentHandler;
-    private final CancelAppointmentHandler cancelAppointmentHandler;
 
     @Context
     private UriInfo uriInfo;
 
-    public AppointmentResource(final AppointmentService appointmentService,
-                               final PatientService patientService,
-                               final MedicService medicService,
-                               final CreateAppointmentHandler createAppointmentHandler,
-                               final CancelAppointmentHandler cancelAppointmentHandler) {
+    public AppointmentResource(final AppointmentService appointmentService) {
         this.appointmentService = appointmentService;
-        this.patientService = patientService;
-        this.medicService = medicService;
-        this.createAppointmentHandler = createAppointmentHandler;
-        this.cancelAppointmentHandler = cancelAppointmentHandler;
     }
 
     @GET
@@ -135,9 +118,6 @@ public class AppointmentResource {
                                     @QueryParam("patientId") final String patientId,
                                     @QueryParam("from") final String from,
                                     @QueryParam("days") @DefaultValue("15") final int days) {
-        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        final PawUserDetails principal = requirePrincipal(authentication);
-
         final UUID medicUuid = parseUuidOrNull(medicId);
         final UUID patientUuid = parseUuidOrNull(patientId);
         final LocalDate startDate = parseDateOrNull(from);
@@ -146,18 +126,11 @@ public class AppointmentResource {
             return Response.status(Response.Status.BAD_REQUEST).build();
         }
 
-        if (!canAccessAvailability(principal, medicUuid, patientUuid)) {
-            return Response.status(Response.Status.FORBIDDEN).build();
-        }
-
-        final List<AppointmentAvailabilityDayDto> body = new ArrayList<>();
-        for (int offset = 0; offset < days; offset++) {
-            final LocalDate currentDate = startDate.plusDays(offset);
-            body.add(AppointmentAvailabilityDayDto.of(
-                    currentDate,
-                    appointmentService.getTimeSlotsAvailableByDate(medicUuid, patientUuid, currentDate)
-            ));
-        }
+        final List<AppointmentAvailabilityDayDto> body = appointmentService
+                .getAvailability(medicUuid, patientUuid, startDate, days, currentActor())
+                .stream()
+                .map(AppointmentAvailabilityDayDto::fromAvailability)
+                .collect(Collectors.toList());
 
         final GenericEntity<List<AppointmentAvailabilityDayDto>> entity =
                 new GenericEntity<List<AppointmentAvailabilityDayDto>>(body) { };
@@ -171,48 +144,30 @@ public class AppointmentResource {
     @Path("{id}")
     @Consumes({VndMediaType.APPOINTMENT_V1, MediaType.APPLICATION_JSON})
     public Response updateAppointment(@PathParam("id") final String id,
-                                      final UpdateAppointmentDto requestDto) {
-        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        final PawUserDetails principal = requirePrincipal(authentication);
-
-        final String status = requestDto == null || requestDto.getStatus() == null
-                ? null
-                : requestDto.getStatus().trim().toUpperCase();
-        if (!"CANCELLED".equals(status)) {
-            final Map<String, String> fieldErrors = new LinkedHashMap<>();
-            fieldErrors.put("status", "Only the CANCELLED status transition is supported");
-            throw new ApiValidationException("Validation failed.", fieldErrors);
+                                      @NotNull @Valid final UpdateAppointmentDto requestDto) {
+        final UUID appointmentId = parseUuidOrNull(id);
+        if (appointmentId == null) {
+            throw new InvalidParameterException("Invalid appointment id");
         }
-
-        final Optional<Appointment> appointmentOpt = findAppointment(id);
-        if (!appointmentOpt.isPresent()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-
-        try {
-            cancelAppointmentHandler.handle(id, principal);
-        } catch (CancelAppointmentHandler.AppointmentNotFoundException e) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        } catch (CancelAppointmentHandler.ForbiddenOperationException e) {
-            return Response.status(Response.Status.FORBIDDEN).build();
-        }
-
-        final AppointmentDto body = AppointmentDto.fromAppointment(appointmentOpt.get(), uriInfo);
-        body.setStatus("CANCELLED");
-        return Response.ok(body).build();
+        appointmentService.cancel(
+                new CancelAppointmentCommand(appointmentId, parseStatus(requestDto.getStatus())),
+                currentActor()
+        );
+        return Response.noContent().build();
     }
 
     @POST
     @Consumes({VndMediaType.APPOINTMENT_V1, MediaType.APPLICATION_JSON})
-    public Response createAppointment(final CreateAppointmentDto requestDto) {
-        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        final PawUserDetails principal = requirePrincipal(authentication);
-        final Appointment created;
-        try {
-            created = createAppointmentHandler.handle(requestDto, principal);
-        } catch (CreateAppointmentHandler.ForbiddenOperationException e) {
-            return Response.status(Response.Status.FORBIDDEN).build();
-        }
+    public Response createAppointment(@NotNull @Valid final CreateAppointmentDto requestDto) {
+        final Appointment created = appointmentService.create(
+                new CreateAppointmentCommand(
+                        parseUuidOrNull(requestDto.getMedicId()),
+                        parseUuidOrNull(requestDto.getPatientId()),
+                        parseDateTimeOrNull(requestDto.getAppointmentAt()),
+                        requestDto.getReason()
+                ),
+                currentActor()
+        );
 
         return Response.created(uriInfo.getBaseUriBuilder()
                         .path("appointments")
@@ -227,29 +182,27 @@ public class AppointmentResource {
         return appointmentId == null ? Optional.empty() : appointmentService.findById(appointmentId);
     }
 
-    private PawUserDetails requirePrincipal(final Authentication authentication) {
+    private AuthenticatedActor currentActor() {
+        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !(authentication.getPrincipal() instanceof PawUserDetails)) {
             throw new InvalidParameterException("Authenticated user not available");
         }
-        return (PawUserDetails) authentication.getPrincipal();
+        final PawUserDetails principal = (PawUserDetails) authentication.getPrincipal();
+        if (principal.isPatient()) {
+            return new AuthenticatedActor(principal.getRoleId(), AuthenticatedActor.Role.PATIENT);
+        }
+        if (principal.isMedic()) {
+            return new AuthenticatedActor(principal.getRoleId(), AuthenticatedActor.Role.MEDIC);
+        }
+        throw new ar.edu.itba.paw.model.exceptions.ForbiddenOperationException();
     }
 
-    private boolean canAccessAvailability(final PawUserDetails principal,
-                                          final UUID medicId,
-                                          final UUID patientId) {
-        if (principal.isPatient()) {
-            final Patient patient = patientService.findByEmail(principal.getUsername())
-                    .orElseThrow(() -> new InvalidParameterException("Patient not found"));
-            return patient.getId().equals(patientId);
+    private CancelAppointmentCommand.Transition parseStatus(final String value) {
+        try {
+            return CancelAppointmentCommand.Transition.valueOf(value.trim().toUpperCase());
+        } catch (RuntimeException e) {
+            throw new InvalidParameterException("Only the CANCELLED status transition is supported");
         }
-
-        if (principal.isMedic()) {
-            final Medic medic = medicService.findByEmail(principal.getUsername())
-                    .orElseThrow(() -> new InvalidParameterException("Medic not found"));
-            return medic.getId().equals(medicId);
-        }
-
-        return false;
     }
 
     private AppointmentFilter buildFilter(final String medicId,
@@ -306,6 +259,10 @@ public class AppointmentResource {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    private LocalDateTime parseDateTimeOrNull(final String value) {
+        return parseDateTimeFilterOrNull(value);
     }
 
     private LocalDate parseDateOrNull(final String value) {
