@@ -1,22 +1,20 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.AuthenticatedActor;
+import ar.edu.itba.paw.interfaces.CreateMedicCommand;
+import ar.edu.itba.paw.interfaces.UpdateMedicCommand;
 import ar.edu.itba.paw.webapp.api.VndMediaType;
 import ar.edu.itba.paw.interfaces.MedicService;
-import ar.edu.itba.paw.interfaces.RequestPrescriptionService;
-import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.MedicFilter;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
-import ar.edu.itba.paw.webapp.api.handler.CreateMedicHandler;
 import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
-import ar.edu.itba.paw.webapp.api.handler.UpdateMedicHandler;
 import ar.edu.itba.paw.webapp.api.dto.CreateMedicDto;
 import ar.edu.itba.paw.webapp.api.dto.MedicDto;
 import ar.edu.itba.paw.webapp.api.dto.MedicStatsDto;
 import ar.edu.itba.paw.webapp.api.dto.UpdateMedicDto;
-import ar.edu.itba.paw.model.RequestPrescriptionStatus;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.security.core.Authentication;
@@ -39,6 +37,8 @@ import javax.ws.rs.core.Request;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriBuilder;
 import javax.ws.rs.core.UriInfo;
+import javax.validation.Valid;
+import javax.validation.constraints.NotNull;
 import java.net.URI;
 import java.util.List;
 import java.util.Optional;
@@ -52,26 +52,14 @@ public class MedicResource {
 
     private final MedicService medicService;
     private final AppointmentService appointmentService;
-    private final ExamService examService;
-    private final RequestPrescriptionService requestPrescriptionService;
-    private final CreateMedicHandler createMedicHandler;
-    private final UpdateMedicHandler updateMedicHandler;
 
     @Context
     private UriInfo uriInfo;
 
     public MedicResource(final MedicService medicService,
-                         final AppointmentService appointmentService,
-                         final ExamService examService,
-                         final RequestPrescriptionService requestPrescriptionService,
-                         final CreateMedicHandler createMedicHandler,
-                         final UpdateMedicHandler updateMedicHandler) {
+                         final AppointmentService appointmentService) {
         this.medicService = medicService;
         this.appointmentService = appointmentService;
-        this.examService = examService;
-        this.requestPrescriptionService = requestPrescriptionService;
-        this.createMedicHandler = createMedicHandler;
-        this.updateMedicHandler = updateMedicHandler;
     }
 
     @GET
@@ -135,8 +123,8 @@ public class MedicResource {
 
     @POST
     @Consumes({VndMediaType.MEDIC_V1, MediaType.APPLICATION_JSON})
-    public Response createMedic(final CreateMedicDto requestDto) {
-        final Medic persisted = createMedicHandler.handle(requestDto);
+    public Response createMedic(@NotNull @Valid final CreateMedicDto requestDto) {
+        final Medic persisted = medicService.create(toCreateCommand(requestDto));
 
         return Response.created(uriInfo.getBaseUriBuilder()
                         .path("medics")
@@ -150,47 +138,23 @@ public class MedicResource {
     @Path("{id}")
     @Consumes({VndMediaType.MEDIC_V1, MediaType.APPLICATION_JSON})
     public Response updateMedic(@PathParam("id") final String id,
-                                final UpdateMedicDto requestDto) {
-        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        final PawUserDetails principal = requirePrincipal(authentication);
-        final Medic updated;
-        try {
-            updated = updateMedicHandler.handle(id, requestDto, principal);
-        } catch (UpdateMedicHandler.ForbiddenOperationException e) {
-            return Response.status(Response.Status.FORBIDDEN).build();
-        } catch (UpdateMedicHandler.MedicNotFoundException e) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+                                @NotNull @Valid final UpdateMedicDto requestDto) {
+        final UUID medicId = parseUuidOrNull(id);
+        if (medicId == null) {
+            throw new InvalidParameterException("Invalid medic id");
         }
+        final Medic updated = medicService.update(toUpdateCommand(medicId, requestDto), currentActor());
         return Response.ok(MedicDto.fromMedic(updated, uriInfo)).build();
     }
 
     @GET
     @Path("{id}/stats")
     public Response getMedicStats(@PathParam("id") final String id) {
-        final Optional<Medic> medicOpt = findMedic(id);
-
-        if (!medicOpt.isPresent()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+        final UUID medicId = parseUuidOrNull(id);
+        if (medicId == null) {
+            throw new InvalidParameterException("Invalid medic id");
         }
-
-        final Medic medic = medicOpt.get();
-        final long uniquePatientsCount = appointmentService.countUniquePatientsByMedic(medic.getId());
-        final long upcomingAppointmentsCount = appointmentService.countPendingAppointmentsByMedic(medic.getId());
-        final long pendingExamsCount = examService.countPendingExamsByMedic(medic.getId());
-        final long pendingPrescriptionRequestsCount = requestPrescriptionService.countRequests(
-                null,
-                medic.getId(),
-                RequestPrescriptionStatus.PENDING
-        );
-
-        return Response.ok(MedicStatsDto.of(
-                medic.getId().toString(),
-                uniquePatientsCount,
-                upcomingAppointmentsCount,
-                pendingExamsCount,
-                pendingPrescriptionRequestsCount,
-                uriInfo
-        )).build();
+        return Response.ok(MedicStatsDto.fromStats(id, medicService.getStats(medicId), uriInfo)).build();
     }
 
     private Optional<Medic> findMedic(final String id) {
@@ -201,11 +165,29 @@ public class MedicResource {
         return medicService.findById(medicId);
     }
 
-    private PawUserDetails requirePrincipal(final Authentication authentication) {
+    private AuthenticatedActor currentActor() {
+        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !(authentication.getPrincipal() instanceof PawUserDetails)) {
             throw new InvalidParameterException("Authenticated user not available");
         }
-        return (PawUserDetails) authentication.getPrincipal();
+        final PawUserDetails principal = (PawUserDetails) authentication.getPrincipal();
+        if (!principal.isMedic()) {
+            throw new ar.edu.itba.paw.model.exceptions.ForbiddenOperationException();
+        }
+        return new AuthenticatedActor(principal.getRoleId(), AuthenticatedActor.Role.MEDIC);
+    }
+
+    private CreateMedicCommand toCreateCommand(final CreateMedicDto dto) {
+        return new CreateMedicCommand(dto.getIdNumber(), dto.getFirstName(), dto.getLastName(), dto.getDateOfBirth(),
+                dto.getEmail(), dto.getMobile(), dto.getLicenseNumber(), dto.getSpecialty(), dto.getPassword(),
+                dto.getName(), dto.getAddress(), dto.getCity(), dto.getPostalCode(), dto.getCountry(), "es",
+                dto.getAppointmentDurationMinutes());
+    }
+
+    private UpdateMedicCommand toUpdateCommand(final UUID medicId, final UpdateMedicDto dto) {
+        return new UpdateMedicCommand(medicId, dto.getFirstName(), dto.getLastName(), dto.getEmail(), dto.getMobile(),
+                dto.getLocale(), dto.getSpecialty(), dto.getLicenseNumber(), dto.getName(), dto.getAddress(),
+                dto.getCity(), dto.getPostalCode(), dto.getCountry(), dto.getAppointmentDurationMinutes());
     }
 
     private MedicFilter buildFilter(final String patientId,

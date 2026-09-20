@@ -2,6 +2,7 @@ package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.PatientFilter;
+import ar.edu.itba.paw.model.PatientStats;
 import ar.edu.itba.paw.model.PaginatedResult;
 
 import java.time.LocalDate;
@@ -30,4 +31,10 @@ public interface PatientService {
         Patient createOrUpdatePatient(String idNumber, String firstName, String lastName, LocalDate dateOfBirth,
                         String email, String mobile, String coverageName, String coveragePlan, String affiliateNumber,
                         String password, String locale);
+
+        Patient create(CreatePatientCommand command);
+
+        Patient update(UpdatePatientCommand command, AuthenticatedActor actor);
+
+        PatientStats getStats(UUID patientId);
 }

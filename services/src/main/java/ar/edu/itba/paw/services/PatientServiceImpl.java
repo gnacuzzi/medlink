@@ -5,7 +5,11 @@ import ar.edu.itba.paw.interfaces.PatientDao;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.interfaces.EmailService;
+import ar.edu.itba.paw.interfaces.AuthenticatedActor;
+import ar.edu.itba.paw.interfaces.CreatePatientCommand;
+import ar.edu.itba.paw.interfaces.UpdatePatientCommand;
 import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.PatientStats;
 import ar.edu.itba.paw.model.PatientFilter;
 import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.model.PaginatedResult;
@@ -17,6 +21,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -245,6 +251,104 @@ public class PatientServiceImpl implements PatientService {
                         return createdPatient;
                 }
 
+        }
+
+        @Transactional
+        @Override
+        public Patient create(final CreatePatientCommand command) {
+                if (command == null) {
+                        throw new InvalidParameterException("Patient command cannot be null");
+                }
+                final String idNumber = requiredTrimmed(command.getIdNumber(), "ID number");
+                final String email = requiredTrimmed(command.getEmail(), "Email");
+                final String mobile = requiredTrimmed(command.getMobile(), "Mobile");
+                final String affiliateNumber = requiredTrimmed(command.getAffiliateNumber(), "Affiliate number");
+                validatePatientUniqueness(idNumber, email, mobile, affiliateNumber, null, null);
+
+                final User user = userService.create(
+                                idNumber, requiredTrimmed(command.getFirstName(), "First name"),
+                                requiredTrimmed(command.getLastName(), "Last name"), command.getDateOfBirth(),
+                                email, mobile, command.getPassword(), trimOrDefault(command.getLocale(), "es"));
+                final Patient patient = patientDao.create(
+                                user.getId(), requiredTrimmed(command.getCoverageName(), "Coverage name"),
+                                requiredTrimmed(command.getCoveragePlan(), "Coverage plan"), affiliateNumber);
+                try {
+                        emailService.sendWelcomePatientEmail(email, trimOrDefault(command.getLocale(), "es"));
+                } catch (Exception e) {
+                        LOGGER.error("Could not send welcome email to patient {}", email, e);
+                }
+                return patient;
+        }
+
+        @Transactional
+        @Override
+        public Patient update(final UpdatePatientCommand command, final AuthenticatedActor actor) {
+                if (command == null || command.getPatientId() == null) {
+                        throw new InvalidParameterException("Patient ID cannot be null");
+                }
+                if (actor == null || actor.getRole() != AuthenticatedActor.Role.PATIENT
+                                || !actor.getRoleId().equals(command.getPatientId())) {
+                        throw new ForbiddenOperationException();
+                }
+                final Patient existing = patientDao.findById(command.getPatientId())
+                                .orElseThrow(PatientNotFoundException::new);
+                final User user = existing.getUser();
+                final String firstName = merge(command.getFirstName(), existing.getFirstName());
+                final String lastName = merge(command.getLastName(), existing.getLastName());
+                final String email = merge(command.getEmail(), existing.getEmail());
+                final String mobile = merge(command.getMobile(), existing.getMobile());
+                final String locale = merge(command.getLocale(), user.getLocale());
+                final String coverageName = merge(command.getCoverageName(), existing.getCoverageName());
+                final String coveragePlan = merge(command.getCoveragePlan(), existing.getCoveragePlan());
+                final String affiliateNumber = merge(command.getAffiliateNumber(), existing.getAffiliateNumber());
+                validatePatientUniqueness(null, email, mobile, affiliateNumber, user.getId(), existing.getId());
+
+                userService.update(user.getId(), firstName, lastName, existing.getDateOfBirth(), email, mobile, locale);
+                return patientDao.update(existing.getId(), coverageName, coveragePlan, affiliateNumber);
+        }
+
+        @Transactional(readOnly = true)
+        @Override
+        public PatientStats getStats(final UUID patientId) {
+                if (patientId == null) {
+                        throw new InvalidParameterException("Patient ID cannot be null");
+                }
+                return patientDao.getStats(patientId).orElseThrow(PatientNotFoundException::new);
+        }
+
+        private void validatePatientUniqueness(final String idNumber, final String email, final String mobile,
+                                               final String affiliateNumber, final UUID userId, final UUID patientId) {
+                final Map<String, String> fieldErrors = new LinkedHashMap<>();
+                if (idNumber != null && userService.isIdNumberInUse(idNumber, userId)) {
+                        fieldErrors.put("idNumber", "alreadyExists");
+                }
+                if (userService.isEmailInUse(email, userId)) {
+                        fieldErrors.put("email", "alreadyExists");
+                }
+                if (userService.isMobileInUse(mobile, userId)) {
+                        fieldErrors.put("mobile", "alreadyExists");
+                }
+                if (patientDao.isAffiliateNumberTaken(affiliateNumber, patientId)) {
+                        fieldErrors.put("affiliateNumber", "alreadyExists");
+                }
+                if (!fieldErrors.isEmpty()) {
+                        throw new ConflictException(fieldErrors, "One or more unique fields already exist");
+                }
+        }
+
+        private String requiredTrimmed(final String value, final String field) {
+                if (value == null || value.trim().isEmpty()) {
+                        throw new InvalidParameterException(field + " cannot be empty");
+                }
+                return value.trim();
+        }
+
+        private String merge(final String value, final String fallback) {
+                return value == null || value.trim().isEmpty() ? fallback : value.trim();
+        }
+
+        private String trimOrDefault(final String value, final String fallback) {
+                return value == null || value.trim().isEmpty() ? fallback : value.trim();
         }
 
 }

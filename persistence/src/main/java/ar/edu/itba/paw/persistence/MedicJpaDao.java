@@ -3,6 +3,7 @@ package ar.edu.itba.paw.persistence;
 import ar.edu.itba.paw.interfaces.MedicDao;
 import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.model.Medic;
+import ar.edu.itba.paw.model.MedicStats;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Schedule;
 import ar.edu.itba.paw.model.User;
@@ -207,6 +208,31 @@ public class MedicJpaDao implements MedicDao {
                 "SELECT s FROM Schedule s WHERE s.medicId = :medicId ORDER BY s.weekday, s.startTime", Schedule.class)
                 .setParameter("medicId", medicId)
                 .getResultList();
+    }
+
+    @Override
+    public Optional<MedicStats> getStats(final UUID medicId) {
+        if (medicId == null) {
+            return Optional.empty();
+        }
+        final Query query = em.createNativeQuery(
+                "SELECT " +
+                        "(SELECT COUNT(DISTINCT a.patient_id) FROM appointments a WHERE a.medic_id = m.id) AS unique_patients_count, " +
+                        "(SELECT COUNT(*) FROM appointments a WHERE a.medic_id = m.id AND a.appointment_at > CURRENT_TIMESTAMP) AS upcoming_appointments_count, " +
+                        "(SELECT COUNT(*) FROM exams e WHERE e.medic_id = m.id AND e.result_response IS NULL) AS pending_exams_count, " +
+                        "(SELECT COUNT(*) FROM request_prescriptions r WHERE r.medic_id = m.id AND r.status = 'PENDING') AS pending_requests_count " +
+                        "FROM medics m WHERE m.id = :medicId");
+        query.setParameter("medicId", medicId);
+        @SuppressWarnings("unchecked")
+        final List<Object[]> rows = query.getResultList();
+        if (rows.isEmpty()) {
+            return Optional.empty();
+        }
+        final Object[] row = rows.get(0);
+        return Optional.of(new MedicStats(
+                ((Number) row[0]).longValue(), ((Number) row[1]).longValue(),
+                ((Number) row[2]).longValue(), ((Number) row[3]).longValue()
+        ));
     }
 
 }

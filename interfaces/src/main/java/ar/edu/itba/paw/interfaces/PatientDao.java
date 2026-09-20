@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.PatientStats;
 import ar.edu.itba.paw.model.PaginatedResult;
 
 import java.util.Optional;
@@ -23,4 +24,6 @@ public interface PatientDao {
     Patient update(UUID id, String coverageName, String coveragePlan, String affiliateNumber);
 
     boolean isAffiliateNumberTaken(String affiliateNumber, UUID excludePatientId);
+
+    Optional<PatientStats> getStats(UUID patientId);
 }

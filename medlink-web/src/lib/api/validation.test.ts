@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ApiError } from "@/src/lib/api/http";
-import { getApiDetail, getApiFieldErrors } from "@/src/lib/api/validation";
+import { getApiDetail, getApiFieldErrors, translateApiFieldErrors } from "@/src/lib/api/validation";
 
 describe("getApiFieldErrors", () => {
   it("parsea el formato RFC 7807 con errors como array de {field, message}", () => {
@@ -46,5 +46,34 @@ describe("getApiDetail", () => {
   it("devuelve null si no hay detail", () => {
     expect(getApiDetail(new ApiError("fail", 500, {}))).toBeNull();
     expect(getApiDetail(new Error("x"))).toBeNull();
+  });
+});
+
+describe("translateApiFieldErrors", () => {
+  it("traduce el código de conflicto de unicidad", () => {
+    const result = translateApiFieldErrors(
+      { email: "alreadyExists" },
+      (key) => key === "validation.alreadyExists.email" ? "Este correo electrónico ya está registrado." : key,
+    );
+
+    expect(result).toEqual({ email: "Este correo electrónico ya está registrado." });
+  });
+
+  it("conserva los mensajes de validación que no son códigos traducibles", () => {
+    const result = translateApiFieldErrors(
+      { email: "Email is required" },
+      (key) => key,
+    );
+
+    expect(result).toEqual({ email: "Email is required" });
+  });
+
+  it("traduce el error de confirmación de contraseña", () => {
+    const result = translateApiFieldErrors(
+      { passwordConfirmed: "Passwords must match" },
+      (key) => key === "validation.passwordMismatch" ? "Las contraseñas no coinciden." : key,
+    );
+
+    expect(result).toEqual({ passwordConfirmed: "Las contraseñas no coinciden." });
   });
 });

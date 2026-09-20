@@ -2,6 +2,7 @@ package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.PatientDao;
 import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.PatientStats;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.persistence.config.TestConfig;
@@ -426,4 +427,42 @@ public class PatientJpaDaoTest {
     }
 
 
+    @Rollback
+    @Test
+    public void testGetStats() {
+        // 1. Precondiciones
+        UUID patientId = getPatientId1();
+
+        // 2. Ejercitar la clase bajo prueba
+        Optional<PatientStats> result = patientDao.getStats(patientId);
+
+        // 3. Postcondiciones
+        assertTrue(result.isPresent());
+        PatientStats stats = result.get();
+        assertEquals(jdbcTemplate.queryForObject(
+                "SELECT COUNT(DISTINCT medic_id) FROM appointments WHERE patient_id = ?", Long.class, patientId.toString()).longValue(),
+                stats.getUniqueMedicsCount());
+        assertEquals(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM appointments WHERE patient_id = ? AND appointment_at > CURRENT_TIMESTAMP", Long.class, patientId.toString()).longValue(),
+                stats.getUpcomingAppointmentsCount());
+        assertEquals(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM exams WHERE patient_id = ? AND result_response IS NULL", Long.class, patientId.toString()).longValue(),
+                stats.getPendingExamsCount());
+        assertEquals(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM prescriptions WHERE patient_id = ? AND is_bought = FALSE", Long.class, patientId.toString()).longValue(),
+                stats.getActivePrescriptionsCount());
+    }
+
+    @Rollback
+    @Test
+    public void testGetStatsMissingPatient() {
+        // 1. Precondiciones
+        UUID missingId = UUID.randomUUID();
+
+        // 2. Ejercitar la clase bajo prueba
+        Optional<PatientStats> result = patientDao.getStats(missingId);
+
+        // 3. Postcondiciones
+        assertFalse(result.isPresent());
+    }
 }

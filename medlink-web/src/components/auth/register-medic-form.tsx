@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { ApiError } from "@/src/lib/api/http";
 import { registerMedic } from "@/src/lib/api/registration";
-import { getApiDetail, getApiFieldErrors } from "@/src/lib/api/validation";
+import { getApiDetail, getApiFieldErrors, translateApiFieldErrors } from "@/src/lib/api/validation";
 
 function getErrorMessage(error: unknown, t: (key: string) => string): string {
   if (error instanceof ApiError && error.status === 400) {
@@ -73,13 +73,17 @@ export function RegisterMedicForm() {
 
       router.push("/login?registered=medic");
     } catch (error) {
-      const nextFieldErrors = getApiFieldErrors(error);
+      const nextFieldErrors = translateApiFieldErrors(getApiFieldErrors(error), t);
       if (nextFieldErrors.repeatPassword && !nextFieldErrors.confirmPassword) {
         nextFieldErrors.confirmPassword = nextFieldErrors.repeatPassword;
+        delete nextFieldErrors.repeatPassword;
+      }
+      if (nextFieldErrors.passwordConfirmed && !nextFieldErrors.confirmPassword) {
+        nextFieldErrors.confirmPassword = nextFieldErrors.passwordConfirmed;
+        delete nextFieldErrors.passwordConfirmed;
       }
       if (Object.keys(nextFieldErrors).length > 0) {
         setFieldErrors(nextFieldErrors);
-        setErrorMessage(t("registerMedic.validationError"));
         return;
       }
 

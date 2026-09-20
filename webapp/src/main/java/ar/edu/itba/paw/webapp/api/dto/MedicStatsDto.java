@@ -1,5 +1,7 @@
 package ar.edu.itba.paw.webapp.api.dto;
 
+import ar.edu.itba.paw.model.MedicStats;
+
 import javax.ws.rs.core.UriInfo;
 import javax.xml.bind.annotation.XmlAccessType;
 import javax.xml.bind.annotation.XmlAccessorType;
@@ -43,6 +45,11 @@ public class MedicStatsDto {
         dto.links = links;
 
         return dto;
+    }
+
+    public static MedicStatsDto fromStats(final String medicId, final MedicStats stats, final UriInfo uriInfo) {
+        return of(medicId, stats.getUniquePatientsCount(), stats.getUpcomingAppointmentsCount(),
+                stats.getPendingExamsCount(), stats.getPendingPrescriptionRequestsCount(), uriInfo);
     }
 
     @XmlAccessorType(XmlAccessType.FIELD)

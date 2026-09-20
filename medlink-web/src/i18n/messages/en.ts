@@ -34,6 +34,16 @@ export const enMessages: Messages = {
     save: "Save changes",
     itemsPerPage: "Items per page",
   },
+  validation: {
+    passwordMismatch: "Passwords do not match.",
+    alreadyExists: {
+      idNumber: "This document is already registered.",
+      email: "This email is already registered.",
+      mobile: "This phone number is already registered.",
+      licenseNumber: "This license number is already registered.",
+      affiliateNumber: "This affiliate number is already registered.",
+    },
+  },
   login: {
     title: "Sign in",
     subtitle: "Access your account",

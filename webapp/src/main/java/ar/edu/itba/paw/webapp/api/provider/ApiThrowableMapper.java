@@ -43,6 +43,14 @@ public class ApiThrowableMapper implements ExceptionMapper<Throwable> {
 
         if (exception instanceof ConflictException) {
             final ConflictException conflictException = (ConflictException) exception;
+            if (!conflictException.getFieldErrors().isEmpty()) {
+                return problem(ApiErrorDto.of(
+                        conflictException.getStatusCode(),
+                        Response.Status.fromStatusCode(conflictException.getStatusCode()).getReasonPhrase(),
+                        conflictException.getMessage(),
+                        conflictException.getFieldErrors()
+                ));
+            }
             return problem(ApiErrorDto.of(
                     conflictException.getStatusCode(),
                     Response.Status.fromStatusCode(conflictException.getStatusCode()).getReasonPhrase(),

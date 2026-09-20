@@ -1,9 +1,5 @@
 package ar.edu.itba.paw.webapp.api.dto;
 
-import ar.edu.itba.paw.webapp.constraints.UniqueEmailUpdate;
-import ar.edu.itba.paw.webapp.constraints.UniqueLicenseNumberUpdate;
-import ar.edu.itba.paw.webapp.constraints.UniqueMobileUpdate;
-
 import javax.validation.constraints.Email;
 import javax.validation.constraints.Max;
 import javax.validation.constraints.Min;
@@ -18,18 +14,15 @@ public class UpdateMedicDto {
     private String lastName;
     @Email(message = "{validation.email.invalid}")
     @Size(max = 100, message = "{validation.email.size}")
-    @UniqueEmailUpdate(message = "{validation.email.already.exists}")
     private String email;
     @Pattern(regexp = "^\\+?[1-9]\\d{1,14}$", message = "{validation.mobile.invalid}")
     @Size(max = 20, message = "{validation.mobile.size}")
-    @UniqueMobileUpdate(message = "{validation.mobile.already.exists}")
     private String mobile;
     @Pattern(regexp = "^(es|en)$", message = "{validation.locale.invalid}")
     private String locale;
     @Size(max = 100, message = "{validation.specialty.size}")
     private String specialty;
     @Size(max = 50, message = "{validation.licenseNumber.size}")
-    @UniqueLicenseNumberUpdate(message = "{validation.licenseNumber.already.exists}")
     private String licenseNumber;
     @Size(max = 200, message = "{validation.name.size}")
     private String name;

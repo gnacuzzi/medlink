@@ -34,6 +34,16 @@ export const esMessages: Messages = {
     save: "Guardar cambios",
     itemsPerPage: "Elementos por página",
   },
+  validation: {
+    passwordMismatch: "Las contraseñas no coinciden.",
+    alreadyExists: {
+      idNumber: "Este documento ya está registrado.",
+      email: "Este correo electrónico ya está registrado.",
+      mobile: "Este teléfono ya está registrado.",
+      licenseNumber: "Esta matrícula ya está registrada.",
+      affiliateNumber: "Este número de afiliado ya está registrado.",
+    },
+  },
   login: {
     title: "Iniciar Sesión",
     subtitle: "Accede a tu cuenta",

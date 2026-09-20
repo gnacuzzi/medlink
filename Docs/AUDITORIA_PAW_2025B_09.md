@@ -184,6 +184,16 @@ No se fija un máximo artificial de líneas. El objetivo es que cada endpoint te
 - Los tests de servicio deben aislar el caso de uso y sus colaboradores; los tests de persistence deben comprobar además el efecto real de queries, paginación, ownership y escritura cuando corresponda.
 - Esta cobertura forma parte del criterio de cierre de cada resource/handler refactorizado y debe agregarse en la misma tanda que el código productivo.
 
+### Regla de validación integral de formularios
+
+- [ ] Revisar cada formulario afectado por un refactor para que una única presentación informe simultáneamente todos los errores detectables, en lugar de revelar uno por intento.
+- [ ] Ejecutar juntas las validaciones declarativas de formato, obligatoriedad y reglas cruzadas; las comprobaciones autoritativas de negocio y unicidad deben devolver también todos los conflictos encontrados en una única respuesta estructurada.
+- [ ] Asociar cada error con el nombre estable de su campo para mostrarlo junto al control correspondiente; reservar el mensaje general del formulario para errores que no pertenecen a un campo concreto.
+- [ ] Traducir los códigos de error en la SPA según el idioma activo y no exponer mensajes internos del backend ni claves de internacionalización sin resolver.
+- [ ] Agregar un test que envíe varios campos inválidos o en conflicto a la vez y compruebe que todos sus errores se devuelven y se presentan en el mismo intento.
+
+Criterio de cierre: el usuario puede corregir en un solo ciclo todos los errores conocidos de un formulario, con mensajes localizados junto a sus campos.
+
 ### P1 - Alta prioridad: mover casos de uso fuera de `webapp`
 
 - [ ] Revisar todos los componentes de `webapp/api/handler`: extraer la lógica de negocio a implementaciones de `services` y dejar, como máximo, adaptadores HTTP finos.
@@ -260,15 +270,21 @@ Criterio de cierre: `FileResource` no navega grafos de entidades ni pagina colec
 
 #### `MedicResource` y `PatientResource`
 
-- [ ] Crear operaciones `getMedicStats` y `getPatientStats` que devuelvan una proyección de estadísticas desde service/persistence.
-- [ ] No ensamblar estadísticas llamando a tres o cuatro servicios distintos desde el resource.
-- [ ] Revisar que las estadísticas se obtengan con queries de conteo eficientes y dentro de una transacción de lectura coherente.
-- [ ] Integrar `CreateMedicHandler`, `CreatePatientHandler`, `UpdateMedicHandler` y `UpdatePatientHandler` a servicios de aplicación.
-- [ ] Hacer atómica la creación de `User` más `Medic`/`Patient`; nunca dejar un usuario creado sin su perfil de rol si falla el segundo paso.
-- [ ] Hacer atómica la actualización de datos de `User` y datos específicos del médico/paciente.
-- [ ] Mover al servicio el merge de campos de PATCH y las invariantes de email, teléfono, matrícula, afiliado y demás datos únicos.
-- [ ] No construir dentro del handler un DTO web nuevo sólo para volver a validarlo; usar un command validado y reglas de dominio.
-- [ ] Mantener en los resources únicamente filtros, DTOs, ETag, headers y traducción HTTP.
+- [x] Crear operaciones `getMedicStats` y `getPatientStats` que devuelvan una proyección de estadísticas desde service/persistence.
+- [x] No ensamblar estadísticas llamando a tres o cuatro servicios distintos desde el resource.
+- [x] Revisar que las estadísticas se obtengan con queries de conteo eficientes y dentro de una transacción de lectura coherente.
+- [x] Asignar aliases únicos a cada proyección escalar de las queries nativas de estadísticas para mantener compatibilidad con Hibernate y PostgreSQL.
+- [x] Integrar `CreateMedicHandler`, `CreatePatientHandler`, `UpdateMedicHandler` y `UpdatePatientHandler` a servicios de aplicación.
+- [x] Hacer atómica la creación de `User` más `Medic`/`Patient`; nunca dejar un usuario creado sin su perfil de rol si falla el segundo paso.
+- [x] Hacer atómica la actualización de datos de `User` y datos específicos del médico/paciente.
+- [x] Mover al servicio el merge de campos de PATCH y las invariantes de email, teléfono, matrícula, afiliado y demás datos únicos.
+- [x] Representar los conflictos de unicidad como un único `409` con todos los errores estructurados por campo, y traducir en la SPA sus códigos estables en lugar de mostrar mensajes internos del servicio.
+- [x] Conservar constraints declarativos de unicidad en los DTOs de alta como validación previa para presentar junto con los errores de formato, sin reemplazar la comprobación autoritativa y transaccional del servicio.
+- [x] Verificar en los formularios de alta de médico y paciente que formato, reglas cruzadas y conflictos de unicidad aparezcan juntos en el mismo intento, localizados y asociados a cada campo.
+- [x] No construir dentro del handler un DTO web nuevo sólo para volver a validarlo; usar un command validado y reglas de dominio.
+- [x] Mantener en los resources únicamente filtros, DTOs, ETag, headers y traducción HTTP.
+- [x] Cubrir cada operación nueva de servicio y cada query de estadísticas en `JpaDao` con éxito y error/caso borde, manteniendo una sola invocación bajo prueba por test.
+- [x] Probar el mapeo HTTP de conflictos generales y por campo, más la traducción frontend del código de unicidad.
 
 #### `ScheduleResource`
 

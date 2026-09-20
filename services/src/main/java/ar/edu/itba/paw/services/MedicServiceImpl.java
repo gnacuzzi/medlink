@@ -5,8 +5,12 @@ import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.interfaces.EmailService;
+import ar.edu.itba.paw.interfaces.AuthenticatedActor;
+import ar.edu.itba.paw.interfaces.CreateMedicCommand;
+import ar.edu.itba.paw.interfaces.UpdateMedicCommand;
 import ar.edu.itba.paw.model.MedicFilter;
 import ar.edu.itba.paw.model.Medic;
+import ar.edu.itba.paw.model.MedicStats;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Schedule;
 import ar.edu.itba.paw.model.User;
@@ -22,7 +26,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -383,6 +389,127 @@ public class MedicServiceImpl implements MedicService {
         return medicDao.findByLicenseNumber(licenseNumber.trim())
                 .map(medic -> !medic.getId().equals(excludeMedicId))
                 .orElse(false);
+    }
+
+    @Transactional
+    @Override
+    public Medic create(final CreateMedicCommand command) {
+        if (command == null) {
+            throw new InvalidParameterException("Medic command cannot be null");
+        }
+        final String idNumber = requiredTrimmed(command.getIdNumber(), "ID number");
+        final String email = requiredTrimmed(command.getEmail(), "Email");
+        final String mobile = requiredTrimmed(command.getMobile(), "Mobile");
+        final String licenseNumber = requiredTrimmed(command.getLicenseNumber(), "License number");
+        validateMedicUniqueness(idNumber, email, mobile, licenseNumber, null, null);
+
+        final User user = userService.create(
+                idNumber,
+                requiredTrimmed(command.getFirstName(), "First name"),
+                requiredTrimmed(command.getLastName(), "Last name"),
+                command.getDateOfBirth(), email, mobile, command.getPassword(),
+                trimOrDefault(command.getLocale(), "es")
+        );
+        final Medic medic = medicDao.create(
+                user.getId(), licenseNumber, requiredTrimmed(command.getSpecialty(), "Specialty"));
+        final LocalTime duration = durationOrDefault(command.getAppointmentDurationMinutes(), LocalTime.of(0, 30));
+        final Medic created = medicDao.updateOfficeData(
+                medic.getId(), trimOrDefault(command.getName(), command.getFirstName().trim()),
+                requiredTrimmed(command.getAddress(), "Address"), requiredTrimmed(command.getCity(), "City"),
+                requiredTrimmed(command.getPostalCode(), "Postal code"),
+                requiredTrimmed(command.getCountry(), "Country"), duration);
+        try {
+            emailService.sendWelcomeMedicEmail(email, trimOrDefault(command.getLocale(), "es"));
+        } catch (Exception e) {
+            LOGGER.error("Could not send welcome email to medic {}", email, e);
+        }
+        return created;
+    }
+
+    @Transactional
+    @Override
+    public Medic update(final UpdateMedicCommand command, final AuthenticatedActor actor) {
+        if (command == null || command.getMedicId() == null) {
+            throw new InvalidParameterException("Medic ID cannot be null");
+        }
+        if (actor == null || actor.getRole() != AuthenticatedActor.Role.MEDIC
+                || !actor.getRoleId().equals(command.getMedicId())) {
+            throw new ForbiddenOperationException();
+        }
+        final Medic existing = medicDao.findById(command.getMedicId()).orElseThrow(MedicNotFoundException::new);
+        final User user = existing.getUser();
+        final String firstName = merge(command.getFirstName(), existing.getFirstName());
+        final String lastName = merge(command.getLastName(), existing.getLastName());
+        final String email = merge(command.getEmail(), existing.getEmail());
+        final String mobile = merge(command.getMobile(), existing.getMobile());
+        final String locale = merge(command.getLocale(), user.getLocale());
+        final String licenseNumber = merge(command.getLicenseNumber(), existing.getLicenseNumber());
+        final String specialty = merge(command.getSpecialty(), existing.getSpecialty());
+        final String name = merge(command.getName(), existing.getName());
+        final String address = merge(command.getAddress(), existing.getAddress());
+        final String city = merge(command.getCity(), existing.getCity());
+        final String postalCode = merge(command.getPostalCode(), existing.getPostalCode());
+        final String country = merge(command.getCountry(), existing.getCountry());
+        final LocalTime duration = durationOrDefault(command.getAppointmentDurationMinutes(), existing.getAppointmentDuration());
+        validateMedicUniqueness(null, email, mobile, licenseNumber, user.getId(), existing.getId());
+
+        userService.update(user.getId(), firstName, lastName, existing.getDateOfBirth(), email, mobile, locale);
+        medicDao.update(existing.getId(), licenseNumber, specialty, address, city, postalCode, country);
+        return medicDao.updateOfficeData(existing.getId(), name, address, city, postalCode, country, duration);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public MedicStats getStats(final UUID medicId) {
+        if (medicId == null) {
+            throw new InvalidParameterException("Medic ID cannot be null");
+        }
+        return medicDao.getStats(medicId).orElseThrow(MedicNotFoundException::new);
+    }
+
+    private void validateMedicUniqueness(final String idNumber, final String email, final String mobile,
+                                         final String licenseNumber, final UUID userId, final UUID medicId) {
+        final Map<String, String> fieldErrors = new LinkedHashMap<>();
+        if (idNumber != null && userService.isIdNumberInUse(idNumber, userId)) {
+            fieldErrors.put("idNumber", "alreadyExists");
+        }
+        if (userService.isEmailInUse(email, userId)) {
+            fieldErrors.put("email", "alreadyExists");
+        }
+        if (userService.isMobileInUse(mobile, userId)) {
+            fieldErrors.put("mobile", "alreadyExists");
+        }
+        if (isLicenseNumberInUse(licenseNumber, medicId)) {
+            fieldErrors.put("licenseNumber", "alreadyExists");
+        }
+        if (!fieldErrors.isEmpty()) {
+            throw new ConflictException(fieldErrors, "One or more unique fields already exist");
+        }
+    }
+
+    private String requiredTrimmed(final String value, final String field) {
+        if (value == null || value.trim().isEmpty()) {
+            throw new InvalidParameterException(field + " cannot be empty");
+        }
+        return value.trim();
+    }
+
+    private String merge(final String value, final String fallback) {
+        return value == null || value.trim().isEmpty() ? fallback : value.trim();
+    }
+
+    private String trimOrDefault(final String value, final String fallback) {
+        return value == null || value.trim().isEmpty() ? fallback : value.trim();
+    }
+
+    private LocalTime durationOrDefault(final Integer minutes, final LocalTime fallback) {
+        if (minutes == null) {
+            return fallback;
+        }
+        if (minutes <= 0 || minutes >= 24 * 60) {
+            throw new InvalidParameterException("Invalid appointment duration");
+        }
+        return LocalTime.of(minutes / 60, minutes % 60);
     }
 
 }

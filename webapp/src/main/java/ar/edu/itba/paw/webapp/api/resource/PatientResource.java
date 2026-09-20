@@ -1,17 +1,16 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.AuthenticatedActor;
+import ar.edu.itba.paw.interfaces.CreatePatientCommand;
+import ar.edu.itba.paw.interfaces.UpdatePatientCommand;
 import ar.edu.itba.paw.webapp.api.VndMediaType;
 import ar.edu.itba.paw.interfaces.PatientService;
-import ar.edu.itba.paw.interfaces.PrescriptionService;
-import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.PatientFilter;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
-import ar.edu.itba.paw.webapp.api.handler.CreatePatientHandler;
 import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
-import ar.edu.itba.paw.webapp.api.handler.UpdatePatientHandler;
 import ar.edu.itba.paw.webapp.api.dto.CreatePatientDto;
 import ar.edu.itba.paw.webapp.api.dto.PatientDto;
 import ar.edu.itba.paw.webapp.api.dto.PatientStatsDto;
@@ -38,6 +37,8 @@ import javax.ws.rs.core.Request;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriBuilder;
 import javax.ws.rs.core.UriInfo;
+import javax.validation.Valid;
+import javax.validation.constraints.NotNull;
 import java.net.URI;
 import java.util.List;
 import java.util.Optional;
@@ -51,26 +52,14 @@ public class PatientResource {
 
     private final PatientService patientService;
     private final AppointmentService appointmentService;
-    private final ExamService examService;
-    private final PrescriptionService prescriptionService;
-    private final CreatePatientHandler createPatientHandler;
-    private final UpdatePatientHandler updatePatientHandler;
 
     @Context
     private UriInfo uriInfo;
 
     public PatientResource(final PatientService patientService,
-                           final AppointmentService appointmentService,
-                           final ExamService examService,
-                           final PrescriptionService prescriptionService,
-                           final CreatePatientHandler createPatientHandler,
-                           final UpdatePatientHandler updatePatientHandler) {
+                           final AppointmentService appointmentService) {
         this.patientService = patientService;
         this.appointmentService = appointmentService;
-        this.examService = examService;
-        this.prescriptionService = prescriptionService;
-        this.createPatientHandler = createPatientHandler;
-        this.updatePatientHandler = updatePatientHandler;
     }
 
     @GET
@@ -137,8 +126,8 @@ public class PatientResource {
 
     @POST
     @Consumes({VndMediaType.PATIENT_V1, MediaType.APPLICATION_JSON})
-    public Response createPatient(final CreatePatientDto requestDto) {
-        final Patient persisted = createPatientHandler.handle(requestDto);
+    public Response createPatient(@NotNull @Valid final CreatePatientDto requestDto) {
+        final Patient persisted = patientService.create(toCreateCommand(requestDto));
 
         return Response.created(uriInfo.getBaseUriBuilder()
                         .path("patients")
@@ -152,45 +141,23 @@ public class PatientResource {
     @Path("{id}")
     @Consumes({VndMediaType.PATIENT_V1, MediaType.APPLICATION_JSON})
     public Response updatePatient(@PathParam("id") final String id,
-                                  final UpdatePatientDto requestDto) {
-        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        final PawUserDetails principal = requirePrincipal(authentication);
-        final Patient updated;
-        try {
-            updated = updatePatientHandler.handle(id, requestDto, principal);
-        } catch (UpdatePatientHandler.ForbiddenOperationException e) {
-            return Response.status(Response.Status.FORBIDDEN).build();
-        } catch (UpdatePatientHandler.PatientNotFoundException e) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+                                  @NotNull @Valid final UpdatePatientDto requestDto) {
+        final UUID patientId = parseUuidOrNull(id);
+        if (patientId == null) {
+            throw new InvalidParameterException("Invalid patient id");
         }
+        final Patient updated = patientService.update(toUpdateCommand(patientId, requestDto), currentActor());
         return Response.ok(PatientDto.fromPatient(updated, uriInfo)).build();
     }
 
     @GET
     @Path("{id}/stats")
     public Response getPatientStats(@PathParam("id") final String id) {
-        final Optional<Patient> patientOpt = findPatient(id);
-
-        if (!patientOpt.isPresent()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+        final UUID patientId = parseUuidOrNull(id);
+        if (patientId == null) {
+            throw new InvalidParameterException("Invalid patient id");
         }
-
-        final Patient patient = patientOpt.get();
-        final long uniqueMedicsCount = appointmentService.countUniqueMedicsByPatient(patient.getId());
-        final long upcomingAppointmentsCount = appointmentService.countPendingAppointmentsByPatient(patient.getId());
-        final long pendingExamsCount = examService.countPendingExamsByPatient(patient.getId());
-        final long activePrescriptionsCount = prescriptionService
-                .findAll(null, patient.getId(), false, 1, 1, null)
-                .getTotalItems();
-
-        return Response.ok(PatientStatsDto.of(
-                patient.getId().toString(),
-                uniqueMedicsCount,
-                upcomingAppointmentsCount,
-                pendingExamsCount,
-                activePrescriptionsCount,
-                uriInfo
-        )).build();
+        return Response.ok(PatientStatsDto.fromStats(id, patientService.getStats(patientId), uriInfo)).build();
     }
 
     private Optional<Patient> findPatient(final String id) {
@@ -201,11 +168,28 @@ public class PatientResource {
         return patientService.findById(patientId);
     }
 
-    private PawUserDetails requirePrincipal(final Authentication authentication) {
+    private AuthenticatedActor currentActor() {
+        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !(authentication.getPrincipal() instanceof PawUserDetails)) {
             throw new InvalidParameterException("Authenticated user not available");
         }
-        return (PawUserDetails) authentication.getPrincipal();
+        final PawUserDetails principal = (PawUserDetails) authentication.getPrincipal();
+        if (!principal.isPatient()) {
+            throw new ar.edu.itba.paw.model.exceptions.ForbiddenOperationException();
+        }
+        return new AuthenticatedActor(principal.getRoleId(), AuthenticatedActor.Role.PATIENT);
+    }
+
+    private CreatePatientCommand toCreateCommand(final CreatePatientDto dto) {
+        return new CreatePatientCommand(dto.getIdNumber(), dto.getFirstName(), dto.getLastName(), dto.getDateOfBirth(),
+                dto.getEmail(), dto.getMobile(), dto.getCoverageName(), dto.getCoveragePlan(),
+                dto.getAffiliateNumber(), dto.getPassword(), "es");
+    }
+
+    private UpdatePatientCommand toUpdateCommand(final UUID patientId, final UpdatePatientDto dto) {
+        return new UpdatePatientCommand(patientId, dto.getFirstName(), dto.getLastName(), dto.getEmail(),
+                dto.getMobile(), dto.getLocale(), dto.getCoverageName(), dto.getCoveragePlan(),
+                dto.getAffiliateNumber());
     }
 
     private PatientFilter buildFilter(final String medicId,

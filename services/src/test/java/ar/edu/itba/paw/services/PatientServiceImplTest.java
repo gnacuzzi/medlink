@@ -2,8 +2,13 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.interfaces.PatientDao;
 import ar.edu.itba.paw.interfaces.UserService;
+import ar.edu.itba.paw.interfaces.EmailService;
+import ar.edu.itba.paw.interfaces.AuthenticatedActor;
+import ar.edu.itba.paw.interfaces.CreatePatientCommand;
+import ar.edu.itba.paw.interfaces.UpdatePatientCommand;
 
 import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.PatientStats;
 import ar.edu.itba.paw.model.User;
 
 import org.junit.Test;
@@ -18,10 +23,12 @@ import java.util.UUID;
 
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 import ar.edu.itba.paw.model.exceptions.PatientNotFoundException;
 import ar.edu.itba.paw.model.exceptions.UserNotFoundException;
+import ar.edu.itba.paw.model.exceptions.ConflictException;
+import ar.edu.itba.paw.model.exceptions.ForbiddenOperationException;
 
 @RunWith(MockitoJUnitRunner.class)
 public class PatientServiceImplTest {
@@ -46,6 +53,134 @@ public class PatientServiceImplTest {
     
     @Mock
     private UserService userServiceMock;
+
+    @Mock
+    private EmailService emailServiceMock;
+
+    @Test
+    public void testCreatePatientFromCommandSuccess() {
+        // 1. Precondiciones
+        UUID userId = UUID.randomUUID();
+        User user = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH, "es");
+        user.setId(userId);
+        Patient expected = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
+        expected.setId(UUID.randomUUID());
+        when(userServiceMock.create(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, "password", "es"))
+                .thenReturn(user);
+        when(patientDaoMock.create(userId, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER)).thenReturn(expected);
+        CreatePatientCommand command = new CreatePatientCommand(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH,
+                EMAIL, MOBILE, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER, "password", "es");
+
+        // 2. Ejercitar la clase bajo prueba
+        Patient result = patientService.create(command);
+
+        // 3. Postcondiciones
+        assertSame(expected, result);
+        verify(patientDaoMock).create(userId, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
+    }
+
+    @Test
+    public void testCreatePatientFromCommandRejectsDuplicateAffiliateNumber() {
+        // 1. Precondiciones
+        when(patientDaoMock.isAffiliateNumberTaken(AFFILIATE_NUMBER, null)).thenReturn(true);
+        CreatePatientCommand command = new CreatePatientCommand(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH,
+                EMAIL, MOBILE, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER, "password", "es");
+
+        // 2. Ejercitar la clase bajo prueba
+        ConflictException exception = assertThrows(ConflictException.class, () -> patientService.create(command));
+
+        // 3. Postcondiciones
+        assertEquals("One or more unique fields already exist", exception.getMessage());
+        assertEquals("affiliateNumber", exception.getField());
+        assertEquals("alreadyExists", exception.getFieldErrors().get("affiliateNumber"));
+        verify(patientDaoMock, never()).create(any(), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    public void testCreatePatientFromCommandReportsAllDuplicateFields() {
+        // 1. Precondiciones
+        when(userServiceMock.isIdNumberInUse(ID_NUMBER, null)).thenReturn(true);
+        when(userServiceMock.isEmailInUse(EMAIL, null)).thenReturn(true);
+        when(userServiceMock.isMobileInUse(MOBILE, null)).thenReturn(true);
+        when(patientDaoMock.isAffiliateNumberTaken(AFFILIATE_NUMBER, null)).thenReturn(true);
+        CreatePatientCommand command = new CreatePatientCommand(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH,
+                EMAIL, MOBILE, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER, "password", "es");
+
+        // 2. Ejercitar la clase bajo prueba
+        ConflictException exception = assertThrows(ConflictException.class, () -> patientService.create(command));
+
+        // 3. Postcondiciones
+        assertEquals(4, exception.getFieldErrors().size());
+        assertEquals("alreadyExists", exception.getFieldErrors().get("idNumber"));
+        assertEquals("alreadyExists", exception.getFieldErrors().get("email"));
+        assertEquals("alreadyExists", exception.getFieldErrors().get("mobile"));
+        assertEquals("alreadyExists", exception.getFieldErrors().get("affiliateNumber"));
+    }
+
+    @Test
+    public void testUpdatePatientFromCommandSuccess() {
+        // 1. Precondiciones
+        UUID patientId = UUID.randomUUID(); UUID userId = UUID.randomUUID();
+        User user = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH, "es");
+        user.setId(userId);
+        Patient existing = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER); existing.setId(patientId);
+        Patient expected = new Patient(user, "New coverage", COVERAGE_PLAN, AFFILIATE_NUMBER); expected.setId(patientId);
+        when(patientDaoMock.findById(patientId)).thenReturn(Optional.of(existing));
+        when(patientDaoMock.update(patientId, "New coverage", COVERAGE_PLAN, AFFILIATE_NUMBER)).thenReturn(expected);
+        UpdatePatientCommand command = new UpdatePatientCommand(patientId, null, null, null, null, null,
+                "New coverage", null, null);
+        AuthenticatedActor actor = new AuthenticatedActor(patientId, AuthenticatedActor.Role.PATIENT);
+
+        // 2. Ejercitar la clase bajo prueba
+        Patient result = patientService.update(command, actor);
+
+        // 3. Postcondiciones
+        assertSame(expected, result);
+        verify(userServiceMock).update(userId, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, "es");
+    }
+
+    @Test
+    public void testUpdatePatientFromCommandRejectsDifferentActor() {
+        // 1. Precondiciones
+        UUID patientId = UUID.randomUUID();
+        UpdatePatientCommand command = new UpdatePatientCommand(patientId, null, null, null, null, null,
+                null, null, null);
+        AuthenticatedActor actor = new AuthenticatedActor(UUID.randomUUID(), AuthenticatedActor.Role.PATIENT);
+
+        // 2. Ejercitar la clase bajo prueba
+        ForbiddenOperationException exception = assertThrows(ForbiddenOperationException.class,
+                () -> patientService.update(command, actor));
+
+        // 3. Postcondiciones
+        assertEquals("Forbidden operation", exception.getMessage());
+        verify(patientDaoMock, never()).update(any(), any(), any(), any());
+    }
+
+    @Test
+    public void testGetPatientStatsSuccess() {
+        // 1. Precondiciones
+        UUID patientId = UUID.randomUUID(); PatientStats expected = new PatientStats(4, 3, 2, 1);
+        when(patientDaoMock.getStats(patientId)).thenReturn(Optional.of(expected));
+
+        // 2. Ejercitar la clase bajo prueba
+        PatientStats result = patientService.getStats(patientId);
+
+        // 3. Postcondiciones
+        assertSame(expected, result);
+    }
+
+    @Test
+    public void testGetPatientStatsNotFound() {
+        // 1. Precondiciones
+        UUID patientId = UUID.randomUUID(); when(patientDaoMock.getStats(patientId)).thenReturn(Optional.empty());
+
+        // 2. Ejercitar la clase bajo prueba
+        PatientNotFoundException exception = assertThrows(PatientNotFoundException.class,
+                () -> patientService.getStats(patientId));
+
+        // 3. Postcondiciones
+        assertEquals("Patient not found", exception.getMessage());
+    }
 
     @Test
     public void testUpdatePatientSuccess(){

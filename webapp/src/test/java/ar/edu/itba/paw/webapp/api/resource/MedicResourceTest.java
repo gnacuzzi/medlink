@@ -1,13 +1,11 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
-import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.MedicService;
-import ar.edu.itba.paw.interfaces.RequestPrescriptionService;
 import ar.edu.itba.paw.model.Medic;
+import ar.edu.itba.paw.model.MedicStats;
 import ar.edu.itba.paw.webapp.api.dto.MedicDto;
-import ar.edu.itba.paw.webapp.api.handler.CreateMedicHandler;
-import ar.edu.itba.paw.webapp.api.handler.UpdateMedicHandler;
+import ar.edu.itba.paw.webapp.api.dto.MedicStatsDto;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -39,14 +37,6 @@ public class MedicResourceTest {
     @Mock
     private AppointmentService appointmentService;
     @Mock
-    private ExamService examService;
-    @Mock
-    private RequestPrescriptionService requestPrescriptionService;
-    @Mock
-    private CreateMedicHandler createMedicHandler;
-    @Mock
-    private UpdateMedicHandler updateMedicHandler;
-    @Mock
     private Request request;
     @Mock
     private UriInfo uriInfo;
@@ -55,14 +45,7 @@ public class MedicResourceTest {
 
     @Before
     public void setUp() throws Exception {
-        resource = new MedicResource(
-                medicService,
-                appointmentService,
-                examService,
-                requestPrescriptionService,
-                createMedicHandler,
-                updateMedicHandler
-        );
+        resource = new MedicResource(medicService, appointmentService);
 
         final Field uriInfoField = MedicResource.class.getDeclaredField("uriInfo");
         uriInfoField.setAccessible(true);
@@ -91,5 +74,16 @@ public class MedicResourceTest {
         final Response response = resource.getMedic(MEDIC_ID.toString(), request);
 
         assertEquals(Response.Status.NOT_FOUND.getStatusCode(), response.getStatus());
+    }
+
+    @Test
+    public void getMedicStatsDelegatesToSingleServiceOperation() {
+        when(medicService.getStats(MEDIC_ID)).thenReturn(new MedicStats(4, 3, 2, 1));
+
+        final Response response = resource.getMedicStats(MEDIC_ID.toString());
+
+        assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
+        assertTrue(response.getEntity() instanceof MedicStatsDto);
+        verify(medicService).getStats(MEDIC_ID);
     }
 }

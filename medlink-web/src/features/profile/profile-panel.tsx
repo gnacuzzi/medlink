@@ -12,7 +12,7 @@ import {
   type UpdateMedicPayload,
   type UpdatePatientPayload,
 } from "@/src/lib/api/resources";
-import { getApiDetail, getApiFieldErrors } from "@/src/lib/api/validation";
+import { getApiDetail, getApiFieldErrors, translateApiFieldErrors } from "@/src/lib/api/validation";
 import type { Medic } from "@/src/types/medic";
 import type { Patient } from "@/src/types/patient";
 
@@ -160,7 +160,6 @@ export function ProfilePanel() {
 
     if (firstInvalidField) {
       focusField(firstInvalidField);
-      setErrorMessage(nextFieldErrors[firstInvalidField]);
       return;
     }
 
@@ -190,7 +189,7 @@ export function ProfilePanel() {
       });
       setSuccessMessage(t("profilePage.saveSuccess"));
     } catch (error) {
-      const nextFieldErrors = getApiFieldErrors(error);
+      const nextFieldErrors = translateApiFieldErrors(getApiFieldErrors(error), t);
       if (Object.keys(nextFieldErrors).length > 0) {
         applyValidationErrors(nextFieldErrors, PATIENT_FIELD_ORDER);
       } else {
@@ -229,7 +228,7 @@ export function ProfilePanel() {
       });
       setSuccessMessage(t("profilePage.saveSuccess"));
     } catch (error) {
-      const nextFieldErrors = getApiFieldErrors(error);
+      const nextFieldErrors = translateApiFieldErrors(getApiFieldErrors(error), t);
       if (Object.keys(nextFieldErrors).length > 0) {
         applyValidationErrors(nextFieldErrors, MEDIC_FIELD_ORDER);
       } else {

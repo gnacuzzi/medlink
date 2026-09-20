@@ -2,6 +2,7 @@ package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.MedicDao;
 import ar.edu.itba.paw.model.Medic;
+import ar.edu.itba.paw.model.MedicStats;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.persistence.config.TestConfig;
@@ -442,4 +443,42 @@ public class MedicJpaDaoTest {
         assertTrue(page2.getItems().stream().allMatch(m -> SPECIALTY.equals(m.getSpecialty())));
     }
 
+    @Rollback
+    @Test
+    public void testGetStats() {
+        // 1. Precondiciones
+        UUID medicId = getMedicId1();
+
+        // 2. Ejercitar la clase bajo prueba
+        Optional<MedicStats> result = medicDao.getStats(medicId);
+
+        // 3. Postcondiciones
+        assertTrue(result.isPresent());
+        MedicStats stats = result.get();
+        assertEquals(jdbcTemplate.queryForObject(
+                "SELECT COUNT(DISTINCT patient_id) FROM appointments WHERE medic_id = ?", Long.class, medicId.toString()).longValue(),
+                stats.getUniquePatientsCount());
+        assertEquals(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM appointments WHERE medic_id = ? AND appointment_at > CURRENT_TIMESTAMP", Long.class, medicId.toString()).longValue(),
+                stats.getUpcomingAppointmentsCount());
+        assertEquals(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM exams WHERE medic_id = ? AND result_response IS NULL", Long.class, medicId.toString()).longValue(),
+                stats.getPendingExamsCount());
+        assertEquals(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM request_prescriptions WHERE medic_id = ? AND status = 'PENDING'", Long.class, medicId.toString()).longValue(),
+                stats.getPendingPrescriptionRequestsCount());
+    }
+
+    @Rollback
+    @Test
+    public void testGetStatsMissingMedic() {
+        // 1. Precondiciones
+        UUID missingId = UUID.randomUUID();
+
+        // 2. Ejercitar la clase bajo prueba
+        Optional<MedicStats> result = medicDao.getStats(missingId);
+
+        // 3. Postcondiciones
+        assertFalse(result.isPresent());
+    }
 }

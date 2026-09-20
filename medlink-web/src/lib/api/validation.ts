@@ -1,6 +1,7 @@
 import { ApiError } from "@/src/lib/api/http";
 
 export type ApiFieldErrors = Record<string, string>;
+type Translate = (key: string) => string;
 
 type ApiErrorPayload = {
   detail?: string;
@@ -84,4 +85,20 @@ export function getApiDetail(error: unknown): string | null {
     return null;
   }
   return payload.detail ?? null;
+}
+
+export function translateApiFieldErrors(
+  fieldErrors: ApiFieldErrors,
+  t: Translate,
+): ApiFieldErrors {
+  return Object.fromEntries(
+    Object.entries(fieldErrors).map(([field, message]) => [
+      field,
+      message === "alreadyExists"
+        ? t(`validation.alreadyExists.${field}`)
+        : message === "Passwords must match"
+          ? t("validation.passwordMismatch")
+          : message,
+    ]),
+  );
 }

@@ -1,10 +1,10 @@
 package ar.edu.itba.paw.webapp.api.dto;
 
+import ar.edu.itba.paw.webapp.constraints.PasswordsMatch;
 import ar.edu.itba.paw.webapp.constraints.UniqueAffiliateNumber;
 import ar.edu.itba.paw.webapp.constraints.UniqueEmail;
 import ar.edu.itba.paw.webapp.constraints.UniqueIdNumber;
 import ar.edu.itba.paw.webapp.constraints.UniqueMobile;
-
 import javax.validation.constraints.Email;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
@@ -13,6 +13,7 @@ import javax.validation.constraints.Pattern;
 import javax.validation.constraints.Size;
 import java.time.LocalDate;
 
+@PasswordsMatch(passwordConfirmField = "repeatPassword", message = "Passwords must match")
 public class CreatePatientDto {
 
     @NotBlank(message = "{patientForm.idNumber.required}")
@@ -148,4 +149,5 @@ public class CreatePatientDto {
     public void setRepeatPassword(final String repeatPassword) {
         this.repeatPassword = repeatPassword;
     }
+
 }

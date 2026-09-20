@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.Medic;
+import ar.edu.itba.paw.model.MedicStats;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Schedule;
 
@@ -30,5 +31,7 @@ public interface MedicDao {
                         String postalCode, String country, LocalTime appointmentDuration);
 
         List<Schedule> getMedicSchedules(UUID medicId);
+
+        Optional<MedicStats> getStats(UUID medicId);
 
 }

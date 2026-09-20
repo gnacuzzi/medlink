@@ -4,6 +4,7 @@ import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.PatientDao;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.PatientStats;
 import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.persistence.utils.SqlLikeUtils;
 import org.springframework.stereotype.Repository;
@@ -208,5 +209,30 @@ public class PatientJpaDao implements PatientDao {
         }
 
         return count != null && count > 0;
+    }
+
+    @Override
+    public Optional<PatientStats> getStats(final UUID patientId) {
+        if (patientId == null) {
+            return Optional.empty();
+        }
+        final Query query = em.createNativeQuery(
+                "SELECT " +
+                        "(SELECT COUNT(DISTINCT a.medic_id) FROM appointments a WHERE a.patient_id = p.id) AS unique_medics_count, " +
+                        "(SELECT COUNT(*) FROM appointments a WHERE a.patient_id = p.id AND a.appointment_at > CURRENT_TIMESTAMP) AS upcoming_appointments_count, " +
+                        "(SELECT COUNT(*) FROM exams e WHERE e.patient_id = p.id AND e.result_response IS NULL) AS pending_exams_count, " +
+                        "(SELECT COUNT(*) FROM prescriptions pr WHERE pr.patient_id = p.id AND pr.is_bought = FALSE) AS active_prescriptions_count " +
+                        "FROM patients p WHERE p.id = :patientId");
+        query.setParameter("patientId", patientId);
+        @SuppressWarnings("unchecked")
+        final List<Object[]> rows = query.getResultList();
+        if (rows.isEmpty()) {
+            return Optional.empty();
+        }
+        final Object[] row = rows.get(0);
+        return Optional.of(new PatientStats(
+                ((Number) row[0]).longValue(), ((Number) row[1]).longValue(),
+                ((Number) row[2]).longValue(), ((Number) row[3]).longValue()
+        ));
     }
 }
