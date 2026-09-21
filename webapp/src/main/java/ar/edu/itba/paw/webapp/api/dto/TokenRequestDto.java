@@ -1,15 +1,15 @@
 package ar.edu.itba.paw.webapp.api.dto;
 
-import javax.validation.constraints.Email;
-import javax.validation.constraints.NotBlank;
+import ar.edu.itba.paw.webapp.constraints.ValidTokenRequest;
 
+import javax.validation.constraints.Email;
+
+@ValidTokenRequest
 public class TokenRequestDto {
 
-    @NotBlank(message = "{patientForm.email.required}")
     @Email(message = "{patientForm.email.invalid}")
     private String email;
 
-    @NotBlank(message = "{patientForm.password.required}")
     private String password;
 
     private String refreshToken;

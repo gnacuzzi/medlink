@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.api.provider;
 
 import ar.edu.itba.paw.model.exceptions.ConflictException;
+import ar.edu.itba.paw.model.exceptions.InvalidCredentialsException;
 import ar.edu.itba.paw.webapp.api.dto.ApiErrorDto;
 import org.junit.Before;
 import org.junit.Test;
@@ -54,5 +55,20 @@ public class ApiThrowableMapperTest {
         assertEquals(409, response.getStatus());
         assertEquals("Conflict without a field", error.getDetail());
         assertNull(error.getErrors());
+    }
+
+    @Test
+    public void testInvalidCredentialsUseProblemContractAndAuthenticationHeaders() {
+        // 1. Precondiciones
+        final InvalidCredentialsException exception = new InvalidCredentialsException();
+
+        // 2. Ejercitar la clase bajo prueba
+        final Response response = mapper.toResponse(exception);
+
+        // 3. Postcondiciones
+        assertEquals(401, response.getStatus());
+        assertEquals("Bearer", response.getHeaderString("WWW-Authenticate"));
+        assertEquals("no-store", response.getHeaderString("Cache-Control"));
+        assertEquals(ApiThrowableMapper.PROBLEM_JSON, response.getMediaType().toString());
     }
 }

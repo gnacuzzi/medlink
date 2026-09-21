@@ -301,11 +301,13 @@ Criterio de cierre: `FileResource` no navega grafos de entidades ni pagina colec
 
 #### `AuthApiResource`
 
-- [ ] Eliminar los campos `UriInfo` y `SecurityContext` inyectados que actualmente no se usan.
-- [ ] Reemplazar la validación manual con `Validator` por Bean Validation automática sobre el request, conservando el caso alternativo de refresh.
-- [ ] Separar con claridad autenticación inicial y renovación si compartir el mismo DTO produce estados ambiguos.
-- [ ] Delegar emisión/rotación/revocación de tokens a un caso de uso testeable y mantener en el resource sólo credenciales HTTP, status y headers de cache.
-- [ ] Mapear credenciales inválidas y payload inválido mediante el contrato global de errores.
+- [x] Eliminar los campos `UriInfo` y `SecurityContext` inyectados que no se usaban.
+- [x] Reemplazar la validación manual con `Validator` por Bean Validation automática sobre el request, conservando el caso alternativo de refresh.
+- [x] Mantener el contrato compatible de `POST /token`, pero convertir el DTO compartido en una entrada discriminada: debe contener exclusivamente `refreshToken` o el par `email`/`password`, sin estados ambiguos.
+- [x] Delegar autenticación, emisión y rotación de tokens a un caso de uso testeable mediante puertos independientes de Spring Security y JWT; mantener en el resource sólo la adaptación HTTP y los headers de cache.
+- [x] Mapear credenciales inválidas y payload inválido mediante el contrato global `application/problem+json`, agregando `WWW-Authenticate: Bearer` y `Cache-Control: no-store` cuando corresponde.
+- [x] Cubrir con tests los caminos de éxito y error de login y refresh, la delegación del resource, el payload discriminado y el mapeo HTTP; cada test conserva una única invocación al objeto bajo prueba.
+- [ ] Incorporar revocación server-side sólo si el producto la requiere: el esquema actual usa JWT stateless y agregar blacklist, sesiones persistidas o cambios de base sin un flujo funcional que los consuma ampliaría innecesariamente el alcance.
 
 #### `ApiRootResource`
 

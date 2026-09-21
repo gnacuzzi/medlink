@@ -59,11 +59,18 @@ public class ApiThrowableMapper implements ExceptionMapper<Throwable> {
 
         if (exception instanceof GenericRuntimeException) {
             final GenericRuntimeException genericException = (GenericRuntimeException) exception;
-            return problem(ApiErrorDto.of(
+            final Response response = problem(ApiErrorDto.of(
                     genericException.getStatusCode(),
                     Response.Status.fromStatusCode(genericException.getStatusCode()).getReasonPhrase(),
                     genericException.getMessage()
             ));
+            if (genericException.getStatusCode() == Response.Status.UNAUTHORIZED.getStatusCode()) {
+                return Response.fromResponse(response)
+                        .header("WWW-Authenticate", "Bearer")
+                        .header("Cache-Control", "no-store")
+                        .build();
+            }
+            return response;
         }
 
         if (exception instanceof ConstraintViolationException) {

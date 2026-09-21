@@ -45,6 +45,7 @@ public class ApiConstraintViolationMapper implements ExceptionMapper<ConstraintV
 
         return Response.status(body.getStatus())
                 .type(ApiThrowableMapper.PROBLEM_JSON)
+                .header("Cache-Control", "no-store")
                 .entity(body)
                 .build();
     }
