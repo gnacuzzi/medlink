@@ -12,7 +12,7 @@ import {
   listMedicPatients,
   uploadPrescriptionFile,
 } from "@/src/lib/api/prescriptions";
-import { getApiDetail, getApiFieldErrors } from "@/src/lib/api/validation";
+import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
 import type { Appointment } from "@/src/types/appointment";
 import type { Medic } from "@/src/types/medic";
 import type { Patient } from "@/src/types/patient";
@@ -87,7 +87,6 @@ export function CreatePrescriptionPage() {
       return;
     }
 
-    const role = currentUser.role;
     const resourceHref = currentUser.links.resource;
     let cancelled = false;
 
@@ -152,11 +151,17 @@ export function CreatePrescriptionPage() {
       return;
     }
 
-    if (oversizedFiles.length > 0) {
-      setFieldErrors({
-        prescriptionFiles: t("prescriptionForm.fileSizeError"),
-      });
-      focusField("prescriptionFiles");
+    const clientErrors: Record<string, string> = {};
+    if (!appointmentId && !form.patientId) clientErrors.patientId = t("validation.required");
+    if (!form.description.trim()) clientErrors.description = t("validation.required");
+    if (!form.frequency.trim()) clientErrors.frequency = t("validation.required");
+    if (oversizedFiles.length > 0) clientErrors.prescriptionFiles = t("prescriptionForm.fileSizeError");
+    if (Object.keys(clientErrors).length > 0) {
+      setFieldErrors(clientErrors);
+      const firstField = ["patientId", "description", "frequency", "prescriptionFiles"].find(
+        (field) => clientErrors[field],
+      );
+      if (firstField) focusField(firstField);
       return;
     }
 
@@ -175,7 +180,7 @@ export function CreatePrescriptionPage() {
 
       router.push(`/prescriptions/detail?id=${created.id}&created=1`);
     } catch (error) {
-      const nextFieldErrors = getApiFieldErrors(error);
+      const { form, ...nextFieldErrors } = translateApiFieldErrors(getApiFieldErrors(error), t);
       if (Object.keys(nextFieldErrors).length > 0) {
         setFieldErrors(nextFieldErrors);
         const firstField =
@@ -185,14 +190,9 @@ export function CreatePrescriptionPage() {
         if (firstField) {
           focusField(firstField);
         }
-        setErrorMessage(
-          nextFieldErrors.description ??
-            nextFieldErrors.frequency ??
-            nextFieldErrors.patientId ??
-            t("prescriptionForm.validationError"),
-        );
+        setErrorMessage(form ?? null);
       } else {
-        setErrorMessage(getApiDetail(error) ?? t("prescriptionForm.saveError"));
+        setErrorMessage(form ?? getApiFormMessage(error, t, "prescriptionForm.saveError"));
       }
     } finally {
       setIsSubmitting(false);

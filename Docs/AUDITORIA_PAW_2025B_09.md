@@ -6,25 +6,42 @@ Repositorio auditado: `paw-2025b-09`, rama `dev`, commit `3718bc6`.
 
 ## Estado general
 
-El proyecto está avanzado y contiene una base correcta de API REST + SPA, pero todavía no está listo para entregar. Antes de trabajar sobre mejoras menores deben resolverse los problemas críticos de secretos y autorización, el build roto y las regresiones funcionales introducidas al retirar MVC/JSP.
+El proyecto está avanzado y contiene una base correcta de API REST + SPA, pero todavía no está listo para entregar. La etapa 0 dejó el build y los tests en verde; siguen pendientes los problemas críticos de secretos y autorización y las regresiones funcionales introducidas al retirar MVC/JSP.
 
 ## Por dónde seguir después del refactor de resources
 
 Esta sección es una **hoja de ruta**, no una segunda lista de requisitos. Las casillas detalladas que aparecen más abajo siguen siendo la fuente de verdad y no se elimina ni se considera resuelto ningún punto por aparecer resumido acá.
 
-Los refactors específicos de `AppointmentResource`, `FileResource`, `ExamResource`, `PrescriptionResource`, `RequestPrescriptionResource`, `MedicResource`, `PatientResource`, `ScheduleResource`, `AuthApiResource` y `ApiRootResource` ya figuran mayormente terminados. No corresponde volver a implementarlos desde cero. El próximo paso es verificar el resultado transversal y después continuar en este orden:
+### Seguimiento de etapas
+
+Actualizar el estado y la fecha al cerrar cada etapa; conservar la evidencia y las casillas de detalle en sus secciones correspondientes. `Pendiente` significa que todavía no se verificó el criterio de cierre, aunque haya tareas individuales terminadas.
+
+| Etapa | Estado | Última actualización | Próximo paso |
+| --- | --- | --- | --- |
+| 0. Estabilizar el refactor | Completa | 2026-09-21 | Continuar con etapa 1 |
+| 1. Seguridad | Pendiente | — | Secretos, autorización, XSS, datos personales y uploads |
+| 2. Datos y concurrencia | Pendiente | — | Paginación, duplicados y atomicidad |
+| 3. Contrato HTTP y pruebas | Pendiente | — | Errores, tests del API y bloque P2 |
+| 4. Password reset y emails | Pendiente | — | Restaurar el flujo y corregir enlaces |
+| 5. Flujos funcionales | Pendiente | — | Completar recorridos médico-paciente |
+| 6. Build, base y despliegue | Pendiente | — | Migraciones y prueba en Tomcat |
+| 7. Optimización y cierre | Pendiente | — | Cliente, cache y validación final |
+
+Los refactors específicos de `AppointmentResource`, `FileResource`, `ExamResource`, `PrescriptionResource`, `RequestPrescriptionResource`, `MedicResource`, `PatientResource`, `ScheduleResource`, `AuthApiResource` y `ApiRootResource` ya figuran mayormente terminados. La revisión transversal quedó cerrada en la etapa 0; corresponde continuar con la etapa 1.
 
 ### Etapa 0 - Cerrar y estabilizar el refactor realizado
 
 Objetivo: comprobar que lo marcado como hecho funciona en conjunto antes de sumar más cambios.
 
-1. Ejecutar primero los ítems de **“Recuperar el build Maven en verde”**.
-2. Correr la suite de services, persistence y resources agregada durante los refactors.
-3. Revisar las casillas generales de **“P1 - Alta prioridad: mover casos de uso fuera de `webapp`”** y **“Resultado arquitectónico esperado”**. Esas casillas son criterios globales: se marcan al verificar el resultado, no exigen repetir cada refactor.
-4. Revisar la **“Regla de validación integral de formularios”** en los formularios tocados.
-5. Dejar para más adelante el bloque **“P2 - Prioridad media: eliminar plumbing HTTP repetido”**, salvo que una duplicación impida corregir seguridad o errores de contrato.
+1. [x] Ejecutar primero los ítems de **“Recuperar el build Maven en verde”**.
+2. [x] Correr la suite de services, persistence y resources agregada durante los refactors. Verificado el 2026-09-21 con `mvn clean test` desde la raíz (`BUILD SUCCESS`).
+3. [x] Revisar las casillas generales de **“P1 - Alta prioridad: mover casos de uso fuera de `webapp`”** y **“Resultado arquitectónico esperado”**. Esas casillas son criterios globales: se marcan al verificar el resultado, no exigen repetir cada refactor.
+4. [x] Revisar la **“Regla de validación integral de formularios”** en los formularios tocados.
+5. [x] Dejar para más adelante el bloque **“P2 - Prioridad media: eliminar plumbing HTTP repetido”**, salvo que una duplicación impida corregir seguridad o errores de contrato.
 
 Criterio para avanzar: build verde, tests del refactor verdes y ningún resource/handler restante coordinando escrituras de negocio fuera de una única transacción de servicio.
+
+Etapa 0 cerrada el 2026-09-21: `mvn clean test`, `mvn clean package` y las pruebas de la SPA terminaron en verde; la revisión arquitectónica confirmó una operación transaccional de servicio por escritura. El punto 5 no requiere cambios ahora: el bloque P2 conserva sus casillas pendientes y se retomará en la etapa 3. En esta revisión no se identificó una duplicación que impida corregir seguridad o errores de contrato.
 
 ### Etapa 1 - Resolver los riesgos críticos de seguridad
 
@@ -273,24 +290,34 @@ No se fija un máximo artificial de líneas. El objetivo es que cada endpoint te
 
 ### Regla de validación integral de formularios
 
-- [ ] Revisar cada formulario afectado por un refactor para que una única presentación informe simultáneamente todos los errores detectables, en lugar de revelar uno por intento.
-- [ ] Ejecutar juntas las validaciones declarativas de formato, obligatoriedad y reglas cruzadas; las comprobaciones autoritativas de negocio y unicidad deben devolver también todos los conflictos encontrados en una única respuesta estructurada.
-- [ ] Asociar cada error con el nombre estable de su campo para mostrarlo junto al control correspondiente; reservar el mensaje general del formulario para errores que no pertenecen a un campo concreto.
-- [ ] Traducir los códigos de error en la SPA según el idioma activo y no exponer mensajes internos del backend ni claves de internacionalización sin resolver.
-- [ ] Agregar un test que envíe varios campos inválidos o en conflicto a la vez y compruebe que todos sus errores se devuelven y se presentan en el mismo intento.
+- [x] Revisar cada formulario afectado por un refactor para que una única presentación informe simultáneamente todos los errores detectables, en lugar de revelar uno por intento.
+- [x] Ejecutar juntas las validaciones declarativas de formato, obligatoriedad y reglas cruzadas; las comprobaciones autoritativas de negocio y unicidad deben devolver también todos los conflictos encontrados en una única respuesta estructurada.
+- [x] Asociar cada error con el nombre estable de su campo para mostrarlo junto al control correspondiente; reservar el mensaje general del formulario para errores que no pertenecen a un campo concreto.
+- [x] Traducir los códigos de error en la SPA según el idioma activo y no exponer mensajes internos del backend ni claves de internacionalización sin resolver.
+- [x] Agregar un test que envíe varios campos inválidos o en conflicto a la vez y compruebe que todos sus errores se devuelven y se presentan en el mismo intento.
+
+Implementado el 2026-09-21 para altas de paciente y médico, edición de perfil, horarios, turnos, estudios, recetas y solicitudes de receta:
+
+- Los formularios acumulan los errores locales detectables antes de enviar y muestran juntos los errores estructurados devueltos por la API.
+- Las reglas cruzadas de estudios, recetas y decisiones sobre solicitudes usan validadores de clase que asignan las violaciones a `patientId`, `description`, `frequency` o `doctorNotes`. El mapper conserva todas las violaciones, incluso cuando dos corresponden al mismo campo, y asocia los elementos de listas con el control visible.
+- Las comprobaciones de unicidad declarativas se ejecutan junto a las reglas de formato y obligatoriedad y devuelven el código estable `alreadyExists`; los servicios de paciente y médico también reúnen sus conflictos autoritativos en una sola respuesta.
+- La SPA traduce errores de campo y de formulario según el idioma activo; los mensajes internos desconocidos se sustituyen por textos genéricos localizados.
+- Los tests de DTO, mapper y formularios de registro de paciente y médico cubren varios errores en el mismo intento, incluidos formato, regla cruzada, unicidad y obligatoriedad; también se verificaron `mvn clean test`, `npm test -- --run` y `mvn clean package` (que incluye el build de la SPA).
 
 Criterio de cierre: el usuario puede corregir en un solo ciclo todos los errores conocidos de un formulario, con mensajes localizados junto a sus campos.
 
 ### P1 - Alta prioridad: mover casos de uso fuera de `webapp`
 
-- [ ] Revisar todos los componentes de `webapp/api/handler`: extraer la lógica de negocio a implementaciones de `services` y dejar, como máximo, adaptadores HTTP finos.
-- [ ] No considerar resuelto el problema solamente por mover código de un `Resource` a un `Handler`: ambos siguen perteneciendo a `webapp`.
-- [ ] Hacer que cada alta, modificación, cancelación, aprobación o rechazo sea una única operación de servicio con una transacción que abarque todo el caso de uso.
-- [ ] Evitar que un handler llame secuencialmente a varios servicios transaccionales independientes, porque un fallo intermedio puede dejar cambios parciales.
-- [ ] No hacer que `services` dependa de DTOs de `webapp` ni de `PawUserDetails`; definir command/value objects en `interfaces` o `model` y pasar una identidad de actor independiente de HTTP/Spring Security.
-- [ ] Mantener en Spring Security la decisión HTTP de permitir o rechazar, pero hacer que los servicios vuelvan a verificar invariantes de ownership relevantes para el negocio.
-- [ ] Reemplazar excepciones internas anidadas como `ForbiddenOperationException` y `*NotFoundException` de cada handler por excepciones de dominio/API consistentes y mapeadas centralmente.
-- [ ] Agregar tests de servicio para cada caso de uso extraído y tests de resource que verifiquen solamente adaptación HTTP.
+- [x] Revisar todos los componentes de `webapp/api/handler`: extraer la lógica de negocio a implementaciones de `services` y dejar, como máximo, adaptadores HTTP finos.
+- [x] No considerar resuelto el problema solamente por mover código de un `Resource` a un `Handler`: ambos siguen perteneciendo a `webapp`.
+- [x] Hacer que cada alta, modificación, cancelación, aprobación o rechazo sea una única operación de servicio con una transacción que abarque todo el caso de uso.
+- [x] Evitar que un handler llame secuencialmente a varios servicios transaccionales independientes, porque un fallo intermedio puede dejar cambios parciales.
+- [x] No hacer que `services` dependa de DTOs de `webapp` ni de `PawUserDetails`; definir command/value objects en `interfaces` o `model` y pasar una identidad de actor independiente de HTTP/Spring Security.
+- [x] Mantener en Spring Security la decisión HTTP de permitir o rechazar, pero hacer que los servicios vuelvan a verificar invariantes de ownership relevantes para el negocio.
+- [x] Reemplazar excepciones internas anidadas como `ForbiddenOperationException` y `*NotFoundException` de cada handler por excepciones de dominio/API consistentes y mapeadas centralmente.
+- [x] Agregar tests de servicio para cada caso de uso extraído y tests de resource que verifiquen solamente adaptación HTTP.
+
+Revisión transversal del 2026-09-21: `webapp/api/handler` no contiene clases; los endpoints de escritura delegan una sola operación a `services`, cuyos casos de uso están anotados con `@Transactional`. Los commands y `AuthenticatedActor` viven en `interfaces`, sin imports de `webapp` en `services`; Spring Security decide el acceso HTTP, los servicios comprueban las invariantes de ownership y `ApiThrowableMapper` traduce las excepciones compartidas. Se agregó `AppointmentResourceTest` para creación, cancelación, ID inválido y disponibilidad; junto con las suites existentes de servicio, persistence y los demás resources, `mvn clean test` terminó con `BUILD SUCCESS`.
 
 Criterio de cierre: los resources no coordinan múltiples servicios para completar una operación y cada caso de uso de escritura tiene una frontera transaccional única.
 
@@ -422,13 +449,15 @@ Criterio de cierre: cambiar la política de paginación, parseo o errores requie
 
 ### Resultado arquitectónico esperado
 
-- [ ] Un endpoint de lectura simple ocupa esencialmente: parámetros tipados, una llamada al servicio, mapeo DTO y respuesta.
-- [ ] Un endpoint de escritura ocupa esencialmente: DTO validado, identidad del actor, una llamada transaccional y `201`/`204`/`200`.
-- [ ] Ningún resource crea o modifica entidades de dominio, combina resultados de múltiples servicios ni decide reglas de ownership.
-- [ ] Ningún servicio depende de clases de `webapp`.
-- [ ] DTOs y construcción de URIs/HATEOAS permanecen en web, porque sí son responsabilidades de representación.
-- [ ] Los resources pueden seguir superando 100 líneas si exponen varios endpoints, pero cada método debe ser corto y tener una sola razón de cambio.
-- [ ] La suite distingue tests de contrato HTTP, tests de casos de uso y tests de persistence.
+- [x] Un endpoint de lectura simple ocupa esencialmente: parámetros tipados, una llamada al servicio, mapeo DTO y respuesta.
+- [x] Un endpoint de escritura ocupa esencialmente: DTO validado, identidad del actor, una llamada transaccional y `201`/`204`/`200`.
+- [x] Ningún resource crea o modifica entidades de dominio, combina resultados de múltiples servicios ni decide reglas de ownership.
+- [x] Ningún servicio depende de clases de `webapp`.
+- [x] DTOs y construcción de URIs/HATEOAS permanecen en web, porque sí son responsabilidades de representación.
+- [x] Los resources pueden seguir superando 100 líneas si exponen varios endpoints, pero cada método debe ser corto y tener una sola razón de cambio.
+- [x] La suite distingue tests de contrato HTTP, tests de casos de uso y tests de persistence.
+
+Revisión transversal del 2026-09-21: los endpoints de escritura inspeccionados hacen una sola llamada de servicio y dejan DTOs, `Location`, links y headers en web. Existen suites separadas en `webapp/src/test`, `services/src/test` y `persistence/src/test`. `FileResource.getFiles` ahora delega la selección de la colección y el armado de la respuesta a helpers de adaptación HTTP; se conservaron sus contratos de paginación y error 400 mediante `FileResourceTest`. `mvn clean test` y `mvn clean package` terminaron con `BUILD SUCCESS` tras el cambio.
 
 ## P0 — Crítico
 
@@ -477,11 +506,13 @@ Criterio de cierre: un usuario autenticado nunca debe poder listar, consultar ni
 
 ### 3. Recuperar el build Maven en verde
 
-- [ ] Alinear `RequestPrescriptionServiceImplTest.testRejectFail` con el contrato actual de `reject`.
-- [ ] Definir si el contrato correcto ante una solicitud no pendiente es `ConflictException`/HTTP 409.
-- [ ] Ejecutar `mvn clean test` desde la raíz.
-- [ ] Ejecutar `mvn clean package` desde la raíz.
-- [ ] Confirmar que se genera un único WAR utilizable.
+- [x] Alinear el test de rechazo de `RequestPrescriptionServiceImplTest` con el contrato actual de `reject`.
+- [x] Definir si el contrato correcto ante una solicitud no pendiente es `ConflictException`/HTTP 409.
+- [x] Ejecutar `mvn clean test` desde la raíz.
+- [x] Ejecutar `mvn clean package` desde la raíz.
+- [x] Confirmar que se genera un único WAR utilizable.
+
+Verificado el 2026-09-21: `updateRejectsNonPendingTransitionWithConflict` espera `ConflictException` y `ApiThrowableMapperTest` comprueba el HTTP 409. Ambos comandos Maven terminaron con `BUILD SUCCESS`. El empaquetado generó solo `webapp/target/webapp.war`; contiene `index.html`, `WEB-INF/web.xml`, las clases del API y los JAR de servicios y persistencia, y pasó `unzip -tq`. El build de Next.js requirió ejecutar `mvn clean package` fuera del sandbox, ya que Turbopack necesita abrir un puerto local.
 
 Fallo observado:
 

@@ -35,6 +35,10 @@ export const enMessages: Messages = {
     itemsPerPage: "Items per page",
   },
   validation: {
+    required: "This field is required.",
+    invalid: "Please check this field.",
+    formInvalid: "Please check the form details.",
+    conflict: "The data conflicts with an existing record.",
     passwordMismatch: "Passwords do not match.",
     alreadyExists: {
       idNumber: "This document is already registered.",

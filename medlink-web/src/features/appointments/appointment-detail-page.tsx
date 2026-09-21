@@ -9,7 +9,7 @@ import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { cancelAppointment, getAppointment } from "@/src/lib/api/appointments";
 import { listExams } from "@/src/lib/api/exams";
 import { getMedic, getPatient, listPrescriptions } from "@/src/lib/api/prescriptions";
-import { getApiDetail } from "@/src/lib/api/validation";
+import { getApiFormMessage } from "@/src/lib/api/validation";
 import type { Appointment } from "@/src/types/appointment";
 import type { Exam } from "@/src/types/exam";
 import type { Medic } from "@/src/types/medic";
@@ -89,7 +89,7 @@ export function AppointmentDetailPage({ appointmentId }: { appointmentId: string
       router.push("/appointments");
       router.refresh();
     } catch (error) {
-      setErrorMessage(getApiDetail(error) ?? t("appointmentDetail.cancelError"));
+      setErrorMessage(getApiFormMessage(error, t, "appointmentDetail.cancelError"));
     } finally {
       setIsDeleting(false);
     }

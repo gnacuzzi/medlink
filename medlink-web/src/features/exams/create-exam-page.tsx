@@ -9,7 +9,7 @@ import { getAppointment, listMedicPatients } from "@/src/lib/api/prescriptions";
 import { createExam } from "@/src/lib/api/exams";
 import { getCurrentMedic } from "@/src/lib/api/resources";
 import { uploadPrescriptionFile } from "@/src/lib/api/prescriptions";
-import { getApiDetail, getApiFieldErrors } from "@/src/lib/api/validation";
+import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
 import type { Appointment } from "@/src/types/appointment";
 import type { Medic } from "@/src/types/medic";
 import type { Patient } from "@/src/types/patient";
@@ -67,7 +67,6 @@ export function CreateExamPage() {
       return;
     }
 
-    const role = currentUser.role;
     const resourceHref = currentUser.links.resource;
     let cancelled = false;
 
@@ -128,9 +127,15 @@ export function CreateExamPage() {
 
     if (!medic) return;
 
-    if (oversizedFiles.length > 0) {
-      setFieldErrors({ orderFiles: t("examForm.fileSizeError") });
-      focusField("orderFiles");
+    const clientErrors: Record<string, string> = {};
+    if (!appointmentId && !form.patientId) clientErrors.patientId = t("validation.required");
+    if (!form.type.trim()) clientErrors.type = t("validation.required");
+    if (!form.description.trim()) clientErrors.description = t("validation.required");
+    if (oversizedFiles.length > 0) clientErrors.orderFiles = t("examForm.fileSizeError");
+    if (Object.keys(clientErrors).length > 0) {
+      setFieldErrors(clientErrors);
+      const firstField = ["patientId", "type", "description", "orderFiles"].find((field) => clientErrors[field]);
+      if (firstField) focusField(firstField);
       return;
     }
 
@@ -149,21 +154,16 @@ export function CreateExamPage() {
 
       router.push(`/exams/detail?id=${created.id}&created=1`);
     } catch (error) {
-      const nextFieldErrors = getApiFieldErrors(error);
+      const { form, ...nextFieldErrors } = translateApiFieldErrors(getApiFieldErrors(error), t);
       if (Object.keys(nextFieldErrors).length > 0) {
         setFieldErrors(nextFieldErrors);
         const firstField =
           ["patientId", "type", "description", "orderFiles", "orderFileIds"].find((fieldName) => nextFieldErrors[fieldName]) ??
           Object.keys(nextFieldErrors)[0];
         if (firstField) focusField(firstField);
-        setErrorMessage(
-          nextFieldErrors.type ??
-            nextFieldErrors.description ??
-            nextFieldErrors.patientId ??
-            t("examForm.validationError"),
-        );
+        setErrorMessage(form ?? null);
       } else {
-        setErrorMessage(getApiDetail(error) ?? t("examForm.saveError"));
+        setErrorMessage(form ?? getApiFormMessage(error, t, "examForm.saveError"));
       }
     } finally {
       setIsSubmitting(false);

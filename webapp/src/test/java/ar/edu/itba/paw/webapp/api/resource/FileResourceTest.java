@@ -90,6 +90,27 @@ public class FileResourceTest {
     }
 
     @Test
+    public void getFilesDelegatesPrescriptionCollectionWithoutExamRole() {
+        final UUID prescriptionId = UUID.randomUUID();
+        when(fileService.findByPrescription(eq(prescriptionId), eq(1), eq(10), any()))
+                .thenReturn(new PaginatedResult<>(List.of(), 0, 10, 1, 0));
+
+        final Response response = resource.getFiles(null, prescriptionId.toString(), null, 1, 10);
+
+        assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
+        verify(fileService).findByPrescription(eq(prescriptionId), eq(1), eq(10), any());
+        verify(fileService, never()).findByExam(any(), any(), anyInt(), anyInt(), any());
+    }
+
+    @Test
+    public void getFilesRejectsRoleOnPrescriptionWithoutCallingService() {
+        final Response response = resource.getFiles(null, UUID.randomUUID().toString(), "order", 1, 10);
+
+        assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), response.getStatus());
+        verifyZeroInteractions(fileService);
+    }
+
+    @Test
     public void createFileDelegatesValidatedBytesToAtomicServiceOperation() {
         final byte[] pdf = "%PDF-1.7 content".getBytes();
         final FormDataContentDisposition disposition = mock(FormDataContentDisposition.class);

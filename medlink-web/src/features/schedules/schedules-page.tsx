@@ -6,7 +6,7 @@ import { useCurrentUser } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { getCurrentMedic } from "@/src/lib/api/resources";
 import { createSchedules, deleteSchedule, listSchedules } from "@/src/lib/api/schedules";
-import { getApiDetail, getApiFieldErrors, translateApiFieldErrors } from "@/src/lib/api/validation";
+import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
 import type { Medic } from "@/src/types/medic";
 import type { Schedule } from "@/src/types/schedule";
 
@@ -52,7 +52,6 @@ export function SchedulesPage() {
       return;
     }
 
-    const role = currentUser.role;
     const resourceHref = currentUser.links.resource;
     let cancelled = false;
 
@@ -218,14 +217,8 @@ export function SchedulesPage() {
           focusField(firstField);
         }
       }
-      const detail =
-        nextFieldErrors.weekdays ??
-        nextFieldErrors.startTime ??
-        nextFieldErrors.endTime ??
-        getApiDetail(error) ??
-        t("schedulesPage.saveError");
-      if (Object.keys(nextFieldErrors).length === 0) {
-        setErrorMessage(detail);
+      if (nextFieldErrors.form || Object.keys(nextFieldErrors).length === 0) {
+        setErrorMessage(getApiFormMessage(error, t, "schedulesPage.saveError"));
       }
     } finally {
       setIsSubmitting(false);
@@ -246,7 +239,7 @@ export function SchedulesPage() {
       await refreshSchedules(medic.id);
       setSuccessMessage(t("schedulesPage.deleteSuccess"));
     } catch (error) {
-      setErrorMessage(getApiDetail(error) ?? t("schedulesPage.deleteError"));
+      setErrorMessage(getApiFormMessage(error, t, "schedulesPage.deleteError"));
     } finally {
       setDeletingId(null);
     }

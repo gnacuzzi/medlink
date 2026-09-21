@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.api.provider;
 
 import ar.edu.itba.paw.webapp.api.dto.ApiErrorDto;
+import ar.edu.itba.paw.webapp.api.dto.ApiFieldErrorDto;
 import ar.edu.itba.paw.webapp.api.exception.ApiValidationException;
 import ar.edu.itba.paw.model.exceptions.ConflictException;
 import ar.edu.itba.paw.model.exceptions.GenericRuntimeException;
@@ -15,8 +16,8 @@ import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriInfo;
 import javax.ws.rs.ext.ExceptionMapper;
 import javax.ws.rs.ext.Provider;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 
 @Provider
 public class ApiThrowableMapper implements ExceptionMapper<Throwable> {
@@ -75,14 +76,14 @@ public class ApiThrowableMapper implements ExceptionMapper<Throwable> {
 
         if (exception instanceof ConstraintViolationException) {
             final ConstraintViolationException validationException = (ConstraintViolationException) exception;
-            final Map<String, String> fieldErrors = new LinkedHashMap<>();
+            final List<ApiFieldErrorDto> fieldErrors = new ArrayList<>();
 
             validationException.getConstraintViolations().forEach(violation -> {
                 final String fieldName = extractFieldName(violation.getPropertyPath());
-                fieldErrors.putIfAbsent(fieldName, violation.getMessage());
+                fieldErrors.add(ApiFieldErrorDto.of(fieldName, violation.getMessage()));
             });
 
-            return problem(ApiErrorDto.of(
+            return problem(ApiErrorDto.withErrors(
                     422,
                     "Unprocessable Content",
                     "Validation failed.",
@@ -129,10 +130,10 @@ public class ApiThrowableMapper implements ExceptionMapper<Throwable> {
 
         for (Path.Node node : propertyPath) {
             final String nodeName = node.getName();
-            if (nodeName == null || nodeName.isEmpty()) {
+            if (nodeName == null || nodeName.isEmpty() || nodeName.startsWith("<")) {
                 continue;
             }
-            fieldName = nodeName;
+            fieldName = "anyFieldPresent".equals(nodeName) ? "form" : nodeName;
         }
 
         return fieldName;

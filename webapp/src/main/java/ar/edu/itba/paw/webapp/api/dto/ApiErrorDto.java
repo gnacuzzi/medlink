@@ -49,6 +49,15 @@ public class ApiErrorDto {
         return dto;
     }
 
+    public static ApiErrorDto withErrors(final int status,
+                                         final String title,
+                                         final String detail,
+                                         final List<ApiFieldErrorDto> fieldErrors) {
+        final ApiErrorDto dto = of(status, title, detail);
+        dto.errors = fieldErrors;
+        return dto;
+    }
+
     public ApiErrorDto withInstance(final String instance) {
         this.instance = instance;
         return this;

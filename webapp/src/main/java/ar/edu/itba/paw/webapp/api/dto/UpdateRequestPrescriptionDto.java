@@ -1,11 +1,12 @@
 package ar.edu.itba.paw.webapp.api.dto;
 
-import javax.validation.constraints.AssertTrue;
+import ar.edu.itba.paw.webapp.constraints.ValidPrescriptionDecision;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Pattern;
 import javax.validation.constraints.Size;
 import java.util.List;
 
+@ValidPrescriptionDecision
 public class UpdateRequestPrescriptionDto {
 
     private static final String UUID_PATTERN =
@@ -21,11 +22,6 @@ public class UpdateRequestPrescriptionDto {
     private String frequency;
     private String doctorNotes;
     private List<@Pattern(regexp = UUID_PATTERN, message = "Invalid file id") String> fileIds;
-
-    @AssertTrue(message = "Description and frequency are required for approval; doctor notes are required for rejection")
-    public boolean isPayloadValid() {
-        return (isApproval() && hasApprovalPayload()) || (isRejection() && hasRejectionPayload());
-    }
 
     public String getStatus() {
         return status;

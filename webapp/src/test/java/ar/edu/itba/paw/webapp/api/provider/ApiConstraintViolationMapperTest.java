@@ -10,7 +10,10 @@ import javax.validation.ConstraintViolationException;
 import javax.validation.Path;
 import javax.ws.rs.core.Response;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.Assert.assertEquals;
 import static org.mockito.Mockito.mock;
@@ -58,6 +61,62 @@ public class ApiConstraintViolationMapperTest {
         final ApiErrorDto error = (ApiErrorDto) response.getEntity();
         assertEquals("email", error.getErrors().get(0).getField());
         assertEquals("Email is invalid", error.getErrors().get(0).getMessage());
+    }
+
+    @Test
+    public void emptyExamUpdateUsesFormError() {
+        final ConstraintViolation<?> violation = violation("updateExam.arg1.anyFieldPresent", "At least one field is required");
+        final ConstraintViolationException exception = new ConstraintViolationException(
+                Collections.singleton(violation));
+
+        final Response response = mapper.toResponse(exception);
+
+        final ApiErrorDto error = (ApiErrorDto) response.getEntity();
+        assertEquals("form", error.getErrors().get(0).getField());
+    }
+
+    @Test
+    public void returnsUniquenessAndRequiredErrorsTogetherWithStableFields() {
+        final ConstraintViolation<?> email = violation("createPatient.arg0.email", "Email already used");
+        when(email.getMessageTemplate()).thenReturn("{validation.uniqueEmail}");
+        final ConstraintViolation<?> mobile = violation("createPatient.arg0.mobile", "Mobile is required");
+        final Set<ConstraintViolation<?>> violations = new LinkedHashSet<>();
+        violations.add(email);
+        violations.add(mobile);
+
+        final Response response = mapper.toResponse(new ConstraintViolationException(violations));
+
+        final ApiErrorDto error = (ApiErrorDto) response.getEntity();
+        assertEquals(422, response.getStatus());
+        assertEquals(Set.of("email:alreadyExists", "mobile:Mobile is required"), error.getErrors().stream()
+                .map(item -> item.getField() + ":" + item.getMessage())
+                .collect(Collectors.toSet()));
+    }
+
+    @Test
+    public void mapsInvalidListElementToItsVisibleField() {
+        final ConstraintViolation<?> violation = violation(
+                "createExam.arg0.orderFileIds[0].<list element>", "Invalid file id");
+
+        final Response response = mapper.toResponse(new ConstraintViolationException(
+                Collections.singleton(violation)));
+
+        final ApiErrorDto error = (ApiErrorDto) response.getEntity();
+        assertEquals("orderFileIds", error.getErrors().get(0).getField());
+    }
+
+    @Test
+    public void preservesTwoViolationsOnTheSameField() {
+        final Set<ConstraintViolation<?>> violations = new LinkedHashSet<>();
+        violations.add(violation("createPatient.arg0.mobile", "Mobile is required"));
+        violations.add(violation("createPatient.arg0.mobile", "Mobile has invalid format"));
+
+        final Response response = mapper.toResponse(new ConstraintViolationException(violations));
+
+        final ApiErrorDto error = (ApiErrorDto) response.getEntity();
+        assertEquals(2, error.getErrors().size());
+        assertEquals("mobile", error.getErrors().get(0).getField());
+        assertEquals("mobile", error.getErrors().get(1).getField());
     }
 
     @Test

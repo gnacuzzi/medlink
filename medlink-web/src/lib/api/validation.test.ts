@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ApiError } from "@/src/lib/api/http";
-import { getApiDetail, getApiFieldErrors, translateApiFieldErrors } from "@/src/lib/api/validation";
+import { getApiDetail, getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
 
 describe("getApiFieldErrors", () => {
   it("parsea el formato RFC 7807 con errors como array de {field, message}", () => {
@@ -19,6 +19,17 @@ describe("getApiFieldErrors", () => {
     expect(getApiFieldErrors(error)).toEqual({
       email: "Email is required",
       password: "Password is required",
+    });
+  });
+
+  it("conserva varios errores del mismo campo para mostrarlos juntos", () => {
+    const error = new ApiError("fail", 422, { errors: [
+      { field: "mobile", message: "Mobile is required" },
+      { field: "mobile", message: "Invalid mobile format" },
+    ] });
+
+    expect(getApiFieldErrors(error)).toEqual({
+      mobile: "Mobile is required\nInvalid mobile format",
     });
   });
 
@@ -59,13 +70,13 @@ describe("translateApiFieldErrors", () => {
     expect(result).toEqual({ email: "Este correo electrónico ya está registrado." });
   });
 
-  it("conserva los mensajes de validación que no son códigos traducibles", () => {
+  it("no muestra mensajes internos que no son códigos traducibles", () => {
     const result = translateApiFieldErrors(
       { email: "Email is required" },
-      (key) => key,
+      (key) => key === "validation.required" ? "Este campo es obligatorio." : key,
     );
 
-    expect(result).toEqual({ email: "Email is required" });
+    expect(result).toEqual({ email: "Este campo es obligatorio." });
   });
 
   it("traduce el error de confirmación de contraseña", () => {
@@ -84,5 +95,14 @@ describe("translateApiFieldErrors", () => {
     );
 
     expect(result).toEqual({ weekdays: "El bloque se superpone con un horario existente." });
+  });
+});
+
+describe("getApiFormMessage", () => {
+  it("usa un mensaje localizado sin exponer detail interno", () => {
+    const error = new ApiError("fail", 409, { detail: "Internal prescription state" });
+    const t = (key: string) => key === "validation.conflict" ? "Hay un conflicto." : key;
+
+    expect(getApiFormMessage(error, t, "saveError")).toBe("Hay un conflicto.");
   });
 });

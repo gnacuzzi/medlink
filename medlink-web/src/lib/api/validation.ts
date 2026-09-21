@@ -42,8 +42,8 @@ export function getApiFieldErrors(error: unknown): ApiFieldErrors {
 
   if (Array.isArray(payload.fieldErrors)) {
     return payload.fieldErrors.reduce<ApiFieldErrors>((acc, item) => {
-      if (item.field && item.message && !acc[item.field]) {
-        acc[item.field] = item.message;
+      if (item.field && item.message) {
+        acc[item.field] = acc[item.field] ? `${acc[item.field]}\n${item.message}` : item.message;
       }
       return acc;
     }, {});
@@ -69,8 +69,8 @@ export function getApiFieldErrors(error: unknown): ApiFieldErrors {
 
   if (Array.isArray(payload.errors)) {
     return payload.errors.reduce<ApiFieldErrors>((acc, item) => {
-      if (item.field && item.message && !acc[item.field]) {
-        acc[item.field] = item.message;
+      if (item.field && item.message) {
+        acc[item.field] = acc[item.field] ? `${acc[item.field]}\n${item.message}` : item.message;
       }
       return acc;
     }, {});
@@ -94,13 +94,42 @@ export function translateApiFieldErrors(
   return Object.fromEntries(
     Object.entries(fieldErrors).map(([field, message]) => [
       field,
-      message === "alreadyExists"
-        ? t(`validation.alreadyExists.${field}`)
-        : message === "scheduleOverlap"
-          ? t("schedulesPage.overlapError")
-        : message === "Passwords must match"
-          ? t("validation.passwordMismatch")
-          : message,
+      [...new Set(message.split("\n").map((part) => translateApiFieldError(field, part, t)))].join(" · "),
     ]),
   );
+}
+
+function translateApiFieldError(field: string, message: string, t: Translate): string {
+  if (message === "alreadyExists") {
+    const key = `validation.alreadyExists.${field}`;
+    const translated = t(key);
+    return translated === key ? t("validation.conflict") : translated;
+  }
+  if (message === "scheduleOverlap") {
+    return t("schedulesPage.overlapError");
+  }
+  if (message === "Passwords must match") {
+    return t("validation.passwordMismatch");
+  }
+  if (field === "form") {
+    return t("validation.formInvalid");
+  }
+  if (/required|must not be (blank|null|empty)/i.test(message)) {
+    return t("validation.required");
+  }
+  return t("validation.invalid");
+}
+
+export function getApiFormMessage(error: unknown, t: Translate, fallbackKey: string): string {
+  const fieldErrors = getApiFieldErrors(error);
+  if (fieldErrors.form) {
+    return translateApiFieldError("form", fieldErrors.form, t);
+  }
+  if (error instanceof ApiError && error.status === 422) {
+    return t("validation.formInvalid");
+  }
+  if (error instanceof ApiError && error.status === 409) {
+    return t("validation.conflict");
+  }
+  return t(fallbackKey);
 }

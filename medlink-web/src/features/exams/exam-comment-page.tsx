@@ -7,7 +7,7 @@ import { useCurrentUser } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { getExam, updateExam } from "@/src/lib/api/exams";
 import { getPatient } from "@/src/lib/api/prescriptions";
-import { getApiDetail, getApiFieldErrors } from "@/src/lib/api/validation";
+import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
 import type { Exam } from "@/src/types/exam";
 import type { Patient } from "@/src/types/patient";
 
@@ -71,12 +71,12 @@ export function ExamCommentPage({ examId }: { examId: string }) {
       });
       router.push(`/exams/detail?id=${exam.id}`);
     } catch (error) {
-      const nextFieldErrors = getApiFieldErrors(error);
+      const { form, ...nextFieldErrors } = translateApiFieldErrors(getApiFieldErrors(error), t);
       if (Object.keys(nextFieldErrors).length > 0) {
         setFieldErrors(nextFieldErrors);
-        setErrorMessage(nextFieldErrors.resultComment ?? t("examComment.validationError"));
+        setErrorMessage(form ?? null);
       } else {
-        setErrorMessage(getApiDetail(error) ?? t("examComment.saveError"));
+        setErrorMessage(form ?? getApiFormMessage(error, t, "examComment.saveError"));
       }
     } finally {
       setIsSubmitting(false);

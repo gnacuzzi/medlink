@@ -54,8 +54,7 @@ describe("LoginForm", () => {
     renderForm();
     await userEvent.click(screen.getByRole("button", { name: /iniciar sesión|sign in|ingresar/i }));
 
-    expect(await screen.findByText("Email is required")).toBeInTheDocument();
-    expect(screen.getByText("Password is required")).toBeInTheDocument();
+    expect((await screen.findAllByText("Este campo es obligatorio.")).length).toBe(2);
     expect(replaceMock).not.toHaveBeenCalled();
   });
 

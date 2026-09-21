@@ -18,7 +18,7 @@ import {
 import { listMedics } from "@/src/lib/api/medics";
 import { getCurrentMedic, getCurrentPatient } from "@/src/lib/api/resources";
 import { listSchedules } from "@/src/lib/api/schedules";
-import { getApiDetail, getApiFieldErrors } from "@/src/lib/api/validation";
+import { getApiFieldErrors, getApiFormMessage } from "@/src/lib/api/validation";
 import { pageFromSearchParams, pageSizeFromSearchParams, useUrlListState } from "@/src/lib/hooks/use-url-list-state";
 import type { AppointmentAvailabilityDay } from "@/src/types/appointment-availability";
 import type { Medic } from "@/src/types/medic";
@@ -336,14 +336,16 @@ export function CreateAppointmentPage() {
     const medicId = selectedMedic?.id;
     const patientId = selectedPatient?.id;
 
+    const clientErrors: Record<string, string> = {};
+    if (!selectedDateTime) clientErrors.appointmentAt = t("appointmentForm.pickSlotError");
+    if (!form.reason.trim()) clientErrors.reason = t("appointmentForm.reasonRequired");
     if (!medicId || !patientId) {
       setErrorMessage(t("appointmentForm.partyMissing"));
-      return;
     }
-
-    if (!selectedDateTime) {
-      setFieldErrors({ appointmentAt: t("appointmentForm.pickSlotError") });
-      focusField("appointmentAt");
+    if (Object.keys(clientErrors).length > 0 || !medicId || !patientId) {
+      setFieldErrors(clientErrors);
+      const firstField = ["appointmentAt", "reason"].find((field) => clientErrors[field]);
+      if (firstField) focusField(firstField);
       return;
     }
 
@@ -360,7 +362,7 @@ export function CreateAppointmentPage() {
       router.push(`/appointments/detail?id=${created.id}&created=1`);
       router.refresh();
     } catch (error) {
-      const nextFieldErrors = translateAppointmentFieldErrors(getApiFieldErrors(error), t);
+      const { form, ...nextFieldErrors } = translateAppointmentFieldErrors(getApiFieldErrors(error), t);
       if (Object.keys(nextFieldErrors).length > 0) {
         setFieldErrors(nextFieldErrors);
         const firstField =
@@ -369,15 +371,9 @@ export function CreateAppointmentPage() {
         if (firstField) {
           focusField(firstField);
         }
-        setErrorMessage(
-          nextFieldErrors.appointmentAt ??
-            nextFieldErrors.reason ??
-            nextFieldErrors.medicId ??
-            nextFieldErrors.patientId ??
-            t("appointmentForm.validationError"),
-        );
+        setErrorMessage(form ?? null);
       } else {
-        setErrorMessage(getApiDetail(error) ?? t("appointmentForm.saveError"));
+        setErrorMessage(form ?? getApiFormMessage(error, t, "appointmentForm.saveError"));
       }
     } finally {
       setIsSubmitting(false);

@@ -67,37 +67,48 @@ public class FileResource {
                              @QueryParam("role") final String role,
                              @QueryParam("page") @DefaultValue("1") final int page,
                              @QueryParam("pageSize") @DefaultValue("10") final int pageSize) {
+        final int safePageSize = PaginationConstants.safePageSize(pageSize);
+        final PaginatedResult<File> result = findRequestedFiles(
+                examId, prescriptionId, role, PaginationConstants.safePage(page), safePageSize);
+        if (result == null) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+        return fileCollectionResponse(result, examId, prescriptionId, role, safePageSize);
+    }
+
+    private PaginatedResult<File> findRequestedFiles(final String examId,
+                                                     final String prescriptionId,
+                                                     final String role,
+                                                     final int page,
+                                                     final int pageSize) {
         final UUID examUuid = parseUuidOrNull(examId);
         final UUID prescriptionUuid = parseUuidOrNull(prescriptionId);
 
         if ((examId != null && examUuid == null)
                 || (prescriptionId != null && prescriptionUuid == null)
                 || (examUuid != null && prescriptionUuid != null)) {
-            return Response.status(Response.Status.BAD_REQUEST).build();
+            return null;
         }
 
         final FileCollectionRole collectionRole = parseCollectionRole(role);
-        if (role != null && collectionRole == null) {
-            return Response.status(Response.Status.BAD_REQUEST).build();
+        if ((role != null && collectionRole == null)
+                || (examUuid == null && prescriptionUuid == null)
+                || (prescriptionUuid != null && collectionRole != null)) {
+            return null;
         }
 
-        final int safePage = PaginationConstants.safePage(page);
-        final int safePageSize = PaginationConstants.safePageSize(pageSize);
         final AuthenticatedActor actor = currentActor();
-        final PaginatedResult<File> result;
-
         if (examUuid != null) {
-            result = fileService.findByExam(examUuid, collectionRole, safePage, safePageSize, actor);
-        } else if (prescriptionUuid != null) {
-            if (collectionRole != null) {
-                return Response.status(Response.Status.BAD_REQUEST).build();
-            }
-
-            result = fileService.findByPrescription(prescriptionUuid, safePage, safePageSize, actor);
-        } else {
-            return Response.status(Response.Status.BAD_REQUEST).build();
+            return fileService.findByExam(examUuid, collectionRole, page, pageSize, actor);
         }
+        return fileService.findByPrescription(prescriptionUuid, page, pageSize, actor);
+    }
 
+    private Response fileCollectionResponse(final PaginatedResult<File> result,
+                                            final String examId,
+                                            final String prescriptionId,
+                                            final String role,
+                                            final int pageSize) {
         final List<FileDto> body = result.getItems().stream()
                 .map(file -> FileDto.fromFile(file, uriInfo))
                 .collect(Collectors.toList());
@@ -106,7 +117,7 @@ public class FileResource {
         final Response.ResponseBuilder responseBuilder = Response.ok(entity)
                 .header("X-Total-Count", result.getTotalItems());
 
-        final String linkHeader = buildLinkHeader(result, examId, prescriptionId, role, safePageSize);
+        final String linkHeader = buildLinkHeader(result, examId, prescriptionId, role, pageSize);
         if (!linkHeader.isBlank()) {
             responseBuilder.header("Link", linkHeader);
         }

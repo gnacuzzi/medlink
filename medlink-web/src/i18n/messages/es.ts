@@ -35,6 +35,10 @@ export const esMessages: Messages = {
     itemsPerPage: "Elementos por página",
   },
   validation: {
+    required: "Este campo es obligatorio.",
+    invalid: "Revisá el valor de este campo.",
+    formInvalid: "Revisá los datos del formulario.",
+    conflict: "Los datos entran en conflicto con un registro existente.",
     passwordMismatch: "Las contraseñas no coinciden.",
     alreadyExists: {
       idNumber: "Este documento ya está registrado.",

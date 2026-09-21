@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { login } from "@/src/lib/api/auth";
 import { ApiError } from "@/src/lib/api/http";
-import { getApiDetail, getApiFieldErrors } from "@/src/lib/api/validation";
+import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
 import { clearAccessToken, clearRefreshToken, setAccessToken, setRefreshToken } from "@/src/lib/auth/access-token";
 
 function getErrorMessage(error: unknown, t: (key: string) => string): string {
@@ -54,11 +54,15 @@ export function LoginForm() {
       }
       router.replace("/dashboard");
     } catch (error) {
-      const nextFieldErrors = getApiFieldErrors(error);
+      const nextFieldErrors = translateApiFieldErrors(getApiFieldErrors(error), t);
       if (Object.keys(nextFieldErrors).length > 0) {
-        setFieldErrors(nextFieldErrors);
+        const { form, ...inputErrors } = nextFieldErrors;
+        setFieldErrors(inputErrors);
+        setErrorMessage(form ?? null);
       } else {
-        setErrorMessage(getApiDetail(error) ?? getErrorMessage(error, t));
+        setErrorMessage(error instanceof ApiError && error.status === 401
+          ? getErrorMessage(error, t)
+          : getApiFormMessage(error, t, "login.genericError"));
       }
     } finally {
       setIsSubmitting(false);

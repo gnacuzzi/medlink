@@ -12,7 +12,7 @@ import {
   type UpdateMedicPayload,
   type UpdatePatientPayload,
 } from "@/src/lib/api/resources";
-import { getApiDetail, getApiFieldErrors, translateApiFieldErrors } from "@/src/lib/api/validation";
+import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
 import type { Medic } from "@/src/types/medic";
 import type { Patient } from "@/src/types/patient";
 
@@ -153,17 +153,21 @@ export function ProfilePanel() {
     nextFieldErrors: Record<string, string>,
     fieldOrder: readonly string[],
   ) {
-    setFieldErrors(nextFieldErrors);
+    const { form, ...inputErrors } = nextFieldErrors;
+    setFieldErrors(inputErrors);
+    if (form) {
+      setErrorMessage(form);
+    }
 
     const firstInvalidField =
-      fieldOrder.find((fieldName) => nextFieldErrors[fieldName]) ?? Object.keys(nextFieldErrors)[0];
+      fieldOrder.find((fieldName) => inputErrors[fieldName]) ?? Object.keys(inputErrors)[0];
 
     if (firstInvalidField) {
       focusField(firstInvalidField);
       return;
     }
 
-    setErrorMessage(t("profilePage.validationError"));
+    if (!form) setErrorMessage(t("profilePage.validationError"));
   }
 
   async function handlePatientSubmit(event: FormEvent<HTMLFormElement>) {
@@ -193,7 +197,7 @@ export function ProfilePanel() {
       if (Object.keys(nextFieldErrors).length > 0) {
         applyValidationErrors(nextFieldErrors, PATIENT_FIELD_ORDER);
       } else {
-        setErrorMessage(getApiDetail(error) ?? t("profilePage.saveError"));
+        setErrorMessage(getApiFormMessage(error, t, "profilePage.saveError"));
       }
     } finally {
       setIsSubmitting(false);
@@ -232,7 +236,7 @@ export function ProfilePanel() {
       if (Object.keys(nextFieldErrors).length > 0) {
         applyValidationErrors(nextFieldErrors, MEDIC_FIELD_ORDER);
       } else {
-        setErrorMessage(getApiDetail(error) ?? t("profilePage.saveError"));
+        setErrorMessage(getApiFormMessage(error, t, "profilePage.saveError"));
       }
     } finally {
       setIsSubmitting(false);

@@ -1,3 +1,5 @@
+import { translateApiFieldErrors } from "@/src/lib/api/validation";
+
 type TranslationFn = (key: string, params?: Record<string, string | number>) => string;
 
 const APPOINTMENT_STATUS_KEYS: Record<string, string> = {
@@ -45,5 +47,5 @@ export function translateAppointmentFieldErrors(
 
 function getAppointmentFieldErrorMessage(field: string, message: string, t: TranslationFn) {
   const key = APPOINTMENT_FIELD_ERROR_KEYS[field]?.[message.trim().toLowerCase()];
-  return key ? t(key) : message;
+  return key ? t(key) : translateApiFieldErrors({ [field]: message }, t)[field];
 }

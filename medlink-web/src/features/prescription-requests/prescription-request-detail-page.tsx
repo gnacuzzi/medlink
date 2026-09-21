@@ -15,7 +15,7 @@ import {
   listPrescriptionFiles,
   uploadPrescriptionFile,
 } from "@/src/lib/api/prescriptions";
-import { getApiDetail, getApiFieldErrors } from "@/src/lib/api/validation";
+import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
 import type { StoredFile } from "@/src/types/file";
 import type { Medic } from "@/src/types/medic";
 import type { Patient } from "@/src/types/patient";
@@ -129,8 +129,16 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
       return;
     }
 
-    if (mode === "approve" && oversizedFiles.length > 0) {
-      setFieldErrors({ fileIds: t("prescriptionRequestDetail.fileSizeError") });
+    const clientErrors: Record<string, string> = {};
+    if (mode === "approve") {
+      if (!form.description.trim()) clientErrors.description = t("validation.required");
+      if (!form.frequency.trim()) clientErrors.frequency = t("validation.required");
+      if (oversizedFiles.length > 0) clientErrors.fileIds = t("prescriptionRequestDetail.fileSizeError");
+    } else if (!form.doctorNotes.trim()) {
+      clientErrors.doctorNotes = t("validation.required");
+    }
+    if (Object.keys(clientErrors).length > 0) {
+      setFieldErrors(clientErrors);
       return;
     }
 
@@ -163,9 +171,10 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
       }
       setErrorMessage(null);
     } catch (error) {
-      const nextFieldErrors = getApiFieldErrors(error);
+      const { form, ...nextFieldErrors } = translateApiFieldErrors(getApiFieldErrors(error), t);
       setFieldErrors(nextFieldErrors);
-      setErrorMessage(getApiDetail(error) ?? t("prescriptionRequestDetail.saveError"));
+      setErrorMessage(form ?? (Object.keys(nextFieldErrors).length === 0
+        ? getApiFormMessage(error, t, "prescriptionRequestDetail.saveError") : null));
     } finally {
       setIsSubmitting(false);
     }

@@ -7,7 +7,7 @@ import { useCurrentUser } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { createPrescriptionRequest } from "@/src/lib/api/prescription-requests";
 import { getMedic, getPrescription, listPrescriptionFiles } from "@/src/lib/api/prescriptions";
-import { getApiDetail, getApiFieldErrors } from "@/src/lib/api/validation";
+import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
 import type { Medic } from "@/src/types/medic";
 import type { Prescription } from "@/src/types/prescription";
 
@@ -81,6 +81,10 @@ export function CreatePrescriptionRequestPage() {
     event.preventDefault();
     setFieldErrors({});
     setErrorMessage(null);
+    if (!patientReason.trim()) {
+      setFieldErrors({ patientReason: t("validation.required") });
+      return;
+    }
     setIsSubmitting(true);
 
     try {
@@ -90,9 +94,10 @@ export function CreatePrescriptionRequestPage() {
       });
       router.push(`/prescription-requests/detail?id=${created.id}&created=1`);
     } catch (error) {
-      const nextFieldErrors = getApiFieldErrors(error);
+      const { form, ...nextFieldErrors } = translateApiFieldErrors(getApiFieldErrors(error), t);
       setFieldErrors(nextFieldErrors);
-      setErrorMessage(getApiDetail(error) ?? t("prescriptionRequestForm.saveError"));
+      setErrorMessage(form ?? (Object.keys(nextFieldErrors).length === 0
+        ? getApiFormMessage(error, t, "prescriptionRequestForm.saveError") : null));
     } finally {
       setIsSubmitting(false);
     }
