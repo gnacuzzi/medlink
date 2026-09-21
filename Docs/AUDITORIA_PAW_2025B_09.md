@@ -8,6 +8,94 @@ Repositorio auditado: `paw-2025b-09`, rama `dev`, commit `3718bc6`.
 
 El proyecto está avanzado y contiene una base correcta de API REST + SPA, pero todavía no está listo para entregar. Antes de trabajar sobre mejoras menores deben resolverse los problemas críticos de secretos y autorización, el build roto y las regresiones funcionales introducidas al retirar MVC/JSP.
 
+## Por dónde seguir después del refactor de resources
+
+Esta sección es una **hoja de ruta**, no una segunda lista de requisitos. Las casillas detalladas que aparecen más abajo siguen siendo la fuente de verdad y no se elimina ni se considera resuelto ningún punto por aparecer resumido acá.
+
+Los refactors específicos de `AppointmentResource`, `FileResource`, `ExamResource`, `PrescriptionResource`, `RequestPrescriptionResource`, `MedicResource`, `PatientResource`, `ScheduleResource`, `AuthApiResource` y `ApiRootResource` ya figuran mayormente terminados. No corresponde volver a implementarlos desde cero. El próximo paso es verificar el resultado transversal y después continuar en este orden:
+
+### Etapa 0 - Cerrar y estabilizar el refactor realizado
+
+Objetivo: comprobar que lo marcado como hecho funciona en conjunto antes de sumar más cambios.
+
+1. Ejecutar primero los ítems de **“Recuperar el build Maven en verde”**.
+2. Correr la suite de services, persistence y resources agregada durante los refactors.
+3. Revisar las casillas generales de **“P1 - Alta prioridad: mover casos de uso fuera de `webapp`”** y **“Resultado arquitectónico esperado”**. Esas casillas son criterios globales: se marcan al verificar el resultado, no exigen repetir cada refactor.
+4. Revisar la **“Regla de validación integral de formularios”** en los formularios tocados.
+5. Dejar para más adelante el bloque **“P2 - Prioridad media: eliminar plumbing HTTP repetido”**, salvo que una duplicación impida corregir seguridad o errores de contrato.
+
+Criterio para avanzar: build verde, tests del refactor verdes y ningún resource/handler restante coordinando escrituras de negocio fuera de una única transacción de servicio.
+
+### Etapa 1 - Resolver los riesgos críticos de seguridad
+
+Hacer esta etapa inmediatamente después de obtener una baseline ejecutable; la rotación externa de credenciales no necesita esperar al build.
+
+1. Completar **“Retirar y rotar todos los secretos publicados”**.
+2. Completar **“Corregir la autorización de datos clínicos”** junto con sus pruebas negativas entre usuarios.
+3. Completar **“Corregir XSS en cobertura y plan”** y extender la revisión a los demás campos libres indicados.
+4. Revisar **“Reducir la exposición de datos personales”**.
+5. Completar las protecciones de **“Limitar uploads”** que afecten seguridad, especialmente tamaño, tipo real, nombre y autorización.
+
+Criterio para avanzar: no hay secretos utilizables en Git/WAR, no se puede acceder a información clínica ajena alterando UUIDs o filtros y ningún dato ingresado por usuarios se ejecuta como HTML/script.
+
+### Etapa 2 - Cerrar problemas graves de datos y concurrencia
+
+1. Completar **“Corregir todos los `findAll` sin paginación”**.
+2. Completar **“Evitar pedidos de estudio duplicados por doble click”**, incluyendo la garantía de backend; deshabilitar el botón por sí solo no alcanza.
+3. Verificar staging huérfano y atomicidad de archivos dentro de **“Limitar uploads”**.
+4. Terminar el punto pendiente de `ScheduleResource` únicamente cuando se implemente **“Permitir borrar intervalos parciales del calendario”**.
+
+Criterio para avanzar: no se pagina en memoria una colección creciente, las operaciones repetidas no crean duplicados y las escrituras compuestas no dejan estado parcial.
+
+### Etapa 3 - Fijar el contrato HTTP y automatizar su verificación
+
+1. Completar **“Uniformar todos los errores del API”**.
+2. Completar **“Agregar tests del API y de seguridad”**.
+3. Terminar los puntos aplicables de **“P2 - Prioridad media: eliminar plumbing HTTP repetido”**: paginación, parámetros tipados, principal, validación declarativa, mappers y respuestas de colección.
+4. Completar **“Mantener y extender la cobertura de tests”**, **“Unificar helpers de validación de estado de base de datos”** y **“Volver a comprobar las correcciones de la primera entrega”**.
+
+Criterio para avanzar: seguridad, errores, media types, paginación, ETag, 401/403/404 y archivos quedan cubiertos por pruebas repetibles y usan contratos consistentes.
+
+### Etapa 4 - Restaurar password reset y corregir emails
+
+El orden interno importa porque los enlaces y el login automático dependen de que exista primero el flujo REST/SPA de recuperación.
+
+1. Completar **“Restaurar el flujo de recuperación de contraseña”**.
+2. Completar **“Dejar al usuario autenticado después de recuperar la contraseña”**.
+3. Completar **“Corregir todos los enlaces enviados por email”**.
+4. Cerrar el punto pendiente de **“Completar los headers de los emails”** verificando todos los CTA contra las rutas reales.
+
+Criterio para avanzar: el usuario solicita el reset, consume una sola vez un token válido, establece la contraseña, queda autenticado según la decisión tomada y todos los CTA abren la SPA desplegada bajo el context path real.
+
+### Etapa 5 - Completar los flujos funcionales que faltan
+
+1. Completar **“Conservar la recomendación de duración de turnos”**.
+2. Completar **“Permitir borrar intervalos parciales del calendario”**.
+3. Completar **“Permitir cargar precio de consulta y obras sociales”**.
+4. Ejecutar **“Preservar el flujo médico-paciente completo”** después de implementar los puntos anteriores.
+5. Corregir los textos, datos vacíos y decisiones de interfaz anotados en **“Validación final de entrega”**, incluida la carga de horarios.
+
+Criterio para avanzar: los recorridos principales funcionan de punta a punta para médico y paciente, tanto desde la SPA como desde el API, sin mensajes o campos que no tengan sentido funcional.
+
+### Etapa 6 - Hacer reproducible el build, la base y el despliegue
+
+1. Completar **“Implementar migraciones productivas reproducibles”**.
+2. Completar **“Integrar formalmente el frontend al reactor Maven”**.
+3. Preparar y probar el deploy en el Tomcat del ITBA.
+4. Probar una base vacía y una migración desde una base existente; conservar un dump antes del despliegue real.
+5. Verificar el WAR resultante y documentar ejecución, despliegue y usuarios de prueba en el README.
+
+Criterio para avanzar: desde un checkout limpio se construye un único WAR reproducible, la base se crea o migra sin pérdida y el artefacto funciona en el Tomcat objetivo.
+
+### Etapa 7 - Optimización, robustez del cliente y terminación
+
+1. Completar **“Mejorar el cliente HTTP y el refresh”**. La revocación server-side sólo se implementa si se toma explícitamente esa decisión de producto; no bloquea por sí sola un esquema JWT stateless correctamente justificado.
+2. Completar **“Completar cache y optimización”**.
+3. Completar **“Terminar cobertura frontend y limpieza”**.
+4. Ejecutar toda la **“Validación final de entrega”** y el smoke test médico-paciente.
+
+Criterio de cierre final: todas las comprobaciones de entrega están marcadas con evidencia obtenida sobre el WAR y el entorno de despliegue reales.
+
 ## Cosas que me parece a mí que hay que ajustar
 
 ### 4. Permitir elegir la cantidad de elementos por página
