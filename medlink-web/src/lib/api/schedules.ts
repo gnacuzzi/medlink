@@ -3,7 +3,7 @@ import type { Schedule } from "@/src/types/schedule";
 
 export type CreateSchedulePayload = {
   medicId?: string;
-  weekday?: string;
+  weekdays: string[];
   startTime: string;
   endTime: string;
 };
@@ -28,8 +28,8 @@ export function listSchedules(medicId: string): Promise<Schedule[]> {
   return apiFetch<Schedule[]>(`/schedules${query}`);
 }
 
-export function createSchedule(payload: CreateSchedulePayload): Promise<Schedule> {
-  return apiFetch<Schedule>("/schedules", {
+export function createSchedules(payload: CreateSchedulePayload): Promise<Schedule[]> {
+  return apiFetch<Schedule[]>("/schedules/batch", {
     method: "POST",
     bodyJson: payload,
   });

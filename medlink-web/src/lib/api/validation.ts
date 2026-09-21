@@ -96,6 +96,8 @@ export function translateApiFieldErrors(
       field,
       message === "alreadyExists"
         ? t(`validation.alreadyExists.${field}`)
+        : message === "scheduleOverlap"
+          ? t("schedulesPage.overlapError")
         : message === "Passwords must match"
           ? t("validation.passwordMismatch")
           : message,

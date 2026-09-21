@@ -16,13 +16,11 @@ public interface ScheduleService {
 
     List<Schedule> getMedicSchedulesForDay(UUID medicId, DayOfWeek weekday);
 
-    Schedule createSchedule(UUID medicId, DayOfWeek weekday, LocalTime startTime, LocalTime endTime);
-
-    List<Schedule> createSchedules(UUID medicId, List<DayOfWeek> weekdays, LocalTime startTime, LocalTime endTime);
+    List<Schedule> createSchedules(CreateSchedulesCommand command, String actorUsername);
 
     Schedule updateSchedule(UUID scheduleId, DayOfWeek weekday, LocalTime startTime, LocalTime endTime);
 
-    void deleteSchedule(UUID scheduleId);
+    void deleteSchedule(UUID scheduleId, String actorUsername);
 
     void updateAllMedicSchedules(UUID medicId, List<Schedule> newSchedules);
 

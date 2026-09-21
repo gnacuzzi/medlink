@@ -64,7 +64,7 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
                 .antMatchers(HttpMethod.POST, "/api/appointments").hasAnyRole("PATIENT", "MEDIC")
                 .regexMatchers(HttpMethod.PATCH, "/api/appointments/[0-9a-fA-F\\-]{36}").access("@accessChecks.canCancelAppointmentByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
                 .antMatchers(HttpMethod.POST, "/api/prescriptions").hasRole("MEDIC")
-                .antMatchers(HttpMethod.POST, "/api/schedules").hasRole("MEDIC")
+                .antMatchers(HttpMethod.POST, "/api/schedules", "/api/schedules/batch").hasRole("MEDIC")
                 .antMatchers(HttpMethod.POST, "/api/exams").hasRole("MEDIC")
                 .regexMatchers(HttpMethod.PATCH, "/api/exams/[0-9a-fA-F\\-]{36}").access("@accessChecks.canSeeExamByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
                 .antMatchers(HttpMethod.POST, "/api/prescription-requests").hasRole("PATIENT")

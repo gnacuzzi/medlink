@@ -1,19 +1,24 @@
 package ar.edu.itba.paw.webapp.api.dto;
 
-import javax.validation.constraints.NotBlank;
+import ar.edu.itba.paw.webapp.constraints.ValidScheduleRequest;
 
-public class CreateScheduleDto {
+import javax.validation.constraints.NotBlank;
+import java.util.Collections;
+import java.util.List;
+
+@ValidScheduleRequest
+public class CreateScheduleDto implements ScheduleRequestData {
 
     @NotBlank
     private String medicId;
 
-    @NotBlank
+    @NotBlank(message = "{scheduleForm.weekday.required}")
     private String weekday;
 
-    @NotBlank
+    @NotBlank(message = "{scheduleForm.startTime.required}")
     private String startTime;
 
-    @NotBlank
+    @NotBlank(message = "{scheduleForm.endTime.required}")
     private String endTime;
 
     public String getMedicId() {
@@ -47,4 +52,21 @@ public class CreateScheduleDto {
     public void setEndTime(final String endTime) {
         this.endTime = endTime;
     }
+
+    @Override
+    public String scheduleMedicId() { return medicId; }
+
+    @Override
+    public List<String> scheduleWeekdays() {
+        return weekday == null ? Collections.emptyList() : Collections.singletonList(weekday);
+    }
+
+    @Override
+    public String scheduleWeekdaysField() { return "weekday"; }
+
+    @Override
+    public String scheduleStartTime() { return startTime; }
+
+    @Override
+    public String scheduleEndTime() { return endTime; }
 }

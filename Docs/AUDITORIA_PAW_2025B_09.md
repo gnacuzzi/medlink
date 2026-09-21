@@ -4,7 +4,6 @@ Fecha de auditoría: 12 de septiembre de 2026.
 
 Repositorio auditado: `paw-2025b-09`, rama `dev`, commit `3718bc6`.
 
-
 ## Estado general
 
 El proyecto está avanzado y contiene una base correcta de API REST + SPA, pero todavía no está listo para entregar. Antes de trabajar sobre mejoras menores deben resolverse los problemas críticos de secretos y autorización, el build roto y las regresiones funcionales introducidas al retirar MVC/JSP.
@@ -161,18 +160,18 @@ es un error conceptual grave que controllers/resources acumulen lógica de negoc
 
 El largo no es por sí solo un error, pero actualmente es un síntoma claro:
 
-| Componente | Líneas aproximadas |
-| --- | ---: |
-| `AppointmentResource` | 399 |
-| `FileResource` | 360 |
-| `PatientResource` | 299 |
-| `MedicResource` | 293 |
-| `RequestPrescriptionResource` | 283 |
-| `ExamResource` | 274 |
-| `PrescriptionResource` | 231 |
-| `ScheduleResource` | 215 |
-| Controllers principales del ejemplo nota 10 | 49-128 |
-| `UsersController` de TP0 | 64 |
+| Componente                                  | Líneas aproximadas |
+| ------------------------------------------- | ------------------ |
+| `AppointmentResource`                       | 399                |
+| `FileResource`                              | 360                |
+| `PatientResource`                           | 299                |
+| `MedicResource`                             | 293                |
+| `RequestPrescriptionResource`               | 283                |
+| `ExamResource`                              | 274                |
+| `PrescriptionResource`                      | 231                |
+| `ScheduleResource`                          | 215                |
+| Controllers principales del ejemplo nota 10 | 49-128             |
+| `UsersController` de TP0                    | 64                 |
 
 No se fija un máximo artificial de líneas. El objetivo es que cada endpoint tenga una lectura corta y evidente: validar entrada HTTP, delegar una sola operación, mapear a DTO y devolver status/headers.
 
@@ -288,13 +287,17 @@ Criterio de cierre: `FileResource` no navega grafos de entidades ni pagina colec
 
 #### `ScheduleResource`
 
-- [ ] Extraer el alta de disponibilidad a una operación de servicio para el médico autenticado.
-- [ ] Mover al servicio ownership, solapamientos, duración mínima y validación del intervalo.
-- [ ] Evitar buscar al médico actual y comparar IDs manualmente dentro del resource.
-- [ ] Hacer que la eliminación verifique ownership y existencia dentro de una única operación de servicio.
+- [x] Extraer el alta de disponibilidad a una operación de servicio para el médico autenticado.
+- [x] Mover al servicio ownership, solapamientos, duración mínima y validación del intervalo.
+- [x] Evitar buscar al médico actual y comparar IDs manualmente dentro del resource.
+- [x] Hacer que la eliminación verifique ownership y existencia dentro de una única operación de servicio.
+- [x] Crear en una única operación batch y transaccional todos los días seleccionados por el usuario, evitando altas parciales por múltiples requests.
+- [x] Mantener el contrato individual versionado de `POST /schedules` y agregar el alta batch como una operación aditiva para no romper clientes existentes.
 - [ ] Integrar en este diseño el futuro borrado parcial de intervalos y la división atómica en dos franjas.
-- [ ] Sustituir el bloque manual de validación por Bean Validation y validadores cruzados reutilizables.
-- [ ] Evaluar paginación o límites explícitos si la cantidad de intervalos puede crecer; no devolver una colección sin límite por accidente.
+- [x] Sustituir el bloque manual de validación por Bean Validation y validadores cruzados reutilizables.
+- [x] Mostrar juntos los errores de días, hora inicial y hora final junto a sus campos, y traducir el código estable de superposición en la SPA.
+- [x] Cubrir el alta batch, conflictos previos a la escritura, ownership de eliminación, adaptación HTTP y validación simultánea de campos; conservar además la cobertura existente de `ScheduleJpaDao`.
+- [x] Justificar la colección semanal sin paginación por su límite natural: siete días, franja `06:00-22:00`, duración mínima de 30 minutos y ausencia de solapamientos acotan el resultado a 224 intervalos.
 
 #### `AuthApiResource`
 
@@ -590,3 +593,4 @@ Criterio de cierre: `mvn clean package` debe instalar dependencias, ejecutar tes
 - [ ] EL FLUJO DE TODA LA APLICACION FUNCIONA BIEN TANTO CON CURL COMO EN EL FRONT (por ejemplo, se muestra nombre del consultorio vacio aunque nunca lo hacemos llenar por eso siempre esta vacio, hay que sacar eso en el detalle del medico. despues tambien en detalle de medico aparece esto "Este profesional todavía no tiene estudios visibles en este resumen." cuando deberia ser un mensaje mas tipo este profesional todavia no te hizo hacer estudios o algo asi. MIRAR TODOS LOS DETALLES DEL FRONT Y AJUSTARLOS SI NO TIENEN SENTIDO LAS COSAS)
 - [ ] el servidor del itba es tomcat, fijarse si nuestro deploy va a funcionar 
 - [ ] antes de hacer el deploy tener un dump de la bd porque si cambiamos el schema quizas haya que hacer migracion
+- [ ] mejorar la interfaz de como agregar un horario siendo medico, sacar mensajes y hacer que sea mas facil elegir los horarios

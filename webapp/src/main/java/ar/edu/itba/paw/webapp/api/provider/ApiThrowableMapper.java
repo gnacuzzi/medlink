@@ -4,7 +4,6 @@ import ar.edu.itba.paw.webapp.api.dto.ApiErrorDto;
 import ar.edu.itba.paw.webapp.api.exception.ApiValidationException;
 import ar.edu.itba.paw.model.exceptions.ConflictException;
 import ar.edu.itba.paw.model.exceptions.GenericRuntimeException;
-import ar.edu.itba.paw.model.exceptions.ScheduleConflictException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -56,10 +55,6 @@ public class ApiThrowableMapper implements ExceptionMapper<Throwable> {
                     Response.Status.fromStatusCode(conflictException.getStatusCode()).getReasonPhrase(),
                     conflictException.getMessage()
             ));
-        }
-
-        if (exception instanceof ScheduleConflictException) {
-            return problem(ApiErrorDto.of(409, "Conflict", exception.getMessage()));
         }
 
         if (exception instanceof GenericRuntimeException) {

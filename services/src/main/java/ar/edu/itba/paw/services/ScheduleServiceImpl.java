@@ -1,8 +1,12 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.interfaces.CreateSchedulesCommand;
+import ar.edu.itba.paw.interfaces.MedicDao;
 import ar.edu.itba.paw.interfaces.ScheduleDao;
 import ar.edu.itba.paw.interfaces.ScheduleService;
+import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Schedule;
+import ar.edu.itba.paw.model.exceptions.ForbiddenOperationException;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.model.exceptions.ScheduleConflictException;
 import ar.edu.itba.paw.model.exceptions.ScheduleNotFoundException;
@@ -13,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
+import java.time.Duration;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
@@ -24,10 +29,12 @@ public class ScheduleServiceImpl implements ScheduleService {
     private static final Logger LOGGER = LoggerFactory.getLogger(ScheduleServiceImpl.class);
 
     private final ScheduleDao scheduleDao;
+    private final MedicDao medicDao;
 
     @Autowired
-    public ScheduleServiceImpl(final ScheduleDao scheduleDao) {
+    public ScheduleServiceImpl(final ScheduleDao scheduleDao, final MedicDao medicDao) {
         this.scheduleDao = scheduleDao;
+        this.medicDao = medicDao;
     }
 
     @Transactional
@@ -81,27 +88,18 @@ public class ScheduleServiceImpl implements ScheduleService {
 
     @Transactional
     @Override
-    public Schedule createSchedule(UUID medicId, DayOfWeek weekday, LocalTime startTime, LocalTime endTime) {
-        LOGGER.info("Creating schedule for medic: {} on {} from {} to {}", medicId, weekday, startTime, endTime);
-        validateScheduleParameters(medicId, weekday, startTime, endTime);
-
-        validateTimeLogic(startTime, endTime);
-
-        if (scheduleDao.hasTimeConflict(medicId, weekday, startTime, endTime, null)) {
-            LOGGER.warn("Schedule conflict detected for medic: {} on {} from {} to {}", medicId, weekday, startTime,
-                    endTime);
-            throw new ScheduleConflictException("Schedule conflicts with existing schedule for " + weekday);
+    public List<Schedule> createSchedules(final CreateSchedulesCommand command, final String actorUsername) {
+        if (command == null) {
+            throw new InvalidParameterException("Schedule data cannot be null");
+        }
+        if (actorUsername == null || actorUsername.trim().isEmpty()) {
+            throw new ForbiddenOperationException();
         }
 
-        Schedule createdSchedule = scheduleDao.create(medicId, weekday, startTime, endTime);
-        LOGGER.info("Successfully created schedule with ID: {} for medic: {}", createdSchedule.getId(), medicId);
-        return createdSchedule;
-    }
-
-    @Transactional
-    @Override
-    public List<Schedule> createSchedules(UUID medicId, List<DayOfWeek> weekdays, LocalTime startTime,
-            LocalTime endTime) {
+        final UUID medicId = command.getMedicId();
+        final List<DayOfWeek> weekdays = command.getWeekdays();
+        final LocalTime startTime = command.getStartTime();
+        final LocalTime endTime = command.getEndTime();
         LOGGER.info("Creating {} schedules for medic: {} from {} to {}", weekdays != null ? weekdays.size() : 0,
                 medicId, startTime, endTime);
 
@@ -126,6 +124,12 @@ public class ScheduleServiceImpl implements ScheduleService {
         }
 
         validateTimeLogic(startTime, endTime);
+
+        final Medic actor = medicDao.findByEmail(actorUsername)
+                .orElseThrow(ForbiddenOperationException::new);
+        if (!actor.getId().equals(medicId)) {
+            throw new ForbiddenOperationException("A medic cannot create schedules for another medic");
+        }
 
         // Check for conflicts with existing schedules
         for (DayOfWeek weekday : weekdays) {
@@ -183,17 +187,25 @@ public class ScheduleServiceImpl implements ScheduleService {
 
     @Transactional
     @Override
-    public void deleteSchedule(UUID scheduleId) {
+    public void deleteSchedule(final UUID scheduleId, final String actorUsername) {
         LOGGER.info("Deleting schedule with ID: {}", scheduleId);
         if (scheduleId == null) {
             LOGGER.error("Attempted to delete schedule with null ID");
             throw new InvalidParameterException("Schedule ID cannot be null");
         }
+        if (actorUsername == null || actorUsername.trim().isEmpty()) {
+            throw new ForbiddenOperationException();
+        }
 
-        Optional<Schedule> existingSchedule = findById(scheduleId);
-        if (!existingSchedule.isPresent()) {
+        final Schedule existingSchedule = scheduleDao.findById(scheduleId).orElse(null);
+        if (existingSchedule == null) {
             LOGGER.warn("Schedule not found with ID: {}", scheduleId);
             throw new ScheduleNotFoundException("Schedule with ID " + scheduleId + " not found");
+        }
+        final Medic actor = medicDao.findByEmail(actorUsername)
+                .orElseThrow(ForbiddenOperationException::new);
+        if (!actor.getId().equals(existingSchedule.getMedicId())) {
+            throw new ForbiddenOperationException("The schedule does not belong to the authenticated medic");
         }
 
         scheduleDao.delete(scheduleId);
@@ -309,6 +321,16 @@ public class ScheduleServiceImpl implements ScheduleService {
         if (startTime.isAfter(endTime) || startTime.equals(endTime)) {
             LOGGER.error("Invalid time logic: start time {} must be before end time {}", startTime, endTime);
             throw new InvalidParameterException("Start time must be before end time");
+        }
+        if (startTime.isBefore(LocalTime.of(6, 0)) || endTime.isAfter(LocalTime.of(22, 0))) {
+            throw new InvalidParameterException("Schedule must be between 06:00 and 22:00");
+        }
+        final Duration duration = Duration.between(startTime, endTime);
+        if (duration.compareTo(Duration.ofMinutes(30)) < 0) {
+            throw new InvalidParameterException("Schedule duration must be at least 30 minutes");
+        }
+        if (duration.compareTo(Duration.ofHours(12)) > 0) {
+            throw new InvalidParameterException("Schedule duration cannot exceed 12 hours");
         }
     }
 

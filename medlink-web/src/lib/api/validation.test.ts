@@ -76,4 +76,13 @@ describe("translateApiFieldErrors", () => {
 
     expect(result).toEqual({ passwordConfirmed: "Las contraseñas no coinciden." });
   });
+
+  it("traduce el código estable de superposición de horarios", () => {
+    const result = translateApiFieldErrors(
+      { weekdays: "scheduleOverlap" },
+      (key) => key === "schedulesPage.overlapError" ? "El bloque se superpone con un horario existente." : key,
+    );
+
+    expect(result).toEqual({ weekdays: "El bloque se superpone con un horario existente." });
+  });
 });
