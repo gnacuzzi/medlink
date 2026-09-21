@@ -311,8 +311,8 @@ Criterio de cierre: `FileResource` no navega grafos de entidades ni pagina colec
 
 #### `ApiRootResource`
 
-- [ ] No requiere refactor por tamaño; conservarlo como descriptor pequeño de la API.
-- [ ] Agregar un test contractual para comprobar que todos los links publicados existen y respetan el context path.
+- [x] No requiere refactor por tamaño; conservarlo como descriptor pequeño de la API.
+- [x] Agregar un test contractual que compara todos los links publicados con el `@Path` real de cada resource y comprueba que conserven el context path más el mapping `/api/`.
 
 ### P2 - Prioridad media: eliminar plumbing HTTP repetido
 
