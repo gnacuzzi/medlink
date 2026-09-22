@@ -146,6 +146,7 @@ export function CreatePrescriptionRequestPage() {
             className={`min-h-36 rounded-2xl border bg-white px-3 py-3 text-sm text-slate-900 outline-none transition ${
               fieldErrors.patientReason ? "border-red-300" : "border-slate-200 focus:border-[#0d47a1]"
             }`}
+            maxLength={2000}
             name="patientReason"
             onChange={(event) => setPatientReason(event.target.value)}
             placeholder={t("prescriptionRequestForm.patientReasonPlaceholder")}

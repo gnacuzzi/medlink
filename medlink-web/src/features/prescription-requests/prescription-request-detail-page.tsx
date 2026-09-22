@@ -502,6 +502,7 @@ function TextAreaField({
         className={`min-h-32 rounded-2xl border bg-white px-3 py-3 text-sm text-slate-900 outline-none transition ${
           error ? "border-red-300" : "border-slate-200 focus:border-[#0d47a1]"
         }`}
+        maxLength={2000}
         name={name}
         onChange={(event) => onChange(event.target.value)}
         value={value}

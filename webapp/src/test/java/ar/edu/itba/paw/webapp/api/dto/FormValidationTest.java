@@ -57,6 +57,26 @@ public class FormValidationTest {
         assertEquals(Set.of("description", "frequency"), fields);
     }
 
+    @Test
+    public void clinicalFreeTextRejectsValuesLongerThanTwoThousandCharacters() {
+        final String tooLong = "x".repeat(2001);
+
+        final CreateExamDto exam = new CreateExamDto();
+        exam.setDescription(tooLong);
+        final UpdateExamDto examUpdate = new UpdateExamDto();
+        examUpdate.setResultComment(tooLong);
+        final CreateRequestPrescriptionDto request = new CreateRequestPrescriptionDto();
+        request.setPatientReason(tooLong);
+        final UpdateRequestPrescriptionDto requestUpdate = new UpdateRequestPrescriptionDto();
+        requestUpdate.setStatus("REJECTED");
+        requestUpdate.setDoctorNotes(tooLong);
+
+        assertEquals(Set.of("patientId", "description", "type"), fields(validator.validate(exam)));
+        assertEquals(Set.of("resultComment"), fields(validator.validate(examUpdate)));
+        assertEquals(Set.of("oldPrescriptionId", "patientReason"), fields(validator.validate(request)));
+        assertEquals(Set.of("doctorNotes"), fields(validator.validate(requestUpdate)));
+    }
+
     private Set<String> fields(final Set<? extends ConstraintViolation<?>> violations) {
         return violations.stream()
                 .map(violation -> violation.getPropertyPath().toString())

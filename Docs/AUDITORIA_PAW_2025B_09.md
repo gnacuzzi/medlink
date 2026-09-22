@@ -6,7 +6,7 @@ Repositorio auditado: `paw-2025b-09`, rama `dev`, commit `3718bc6`.
 
 ## Estado general
 
-El proyecto está avanzado y contiene una base correcta de API REST + SPA, pero todavía no está listo para entregar. La etapa 0 dejó el build y los tests en verde; siguen pendientes los problemas críticos de secretos y autorización y las regresiones funcionales introducidas al retirar MVC/JSP.
+El proyecto está avanzado y contiene una base correcta de API REST + SPA, pero todavía no está listo para entregar. La etapa 0 dejó el build y los tests en verde; en seguridad ya se corrigieron autorización clínica y XSS, mientras siguen pendientes los secretos postergados por el equipo y las regresiones funcionales introducidas al retirar MVC/JSP.
 
 ## Por dónde seguir después del refactor de resources
 
@@ -19,7 +19,7 @@ Actualizar el estado y la fecha al cerrar cada etapa; conservar la evidencia y l
 | Etapa | Estado | Última actualización | Próximo paso |
 | --- | --- | --- | --- |
 | 0. Estabilizar el refactor | Completa | 2026-09-21 | Continuar con etapa 1 |
-| 1. Seguridad | En curso | 2026-09-22 | XSS, datos personales y uploads; secretos postergados por decisión del equipo |
+| 1. Seguridad | En curso | 2026-09-22 | Datos personales y uploads; secretos postergados por decisión del equipo |
 | 2. Datos y concurrencia | Pendiente | — | Paginación, duplicados y atomicidad |
 | 3. Contrato HTTP y pruebas | Pendiente | — | Errores, tests del API y bloque P2 |
 | 4. Password reset y emails | Pendiente | — | Restaurar el flujo y corregir enlaces |
@@ -49,7 +49,7 @@ Hacer esta etapa inmediatamente después de obtener una baseline ejecutable; la 
 
 1. Completar **“Retirar y rotar todos los secretos publicados”**.
 2. [x] Completar **“Corregir la autorización de datos clínicos”** junto con sus pruebas negativas entre usuarios.
-3. Completar **“Corregir XSS en cobertura y plan”** y extender la revisión a los demás campos libres indicados.
+3. [x] Completar **“Corregir XSS en cobertura y plan”** y extender la revisión a los demás campos libres indicados.
 4. Revisar **“Reducir la exposición de datos personales”**.
 5. Completar las protecciones de **“Limitar uploads”** que afecten seguridad, especialmente tamaño, tipo real, nombre y autorización.
 
@@ -184,15 +184,17 @@ Fuente revisada: `Devolucin_TP2.pdf`. Cada observación de la devolución se con
 
 #### Corregir XSS en cobertura y plan - marcado como error grave en TP2
 
-- [ ] Reproducir el caso ingresando HTML y scripts en `coverageName` y `coveragePlan`.
-- [ ] Revisar todos los lugares donde esos campos se renderizan en React y en plantillas de email.
-- [ ] No usar `dangerouslySetInnerHTML` ni concatenación de HTML con valores ingresados por usuarios.
-- [ ] Escapar siempre contenido dinámico según el contexto de salida.
-- [ ] Agregar validaciones de longitud y formato sin confundir validación con prevención de XSS.
-- [ ] Revisar otros campos libres, especialmente nombre de consultorio, dirección, motivo, descripción, notas y nombres de archivo.
-- [ ] Incorporar tests de regresión con payloads XSS almacenados.
+- [x] Reproducir el caso ingresando HTML y scripts en `coverageName` y `coveragePlan`.
+- [x] Revisar todos los lugares donde esos campos se renderizan en React y en plantillas de email.
+- [x] No usar `dangerouslySetInnerHTML` ni concatenación de HTML con valores ingresados por usuarios.
+- [x] Escapar siempre contenido dinámico según el contexto de salida.
+- [x] Agregar validaciones de longitud y formato sin confundir validación con prevención de XSS.
+- [x] Revisar otros campos libres, especialmente nombre de consultorio, dirección, motivo, descripción, notas y nombres de archivo.
+- [x] Incorporar tests de regresión con payloads XSS almacenados.
 
 Criterio de cierre: los payloads se muestran como texto inerte en SPA y emails y nunca se ejecutan ni alteran el HTML.
+
+Verificado el 2026-09-22: la SPA muestra los valores mediante expresiones JSX, por lo que React los escapa como texto. No existen usos de `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval`, `Function`, `srcDoc` ni `DOMParser` en `medlink-web/src` o `medlink-web/app`. Las plantillas de correo usan `th:text` y no `th:utext`; una prueba procesa payloads maliciosos y comprueba su escape. La regresión de React cubre cobertura, plan, motivo de turno y descripciones de estudios y recetas. También se revisaron datos personales, consultorio, dirección, notas y nombres de archivo. Se agregaron límites de 2000 caracteres en API y SPA para descripción de estudio, comentario de resultado, motivo de renovación y notas médicas; los demás campos revisados ya tenían límites y formatos acordes. La validación de entrada limita datos, mientras que la prevención de XSS depende del escape en el contexto de salida.
 
 #### Permitir cargar precio de consulta y obras sociales
 

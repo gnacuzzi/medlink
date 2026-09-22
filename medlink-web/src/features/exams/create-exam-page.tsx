@@ -329,6 +329,7 @@ function TextAreaField({ error, label, name, onChange, value }: { error?: string
           error ? "border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/15" : "border-slate-200 focus:border-[#0d47a1] focus:ring-2 focus:ring-[#0d47a1]/15"
         }`}
         name={name}
+        maxLength={2000}
         onChange={(event) => onChange(event.target.value)}
         value={value}
       />

@@ -20,6 +20,7 @@ public class CreateExamDto implements PatientOrAppointmentRequest {
     private String appointmentId;
 
     @NotBlank
+    @Size(max = 2000)
     private String description;
 
     @NotBlank

@@ -117,6 +117,7 @@ export function ExamCommentPage({ examId }: { examId: string }) {
             className={`min-h-40 w-full rounded-2xl border bg-white px-3 py-3 text-sm text-slate-950 outline-none transition ${
               fieldErrors.resultComment ? "border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/15" : "border-slate-200 focus:border-[#0d47a1] focus:ring-2 focus:ring-[#0d47a1]/15"
             }`}
+            maxLength={2000}
             name="resultComment"
             onChange={(event) => setComment(event.target.value)}
             placeholder={t("examComment.placeholder")}

@@ -76,6 +76,31 @@ public class EmailTemplateHeaderTest {
         }
     }
 
+    @Test
+    public void emailTemplatesEscapeUserControlledText() {
+        SpringTemplateEngine engine = templateEngine();
+        Context context = templateContext();
+        @SuppressWarnings("unchecked")
+        Map<String, Object> appointment = (Map<String, Object>) context.getVariable("appointment");
+        appointment.put("reason", "<script>alert('appointment')</script>");
+
+        String appointmentHtml = engine.process("mail/appointmentCreatedPatientEmailTemplate", context);
+
+        assertTrue(appointmentHtml.contains("&lt;script&gt;"));
+        assertTrue(appointmentHtml.contains("appointment"));
+        assertTrue(!appointmentHtml.contains("<script>alert('appointment')</script>"));
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> exam = (Map<String, Object>) context.getVariable("exam");
+        exam.put("observations", "<img src=x onerror=alert('exam')>");
+
+        String examHtml = engine.process("mail/examCommentAddedEmailTemplate", context);
+
+        assertTrue(examHtml.contains("&lt;img src=x onerror=alert"));
+        assertTrue(examHtml.contains("exam"));
+        assertTrue(!examHtml.contains("<img src=x onerror=alert('exam')>"));
+    }
+
     private SpringTemplateEngine templateEngine() {
         ClassLoaderTemplateResolver resolver = new ClassLoaderTemplateResolver();
         resolver.setPrefix("templates/");

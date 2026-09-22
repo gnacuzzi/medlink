@@ -2,6 +2,7 @@ package ar.edu.itba.paw.webapp.api.dto;
 
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Pattern;
+import javax.validation.constraints.Size;
 
 public class CreateRequestPrescriptionDto {
 
@@ -13,6 +14,7 @@ public class CreateRequestPrescriptionDto {
     private String oldPrescriptionId;
 
     @NotBlank
+    @Size(max = 2000)
     private String patientReason;
 
     public String getOldPrescriptionId() {

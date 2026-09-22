@@ -20,6 +20,7 @@ public class UpdateRequestPrescriptionDto {
     private String description;
     @Size(max = 255)
     private String frequency;
+    @Size(max = 2000)
     private String doctorNotes;
     private List<@Pattern(regexp = UUID_PATTERN, message = "Invalid file id") String> fileIds;
 

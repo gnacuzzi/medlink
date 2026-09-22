@@ -2,6 +2,7 @@ package ar.edu.itba.paw.webapp.api.dto;
 
 import javax.validation.constraints.AssertTrue;
 import javax.validation.constraints.Pattern;
+import javax.validation.constraints.Size;
 import java.util.List;
 
 public class UpdateExamDto {
@@ -13,6 +14,7 @@ public class UpdateExamDto {
             message = "Invalid exam status")
     private String status;
     private List<@Pattern(regexp = UUID_PATTERN, message = "Invalid file id") String> resultFileIds;
+    @Size(max = 2000)
     private String resultComment;
 
     @AssertTrue(message = "At least one field is required")
