@@ -68,6 +68,16 @@ public class PrescriptionServiceImpl implements PrescriptionService {
 
     @Transactional(readOnly = true)
     @Override
+    public Optional<Prescription> findById(final UUID id, final AuthenticatedActor actor) {
+        ClinicalDataAuthorization.requireActor(actor);
+        final Optional<Prescription> prescription = findById(id);
+        prescription.ifPresent(value -> ClinicalDataAuthorization.requireAccess(
+                value.getPatient().getId(), value.getMedic().getId(), actor));
+        return prescription;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
     public PaginatedResult<Prescription> findAll(final PrescriptionFilter filter) {
         if (filter == null) {
             throw new InvalidParameterException("Prescription filter cannot be null");
@@ -99,6 +109,21 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         );
         LOGGER.info("Found {} prescriptions", result.getItems().size());
         return result;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public PaginatedResult<Prescription> findAll(final PrescriptionFilter filter,
+                                                  final AuthenticatedActor actor) {
+        if (filter == null) {
+            throw new InvalidParameterException("Prescription filter cannot be null");
+        }
+        final UUID patientId = ClinicalDataAuthorization.scope(
+                filter.getPatientId(), actor, AuthenticatedActor.Role.PATIENT);
+        final UUID medicId = ClinicalDataAuthorization.scope(
+                filter.getMedicId(), actor, AuthenticatedActor.Role.MEDIC);
+        return findAll(new PrescriptionFilter(filter.getAppointmentId(), patientId, medicId,
+                filter.getIsBought(), filter.getPage(), filter.getPageSize()));
     }
 
     @Transactional(readOnly = true)

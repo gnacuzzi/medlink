@@ -19,7 +19,7 @@ Actualizar el estado y la fecha al cerrar cada etapa; conservar la evidencia y l
 | Etapa | Estado | Última actualización | Próximo paso |
 | --- | --- | --- | --- |
 | 0. Estabilizar el refactor | Completa | 2026-09-21 | Continuar con etapa 1 |
-| 1. Seguridad | Pendiente | — | Secretos, autorización, XSS, datos personales y uploads |
+| 1. Seguridad | En curso | 2026-09-22 | XSS, datos personales y uploads; secretos postergados por decisión del equipo |
 | 2. Datos y concurrencia | Pendiente | — | Paginación, duplicados y atomicidad |
 | 3. Contrato HTTP y pruebas | Pendiente | — | Errores, tests del API y bloque P2 |
 | 4. Password reset y emails | Pendiente | — | Restaurar el flujo y corregir enlaces |
@@ -48,7 +48,7 @@ Etapa 0 cerrada el 2026-09-21: `mvn clean test`, `mvn clean package` y las prueb
 Hacer esta etapa inmediatamente después de obtener una baseline ejecutable; la rotación externa de credenciales no necesita esperar al build.
 
 1. Completar **“Retirar y rotar todos los secretos publicados”**.
-2. Completar **“Corregir la autorización de datos clínicos”** junto con sus pruebas negativas entre usuarios.
+2. [x] Completar **“Corregir la autorización de datos clínicos”** junto con sus pruebas negativas entre usuarios.
 3. Completar **“Corregir XSS en cobertura y plan”** y extender la revisión a los demás campos libres indicados.
 4. Revisar **“Reducir la exposición de datos personales”**.
 5. Completar las protecciones de **“Limitar uploads”** que afecten seguridad, especialmente tamaño, tipo real, nombre y autorización.
@@ -482,17 +482,25 @@ Criterio de cierre: no debe existir ninguna credencial reutilizable en Git ni de
 
 ### 2. Corregir la autorización de datos clínicos
 
-- [ ] Limitar `GET /appointments` a turnos que correspondan al usuario autenticado.
-- [ ] Limitar `GET /exams` a estudios que correspondan al paciente o médico autenticado.
-- [ ] Limitar `GET /prescriptions` a recetas que correspondan al paciente o médico autorizado.
-- [ ] Limitar `GET /prescription-requests` a solicitudes relacionadas con el usuario autenticado.
-- [ ] Autorizar `GET /files` verificando primero el acceso al examen o receta padre.
-- [ ] Evitar que cualquier médico pueda abrir cualquier examen.
-- [ ] Evitar que cualquier médico pueda abrir cualquier receta.
-- [ ] Evitar que cualquier médico pueda descargar cualquier archivo.
-- [ ] No confiar en `patientId` o `medicId` recibidos por query string sin contrastarlos con el principal autenticado.
-- [ ] Implementar la autorización tanto en Spring Security como en la capa de servicio; esconder botones en el frontend no es seguridad.
-- [ ] Agregar pruebas negativas entre dos médicos y dos pacientes diferentes.
+- [x] Limitar `GET /appointments` a turnos que correspondan al usuario autenticado.
+- [x] Limitar `GET /exams` a estudios que correspondan al paciente o médico autenticado.
+- [x] Limitar `GET /prescriptions` a recetas que correspondan al paciente o médico autorizado.
+- [x] Limitar `GET /prescription-requests` a solicitudes relacionadas con el usuario autenticado.
+- [x] Autorizar `GET /files` verificando primero el acceso al examen o receta padre.
+- [x] Evitar que cualquier médico pueda abrir cualquier examen.
+- [x] Evitar que cualquier médico pueda abrir cualquier receta.
+- [x] Evitar que cualquier médico pueda descargar cualquier archivo.
+- [x] No confiar en `patientId` o `medicId` recibidos por query string sin contrastarlos con el principal autenticado.
+- [x] Implementar la autorización tanto en Spring Security como en la capa de servicio; esconder botones en el frontend no es seguridad.
+- [x] Agregar pruebas negativas entre dos médicos y dos pacientes diferentes.
+
+Implementado y verificado el 2026-09-22:
+
+- Los resources de turnos, estudios, recetas y solicitudes pasan un `AuthenticatedActor` en todas las lecturas de colecciones e individuales.
+- La capa de servicio fuerza `patientId` o `medicId` al `roleId` autenticado cuando falta el filtro y rechaza expresamente un UUID de otro usuario. La lectura individual repite el control sobre el paciente o médico asociado.
+- Spring Security limita las colecciones clínicas a `ROLE_PATIENT` y `ROLE_MEDIC`, mientras los recursos individuales conservan los chequeos de ownership de `AccessChecks`.
+- Los archivos mantienen autorización por examen o receta padre en `FileServiceImpl` y consultas de ownership en `FileJpaDao`, tanto para metadatos como para contenido y colecciones.
+- `ClinicalReadAuthorizationTest` cubre filtros omitidos, filtros manipulados y accesos individuales entre dos pacientes y dos médicos. `FileServiceImplTest` y `FileJpaDaoTest` cubren archivos y padres ajenos.
 
 Evidencia:
 

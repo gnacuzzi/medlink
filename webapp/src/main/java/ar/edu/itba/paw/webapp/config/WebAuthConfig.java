@@ -75,6 +75,11 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
                 .antMatchers(HttpMethod.GET, "/api/medics", "/api/medics/").hasAnyRole("PATIENT", "MEDIC")
                 .regexMatchers(HttpMethod.GET, "/api/medics/[0-9a-fA-F\\-]{36}/stats").access("@accessChecks.canAccessApiMedicStatsByPath(authentication, request.getRequestURI())")
                 .regexMatchers(HttpMethod.GET, "/api/medics/[0-9a-fA-F\\-]{36}").access("@accessChecks.canAccessApiMedicResourceByPath(authentication, request.getRequestURI())")
+                .antMatchers(HttpMethod.GET, "/api/appointments", "/api/appointments/",
+                        "/api/exams", "/api/exams/",
+                        "/api/prescriptions", "/api/prescriptions/",
+                        "/api/prescription-requests", "/api/prescription-requests/",
+                        "/api/files", "/api/files/").hasAnyRole("PATIENT", "MEDIC")
                 .regexMatchers(HttpMethod.GET, "/api/appointments/[0-9a-fA-F\\-]{36}").access("@accessChecks.canSeeAppointmentByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
                 .regexMatchers(HttpMethod.GET, "/api/exams/[0-9a-fA-F\\-]{36}").access("@accessChecks.canSeeExamByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
                 .regexMatchers(HttpMethod.GET, "/api/files/[0-9a-fA-F\\-]{36}").access("@accessChecks.canAccessFileByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")

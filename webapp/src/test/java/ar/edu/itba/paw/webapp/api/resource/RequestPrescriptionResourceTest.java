@@ -113,9 +113,11 @@ public class RequestPrescriptionResourceTest {
     @Test
     public void completedStatusUsesUnifiedFilterAndResponsePath() {
         // 1. Precondiciones
+        authenticate(PATIENT_ID, "ROLE_PATIENT");
         final PaginatedResult<RequestPrescription> page =
                 new PaginatedResult<>(List.of(), 0, 10, 1, 0);
-        when(requestPrescriptionService.findAll(any(RequestPrescriptionFilter.class))).thenReturn(page);
+        when(requestPrescriptionService.findAll(
+                any(RequestPrescriptionFilter.class), any(AuthenticatedActor.class))).thenReturn(page);
 
         // 2. Ejercitar la class under test
         final Response response = resource.getPrescriptionRequests(
@@ -125,7 +127,7 @@ public class RequestPrescriptionResourceTest {
         assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
         final ArgumentCaptor<RequestPrescriptionFilter> filter =
                 ArgumentCaptor.forClass(RequestPrescriptionFilter.class);
-        verify(requestPrescriptionService).findAll(filter.capture());
+        verify(requestPrescriptionService).findAll(filter.capture(), any(AuthenticatedActor.class));
         assertTrue(filter.getValue().isCompleted());
         assertEquals(PATIENT_ID, filter.getValue().getPatientId());
     }

@@ -15,6 +15,8 @@ public interface RequestPrescriptionService {
 
     PaginatedResult<RequestPrescription> findAll(RequestPrescriptionFilter filter);
 
+    PaginatedResult<RequestPrescription> findAll(RequestPrescriptionFilter filter, AuthenticatedActor actor);
+
     PaginatedResult<RequestPrescription> findAll(UUID patientId,
                                                  UUID medicId,
                                                  UUID oldPrescriptionId,
@@ -23,6 +25,8 @@ public interface RequestPrescriptionService {
                                                  int pageSize);
 
     Optional<RequestPrescription> findById(UUID id);
+
+    Optional<RequestPrescription> findById(UUID id, AuthenticatedActor actor);
 
     int countRequests(UUID patientId,
                       UUID medicId,

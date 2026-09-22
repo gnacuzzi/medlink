@@ -80,6 +80,16 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Transactional(readOnly = true)
     @Override
+    public Optional<Appointment> findById(final UUID id, final AuthenticatedActor actor) {
+        ClinicalDataAuthorization.requireActor(actor);
+        final Optional<Appointment> appointment = findById(id);
+        appointment.ifPresent(value -> ClinicalDataAuthorization.requireAccess(
+                value.getPatient().getId(), value.getMedic().getId(), actor));
+        return appointment;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
     public PaginatedResult<Appointment> findAll(final AppointmentFilter filter) {
         if (filter == null) {
             throw new InvalidParameterException("Appointment filter cannot be null");
@@ -110,6 +120,21 @@ public class AppointmentServiceImpl implements AppointmentService {
         );
         LOGGER.info("Found {} appointments", result.getItems().size());
         return result;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public PaginatedResult<Appointment> findAll(final AppointmentFilter filter,
+                                                 final AuthenticatedActor actor) {
+        if (filter == null) {
+            throw new InvalidParameterException("Appointment filter cannot be null");
+        }
+        final UUID patientId = ClinicalDataAuthorization.scope(
+                filter.getPatientId(), actor, AuthenticatedActor.Role.PATIENT);
+        final UUID medicId = ClinicalDataAuthorization.scope(
+                filter.getMedicId(), actor, AuthenticatedActor.Role.MEDIC);
+        return findAll(new AppointmentFilter(medicId, patientId, filter.getFrom(), filter.getTo(),
+                filter.getStatus(), filter.isDescending(), filter.getPage(), filter.getPageSize()));
     }
 
     @Transactional(readOnly = true)

@@ -68,7 +68,7 @@ public class RequestPrescriptionResource {
             return Response.status(Response.Status.BAD_REQUEST).build();
         }
 
-        final PaginatedResult<RequestPrescription> result = requestPrescriptionService.findAll(filter);
+        final PaginatedResult<RequestPrescription> result = requestPrescriptionService.findAll(filter, currentActor());
 
         final List<RequestPrescriptionDto> body = result.getItems().stream()
                 .map(request -> RequestPrescriptionDto.fromRequest(request, uriInfo))
@@ -89,7 +89,7 @@ public class RequestPrescriptionResource {
     @GET
     @Path("{id}")
     public Response getPrescriptionRequest(@PathParam("id") final String id) {
-        final Optional<RequestPrescription> requestOpt = findRequest(id);
+        final Optional<RequestPrescription> requestOpt = findRequest(id, currentActor());
         if (!requestOpt.isPresent()) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
@@ -133,9 +133,9 @@ public class RequestPrescriptionResource {
                 .build();
     }
 
-    private Optional<RequestPrescription> findRequest(final String id) {
+    private Optional<RequestPrescription> findRequest(final String id, final AuthenticatedActor actor) {
         final UUID requestId = parseUuidOrNull(id);
-        return requestId == null ? Optional.empty() : requestPrescriptionService.findById(requestId);
+        return requestId == null ? Optional.empty() : requestPrescriptionService.findById(requestId, actor);
     }
 
     private AuthenticatedActor currentActor() {

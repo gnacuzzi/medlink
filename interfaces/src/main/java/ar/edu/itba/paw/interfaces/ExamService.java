@@ -13,9 +13,13 @@ import java.util.UUID;
 public interface ExamService {
         Optional<Exam> findById(UUID id);
 
+        Optional<Exam> findById(UUID id, AuthenticatedActor actor);
+
         List<Exam> findByAppointmentId(UUID appointmentId);
 
         PaginatedResult<Exam> findAll(ExamFilter filter);
+
+        PaginatedResult<Exam> findAll(ExamFilter filter, AuthenticatedActor actor);
 
         PaginatedResult<Exam> findAll(UUID appointmentId, UUID patientId, String type, UUID medicId,
                         ExamStatus status, int page, int pageSize);

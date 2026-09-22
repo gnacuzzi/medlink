@@ -78,6 +78,16 @@ public class ExamServiceImpl implements ExamService {
 
     @Transactional(readOnly = true)
     @Override
+    public Optional<Exam> findById(final UUID id, final AuthenticatedActor actor) {
+        ClinicalDataAuthorization.requireActor(actor);
+        final Optional<Exam> exam = findById(id);
+        exam.ifPresent(value -> ClinicalDataAuthorization.requireAccess(
+                value.getPatient().getId(), value.getMedic().getId(), actor));
+        return exam;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
     public List<Exam> findByAppointmentId(UUID appointmentId) {
         LOGGER.info("Finding exams by appointmentId: {}", appointmentId);
         if (appointmentId == null) {
@@ -124,6 +134,20 @@ public class ExamServiceImpl implements ExamService {
         );
         LOGGER.info("Found {} exams", result.getItems().size());
         return result;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public PaginatedResult<Exam> findAll(final ExamFilter filter, final AuthenticatedActor actor) {
+        if (filter == null) {
+            throw new InvalidParameterException("Exam filter cannot be null");
+        }
+        final UUID patientId = ClinicalDataAuthorization.scope(
+                filter.getPatientId(), actor, AuthenticatedActor.Role.PATIENT);
+        final UUID medicId = ClinicalDataAuthorization.scope(
+                filter.getMedicId(), actor, AuthenticatedActor.Role.MEDIC);
+        return findAll(new ExamFilter(filter.getAppointmentId(), patientId, medicId, filter.getType(),
+                filter.getStatus(), filter.getPage(), filter.getPageSize()));
     }
 
     @Transactional(readOnly = true)

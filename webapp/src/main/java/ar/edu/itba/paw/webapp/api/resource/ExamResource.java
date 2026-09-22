@@ -71,7 +71,7 @@ public class ExamResource {
             return Response.status(Response.Status.BAD_REQUEST).build();
         }
 
-        final PaginatedResult<Exam> result = examService.findAll(filter);
+        final PaginatedResult<Exam> result = examService.findAll(filter, currentActor());
 
         final List<ExamDto> body = result.getItems().stream()
                 .map(exam -> ExamDto.fromExam(exam, uriInfo))
@@ -93,7 +93,7 @@ public class ExamResource {
     @Path("{id}")
     public Response getExam(@PathParam("id") final String id,
                     @Context final Request request) {
-        final Optional<Exam> examOpt = findExam(id);
+        final Optional<Exam> examOpt = findExam(id, currentActor());
         if (!examOpt.isPresent()) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
@@ -135,9 +135,9 @@ public class ExamResource {
         return Response.ok(ExamDto.fromExam(updated, uriInfo)).build();
     }
 
-    private Optional<Exam> findExam(final String id) {
+    private Optional<Exam> findExam(final String id, final AuthenticatedActor actor) {
         final UUID examId = parseUuidOrNull(id);
-        return examId == null ? Optional.empty() : examService.findById(examId);
+        return examId == null ? Optional.empty() : examService.findById(examId, actor);
     }
 
     private AuthenticatedActor currentActor() {

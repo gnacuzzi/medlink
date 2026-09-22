@@ -66,7 +66,7 @@ public class PrescriptionResource {
             return Response.status(Response.Status.BAD_REQUEST).build();
         }
 
-        final PaginatedResult<Prescription> result = prescriptionService.findAll(filter);
+        final PaginatedResult<Prescription> result = prescriptionService.findAll(filter, currentActor());
 
         final List<PrescriptionDto> body = result.getItems().stream()
                 .map(prescription -> PrescriptionDto.fromPrescription(prescription, uriInfo))
@@ -88,7 +88,7 @@ public class PrescriptionResource {
     @Path("{id}")
     public Response getPrescription(@PathParam("id") final String id,
                     @Context final Request request) {
-        final Optional<Prescription> prescriptionOpt = findPrescription(id);
+        final Optional<Prescription> prescriptionOpt = findPrescription(id, currentActor());
         if (!prescriptionOpt.isPresent()) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
@@ -117,9 +117,9 @@ public class PrescriptionResource {
                 .build();
     }
 
-    private Optional<Prescription> findPrescription(final String id) {
+    private Optional<Prescription> findPrescription(final String id, final AuthenticatedActor actor) {
         final UUID prescriptionId = parseUuidOrNull(id);
-        return prescriptionId == null ? Optional.empty() : prescriptionService.findById(prescriptionId);
+        return prescriptionId == null ? Optional.empty() : prescriptionService.findById(prescriptionId, actor);
     }
 
     private AuthenticatedActor currentActor() {
@@ -128,10 +128,13 @@ public class PrescriptionResource {
             throw new InvalidParameterException("Authenticated user not available");
         }
         final PawUserDetails principal = (PawUserDetails) authentication.getPrincipal();
-        if (!principal.isMedic()) {
-            throw new ar.edu.itba.paw.model.exceptions.ForbiddenOperationException();
+        if (principal.isMedic()) {
+            return new AuthenticatedActor(principal.getRoleId(), AuthenticatedActor.Role.MEDIC);
         }
-        return new AuthenticatedActor(principal.getRoleId(), AuthenticatedActor.Role.MEDIC);
+        if (principal.isPatient()) {
+            return new AuthenticatedActor(principal.getRoleId(), AuthenticatedActor.Role.PATIENT);
+        }
+        throw new ar.edu.itba.paw.model.exceptions.ForbiddenOperationException();
     }
 
     private CreatePrescriptionCommand toCreateCommand(final CreatePrescriptionDto requestDto) {

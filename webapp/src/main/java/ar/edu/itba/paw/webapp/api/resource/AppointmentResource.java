@@ -74,7 +74,7 @@ public class AppointmentResource {
             return Response.status(Response.Status.BAD_REQUEST).build();
         }
 
-        final PaginatedResult<Appointment> result = appointmentService.findAll(filter);
+        final PaginatedResult<Appointment> result = appointmentService.findAll(filter, currentActor());
 
         final List<AppointmentDto> body = result.getItems().stream()
                 .map(appointment -> AppointmentDto.fromAppointment(appointment, uriInfo))
@@ -96,7 +96,7 @@ public class AppointmentResource {
     @Path("{id}")
     public Response getAppointment(@PathParam("id") final String id,
                     @Context final Request request) {
-        final Optional<Appointment> appointmentOpt = findAppointment(id);
+        final Optional<Appointment> appointmentOpt = findAppointment(id, currentActor());
         if (!appointmentOpt.isPresent()) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
@@ -177,9 +177,9 @@ public class AppointmentResource {
                 .build();
     }
 
-    private Optional<Appointment> findAppointment(final String id) {
+    private Optional<Appointment> findAppointment(final String id, final AuthenticatedActor actor) {
         final UUID appointmentId = parseUuidOrNull(id);
-        return appointmentId == null ? Optional.empty() : appointmentService.findById(appointmentId);
+        return appointmentId == null ? Optional.empty() : appointmentService.findById(appointmentId, actor);
     }
 
     private AuthenticatedActor currentActor() {

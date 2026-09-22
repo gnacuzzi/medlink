@@ -107,6 +107,24 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
 
     @Transactional(readOnly = true)
     @Override
+    public PaginatedResult<RequestPrescription> findAll(final RequestPrescriptionFilter filter,
+                                                         final AuthenticatedActor actor) {
+        if (filter == null) {
+            throw new InvalidParameterException("Request prescription filter cannot be null");
+        }
+        final UUID patientId = ClinicalDataAuthorization.scope(
+                filter.getPatientId(), actor, AuthenticatedActor.Role.PATIENT);
+        final UUID medicId = ClinicalDataAuthorization.scope(
+                filter.getMedicId(), actor, AuthenticatedActor.Role.MEDIC);
+        final RequestPrescriptionFilter scoped = filter.isCompleted()
+                ? RequestPrescriptionFilter.completed(patientId, medicId, filter.getPage(), filter.getPageSize())
+                : new RequestPrescriptionFilter(patientId, medicId, filter.getOldPrescriptionId(),
+                        filter.getStatus(), filter.getPage(), filter.getPageSize());
+        return findAll(scoped);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
     public PaginatedResult<RequestPrescription> findAll(UUID patientId, UUID medicId, UUID oldPrescriptionId, RequestPrescriptionStatus status, int page, int pageSize) {
         return findAll(new RequestPrescriptionFilter(patientId, medicId, oldPrescriptionId, status, page, pageSize));
     }
@@ -137,6 +155,16 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
             LOGGER.warn("RequestPrescription with id {} not found", id);
         }
         return req;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public Optional<RequestPrescription> findById(final UUID id, final AuthenticatedActor actor) {
+        ClinicalDataAuthorization.requireActor(actor);
+        final Optional<RequestPrescription> request = findById(id);
+        request.ifPresent(value -> ClinicalDataAuthorization.requireAccess(
+                value.getPatient().getId(), value.getMedic().getId(), actor));
+        return request;
     }
 
     @Transactional
