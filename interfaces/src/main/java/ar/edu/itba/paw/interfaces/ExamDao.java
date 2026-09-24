@@ -4,14 +4,11 @@ import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.ExamStatus;
 import ar.edu.itba.paw.model.PaginatedResult;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface ExamDao {
     Optional<Exam> findById(UUID id);
-
-    List<Exam> findByAppointmentId(UUID appointmentId);
 
     PaginatedResult<Exam> findAll(UUID appointmentId, UUID patientId, String type, UUID medicId,
             ExamStatus status, int page, int pageSize);

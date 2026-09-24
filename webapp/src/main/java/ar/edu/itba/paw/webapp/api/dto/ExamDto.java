@@ -1,15 +1,11 @@
 package ar.edu.itba.paw.webapp.api.dto;
 
 import ar.edu.itba.paw.model.Exam;
-import ar.edu.itba.paw.model.File;
-
 import javax.ws.rs.core.UriInfo;
 import javax.xml.bind.annotation.XmlAccessType;
 import javax.xml.bind.annotation.XmlAccessorType;
 import javax.xml.bind.annotation.XmlRootElement;
 import java.net.URI;
-import java.util.List;
-import java.util.stream.Collectors;
 
 @XmlRootElement
 @XmlAccessorType(XmlAccessType.FIELD)
@@ -54,12 +50,10 @@ public class ExamDto {
         if (dto.medicId != null) {
             links.medic = uriInfo.getBaseUriBuilder().path("medics").path(dto.medicId).build();
         }
-        if (exam.getOrderFiles() != null && !exam.getOrderFiles().isEmpty()) {
-            links.orderFiles = mapFiles(exam.getOrderFiles(), uriInfo);
-        }
-        if (exam.getResultFiles() != null && !exam.getResultFiles().isEmpty()) {
-            links.resultFiles = mapFiles(exam.getResultFiles(), uriInfo);
-        }
+        links.orderFiles = uriInfo.getBaseUriBuilder().path("files")
+                .queryParam("examId", dto.id).queryParam("role", "ORDER").build();
+        links.resultFiles = uriInfo.getBaseUriBuilder().path("files")
+                .queryParam("examId", dto.id).queryParam("role", "RESULT").build();
         dto.links = links;
 
         return dto;
@@ -71,13 +65,7 @@ public class ExamDto {
         private URI appointment;
         private URI patient;
         private URI medic;
-        private List<URI> orderFiles;
-        private List<URI> resultFiles;
-    }
-
-    private static List<URI> mapFiles(final List<File> files, final UriInfo uriInfo) {
-        return files.stream()
-                .map(file -> uriInfo.getBaseUriBuilder().path("files").path(file.getId().toString()).build())
-                .collect(Collectors.toList());
+        private URI orderFiles;
+        private URI resultFiles;
     }
 }

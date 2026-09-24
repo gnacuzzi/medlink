@@ -3,7 +3,6 @@ package ar.edu.itba.paw.interfaces;
 import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.PaginatedResult;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,8 +24,6 @@ public interface FileDao {
     boolean canAccessPrescription(UUID prescriptionId, AuthenticatedActor actor);
 
     boolean canAccess(UUID fileId, AuthenticatedActor actor);
-
-    List<File> findByFolderId(UUID folderId);
 
     boolean existsAnyInFolder(UUID folderId);
 

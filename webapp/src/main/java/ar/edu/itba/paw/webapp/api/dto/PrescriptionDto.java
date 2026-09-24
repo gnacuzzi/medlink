@@ -1,15 +1,11 @@
 package ar.edu.itba.paw.webapp.api.dto;
 
 import ar.edu.itba.paw.model.Prescription;
-import ar.edu.itba.paw.model.File;
-
 import javax.ws.rs.core.UriInfo;
 import javax.xml.bind.annotation.XmlAccessType;
 import javax.xml.bind.annotation.XmlAccessorType;
 import javax.xml.bind.annotation.XmlRootElement;
 import java.net.URI;
-import java.util.List;
-import java.util.stream.Collectors;
 
 @XmlRootElement
 @XmlAccessorType(XmlAccessType.FIELD)
@@ -52,11 +48,8 @@ public class PrescriptionDto {
         if (dto.medicId != null) {
             links.medic = uriInfo.getBaseUriBuilder().path("medics").path(dto.medicId).build();
         }
-        if (prescription.getPrescriptionFiles() != null && !prescription.getPrescriptionFiles().isEmpty()) {
-            links.files = prescription.getPrescriptionFiles().stream()
-                    .map(file -> uriInfo.getBaseUriBuilder().path("files").path(file.getId().toString()).build())
-                    .collect(Collectors.toList());
-        }
+        links.files = uriInfo.getBaseUriBuilder().path("files")
+                .queryParam("prescriptionId", dto.id).build();
         links.requests = uriInfo.getBaseUriBuilder().path("prescription-requests")
                 .queryParam("oldPrescriptionId", dto.id)
                 .build();
@@ -71,7 +64,7 @@ public class PrescriptionDto {
         private URI appointment;
         private URI patient;
         private URI medic;
-        private List<URI> files;
+        private URI files;
         private URI requests;
     }
 }

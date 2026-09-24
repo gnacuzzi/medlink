@@ -39,10 +39,7 @@ public class ExamJpaDaoTest {
     private static final String UPDATED_DESCRIPTION = "Updated description";
     private static final String UPDATED_TYPE = "Updated Type";
 
-    private static final String BLOOD_TEST_TYPE = "LAB";
     private static final String INVALID_TYPE = "NonExistentType";
-
-    private static final String BLOOD_TEST_DESC = "Blood test request";
     private static final String TARGET_EXAM_DESC = "Blood test request";
 
     private JdbcTemplate jdbcTemplate;
@@ -453,22 +450,6 @@ public class ExamJpaDaoTest {
         assertEquals(medicId, createdExam.getMedic().getId());
         assertNotNull(createdExam.getAppointment());
         assertEquals(appointmentId, createdExam.getAppointment().getId());
-    }
-
-    @Rollback
-    @Test
-    public void testFindByAppointmentId(){
-        // 1. Precondiciones
-        UUID appointmentId1 = getAppointmentId();
-        // 2. Ejercitar la class under test
-        List<Exam> exams = examDao.findByAppointmentId(appointmentId1);
-
-        //3. Postcondiciones
-        assertNotNull(exams);
-        assertEquals(1, exams.size());
-        assertEquals(appointmentId1, exams.get(0).getAppointment().getId());
-        assertEquals(BLOOD_TEST_DESC, exams.get(0).getDescription());
-        assertEquals(BLOOD_TEST_TYPE, exams.get(0).getType());
     }
 
     @Rollback

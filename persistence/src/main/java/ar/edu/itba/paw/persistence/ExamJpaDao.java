@@ -1,13 +1,11 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.ExamDao;
-import ar.edu.itba.paw.interfaces.FileDao;
 import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.ExamStatus;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.persistence.utils.SqlLikeUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
@@ -22,43 +20,13 @@ public class ExamJpaDao implements ExamDao {
     @PersistenceContext
     private EntityManager em;
 
-    private final FileDao fileDao;
-
-    @Autowired
-    public ExamJpaDao(FileDao fileDao) {
-        this.fileDao = fileDao;
-    }
-
     @Override
     public Optional<Exam> findById(UUID id) {
         if (id == null) {
             return Optional.empty();
         }
 
-        Exam exam = em.find(Exam.class, id);
-        if (exam != null) {
-            if (exam.getOrderFolderId() != null) {
-                exam.setOrderFiles(fileDao.findByFolderId(exam.getOrderFolderId()));
-            }
-            if (exam.getResultFolderId() != null) {
-                exam.setResultFiles(fileDao.findByFolderId(exam.getResultFolderId()));
-            }
-        }
-
-        return Optional.ofNullable(exam);
-    }
-
-    @Override
-    public List<Exam> findByAppointmentId(UUID appointmentId) {
-        if (appointmentId == null) {
-            return List.of();
-        }
-
-        return em.createQuery(
-                        "SELECT e FROM Exam e WHERE e.appointment.id = :appointmentId ORDER BY e.createdAt DESC, e.id DESC",
-                        Exam.class)
-                .setParameter("appointmentId", appointmentId)
-                .getResultList();
+        return Optional.ofNullable(em.find(Exam.class, id));
     }
 
     @Override

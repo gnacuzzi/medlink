@@ -150,18 +150,6 @@ public class FileJpaDao implements FileDao {
     }
 
     @Override
-    public List<File> findByFolderId(UUID folderId) {
-        if (folderId == null) {
-            return List.of();
-        }
-        
-        TypedQuery<File> query = em.createQuery(
-            "SELECT f FROM File f WHERE f.folderId = :folderId ORDER BY f.createdAt ASC", File.class);
-        query.setParameter("folderId", folderId);
-        return query.getResultList();
-    }
-
-    @Override
     public boolean existsAnyInFolder(UUID folderId) {
         if (folderId == null) {
             return false;

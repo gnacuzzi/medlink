@@ -3,8 +3,8 @@ export interface ExamLinks {
   appointment?: string;
   patient?: string;
   medic?: string;
-  orderFiles?: string[];
-  resultFiles?: string[];
+  orderFiles: string;
+  resultFiles: string;
 }
 
 export interface Exam {

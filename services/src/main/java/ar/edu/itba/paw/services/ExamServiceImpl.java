@@ -88,19 +88,6 @@ public class ExamServiceImpl implements ExamService {
 
     @Transactional(readOnly = true)
     @Override
-    public List<Exam> findByAppointmentId(UUID appointmentId) {
-        LOGGER.info("Finding exams by appointmentId: {}", appointmentId);
-        if (appointmentId == null) {
-            throw new InvalidParameterException("Appointment id cannot be null");
-        }
-
-        List<Exam> exams = examDao.findByAppointmentId(appointmentId);
-        LOGGER.info("Found {} exams for appointmentId {}", exams.size(), appointmentId);
-        return exams;
-    }
-
-    @Transactional(readOnly = true)
-    @Override
     public PaginatedResult<Exam> findAll(final ExamFilter filter) {
         if (filter == null) {
             throw new InvalidParameterException("Exam filter cannot be null");

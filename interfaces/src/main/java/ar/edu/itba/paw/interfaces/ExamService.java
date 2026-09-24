@@ -15,8 +15,6 @@ public interface ExamService {
 
         Optional<Exam> findById(UUID id, AuthenticatedActor actor);
 
-        List<Exam> findByAppointmentId(UUID appointmentId);
-
         PaginatedResult<Exam> findAll(ExamFilter filter);
 
         PaginatedResult<Exam> findAll(ExamFilter filter, AuthenticatedActor actor);

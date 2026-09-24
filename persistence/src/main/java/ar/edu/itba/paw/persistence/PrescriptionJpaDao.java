@@ -1,11 +1,9 @@
 package ar.edu.itba.paw.persistence;
 
-import ar.edu.itba.paw.interfaces.FileDao;
 import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.PrescriptionDao;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Prescription;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
@@ -20,25 +18,13 @@ public class PrescriptionJpaDao implements PrescriptionDao {
     @PersistenceContext
     private EntityManager em;
 
-    private final FileDao fileDao;
-
-    @Autowired
-    public PrescriptionJpaDao(FileDao fileDao) {
-        this.fileDao = fileDao;
-    }
-
     @Override
     public Optional<Prescription> findById(UUID id) {
         if(id == null) {
             return Optional.empty();
         }
 
-        Prescription prescription = em.find(Prescription.class, id);
-        if(prescription != null) {
-            prescription.setPrescriptionFiles(fileDao.findByFolderId(prescription.getPrescriptionFolderId()));
-        }
-
-        return Optional.ofNullable(prescription);
+        return Optional.ofNullable(em.find(Prescription.class, id));
     }
 
     @Override

@@ -6,7 +6,7 @@ Repositorio auditado: `paw-2025b-09`, rama `dev`, commit `3718bc6`.
 
 ## Estado general
 
-El proyecto está avanzado y contiene una base correcta de API REST + SPA, pero todavía no está listo para entregar. La etapa 0 dejó el build y los tests en verde; la etapa 1 quedó parcialmente cerrada con autorización clínica, XSS, exposición de datos y uploads seguros resueltos. Los secretos continúan postergados por decisión del equipo y siguen pendientes las regresiones funcionales introducidas al retirar MVC/JSP.
+El proyecto está avanzado y contiene una base correcta de API REST + SPA, pero todavía no está listo para entregar. La etapa 0 dejó el build y los tests en verde; la etapa 1 quedó parcialmente cerrada con autorización clínica, XSS, exposición de datos y uploads seguros resueltos. La etapa 2 está en curso y ya cerró la paginación de colecciones crecientes. Los secretos continúan postergados por decisión del equipo y siguen pendientes las regresiones funcionales introducidas al retirar MVC/JSP.
 
 ## Por dónde seguir después del refactor de resources
 
@@ -20,7 +20,7 @@ Actualizar el estado y la fecha al cerrar cada etapa; conservar la evidencia y l
 | --- | --- | --- | --- |
 | 0. Estabilizar el refactor | Completa | 2026-09-21 | Continuar con etapa 1 |
 | 1. Seguridad | Parcialmente completa | 2026-09-23 | Secretos postergados por decisión del equipo |
-| 2. Datos y concurrencia | Pendiente | — | Paginación, duplicados y atomicidad |
+| 2. Datos y concurrencia | En curso | 2026-09-23 | Duplicados y atomicidad |
 | 3. Contrato HTTP y pruebas | Pendiente | — | Errores, tests del API y bloque P2 |
 | 4. Password reset y emails | Pendiente | — | Restaurar el flujo y corregir enlaces |
 | 5. Flujos funcionales | Pendiente | — | Completar recorridos médico-paciente |
@@ -59,7 +59,7 @@ Etapa 1 cerrada parcialmente el 2026-09-23: los puntos 2 a 5 están implementado
 
 ### Etapa 2 - Cerrar problemas graves de datos y concurrencia
 
-1. Completar **“Corregir todos los `findAll` sin paginación”**.
+1. [x] Completar **“Corregir todos los `findAll` sin paginación”**.
 2. Completar **“Evitar pedidos de estudio duplicados por doble click”**, incluyendo la garantía de backend; deshabilitar el botón por sí solo no alcanza.
 3. Verificar staging huérfano y atomicidad de archivos dentro de **“Limitar uploads”**.
 4. Terminar el punto pendiente de `ScheduleResource` únicamente cuando se implemente **“Permitir borrar intervalos parciales del calendario”**.
@@ -250,16 +250,18 @@ Verificado el 2026-09-22: la SPA muestra los valores mediante expresiones JSX, p
 
 #### Corregir todos los `findAll` sin paginación - marcado como error grave en TP2
 
-- [ ] Inventariar todos los métodos `findAll` de DAO, service y resources.
-- [ ] Evitar materializar colecciones completas antes de paginar en memoria.
-- [ ] Aplicar `LIMIT`/`OFFSET` o su equivalente JPA en la consulta a base de datos.
-- [ ] Ejecutar una consulta de conteo coherente para calcular `X-Total-Count` y links.
-- [ ] Aplicar límites seguros a `page` y `pageSize`.
-- [ ] Verificar que filtros y ordenamiento se apliquen antes de la paginación.
-- [ ] Revisar especialmente cualquier paginación manual de archivos o relaciones lazy.
-- [ ] Agregar tests con suficientes registros para detectar falsos positivos que no aparecen con datasets pequeños.
+- [x] Inventariar todos los métodos `findAll` de DAO, service y resources.
+- [x] Evitar materializar colecciones completas antes de paginar en memoria.
+- [x] Aplicar `LIMIT`/`OFFSET` o su equivalente JPA en la consulta a base de datos.
+- [x] Ejecutar una consulta de conteo coherente para calcular `X-Total-Count` y links.
+- [x] Aplicar límites seguros a `page` y `pageSize`.
+- [x] Verificar que filtros y ordenamiento se apliquen antes de la paginación.
+- [x] Revisar especialmente cualquier paginación manual de archivos o relaciones lazy.
+- [x] Agregar tests con suficientes registros para detectar falsos positivos que no aparecen con datasets pequeños.
 
 Criterio de cierre: ninguna colección potencialmente creciente se obtiene completa de la base para recién después recortarla en Java.
+
+Verificación del 2026-09-23: los commits `f293dfe3` y `87775d7a` ya habían migrado los listados principales de turnos, estudios, médicos, pacientes, recetas y solicitudes a `PaginatedResult`, con conteo, filtros, orden estable y `LIMIT`/`OFFSET` en base de datos. La revisión final retiró `FileDao.findByFolderId`, que todavía cargaba sin límite todos los archivos y sus contenidos al consultar el detalle de un estudio o receta; esos DTO ahora enlazan a `/files`, cuya colección pagina en base de datos. También se eliminó el listado legado y sin consumidores `ExamDao.findByAppointmentId`. Los listados de horarios y los rangos usados para calcular disponibilidad conservan límites naturales documentados. Las pruebas de persistencia recorren páginas sucesivas y combinaciones con filtros para las colecciones crecientes.
 
 # Seguir resolvienndo desde aca antes de volver a "Completar los headers de los emails" y los que siguen
 

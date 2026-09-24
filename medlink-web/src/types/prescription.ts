@@ -3,7 +3,7 @@ export interface PrescriptionLinks {
   appointment?: string;
   patient?: string;
   medic?: string;
-  files?: string[];
+  files: string;
   requests?: string;
 }
 
