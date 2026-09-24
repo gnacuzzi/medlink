@@ -4,6 +4,7 @@ import ar.edu.itba.paw.webapp.api.dto.ApiErrorDto;
 import ar.edu.itba.paw.webapp.api.dto.ApiFieldErrorDto;
 import ar.edu.itba.paw.webapp.api.exception.ApiValidationException;
 import ar.edu.itba.paw.model.exceptions.ConflictException;
+import ar.edu.itba.paw.model.exceptions.DataInconsistencyException;
 import ar.edu.itba.paw.model.exceptions.GenericRuntimeException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,9 +12,7 @@ import org.slf4j.LoggerFactory;
 import javax.validation.ConstraintViolationException;
 import javax.validation.Path;
 import javax.ws.rs.WebApplicationException;
-import javax.ws.rs.core.Context;
 import javax.ws.rs.core.Response;
-import javax.ws.rs.core.UriInfo;
 import javax.ws.rs.ext.ExceptionMapper;
 import javax.ws.rs.ext.Provider;
 import java.util.ArrayList;
@@ -24,13 +23,17 @@ public class ApiThrowableMapper implements ExceptionMapper<Throwable> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ApiThrowableMapper.class);
 
-    public static final String PROBLEM_JSON = "application/problem+json";
-
-    @Context
-    private UriInfo uriInfo;
+    public static final String PROBLEM_JSON = ApiProblemResponses.PROBLEM_JSON;
 
     @Override
     public Response toResponse(final Throwable exception) {
+        if (exception instanceof DataInconsistencyException) {
+            LOGGER.error("Internal API data inconsistency", exception);
+            return problem(ApiProblemResponses.body(
+                    500, null, null
+            ));
+        }
+
         if (exception instanceof ApiValidationException) {
             final ApiValidationException validationException = (ApiValidationException) exception;
             return problem(ApiErrorDto.of(
@@ -60,15 +63,15 @@ public class ApiThrowableMapper implements ExceptionMapper<Throwable> {
 
         if (exception instanceof GenericRuntimeException) {
             final GenericRuntimeException genericException = (GenericRuntimeException) exception;
+            final Response.Status status = Response.Status.fromStatusCode(genericException.getStatusCode());
             final Response response = problem(ApiErrorDto.of(
                     genericException.getStatusCode(),
-                    Response.Status.fromStatusCode(genericException.getStatusCode()).getReasonPhrase(),
-                    genericException.getMessage()
+                    status == null ? "HTTP Error" : status.getReasonPhrase(),
+                    ApiProblemResponses.safeDetail(genericException.getStatusCode(), genericException.getMessage())
             ));
             if (genericException.getStatusCode() == Response.Status.UNAUTHORIZED.getStatusCode()) {
                 return Response.fromResponse(response)
                         .header("WWW-Authenticate", "Bearer")
-                        .header("Cache-Control", "no-store")
                         .build();
             }
             return response;
@@ -92,18 +95,17 @@ public class ApiThrowableMapper implements ExceptionMapper<Throwable> {
         }
 
         if (exception instanceof WebApplicationException) {
-            final WebApplicationException webException = (WebApplicationException) exception;
-            final Response source = webException.getResponse();
-            if (source.hasEntity()) {
-                return source;
-            }
-
+            final Response source = ((WebApplicationException) exception).getResponse();
             final int status = source.getStatus();
-            return problem(ApiErrorDto.of(
+            final Response problem = problem(ApiErrorDto.of(
                     status,
                     source.getStatusInfo().getReasonPhrase(),
-                    status >= 500 ? "An unexpected error occurred." : null
+                    ApiProblemResponses.safeDetail(status, null)
             ));
+            final Response.ResponseBuilder builder = Response.fromResponse(problem);
+            copyHeader(source, builder, "Allow");
+            copyHeader(source, builder, "WWW-Authenticate");
+            return builder.build();
         }
 
         LOGGER.error("Unhandled API exception", exception);
@@ -113,15 +115,17 @@ public class ApiThrowableMapper implements ExceptionMapper<Throwable> {
     private Response problem(final ApiErrorDto body) {
         return Response.status(body.getStatus())
                 .type(PROBLEM_JSON)
-                .entity(body.withInstance(requestInstance()))
+                .header("Cache-Control", "no-store")
+                .entity(body)
                 .build();
     }
 
-    private String requestInstance() {
-        try {
-            return uriInfo == null ? null : uriInfo.getRequestUri().getPath();
-        } catch (RuntimeException e) {
-            return null;
+    private void copyHeader(final Response source,
+                            final Response.ResponseBuilder target,
+                            final String headerName) {
+        final String value = source.getHeaderString(headerName);
+        if (value != null) {
+            target.header(headerName, value);
         }
     }
 

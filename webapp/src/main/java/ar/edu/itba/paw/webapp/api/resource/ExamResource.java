@@ -11,6 +11,7 @@ import ar.edu.itba.paw.model.ExamStatus;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
+import ar.edu.itba.paw.webapp.api.provider.ApiProblemResponses;
 import ar.edu.itba.paw.webapp.api.dto.CreateExamDto;
 import ar.edu.itba.paw.webapp.api.dto.ExamDto;
 import ar.edu.itba.paw.webapp.api.dto.UpdateExamDto;
@@ -68,7 +69,7 @@ public class ExamResource {
                              @QueryParam("pageSize") @DefaultValue("10") final int pageSize) {
         final ExamFilter filter = buildFilter(appointmentId, patientId, medicId, type, status, page, pageSize);
         if (filter == null) {
-            return Response.status(Response.Status.BAD_REQUEST).build();
+            return ApiProblemResponses.response(400, "Invalid exam filters.", uriInfo);
         }
 
         final PaginatedResult<Exam> result = examService.findAll(filter, currentActor());
@@ -95,7 +96,7 @@ public class ExamResource {
                     @Context final Request request) {
         final Optional<Exam> examOpt = findExam(id, currentActor());
         if (!examOpt.isPresent()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            return ApiProblemResponses.response(404, "Exam not found.", uriInfo);
         }
         final EntityTag eTag = ApiCacheSupport.eTagOf(examOpt.get().getId(), examOpt.get().getUpdatedAt());
         final Response.ResponseBuilder notModified = ApiCacheSupport.preconditions(request, eTag);

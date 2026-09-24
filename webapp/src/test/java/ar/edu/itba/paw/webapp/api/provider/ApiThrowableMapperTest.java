@@ -2,11 +2,13 @@ package ar.edu.itba.paw.webapp.api.provider;
 
 import ar.edu.itba.paw.model.exceptions.ConflictException;
 import ar.edu.itba.paw.model.exceptions.InvalidCredentialsException;
+import ar.edu.itba.paw.model.exceptions.DataInconsistencyException;
 import ar.edu.itba.paw.webapp.api.dto.ApiErrorDto;
 import org.junit.Before;
 import org.junit.Test;
 
 import javax.ws.rs.core.Response;
+import javax.ws.rs.BadRequestException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -70,5 +72,26 @@ public class ApiThrowableMapperTest {
         assertEquals("Bearer", response.getHeaderString("WWW-Authenticate"));
         assertEquals("no-store", response.getHeaderString("Cache-Control"));
         assertEquals(ApiThrowableMapper.PROBLEM_JSON, response.getMediaType().toString());
+    }
+
+    @Test
+    public void testJaxRsErrorsDiscardForeignEntities() {
+        final Response response = mapper.toResponse(new BadRequestException(
+                Response.status(400).entity("Jersey internal detail").build()));
+
+        final ApiErrorDto error = (ApiErrorDto) response.getEntity();
+        assertEquals(400, response.getStatus());
+        assertEquals("The request is invalid.", error.getDetail());
+        assertEquals(ApiThrowableMapper.PROBLEM_JSON, response.getMediaType().toString());
+    }
+
+    @Test
+    public void testDataInconsistencyIsAnOpaqueServerError() {
+        final Response response = mapper.toResponse(
+                new DataInconsistencyException("Database relation is missing"));
+
+        final ApiErrorDto error = (ApiErrorDto) response.getEntity();
+        assertEquals(500, response.getStatus());
+        assertEquals("An unexpected error occurred.", error.getDetail());
     }
 }

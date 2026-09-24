@@ -9,6 +9,7 @@ import ar.edu.itba.paw.webapp.api.dto.CreateScheduleDto;
 import ar.edu.itba.paw.webapp.api.dto.CreateSchedulesDto;
 import ar.edu.itba.paw.webapp.api.dto.ScheduleDto;
 import ar.edu.itba.paw.webapp.api.dto.ScheduleRequestData;
+import ar.edu.itba.paw.webapp.api.provider.ApiProblemResponses;
 import org.springframework.stereotype.Controller;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -54,7 +55,7 @@ public class ScheduleResource {
     public Response getSchedules(@QueryParam("medicId") final String medicId) {
         final UUID medicUuid = parseUuidOrNull(medicId);
         if (medicUuid == null) {
-            return Response.status(Response.Status.BAD_REQUEST).build();
+            return ApiProblemResponses.response(400, "A valid medicId is required.", uriInfo);
         }
 
         final List<ScheduleDto> body = scheduleService.getMedicSchedules(medicUuid).stream()
@@ -72,7 +73,7 @@ public class ScheduleResource {
     public Response getSchedule(@PathParam("id") final String id) {
         final Optional<Schedule> scheduleOpt = findSchedule(id);
         if (!scheduleOpt.isPresent()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            return ApiProblemResponses.response(404, "Schedule not found.", uriInfo);
         }
         return Response.ok(ScheduleDto.fromSchedule(scheduleOpt.get(), uriInfo)).build();
     }
@@ -126,7 +127,7 @@ public class ScheduleResource {
     public Response deleteSchedule(@PathParam("id") final String id) {
         final UUID scheduleId = parseUuidOrNull(id);
         if (scheduleId == null) {
-            return Response.status(Response.Status.BAD_REQUEST).build();
+            return ApiProblemResponses.response(400, "Invalid schedule id.", uriInfo);
         }
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         final PawUserDetails principal = requirePrincipal(authentication);

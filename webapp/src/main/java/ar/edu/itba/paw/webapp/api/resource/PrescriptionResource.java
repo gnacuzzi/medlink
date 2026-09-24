@@ -5,6 +5,7 @@ import ar.edu.itba.paw.interfaces.CreatePrescriptionCommand;
 import ar.edu.itba.paw.webapp.api.VndMediaType;
 import ar.edu.itba.paw.interfaces.PrescriptionService;
 import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
+import ar.edu.itba.paw.webapp.api.provider.ApiProblemResponses;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Prescription;
 import ar.edu.itba.paw.model.PrescriptionFilter;
@@ -63,7 +64,7 @@ public class PrescriptionResource {
                                      @QueryParam("pageSize") @DefaultValue("10") final int pageSize) {
         final PrescriptionFilter filter = buildFilter(appointmentId, patientId, medicId, isBought, page, pageSize);
         if (filter == null) {
-            return Response.status(Response.Status.BAD_REQUEST).build();
+            return ApiProblemResponses.response(400, "Invalid prescription filters.", uriInfo);
         }
 
         final PaginatedResult<Prescription> result = prescriptionService.findAll(filter, currentActor());
@@ -90,7 +91,7 @@ public class PrescriptionResource {
                     @Context final Request request) {
         final Optional<Prescription> prescriptionOpt = findPrescription(id, currentActor());
         if (!prescriptionOpt.isPresent()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            return ApiProblemResponses.response(404, "Prescription not found.", uriInfo);
         }
         final EntityTag eTag = ApiCacheSupport.eTagOf(prescriptionOpt.get().getId(), prescriptionOpt.get().getUpdatedAt());
         final Response.ResponseBuilder notModified = ApiCacheSupport.preconditions(request, eTag);

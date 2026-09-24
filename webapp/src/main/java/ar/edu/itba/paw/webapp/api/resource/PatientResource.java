@@ -12,6 +12,7 @@ import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.PatientFilter;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
+import ar.edu.itba.paw.webapp.api.provider.ApiProblemResponses;
 import ar.edu.itba.paw.webapp.api.dto.CreatePatientDto;
 import ar.edu.itba.paw.webapp.api.dto.PatientDto;
 import ar.edu.itba.paw.webapp.api.dto.PatientSummaryDto;
@@ -76,7 +77,7 @@ public class PatientResource {
                                 @QueryParam("pageSize") @DefaultValue("10") final int pageSize) {
         final PatientFilter filter = buildFilter(medicId, affiliateNumber, idNumber, coverageName, page, pageSize);
         if (filter == null) {
-            return Response.status(Response.Status.BAD_REQUEST).build();
+            return ApiProblemResponses.response(400, "Invalid patient filters.", uriInfo);
         }
 
         final PaginatedResult<Patient> result = filter.getMedicId() == null
@@ -114,7 +115,7 @@ public class PatientResource {
         final Optional<Patient> patientOpt = findPatient(id);
 
         if (!patientOpt.isPresent()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            return ApiProblemResponses.response(404, "Patient not found.", uriInfo);
         }
 
         final boolean canViewSensitiveData = canViewSensitiveData(patientOpt.get().getId());

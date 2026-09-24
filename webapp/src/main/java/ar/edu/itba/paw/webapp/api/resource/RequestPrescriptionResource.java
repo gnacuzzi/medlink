@@ -13,6 +13,7 @@ import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.api.dto.CreateRequestPrescriptionDto;
 import ar.edu.itba.paw.webapp.api.dto.RequestPrescriptionDto;
 import ar.edu.itba.paw.webapp.api.dto.UpdateRequestPrescriptionDto;
+import ar.edu.itba.paw.webapp.api.provider.ApiProblemResponses;
 import javax.ws.rs.PATCH;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.springframework.stereotype.Controller;
@@ -65,7 +66,7 @@ public class RequestPrescriptionResource {
                                             @QueryParam("pageSize") @DefaultValue("10") final int pageSize) {
         final RequestPrescriptionFilter filter = buildFilter(patientId, medicId, oldPrescriptionId, status, page, pageSize);
         if (filter == null) {
-            return Response.status(Response.Status.BAD_REQUEST).build();
+            return ApiProblemResponses.response(400, "Invalid prescription request filters.", uriInfo);
         }
 
         final PaginatedResult<RequestPrescription> result = requestPrescriptionService.findAll(filter, currentActor());
@@ -91,7 +92,7 @@ public class RequestPrescriptionResource {
     public Response getPrescriptionRequest(@PathParam("id") final String id) {
         final Optional<RequestPrescription> requestOpt = findRequest(id, currentActor());
         if (!requestOpt.isPresent()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            return ApiProblemResponses.response(404, "Prescription request not found.", uriInfo);
         }
         return Response.ok(RequestPrescriptionDto.fromRequest(requestOpt.get(), uriInfo)).build();
     }

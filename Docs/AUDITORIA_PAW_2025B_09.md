@@ -20,8 +20,8 @@ Actualizar el estado y la fecha al cerrar cada etapa; conservar la evidencia y l
 | --- | --- | --- | --- |
 | 0. Estabilizar el refactor | Completa | 2026-09-21 | Continuar con etapa 1 |
 | 1. Seguridad | Parcialmente completa | 2026-09-23 | Secretos postergados por decisión del equipo |
-| 2. Datos y concurrencia | En curso | 2026-09-24 | Borrado de intervalos parciales del calendario |
-| 3. Contrato HTTP y pruebas | Pendiente | — | Errores, tests del API y bloque P2 |
+| 2. Datos y concurrencia | Parcialmente completa | 2026-09-24 | `ScheduleResource` postergado junto con el borrado parcial |
+| 3. Contrato HTTP y pruebas | En curso | 2026-09-24 | Tests del API y bloque P2 |
 | 4. Password reset y emails | Pendiente | — | Restaurar el flujo y corregir enlaces |
 | 5. Flujos funcionales | Pendiente | — | Completar recorridos médico-paciente |
 | 6. Build, base y despliegue | Pendiente | — | Migraciones y prueba en Tomcat |
@@ -62,15 +62,15 @@ Etapa 1 cerrada parcialmente el 2026-09-23: los puntos 2 a 5 están implementado
 1. [x] Completar **“Corregir todos los `findAll` sin paginación”**.
 2. [x] **Alcance reducido por decisión del equipo:** en **“Evitar pedidos de estudio duplicados por doble click”** se conserva únicamente la protección de usabilidad en frontend. La garantía adicional de backend queda descartada.
 3. [x] Verificar staging huérfano y atomicidad de archivos dentro de **“Limitar uploads”**.
-4. Terminar el punto pendiente de `ScheduleResource` únicamente cuando se implemente **“Permitir borrar intervalos parciales del calendario”**.
+4. **Postergado por decisión del equipo:** terminar el punto pendiente de `ScheduleResource` únicamente cuando se implemente **“Permitir borrar intervalos parciales del calendario”**.
 
 Criterio para avanzar: no se pagina en memoria una colección creciente, las operaciones repetidas no crean duplicados y las escrituras compuestas no dejan estado parcial.
 
-El punto 3 se cerró el 2026-09-24: los archivos temporales se consumen dentro de la misma transacción que crea o actualiza su estudio/receta y un proceso periódico elimina staging no asociado con más de 24 horas. No fue necesario modificar el esquema. La etapa permanece en curso por el punto 4; el punto 2 conserva el alcance de frontend aceptado por el equipo.
+El punto 3 se cerró el 2026-09-24: los archivos temporales se consumen dentro de la misma transacción que crea o actualiza su estudio/receta y un proceso periódico elimina staging no asociado con más de 24 horas. No fue necesario modificar el esquema. La etapa queda parcialmente completa: el punto 4 se retomará más adelante junto con el borrado parcial del calendario; el punto 2 conserva el alcance de frontend aceptado por el equipo.
 
 ### Etapa 3 - Fijar el contrato HTTP y automatizar su verificación
 
-1. Completar **“Uniformar todos los errores del API”**.
+1. [x] Completar **“Uniformar todos los errores del API”**.
 2. Completar **“Agregar tests del API y de seguridad”**.
 3. Terminar los puntos aplicables de **“P2 - Prioridad media: eliminar plumbing HTTP repetido”**: paginación, parámetros tipados, principal, validación declarativa, mappers y respuestas de colección.
 4. Completar **“Mantener y extender la cobertura de tests”**, **“Unificar helpers de validación de estado de base de datos”** y **“Volver a comprobar las correcciones de la primera entrega”**.
@@ -179,6 +179,8 @@ Fuente revisada: `Devolucin_TP2.pdf`. Cada observación de la devolución se con
 - [ ] Evitar que los cambios de SPA, calendario o agenda eliminen este comportamiento que fue evaluado positivamente.
 
 #### Permitir borrar intervalos parciales del calendario
+
+Postergado por decisión del equipo el 2026-09-24. Estas tareas se retomarán en conjunto con el punto pendiente de `ScheduleResource`; no forman parte del trabajo actual de la etapa 2.
 
 - [ ] Permitir que el médico elimine un subintervalo de disponibilidad sin borrar el intervalo completo.
 - [ ] Definir el comportamiento cuando se elimina una franja al comienzo, al final o en el medio de un intervalo.
@@ -426,7 +428,7 @@ Criterio de cierre: `FileResource` no navega grafos de entidades ni pagina colec
 - [x] Hacer que la eliminación verifique ownership y existencia dentro de una única operación de servicio.
 - [x] Crear en una única operación batch y transaccional todos los días seleccionados por el usuario, evitando altas parciales por múltiples requests.
 - [x] Mantener el contrato individual versionado de `POST /schedules` y agregar el alta batch como una operación aditiva para no romper clientes existentes.
-- [ ] Integrar en este diseño el futuro borrado parcial de intervalos y la división atómica en dos franjas.
+- [ ] Integrar en este diseño el futuro borrado parcial de intervalos y la división atómica en dos franjas. Postergado por decisión del equipo hasta implementar **“Permitir borrar intervalos parciales del calendario”**.
 - [x] Sustituir el bloque manual de validación por Bean Validation y validadores cruzados reutilizables.
 - [x] Mostrar juntos los errores de días, hora inicial y hora final junto a sus campos, y traducir el código estable de superposición en la SPA.
 - [x] Cubrir el alta batch, conflictos previos a la escritura, ownership de eliminación, adaptación HTTP y validación simultánea de campos; conservar además la cobertura existente de `ScheduleJpaDao`.
@@ -621,14 +623,25 @@ Verificado el 2026-09-23: las colecciones usan `PatientSummaryDto` y `MedicSumma
 
 ### 8. Uniformar todos los errores del API
 
-- [ ] Usar `application/problem+json` para todos los errores de `/api/*`.
-- [ ] Evitar respuestas manuales vacías como `Response.status(...).build()`.
-- [ ] Uniformar `type`, `title`, `status`, `detail`, `instance` y errores de campo.
-- [ ] Hacer que Spring Security produzca el mismo formato para 401 y 403.
-- [ ] Definir consistentemente 400 versus 422 para validación.
-- [ ] Evitar filtrar mensajes internos de excepciones.
+- [x] Usar `application/problem+json` para todos los errores de `/api/*`.
+- [x] Evitar respuestas manuales vacías como `Response.status(...).build()`.
+- [x] Uniformar `type`, `title`, `status`, `detail`, `instance` y errores de campo.
+- [x] Hacer que Spring Security produzca el mismo formato para 401 y 403.
+- [x] Definir consistentemente 400 versus 422 para validación.
+- [x] Evitar filtrar mensajes internos de excepciones.
 
 Criterio de cierre: el frontend debe poder procesar cualquier error API con un único contrato.
+
+Verificado el 2026-09-24: `ApiProblemResponses` centraliza el contrato RFC 7807 y
+`ApiProblemResponseFilter` normaliza también los errores generados por Jersey, incluidos
+404, 405, 406 y 415. Los resources dejaron de construir errores vacíos; Spring Security
+emite el mismo cuerpo para 401 y 403, con `WWW-Authenticate: Bearer` en 401. Se conserva
+400 para sintaxis, identificadores y filtros inválidos, y 422 para Bean Validation con la
+extensión `errors`. Las inconsistencias internas y las excepciones no controladas se
+registran en servidor y responden un detalle opaco. La suite completa del reactor y las
+64 pruebas de `webapp` terminaron en verde; también pasaron las 15 pruebas focalizadas del
+cliente HTTP y sus helpers de validación. Las pruebas nuevas cubren el contrato, Security,
+errores de framework y ausencia de filtrado de detalles internos.
 
 ### 9. Implementar migraciones productivas reproducibles
 

@@ -10,6 +10,7 @@ import ar.edu.itba.paw.model.AppointmentFilter;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
+import ar.edu.itba.paw.webapp.api.provider.ApiProblemResponses;
 import ar.edu.itba.paw.webapp.api.dto.AppointmentAvailabilityDayDto;
 import ar.edu.itba.paw.webapp.api.dto.AppointmentDto;
 import ar.edu.itba.paw.webapp.api.dto.CreateAppointmentDto;
@@ -71,7 +72,7 @@ public class AppointmentResource {
                                     @QueryParam("pageSize") @DefaultValue("10") final int pageSize) {
         final AppointmentFilter filter = buildFilter(medicId, patientId, from, to, status, descending, page, pageSize);
         if (filter == null) {
-            return Response.status(Response.Status.BAD_REQUEST).build();
+            return ApiProblemResponses.response(400, "Invalid appointment filters.", uriInfo);
         }
 
         final PaginatedResult<Appointment> result = appointmentService.findAll(filter, currentActor());
@@ -98,7 +99,7 @@ public class AppointmentResource {
                     @Context final Request request) {
         final Optional<Appointment> appointmentOpt = findAppointment(id, currentActor());
         if (!appointmentOpt.isPresent()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            return ApiProblemResponses.response(404, "Appointment not found.", uriInfo);
         }
         final EntityTag eTag = ApiCacheSupport.eTagOf(appointmentOpt.get().getId(), appointmentOpt.get().getUpdatedAt());
         final Response.ResponseBuilder notModified = ApiCacheSupport.preconditions(request, eTag);
@@ -123,7 +124,7 @@ public class AppointmentResource {
         final LocalDate startDate = parseDateOrNull(from);
 
         if (medicUuid == null || patientUuid == null || startDate == null || days < 1 || days > 30) {
-            return Response.status(Response.Status.BAD_REQUEST).build();
+            return ApiProblemResponses.response(400, "Invalid availability parameters.", uriInfo);
         }
 
         final List<AppointmentAvailabilityDayDto> body = appointmentService

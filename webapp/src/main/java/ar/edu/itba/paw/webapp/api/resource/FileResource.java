@@ -12,6 +12,7 @@ import ar.edu.itba.paw.model.exceptions.ForbiddenOperationException;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.api.dto.FileDto;
 import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
+import ar.edu.itba.paw.webapp.api.provider.ApiProblemResponses;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.glassfish.jersey.media.multipart.FormDataContentDisposition;
 import org.glassfish.jersey.media.multipart.FormDataParam;
@@ -70,7 +71,7 @@ public class FileResource {
         final PaginatedResult<File> result = findRequestedFiles(
                 examId, prescriptionId, role, PaginationConstants.safePage(page), safePageSize);
         if (result == null) {
-            return Response.status(Response.Status.BAD_REQUEST).build();
+            return ApiProblemResponses.response(400, "Invalid file filters.", uriInfo);
         }
         return fileCollectionResponse(result, examId, prescriptionId, role, safePageSize);
     }
@@ -131,7 +132,7 @@ public class FileResource {
         final Optional<File> fileOpt = findFile(id, currentActor());
 
         if (!fileOpt.isPresent()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            return ApiProblemResponses.response(404, "File not found.", uriInfo);
         }
 
         return Response.ok(FileDto.fromFile(fileOpt.get(), uriInfo)).build();
@@ -144,13 +145,13 @@ public class FileResource {
                                @FormDataParam("file") final FormDataContentDisposition fileDisposition) {
         if (fileStream == null || fileDisposition == null || fileDisposition.getFileName() == null
                 || fileDisposition.getFileName().trim().isEmpty()) {
-            return Response.status(Response.Status.BAD_REQUEST).build();
+            return ApiProblemResponses.response(400, "A non-empty file is required.", uriInfo);
         }
 
         try {
             final byte[] bytes = fileStream.readNBytes(FileService.MAX_UPLOAD_SIZE_BYTES + 1);
             if (bytes.length == 0) {
-                return Response.status(Response.Status.BAD_REQUEST).build();
+                return ApiProblemResponses.response(400, "A non-empty file is required.", uriInfo);
             }
             if (bytes.length > FileService.MAX_UPLOAD_SIZE_BYTES) {
                 throw new InvalidParameterException("File exceeds the 5 MB size limit");
@@ -176,7 +177,7 @@ public class FileResource {
         final Optional<File> fileOpt = findFile(id, currentActor());
 
         if (!fileOpt.isPresent()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            return ApiProblemResponses.response(404, "File not found.", uriInfo);
         }
 
         final File file = fileOpt.get();

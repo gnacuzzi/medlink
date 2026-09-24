@@ -11,6 +11,7 @@ import ar.edu.itba.paw.model.MedicFilter;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
+import ar.edu.itba.paw.webapp.api.provider.ApiProblemResponses;
 import ar.edu.itba.paw.webapp.api.dto.CreateMedicDto;
 import ar.edu.itba.paw.webapp.api.dto.MedicDto;
 import ar.edu.itba.paw.webapp.api.dto.MedicSummaryDto;
@@ -71,7 +72,7 @@ public class MedicResource {
                               @QueryParam("pageSize") @DefaultValue("10") final int pageSize) {
         final MedicFilter filter = buildFilter(patientId, specialty, licenseNumber, page, pageSize);
         if (filter == null) {
-            return Response.status(Response.Status.BAD_REQUEST).build();
+            return ApiProblemResponses.response(400, "Invalid medic filters.", uriInfo);
         }
 
         final PaginatedResult<Medic> result = filter.getPatientId() == null
@@ -107,7 +108,7 @@ public class MedicResource {
         final Optional<Medic> medicOpt = findMedic(id);
 
         if (!medicOpt.isPresent()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            return ApiProblemResponses.response(404, "Medic not found.", uriInfo);
         }
 
         final EntityTag eTag = ApiCacheSupport.eTagOf(medicOpt.get().getId(), medicOpt.get().getUpdatedAt());
