@@ -13,6 +13,7 @@ import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
 import ar.edu.itba.paw.webapp.api.dto.CreateMedicDto;
 import ar.edu.itba.paw.webapp.api.dto.MedicDto;
+import ar.edu.itba.paw.webapp.api.dto.MedicSummaryDto;
 import ar.edu.itba.paw.webapp.api.dto.MedicStatsDto;
 import ar.edu.itba.paw.webapp.api.dto.UpdateMedicDto;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
@@ -83,10 +84,10 @@ public class MedicResource {
                         filter.getPageSize()
                 );
 
-        final List<MedicDto> body = result.getItems().stream()
-                .map(medic -> MedicDto.fromMedic(medic, uriInfo))
+        final List<MedicSummaryDto> body = result.getItems().stream()
+                .map(medic -> MedicSummaryDto.fromMedic(medic, uriInfo))
                 .collect(Collectors.toList());
-        final GenericEntity<List<MedicDto>> entity = new GenericEntity<List<MedicDto>>(body) { };
+        final GenericEntity<List<MedicSummaryDto>> entity = new GenericEntity<List<MedicSummaryDto>>(body) { };
 
         final Response.ResponseBuilder responseBuilder = Response.ok(entity)
                 .header("X-Total-Count", result.getTotalItems());

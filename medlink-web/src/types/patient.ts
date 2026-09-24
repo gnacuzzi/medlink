@@ -20,3 +20,4 @@ export interface Patient {
   links: PatientLinks;
 }
 
+export type PatientSummary = Pick<Patient, "id" | "firstName" | "lastName" | "links">;

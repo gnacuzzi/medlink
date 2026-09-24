@@ -6,7 +6,7 @@ Repositorio auditado: `paw-2025b-09`, rama `dev`, commit `3718bc6`.
 
 ## Estado general
 
-El proyecto está avanzado y contiene una base correcta de API REST + SPA, pero todavía no está listo para entregar. La etapa 0 dejó el build y los tests en verde; en seguridad ya se corrigieron autorización clínica y XSS, mientras siguen pendientes los secretos postergados por el equipo y las regresiones funcionales introducidas al retirar MVC/JSP.
+El proyecto está avanzado y contiene una base correcta de API REST + SPA, pero todavía no está listo para entregar. La etapa 0 dejó el build y los tests en verde; en seguridad ya se corrigieron autorización clínica, XSS y exposición innecesaria de datos personales, mientras siguen pendientes los secretos postergados por el equipo y las regresiones funcionales introducidas al retirar MVC/JSP.
 
 ## Por dónde seguir después del refactor de resources
 
@@ -19,7 +19,7 @@ Actualizar el estado y la fecha al cerrar cada etapa; conservar la evidencia y l
 | Etapa | Estado | Última actualización | Próximo paso |
 | --- | --- | --- | --- |
 | 0. Estabilizar el refactor | Completa | 2026-09-21 | Continuar con etapa 1 |
-| 1. Seguridad | En curso | 2026-09-22 | Datos personales y uploads; secretos postergados por decisión del equipo |
+| 1. Seguridad | En curso | 2026-09-23 | Uploads; secretos postergados por decisión del equipo |
 | 2. Datos y concurrencia | Pendiente | — | Paginación, duplicados y atomicidad |
 | 3. Contrato HTTP y pruebas | Pendiente | — | Errores, tests del API y bloque P2 |
 | 4. Password reset y emails | Pendiente | — | Restaurar el flujo y corregir enlaces |
@@ -50,7 +50,7 @@ Hacer esta etapa inmediatamente después de obtener una baseline ejecutable; la 
 1. Completar **“Retirar y rotar todos los secretos publicados”**.
 2. [x] Completar **“Corregir la autorización de datos clínicos”** junto con sus pruebas negativas entre usuarios.
 3. [x] Completar **“Corregir XSS en cobertura y plan”** y extender la revisión a los demás campos libres indicados.
-4. Revisar **“Reducir la exposición de datos personales”**.
+4. [x] Revisar **“Reducir la exposición de datos personales”**.
 5. Completar las protecciones de **“Limitar uploads”** que afecten seguridad, especialmente tamaño, tipo real, nombre y autorización.
 
 Criterio para avanzar: no hay secretos utilizables en Git/WAR, no se puede acceder a información clínica ajena alterando UUIDs o filtros y ningún dato ingresado por usuarios se ejecuta como HTML/script.
@@ -592,12 +592,14 @@ Criterio de cierre: la suite debe detectar automáticamente los bypasses de auto
 
 ### 7. Reducir la exposición de datos personales
 
-- [ ] Crear representaciones distintas para colección y detalle si corresponde.
-- [ ] No exponer email, teléfono, documento, afiliación u otros datos privados en listados salvo necesidad funcional y autorización explícita.
-- [ ] Revisar `MedicDto` y `PatientDto` campo por campo.
-- [ ] Revisar que los DTOs de estudios, recetas y solicitudes no filtren información innecesaria.
+- [x] Crear representaciones distintas para colección y detalle si corresponde.
+- [x] No exponer email, teléfono, documento, afiliación u otros datos privados en listados salvo necesidad funcional y autorización explícita.
+- [x] Revisar `MedicDto` y `PatientDto` campo por campo.
+- [x] Revisar que los DTOs de estudios, recetas y solicitudes no filtren información innecesaria.
 
 Criterio de cierre: cada respuesta debe contener sólo los datos necesarios para ese caso de uso y para ese usuario.
+
+Verificado el 2026-09-23: las colecciones usan `PatientSummaryDto` y `MedicSummaryDto`, mientras los detalles autorizados conservan `PatientDto` y `MedicDto`. El resumen de pacientes sólo expone UUID, nombre, apellido y enlace propio; se retiraron email, teléfono, documento, fecha de nacimiento, cobertura y afiliación. Un médico sin relación asistencial previa puede abrir esa ficha mínima y crear el primer turno, pero no recibe datos personales, estudios, recetas, turnos anteriores ni estadísticas. Al existir un turno o estudio compartido, el mismo recurso entrega el detalle necesario para la atención. Las representaciones mínima y completa usan ETags distintos para que el navegador actualice la ficha inmediatamente después de crear la relación asistencial. El resumen profesional conserva matrícula, especialidad, consultorio, localidad, país, duración y precio necesarios para buscar y reservar, pero omite email, teléfono, dirección exacta y código postal. La SPA consume estas representaciones reducidas y dejó de mostrar datos privados en sus listados. Los DTOs clínicos se revisaron campo por campo: sus datos relacionan el caso clínico autorizado y se eliminaron los identificadores internos de carpetas de `ExamDto` y `PrescriptionDto`. Pruebas de DTO, resources y frontend verifican la forma reducida, la ausencia de campos sensibles y el flujo para crear el primer turno.
 
 ## P2 — Prioridad media
 

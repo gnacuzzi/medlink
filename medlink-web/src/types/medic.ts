@@ -23,3 +23,17 @@ export interface Medic {
   appointmentPrice: string | null;
   links: MedicLinks;
 }
+
+export interface MedicSummary {
+  id: string;
+  firstName: string;
+  lastName: string;
+  licenseNumber: string;
+  specialty: string;
+  name: string | null;
+  city: string;
+  country: string;
+  appointmentDurationMinutes: number | null;
+  appointmentPrice: string | null;
+  links: Pick<MedicLinks, "self" | "schedules">;
+}

@@ -21,8 +21,8 @@ import { listSchedules } from "@/src/lib/api/schedules";
 import { getApiFieldErrors, getApiFormMessage } from "@/src/lib/api/validation";
 import { pageFromSearchParams, pageSizeFromSearchParams, useUrlListState } from "@/src/lib/hooks/use-url-list-state";
 import type { AppointmentAvailabilityDay } from "@/src/types/appointment-availability";
-import type { Medic } from "@/src/types/medic";
-import type { Patient } from "@/src/types/patient";
+import type { Medic, MedicSummary } from "@/src/types/medic";
+import type { Patient, PatientSummary } from "@/src/types/patient";
 import type { Schedule } from "@/src/types/schedule";
 
 import { translateAppointmentFieldErrors } from "@/src/features/appointments/ui";
@@ -52,10 +52,10 @@ export function CreateAppointmentPage() {
   const { locale, t } = useI18n();
   const [currentMedic, setCurrentMedic] = useState<Medic | null>(null);
   const [currentPatient, setCurrentPatient] = useState<Patient | null>(null);
-  const [selectedMedic, setSelectedMedic] = useState<Medic | null>(null);
-  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
-  const [medics, setMedics] = useState<PaginatedCollection<Medic> | null>(null);
-  const [patients, setPatients] = useState<PaginatedCollection<Patient> | null>(null);
+  const [selectedMedic, setSelectedMedic] = useState<MedicSummary | null>(null);
+  const [selectedPatient, setSelectedPatient] = useState<PatientSummary | null>(null);
+  const [medics, setMedics] = useState<PaginatedCollection<MedicSummary> | null>(null);
+  const [patients, setPatients] = useState<PaginatedCollection<PatientSummary> | null>(null);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [availability, setAvailability] = useState<AppointmentAvailabilityDay[]>([]);
   const [selectedDate, setSelectedDate] = useState("");
@@ -304,14 +304,14 @@ export function CreateAppointmentPage() {
     setParams({ page: 1 });
   }
 
-  function handleSelectMedic(medic: Medic) {
+  function handleSelectMedic(medic: MedicSummary) {
     setSelectedMedic(medic);
     if (currentPatient) {
       setSelectedPatient(currentPatient);
     }
   }
 
-  function handleSelectPatient(patient: Patient) {
+  function handleSelectPatient(patient: PatientSummary) {
     setSelectedPatient(patient);
     if (currentMedic) {
       setSelectedMedic(currentMedic);
@@ -564,8 +564,8 @@ export function CreateAppointmentPage() {
                 <SelectableCard
                   key={patient.id}
                   actionLabel={t("appointmentForm.select")}
-                  description={`${patient.coverageName} ${patient.coveragePlan}`.trim()}
-                  meta={[patient.affiliateNumber, patient.idNumber].filter(Boolean)}
+                  description=""
+                  meta={[]}
                   title={`${patient.firstName} ${patient.lastName}`}
                   onSelect={() => handleSelectPatient(patient)}
                 />

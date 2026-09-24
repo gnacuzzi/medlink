@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.AuthenticatedActor;
 import ar.edu.itba.paw.interfaces.CreatePatientCommand;
 import ar.edu.itba.paw.interfaces.UpdatePatientCommand;
@@ -13,6 +14,7 @@ import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
 import ar.edu.itba.paw.webapp.api.dto.CreatePatientDto;
 import ar.edu.itba.paw.webapp.api.dto.PatientDto;
+import ar.edu.itba.paw.webapp.api.dto.PatientSummaryDto;
 import ar.edu.itba.paw.webapp.api.dto.PatientStatsDto;
 import ar.edu.itba.paw.webapp.api.dto.UpdatePatientDto;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
@@ -52,14 +54,17 @@ public class PatientResource {
 
     private final PatientService patientService;
     private final AppointmentService appointmentService;
+    private final ExamService examService;
 
     @Context
     private UriInfo uriInfo;
 
     public PatientResource(final PatientService patientService,
-                           final AppointmentService appointmentService) {
+                           final AppointmentService appointmentService,
+                           final ExamService examService) {
         this.patientService = patientService;
         this.appointmentService = appointmentService;
+        this.examService = examService;
     }
 
     @GET
@@ -86,10 +91,10 @@ public class PatientResource {
                         filter.getPageSize()
                 );
 
-        final List<PatientDto> body = result.getItems().stream()
-                .map(patient -> PatientDto.fromPatient(patient, uriInfo))
+        final List<PatientSummaryDto> body = result.getItems().stream()
+                .map(patient -> PatientSummaryDto.fromPatient(patient, uriInfo))
                 .collect(Collectors.toList());
-        final GenericEntity<List<PatientDto>> entity = new GenericEntity<List<PatientDto>>(body) { };
+        final GenericEntity<List<PatientSummaryDto>> entity = new GenericEntity<List<PatientSummaryDto>>(body) { };
 
         final Response.ResponseBuilder responseBuilder = Response.ok(entity)
                 .header("X-Total-Count", result.getTotalItems());
@@ -112,13 +117,19 @@ public class PatientResource {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
 
-        final EntityTag eTag = ApiCacheSupport.eTagOf(patientOpt.get().getId(), patientOpt.get().getUpdatedAt());
+        final boolean canViewSensitiveData = canViewSensitiveData(patientOpt.get().getId());
+        final EntityTag eTag = ApiCacheSupport.eTagOf(patientOpt.get().getId(), patientOpt.get().getUpdatedAt(),
+                canViewSensitiveData ? "detail" : "summary");
         final Response.ResponseBuilder notModified = ApiCacheSupport.preconditions(request, eTag);
         if (notModified != null) {
             return notModified.build();
         }
 
-        return Response.ok(PatientDto.fromPatient(patientOpt.get(), uriInfo))
+        final Object body = canViewSensitiveData
+                ? PatientDto.fromPatient(patientOpt.get(), uriInfo)
+                : PatientSummaryDto.fromPatient(patientOpt.get(), uriInfo);
+
+        return Response.ok(body)
                 .tag(eTag)
                 .cacheControl(ApiCacheSupport.revalidate())
                 .build();
@@ -166,6 +177,21 @@ public class PatientResource {
             return Optional.empty();
         }
         return patientService.findById(patientId);
+    }
+
+    private boolean canViewSensitiveData(final UUID patientId) {
+        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !(authentication.getPrincipal() instanceof PawUserDetails)) {
+            return false;
+        }
+
+        final PawUserDetails principal = (PawUserDetails) authentication.getPrincipal();
+        if (principal.isPatient()) {
+            return principal.getRoleId().equals(patientId);
+        }
+        return principal.isMedic()
+                && (appointmentService.hasAppointmentWithMedic(patientId, principal.getUsername())
+                || examService.hasExamWithMedic(patientId, principal.getUsername()));
     }
 
     private AuthenticatedActor currentActor() {

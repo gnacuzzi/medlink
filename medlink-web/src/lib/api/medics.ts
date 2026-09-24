@@ -1,5 +1,5 @@
 import { apiFetchResponse } from "@/src/lib/api/http";
-import type { Medic } from "@/src/types/medic";
+import type { MedicSummary } from "@/src/types/medic";
 
 export type MedicListFilters = {
   patientId?: string;
@@ -81,7 +81,7 @@ function toPaginatedCollection<T>(
   };
 }
 
-export async function listMedics(filters: MedicListFilters = {}): Promise<PaginatedCollection<Medic>> {
+export async function listMedics(filters: MedicListFilters = {}): Promise<PaginatedCollection<MedicSummary>> {
   const page = filters.page ?? 1;
   const pageSize = filters.pageSize ?? 10;
   const query = buildQuery({
@@ -92,6 +92,6 @@ export async function listMedics(filters: MedicListFilters = {}): Promise<Pagina
     pageSize,
   });
 
-  const response = await apiFetchResponse<Medic[]>(`/medics${query}`);
+  const response = await apiFetchResponse<MedicSummary[]>(`/medics${query}`);
   return toPaginatedCollection(response.data, response.headers, page, pageSize);
 }

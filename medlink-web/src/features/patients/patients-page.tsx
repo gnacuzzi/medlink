@@ -8,13 +8,13 @@ import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { PageSizeSelector } from "@/src/components/pagination/page-size-selector";
 import { getCurrentMedic } from "@/src/lib/api/resources";
 import { apiFetchResponse } from "@/src/lib/api/http";
-import type { Patient } from "@/src/types/patient";
+import type { PatientSummary } from "@/src/types/patient";
 
 import { EmptyState, PageStatusCard, SectionCard } from "@/src/features/prescriptions/ui";
 import { enumFromSearchParams, pageFromSearchParams, pageSizeFromSearchParams, useUrlListState, type PageSize } from "@/src/lib/hooks/use-url-list-state";
 
 type PaginatedPatients = {
-  items: Patient[];
+  items: PatientSummary[];
   totalCount: number;
   page: number;
   totalPages: number;
@@ -59,7 +59,7 @@ async function listPatients(medicId: string | undefined, page: number, pageSize:
     params.set("medicId", medicId);
   }
 
-  const response = await apiFetchResponse<Patient[]>(
+  const response = await apiFetchResponse<PatientSummary[]>(
     `/patients?${params.toString()}`,
   );
   const links = parseLinkHeader(response.headers.get("Link"));
@@ -100,7 +100,6 @@ export function PatientsPage() {
       return;
     }
 
-    const role = currentUser.role;
     const resourceHref = currentUser.links.resource;
     let cancelled = false;
 
@@ -192,12 +191,6 @@ export function PatientsPage() {
         {patients.items.map((patient) => (
           <SectionCard key={patient.id} title={`${patient.firstName} ${patient.lastName}`}>
             <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-              <div className="grid gap-3 text-sm text-slate-600 md:grid-cols-2">
-                <p>{t("patientsPage.age", { age: patient.age ?? "-" })}</p>
-                <p>{patient.email}</p>
-                <p>{patient.coverageName}</p>
-                <p>{patient.mobile}</p>
-              </div>
               <Link
                 className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
                 href={`/patients/detail?id=${patient.id}`}

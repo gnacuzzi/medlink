@@ -252,6 +252,11 @@ public class AccessChecks {
         return patientId != null && canAccessApiPatientResource(auth, patientId);
     }
 
+    public boolean canAccessApiPatientStatsByPath(Authentication auth, String requestUri) {
+        final UUID patientId = extractResourceId(requestUri, "stats");
+        return patientId != null && canAccessSensitivePatientData(auth, patientId);
+    }
+
     public boolean canAccessApiMedicResourceByPath(Authentication auth, String requestUri) {
         final UUID medicId = extractResourceId(requestUri, "stats");
         return medicId != null && canAccessApiMedicResource(auth, medicId);
@@ -514,13 +519,33 @@ public class AccessChecks {
             }
 
             if (hasRole(auth, "ROLE_MEDIC")) {
-                return appointmentService.hasAppointmentWithMedic(patientId, username)
-                        || examService.hasExamWithMedic(patientId, username);
+                return true;
             }
 
             return false;
         } catch (Exception e) {
             LOGGER.warn("Error while evaluating API patient access for patientId {}: {}", patientId, e.getMessage());
+            return false;
+        }
+    }
+
+    private boolean canAccessSensitivePatientData(Authentication auth, UUID patientId) {
+        try {
+            if (auth == null || !auth.isAuthenticated()) {
+                return false;
+            }
+
+            if (hasRole(auth, "ROLE_PATIENT")) {
+                return patientService.findByEmail(auth.getName())
+                        .map(patient -> patient.getId().equals(patientId))
+                        .orElse(false);
+            }
+
+            return hasRole(auth, "ROLE_MEDIC")
+                    && (appointmentService.hasAppointmentWithMedic(patientId, auth.getName())
+                    || examService.hasExamWithMedic(patientId, auth.getName()));
+        } catch (Exception e) {
+            LOGGER.warn("Error while evaluating sensitive patient access for patientId {}: {}", patientId, e.getMessage());
             return false;
         }
     }

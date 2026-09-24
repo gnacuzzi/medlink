@@ -741,6 +741,7 @@ export const esMessages: Messages = {
     newExam: "Nuevo estudio",
     newPrescription: "Nueva receta",
     newAppointment: "Nuevo turno",
+    limitedDescription: "Podés crear el primer turno para este paciente. Sus datos personales y clínicos estarán disponibles cuando exista una relación asistencial.",
     ageLabel: "Edad",
     mobile: "Teléfono",
     email: "Email",

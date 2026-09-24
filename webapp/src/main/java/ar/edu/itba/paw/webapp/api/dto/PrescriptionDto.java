@@ -22,7 +22,6 @@ public class PrescriptionDto {
     private String frequency;
     private String description;
     private Boolean bought;
-    private String prescriptionFolderId;
     private String createdAt;
     private String updatedAt;
     private Links links;
@@ -39,7 +38,6 @@ public class PrescriptionDto {
         dto.frequency = prescription.getFrequency();
         dto.description = prescription.getDescription();
         dto.bought = prescription.isBought();
-        dto.prescriptionFolderId = prescription.getPrescriptionFolderId() == null ? null : prescription.getPrescriptionFolderId().toString();
         dto.createdAt = prescription.getCreatedAt() == null ? null : prescription.getCreatedAt().toString();
         dto.updatedAt = prescription.getUpdatedAt() == null ? null : prescription.getUpdatedAt().toString();
 

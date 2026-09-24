@@ -8,7 +8,7 @@ import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { PageSizeSelector } from "@/src/components/pagination/page-size-selector";
 import { getCurrentPatient } from "@/src/lib/api/resources";
 import { listMedics } from "@/src/lib/api/medics";
-import type { Medic } from "@/src/types/medic";
+import type { MedicSummary } from "@/src/types/medic";
 
 import { PageStatusCard, SectionCard } from "@/src/features/prescriptions/ui";
 import { enumFromSearchParams, pageFromSearchParams, pageSizeFromSearchParams, useUrlListState } from "@/src/lib/hooks/use-url-list-state";
@@ -299,7 +299,7 @@ function MedicCard({
   medic,
   viewLabel,
 }: {
-  medic: Medic;
+  medic: MedicSummary;
   viewLabel: string;
 }) {
   return (
@@ -308,8 +308,8 @@ function MedicCard({
         <div className="grid gap-3 text-sm text-slate-600 md:grid-cols-2">
           <p>{medic.specialty}</p>
           <p>{medic.licenseNumber}</p>
-          <p>{medic.email}</p>
-          <p>{medic.mobile}</p>
+          <p>{medic.city}</p>
+          <p>{medic.name}</p>
         </div>
         <Link
           className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"

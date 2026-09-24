@@ -16,8 +16,6 @@ export interface Exam {
   type: string;
   resultResponse: string | null;
   status: string | null;
-  orderFolderId: string | null;
-  resultFolderId: string | null;
   createdAt: string | null;
   updatedAt: string | null;
   links: ExamLinks;

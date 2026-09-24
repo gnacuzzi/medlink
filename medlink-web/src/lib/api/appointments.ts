@@ -3,7 +3,7 @@ import { toApiPath } from "@/src/lib/api/resources";
 import type { AppointmentAvailabilityDay } from "@/src/types/appointment-availability";
 import type { Appointment } from "@/src/types/appointment";
 import type { Medic } from "@/src/types/medic";
-import type { Patient } from "@/src/types/patient";
+import type { Patient, PatientSummary } from "@/src/types/patient";
 
 export type AppointmentListFilters = {
   medicId?: string;
@@ -162,7 +162,7 @@ export function listAppointmentAvailability(
 
 export async function listPatients(
   filters: PatientListFilters = {},
-): Promise<PaginatedCollection<Patient>> {
+): Promise<PaginatedCollection<PatientSummary>> {
   const page = filters.page ?? 1;
   const pageSize = filters.pageSize ?? 10;
   const query = buildQuery({
@@ -174,7 +174,7 @@ export async function listPatients(
     pageSize,
   });
 
-  const response = await apiFetchResponse<Patient[]>(`/patients${query}`);
+  const response = await apiFetchResponse<PatientSummary[]>(`/patients${query}`);
   return toPaginatedCollection(response.data, response.headers, page, pageSize);
 }
 
@@ -183,7 +183,7 @@ export function getMedic(idOrHref: string): Promise<Medic> {
   return apiFetch<Medic>(path);
 }
 
-export function getPatient(idOrHref: string): Promise<Patient> {
+export function getPatient(idOrHref: string): Promise<Patient | PatientSummary> {
   const path = idOrHref.includes("/") ? toApiPath(idOrHref) : `/patients/${idOrHref}`;
-  return apiFetch<Patient>(path);
+  return apiFetch<Patient | PatientSummary>(path);
 }

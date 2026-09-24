@@ -12,7 +12,7 @@ import { uploadPrescriptionFile } from "@/src/lib/api/prescriptions";
 import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
 import type { Appointment } from "@/src/types/appointment";
 import type { Medic } from "@/src/types/medic";
-import type { Patient } from "@/src/types/patient";
+import type { PatientSummary } from "@/src/types/patient";
 
 import { FeedbackBanner, PageStatusCard, SectionCard, SecondaryLink, formatDateTime, formatFileSize } from "@/src/features/prescriptions/ui";
 
@@ -30,7 +30,7 @@ export function CreateExamPage() {
   const currentUser = useCurrentUser();
   const { locale, t } = useI18n();
   const [medic, setMedic] = useState<Medic | null>(null);
-  const [patients, setPatients] = useState<Patient[]>([]);
+  const [patients, setPatients] = useState<PatientSummary[]>([]);
   const [appointment, setAppointment] = useState<Appointment | null>(null);
   const [form, setForm] = useState<FormState>({
     patientId: searchParams.get("patientId") ?? "",

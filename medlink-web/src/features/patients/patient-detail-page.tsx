@@ -7,11 +7,10 @@ import { useCurrentUser } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { listAppointments } from "@/src/lib/api/appointments";
 import { listExams } from "@/src/lib/api/exams";
-import { getPatient } from "@/src/lib/api/prescriptions";
-import { listPrescriptions } from "@/src/lib/api/prescriptions";
+import { getPatientOverview, listPrescriptions } from "@/src/lib/api/prescriptions";
 import type { Appointment } from "@/src/types/appointment";
 import type { Exam } from "@/src/types/exam";
-import type { Patient } from "@/src/types/patient";
+import type { Patient, PatientSummary } from "@/src/types/patient";
 import type { Prescription } from "@/src/types/prescription";
 
 import { PageStatusCard, PrimaryLink, SectionCard, formatDateTime } from "@/src/features/prescriptions/ui";
@@ -19,7 +18,7 @@ import { PageStatusCard, PrimaryLink, SectionCard, formatDateTime } from "@/src/
 export function PatientDetailPage({ patientId }: { patientId: string }) {
   const currentUser = useCurrentUser();
   const { locale, t } = useI18n();
-  const [patient, setPatient] = useState<Patient | null>(null);
+  const [patient, setPatient] = useState<Patient | PatientSummary | null>(null);
   const [exams, setExams] = useState<Exam[]>([]);
   const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
@@ -37,8 +36,19 @@ export function PatientDetailPage({ patientId }: { patientId: string }) {
 
     async function load() {
       try {
-        const [nextPatient, examsResult, prescriptionsResult, appointmentsResult] = await Promise.all([
-          getPatient(patientId),
+        const nextPatient = await getPatientOverview(patientId);
+        if (!isPatientDetail(nextPatient)) {
+          if (!cancelled) {
+            setPatient(nextPatient);
+            setExams([]);
+            setPrescriptions([]);
+            setAppointments([]);
+            setErrorMessage(null);
+          }
+          return;
+        }
+
+        const [examsResult, prescriptionsResult, appointmentsResult] = await Promise.all([
           listExams({ patientId, page: 1, pageSize: 5 }),
           listPrescriptions({ patientId, page: 1, pageSize: 5 }),
           listAppointments({ patientId, page: 1, pageSize: 5 }),
@@ -83,6 +93,8 @@ export function PatientDetailPage({ patientId }: { patientId: string }) {
     );
   }
 
+  const hasSensitiveData = isPatientDetail(patient);
+
   return (
     <div className="grid gap-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -90,8 +102,12 @@ export function PatientDetailPage({ patientId }: { patientId: string }) {
           {t("patientDetail.back")}
         </Link>
         <div className="flex flex-wrap gap-2">
-          <PrimaryLink href={`/exams/new?patientId=${patient.id}`}>{t("patientDetail.newExam")}</PrimaryLink>
-          <PrimaryLink href={`/prescriptions/new?patientId=${patient.id}`}>{t("patientDetail.newPrescription")}</PrimaryLink>
+          {hasSensitiveData ? (
+            <>
+              <PrimaryLink href={`/exams/new?patientId=${patient.id}`}>{t("patientDetail.newExam")}</PrimaryLink>
+              <PrimaryLink href={`/prescriptions/new?patientId=${patient.id}`}>{t("patientDetail.newPrescription")}</PrimaryLink>
+            </>
+          ) : null}
           <Link
             className="inline-flex items-center justify-center rounded-xl bg-[#0d47a1] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#1565c0]"
             href={`/appointments/new?patientId=${patient.id}`}
@@ -102,77 +118,89 @@ export function PatientDetailPage({ patientId }: { patientId: string }) {
       </div>
 
       <SectionCard title={`${patient.firstName} ${patient.lastName}`}>
-        <div className="grid gap-4 md:grid-cols-2">
-          <InfoBlock label={t("patientDetail.ageLabel")} value={patient.age ? String(patient.age) : "-"} />
-          <InfoBlock label={t("patientDetail.mobile")} value={patient.mobile} />
-          <InfoBlock label={t("patientDetail.email")} value={patient.email} />
-          <InfoBlock label={t("patientDetail.coverage")} value={patient.coverageName} />
-          <InfoBlock label={t("patientDetail.plan")} value={patient.coveragePlan} />
-          <InfoBlock label={t("patientDetail.affiliateNumber")} value={patient.affiliateNumber} />
-        </div>
+        {hasSensitiveData ? (
+          <div className="grid gap-4 md:grid-cols-2">
+            <InfoBlock label={t("patientDetail.ageLabel")} value={patient.age ? String(patient.age) : "-"} />
+            <InfoBlock label={t("patientDetail.mobile")} value={patient.mobile} />
+            <InfoBlock label={t("patientDetail.email")} value={patient.email} />
+            <InfoBlock label={t("patientDetail.coverage")} value={patient.coverageName} />
+            <InfoBlock label={t("patientDetail.plan")} value={patient.coveragePlan} />
+            <InfoBlock label={t("patientDetail.affiliateNumber")} value={patient.affiliateNumber} />
+          </div>
+        ) : (
+          <p className="text-sm leading-7 text-slate-600">{t("patientDetail.limitedDescription")}</p>
+        )}
       </SectionCard>
 
-      <SectionCard title={t("patientDetail.examsTitle")}>
-        {exams.length === 0 ? (
-          <EmptyText>{t("patientDetail.emptyExams")}</EmptyText>
-        ) : (
-          <div className="grid gap-3">
-            {exams.map((exam) => (
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4" key={exam.id}>
-                <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900">{exam.type}</p>
-                    <p className="mt-1 text-sm text-slate-600">{exam.description}</p>
+      {hasSensitiveData ? (
+        <>
+          <SectionCard title={t("patientDetail.examsTitle")}>
+            {exams.length === 0 ? (
+              <EmptyText>{t("patientDetail.emptyExams")}</EmptyText>
+            ) : (
+              <div className="grid gap-3">
+                {exams.map((exam) => (
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4" key={exam.id}>
+                    <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+                      <div>
+                        <p className="text-sm font-semibold text-slate-900">{exam.type}</p>
+                        <p className="mt-1 text-sm text-slate-600">{exam.description}</p>
+                      </div>
+                      <Link className="text-sm font-medium text-[#0d47a1] hover:text-[#1565c0]" href={`/exams/detail?id=${exam.id}`}>
+                        {t("patientDetail.viewDetails")}
+                      </Link>
+                    </div>
                   </div>
-                  <Link className="text-sm font-medium text-[#0d47a1] hover:text-[#1565c0]" href={`/exams/detail?id=${exam.id}`}>
-                    {t("patientDetail.viewDetails")}
-                  </Link>
-                </div>
+                ))}
               </div>
-            ))}
-          </div>
-        )}
-      </SectionCard>
+            )}
+          </SectionCard>
 
-      <SectionCard title={t("patientDetail.prescriptionsTitle")}>
-        {prescriptions.length === 0 ? (
-          <EmptyText>{t("patientDetail.emptyPrescriptions")}</EmptyText>
-        ) : (
-          <div className="grid gap-3">
-            {prescriptions.map((prescription) => (
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4" key={prescription.id}>
-                <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900">{prescription.frequency}</p>
-                    <p className="mt-1 text-sm text-slate-600">{prescription.description}</p>
+          <SectionCard title={t("patientDetail.prescriptionsTitle")}>
+            {prescriptions.length === 0 ? (
+              <EmptyText>{t("patientDetail.emptyPrescriptions")}</EmptyText>
+            ) : (
+              <div className="grid gap-3">
+                {prescriptions.map((prescription) => (
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4" key={prescription.id}>
+                    <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+                      <div>
+                        <p className="text-sm font-semibold text-slate-900">{prescription.frequency}</p>
+                        <p className="mt-1 text-sm text-slate-600">{prescription.description}</p>
+                      </div>
+                      <Link className="text-sm font-medium text-[#0d47a1] hover:text-[#1565c0]" href={`/prescriptions/detail?id=${prescription.id}`}>
+                        {t("patientDetail.viewDetails")}
+                      </Link>
+                    </div>
                   </div>
-                  <Link className="text-sm font-medium text-[#0d47a1] hover:text-[#1565c0]" href={`/prescriptions/detail?id=${prescription.id}`}>
-                    {t("patientDetail.viewDetails")}
-                  </Link>
-                </div>
+                ))}
               </div>
-            ))}
-          </div>
-        )}
-      </SectionCard>
+            )}
+          </SectionCard>
 
-      <SectionCard title={t("patientDetail.appointmentsTitle")}>
-        {appointments.length === 0 ? (
-          <EmptyText>{t("patientDetail.emptyAppointments")}</EmptyText>
-        ) : (
-          <div className="grid gap-3">
-            {appointments.map((appointment) => (
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4" key={appointment.id}>
-                <p className="text-sm font-semibold text-slate-900">{formatDateTime(appointment.appointmentAt, locale)}</p>
-                <p className="mt-1 text-sm text-slate-600">{appointment.reason}</p>
-                <p className="mt-2 text-xs text-slate-500">{appointment.status ?? "-"}</p>
+          <SectionCard title={t("patientDetail.appointmentsTitle")}>
+            {appointments.length === 0 ? (
+              <EmptyText>{t("patientDetail.emptyAppointments")}</EmptyText>
+            ) : (
+              <div className="grid gap-3">
+                {appointments.map((appointment) => (
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4" key={appointment.id}>
+                    <p className="text-sm font-semibold text-slate-900">{formatDateTime(appointment.appointmentAt, locale)}</p>
+                    <p className="mt-1 text-sm text-slate-600">{appointment.reason}</p>
+                    <p className="mt-2 text-xs text-slate-500">{appointment.status ?? "-"}</p>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        )}
-      </SectionCard>
+            )}
+          </SectionCard>
+        </>
+      ) : null}
     </div>
   );
+}
+
+function isPatientDetail(patient: Patient | PatientSummary): patient is Patient {
+  return "email" in patient;
 }
 
 function InfoBlock({ label, value }: { label: string; value: string }) {

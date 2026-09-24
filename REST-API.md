@@ -324,16 +324,14 @@ Cuerpo: array de pacientes.
     "id": "b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
     "firstName": "Juan",
     "lastName": "Pérez",
-    "coverageName": "OSDE",
-    "coveragePlan": "310",
-    "affiliateNumber": "ABC123456",
     "links": {
-      "self": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
-      "appointments": "/appointments?patientId=b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc"
+      "self": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc"
     }
   }
 ]
 ```
+
+La colección usa una representación reducida. Los datos de contacto, documento, nacimiento, cobertura y afiliación sólo aparecen en el detalle cuando el usuario está autorizado.
 
 Headers de paginación:
 
@@ -351,9 +349,10 @@ Accept: application/json
 Authorization: Bearer {token}
 ```
 
-- 200: paciente
+- 200 con representación completa: paciente autenticado o médico con un turno/estudio compartido.
+- 200 con representación reducida: médico sin relación asistencial previa. Incluye identificador, nombre, apellido y enlace propio para permitir crear el primer turno.
 - 304: paciente no modificado si el request incluye una precondición de cache válida
-- 403: sin permisos para ver el paciente
+- 403: otro paciente o rol sin permisos
 - 404: no encontrado
 
 ### Crear paciente – `POST /patients`
@@ -530,6 +529,8 @@ Filtros típicos:
 - `specialty`
 - `licenseNumber`
 - `page`, `pageSize`
+
+La colección usa una representación profesional reducida: identificador, nombre, matrícula, especialidad, nombre de consultorio, localidad, país, duración, precio y enlaces para detalle y agenda. No incluye email, teléfono, dirección exacta ni código postal.
 
 ### Obtener medic – `GET /medics/{medicId}`
 

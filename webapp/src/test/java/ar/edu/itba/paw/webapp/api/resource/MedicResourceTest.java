@@ -4,7 +4,9 @@ import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.MedicStats;
+import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.webapp.api.dto.MedicDto;
+import ar.edu.itba.paw.webapp.api.dto.MedicSummaryDto;
 import ar.edu.itba.paw.webapp.api.dto.MedicStatsDto;
 import org.junit.Before;
 import org.junit.Test;
@@ -20,12 +22,14 @@ import javax.ws.rs.core.UriInfo;
 import java.lang.reflect.Field;
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertEquals;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
 
 @RunWith(MockitoJUnitRunner.class)
 public class MedicResourceTest {
@@ -85,5 +89,20 @@ public class MedicResourceTest {
         assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
         assertTrue(response.getEntity() instanceof MedicStatsDto);
         verify(medicService).getStats(MEDIC_ID);
+    }
+
+    @Test
+    public void getMedicsUsesTheReducedCollectionRepresentation() {
+        final Medic medic = org.mockito.Mockito.mock(Medic.class);
+        when(medic.getId()).thenReturn(MEDIC_ID);
+        when(medic.getFirstName()).thenReturn("Med");
+        when(medic.getLastName()).thenReturn("Ic");
+        when(medicService.findAll(any())).thenReturn(new PaginatedResult<>(List.of(medic), 1, 10, 1, 1));
+
+        final Response response = resource.getMedics(null, null, null, 1, 10);
+
+        final List<?> medics = (List<?>) response.getEntity();
+        assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
+        assertTrue(medics.get(0) instanceof MedicSummaryDto);
     }
 }

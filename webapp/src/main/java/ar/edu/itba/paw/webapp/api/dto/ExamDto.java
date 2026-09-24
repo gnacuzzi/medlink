@@ -23,8 +23,6 @@ public class ExamDto {
     private String type;
     private String resultResponse;
     private String status;
-    private String orderFolderId;
-    private String resultFolderId;
     private String createdAt;
     private String updatedAt;
     private Links links;
@@ -42,8 +40,6 @@ public class ExamDto {
         dto.type = exam.getType();
         dto.resultResponse = exam.getResultResponse();
         dto.status = exam.getStatus() == null ? null : exam.getStatus().name();
-        dto.orderFolderId = exam.getOrderFolderId() == null ? null : exam.getOrderFolderId().toString();
-        dto.resultFolderId = exam.getResultFolderId() == null ? null : exam.getResultFolderId().toString();
         dto.createdAt = exam.getCreatedAt() == null ? null : exam.getCreatedAt().toString();
         dto.updatedAt = exam.getUpdatedAt() == null ? null : exam.getUpdatedAt().toString();
 

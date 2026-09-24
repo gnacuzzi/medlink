@@ -25,7 +25,7 @@ vi.mock("@/src/components/i18n/i18n-provider", () => ({
 vi.mock("@/src/lib/api/appointments", () => ({ listAppointments: mocks.listAppointments }));
 vi.mock("@/src/lib/api/exams", () => ({ listExams: mocks.listExams }));
 vi.mock("@/src/lib/api/prescriptions", () => ({
-  getPatient: mocks.getPatient,
+  getPatientOverview: mocks.getPatient,
   listPrescriptions: mocks.listPrescriptions,
 }));
 
@@ -96,5 +96,27 @@ describe("PatientDetailPage stored XSS protection", () => {
     expect(container.querySelector("svg")).toBeNull();
     expect(container.querySelector("iframe")).toBeNull();
     expect(container.querySelector('a[href^="javascript:"]')).toBeNull();
+  });
+
+  it("lets an unrelated medic schedule the first appointment without exposing private data", async () => {
+    mocks.getPatient.mockResolvedValue({
+      id: "patient-id",
+      firstName: "New",
+      lastName: "Patient",
+      links: { self: "/api/patients/patient-id" },
+    });
+
+    render(<PatientDetailPage patientId="patient-id" />);
+
+    expect(await screen.findByText("New Patient")).toBeInTheDocument();
+    expect(screen.getByText("patientDetail.limitedDescription")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "patientDetail.newAppointment" })).toHaveAttribute(
+      "href",
+      "/appointments/new?patientId=patient-id",
+    );
+    expect(mocks.listExams).not.toHaveBeenCalled();
+    expect(mocks.listPrescriptions).not.toHaveBeenCalled();
+    expect(mocks.listAppointments).not.toHaveBeenCalled();
+    expect(screen.queryByText("patient@example.com")).not.toBeInTheDocument();
   });
 });

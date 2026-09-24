@@ -2,7 +2,7 @@ import { apiFetch, apiFetchBlob, apiFetchResponse } from "@/src/lib/api/http";
 import { getCurrentMedic, getCurrentPatient, getResourceByHref, toApiPath } from "@/src/lib/api/resources";
 import type { Appointment } from "@/src/types/appointment";
 import type { Medic } from "@/src/types/medic";
-import type { Patient } from "@/src/types/patient";
+import type { Patient, PatientSummary } from "@/src/types/patient";
 import type { Prescription } from "@/src/types/prescription";
 import type { StoredFile } from "@/src/types/file";
 
@@ -130,6 +130,11 @@ export function getPatient(idOrHref: string): Promise<Patient> {
   return apiFetch<Patient>(path);
 }
 
+export function getPatientOverview(idOrHref: string): Promise<Patient | PatientSummary> {
+  const path = idOrHref.includes("/") ? toApiPath(idOrHref) : `/patients/${idOrHref}`;
+  return apiFetch<Patient | PatientSummary>(path);
+}
+
 export function getMedic(idOrHref: string): Promise<Medic> {
   const path = idOrHref.includes("/") ? toApiPath(idOrHref) : `/medics/${idOrHref}`;
   return apiFetch<Medic>(path);
@@ -158,9 +163,9 @@ export async function createPrescription(payload: CreatePrescriptionPayload): Pr
   });
 }
 
-export async function listMedicPatients(medicId: string): Promise<Patient[]> {
+export async function listMedicPatients(medicId: string): Promise<PatientSummary[]> {
   const query = buildQuery({ medicId, page: 1, pageSize: 100 });
-  const response = await apiFetchResponse<Patient[]>(`/patients${query}`);
+  const response = await apiFetchResponse<PatientSummary[]>(`/patients${query}`);
   return response.data;
 }
 

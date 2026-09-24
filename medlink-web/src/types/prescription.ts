@@ -15,7 +15,6 @@ export interface Prescription {
   frequency: string;
   description: string;
   bought: boolean;
-  prescriptionFolderId: string | null;
   createdAt: string | null;
   updatedAt: string | null;
   links: PrescriptionLinks;

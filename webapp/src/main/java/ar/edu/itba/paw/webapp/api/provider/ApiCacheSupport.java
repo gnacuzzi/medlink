@@ -33,6 +33,11 @@ public final class ApiCacheSupport {
         return new EntityTag(sha256Hex(seed.getBytes(StandardCharsets.UTF_8)));
     }
 
+    public static EntityTag eTagOf(final UUID id, final LocalDateTime updatedAt, final String representation) {
+        final String seed = id + "|" + updatedAt + "|" + representation;
+        return new EntityTag(sha256Hex(seed.getBytes(StandardCharsets.UTF_8)));
+    }
+
     public static EntityTag eTagOf(final byte[] content) {
         return new EntityTag(sha256Hex(content == null ? new byte[0] : content));
     }

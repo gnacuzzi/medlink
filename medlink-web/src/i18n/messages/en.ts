@@ -741,6 +741,7 @@ export const enMessages: Messages = {
     newExam: "New exam",
     newPrescription: "New prescription",
     newAppointment: "New appointment",
+    limitedDescription: "You can schedule this patient's first appointment. Personal and clinical data becomes available once a care relationship exists.",
     ageLabel: "Age",
     mobile: "Phone",
     email: "Email",
