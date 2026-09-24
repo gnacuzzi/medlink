@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
@@ -42,6 +42,7 @@ export function CreateExamPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submissionLock = useRef(false);
 
   const appointmentId = searchParams.get("appointmentId") ?? "";
   const oversizedFiles = useMemo(() => selectedFiles.filter((file) => file.size > MAX_FILE_SIZE_BYTES), [selectedFiles]);
@@ -122,6 +123,7 @@ export function CreateExamPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submissionLock.current) return;
     setErrorMessage(null);
     setFieldErrors({});
 
@@ -139,6 +141,7 @@ export function CreateExamPage() {
       return;
     }
 
+    submissionLock.current = true;
     setIsSubmitting(true);
 
     try {
@@ -166,6 +169,7 @@ export function CreateExamPage() {
         setErrorMessage(form ?? getApiFormMessage(error, t, "examForm.saveError"));
       }
     } finally {
+      submissionLock.current = false;
       setIsSubmitting(false);
     }
   }

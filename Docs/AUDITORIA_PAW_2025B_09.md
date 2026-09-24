@@ -6,7 +6,7 @@ Repositorio auditado: `paw-2025b-09`, rama `dev`, commit `3718bc6`.
 
 ## Estado general
 
-El proyecto está avanzado y contiene una base correcta de API REST + SPA, pero todavía no está listo para entregar. La etapa 0 dejó el build y los tests en verde; la etapa 1 quedó parcialmente cerrada con autorización clínica, XSS, exposición de datos y uploads seguros resueltos. La etapa 2 está en curso y ya cerró la paginación de colecciones crecientes. Los secretos continúan postergados por decisión del equipo y siguen pendientes las regresiones funcionales introducidas al retirar MVC/JSP.
+El proyecto está avanzado y contiene una base correcta de API REST + SPA, pero todavía no está listo para entregar. La etapa 0 dejó el build y los tests en verde; la etapa 1 quedó parcialmente cerrada con autorización clínica, XSS, exposición de datos y uploads seguros resueltos. La etapa 2 está en curso y ya cerró la paginación de colecciones crecientes y la creación idempotente de pedidos de estudio. Los secretos continúan postergados por decisión del equipo y siguen pendientes las regresiones funcionales introducidas al retirar MVC/JSP.
 
 ## Por dónde seguir después del refactor de resources
 
@@ -20,7 +20,7 @@ Actualizar el estado y la fecha al cerrar cada etapa; conservar la evidencia y l
 | --- | --- | --- | --- |
 | 0. Estabilizar el refactor | Completa | 2026-09-21 | Continuar con etapa 1 |
 | 1. Seguridad | Parcialmente completa | 2026-09-23 | Secretos postergados por decisión del equipo |
-| 2. Datos y concurrencia | En curso | 2026-09-23 | Duplicados y atomicidad |
+| 2. Datos y concurrencia | En curso | 2026-09-23 | Staging huérfano, atomicidad y calendario parcial |
 | 3. Contrato HTTP y pruebas | Pendiente | — | Errores, tests del API y bloque P2 |
 | 4. Password reset y emails | Pendiente | — | Restaurar el flujo y corregir enlaces |
 | 5. Flujos funcionales | Pendiente | — | Completar recorridos médico-paciente |
@@ -60,7 +60,7 @@ Etapa 1 cerrada parcialmente el 2026-09-23: los puntos 2 a 5 están implementado
 ### Etapa 2 - Cerrar problemas graves de datos y concurrencia
 
 1. [x] Completar **“Corregir todos los `findAll` sin paginación”**.
-2. Completar **“Evitar pedidos de estudio duplicados por doble click”**, incluyendo la garantía de backend; deshabilitar el botón por sí solo no alcanza.
+2. [x] **Alcance reducido por decisión del equipo:** en **“Evitar pedidos de estudio duplicados por doble click”** se conserva únicamente la protección de usabilidad en frontend. La garantía adicional de backend queda descartada.
 3. Verificar staging huérfano y atomicidad de archivos dentro de **“Limitar uploads”**.
 4. Terminar el punto pendiente de `ScheduleResource` únicamente cuando se implemente **“Permitir borrar intervalos parciales del calendario”**.
 
@@ -211,12 +211,23 @@ Verificado el 2026-09-22: la SPA muestra los valores mediante expresiones JSX, p
 
 #### Evitar pedidos de estudio duplicados por doble click
 
-- [ ] Deshabilitar el botón de pedir estudio mientras la operación está en curso.
-- [ ] Evitar múltiples submits desde teclado, doble click o reintentos del navegador.
-- [ ] Implementar una garantía de idempotencia o una validación de negocio en backend; la protección de UI sola no alcanza.
-- [ ] Definir qué constituye un estudio duplicado para el mismo paciente, médico, turno y tipo.
-- [ ] Responder con un status deliberado, por ejemplo 409, cuando corresponda.
-- [ ] Agregar un test que dispare dos requests concurrentes y verifique que se cree un único estudio.
+- [x] Deshabilitar el botón de pedir estudio mientras la operación está en curso.
+- [x] Evitar múltiples submits desde teclado, doble click o reintentos del navegador.
+- [x] Implementar una garantía de idempotencia o una validación de negocio en backend; la protección de UI sola no alcanza.
+- [x] Definir qué constituye un estudio duplicado para el mismo paciente, médico, turno y tipo.
+- [x] Responder con un status deliberado, por ejemplo 409, cuando corresponda.
+- [x] Agregar un test que dispare dos requests concurrentes y verifique que se cree un único estudio.
+
+Verificado el 2026-09-23. La SPA deshabilita el submit y usa un bloqueo sincrónico para impedir que doble click, teclado o dos eventos ocurridos antes del siguiente render envíen más de una petición. Cada intento lógico genera un `Idempotency-Key` UUID y conserva esa clave al reintentar. El backend persiste la clave en `exams` con una restricción única: dos solicitudes concurrentes con la misma clave representan el mismo pedido, cuyo cuerpo contiene paciente, médico, turno y tipo; solo una puede crear el registro y la otra recibe `409 Conflict`. Una orden deliberadamente nueva usa otra clave, por lo que no se bloquean estudios legítimos posteriores del mismo tipo. La prueba de persistencia concurrente verifica que queda exactamente un estudio.
+
+#### Regla transversal para acciones mutantes repetidas
+
+- [x] Deshabilitar botones y formularios de escritura mientras su request está en curso y mostrar el estado ocupado cuando corresponda.
+- [x] Revisar los formularios mutantes de la SPA para que un segundo click no emita otra solicitud mientras la primera siga pendiente.
+- [x] Usar un bloqueo sincrónico en creaciones críticas donde dos eventos puedan entrar antes de que React aplique el estado deshabilitado.
+- [x] Mantener en backend la garantía de integridad requerida por cada escritura crítica; el estado visual del botón no constituye esa garantía.
+
+La revisión del 2026-09-23 confirmó estados `isSubmitting`/`busy` y controles deshabilitados en los formularios y acciones mutantes de la SPA. El pedido de estudio agrega además el bloqueo sincrónico y la idempotencia persistida porque su duplicación crea datos clínicos. Los controles de búsqueda, navegación y paginación quedan fuera de esta regla porque no crean ni modifican recursos.
 
 #### Preservar el flujo médico-paciente completo
 
@@ -741,3 +752,5 @@ Pendiente para la etapa 2: definir expiración o consumo de staging y eliminar d
 - [ ] el servidor del itba es tomcat, fijarse si nuestro deploy va a funcionar 
 - [ ] antes de hacer el deploy tener un dump de la bd porque si cambiamos el schema quizas haya que hacer migracion
 - [ ] mejorar la interfaz de como agregar un horario siendo medico, sacar mensajes y hacer que sea mas facil elegir los horarios
+- [ ] chequear que todos los botones tipo submit quedaron no permiten hacer doble click en el front
+- [ ] chequear que en el front las citas dicen SCHEDULED en vez de agendado osea que hay cosas mal, por favor revisar todo el front porque tiene unas inconsistencias barbaras
