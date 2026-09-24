@@ -12,6 +12,7 @@ import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.persistence.TypedQuery;
 import javax.persistence.Query;
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -176,6 +177,63 @@ public class FileJpaDao implements FileDao {
         file.setFolderId(folderId);
         em.persist(file);
         return file;
+    }
+
+    @Override
+    public boolean isStaged(final UUID id) {
+        if (id == null) {
+            return false;
+        }
+        final String sql = "SELECT COUNT(*) FROM folder_files f WHERE f.id = :id"
+                + " AND NOT EXISTS (SELECT 1 FROM exams e WHERE e.order_folder_id = f.folder_id"
+                + " OR e.result_folder_id = f.folder_id)"
+                + " AND NOT EXISTS (SELECT 1 FROM prescriptions p"
+                + " WHERE p.prescription_folder_id = f.folder_id)";
+        return ((Number) em.createNativeQuery(sql)
+                .setParameter("id", id)
+                .getSingleResult()).longValue() > 0;
+    }
+
+    @Override
+    public boolean deleteStaged(final UUID id) {
+        if (!isStaged(id)) {
+            return false;
+        }
+        final File file = em.find(File.class, id);
+        if (file == null) {
+            return false;
+        }
+
+        final UUID folderId = file.getFolderId();
+        em.remove(file);
+        em.flush();
+        em.createNativeQuery("DELETE FROM folders WHERE id = :folderId"
+                        + " AND NOT EXISTS (SELECT 1 FROM folder_files f WHERE f.folder_id = :folderId)"
+                        + " AND NOT EXISTS (SELECT 1 FROM exams e WHERE e.order_folder_id = :folderId"
+                        + " OR e.result_folder_id = :folderId)"
+                        + " AND NOT EXISTS (SELECT 1 FROM prescriptions p"
+                        + " WHERE p.prescription_folder_id = :folderId)")
+                .setParameter("folderId", folderId)
+                .executeUpdate();
+        return true;
+    }
+
+    @Override
+    public int deleteExpiredStaging(final LocalDateTime cutoff) {
+        if (cutoff == null) {
+            return 0;
+        }
+        final String expiredFolders = "SELECT fo.id FROM folders fo WHERE fo.created_at < :cutoff"
+                + " AND NOT EXISTS (SELECT 1 FROM exams e WHERE e.order_folder_id = fo.id"
+                + " OR e.result_folder_id = fo.id)"
+                + " AND NOT EXISTS (SELECT 1 FROM prescriptions p"
+                + " WHERE p.prescription_folder_id = fo.id)";
+        em.createNativeQuery("DELETE FROM folder_files WHERE folder_id IN (" + expiredFolders + ")")
+                .setParameter("cutoff", cutoff)
+                .executeUpdate();
+        return em.createNativeQuery("DELETE FROM folders WHERE id IN (" + expiredFolders + ")")
+                .setParameter("cutoff", cutoff)
+                .executeUpdate();
     }
 
     @Override

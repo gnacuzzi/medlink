@@ -20,6 +20,7 @@ import org.springframework.test.jdbc.JdbcTestUtils;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
+import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.List;
 import java.util.UUID;
@@ -119,6 +120,59 @@ public class FileJpaDaoTest {
         assertEquals(Integer.valueOf(0), countAfter);
         int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "folder_files", "id = '" + fileId.toString() + "'");
         assertEquals(0, deletedCount);
+    }
+
+    @Rollback
+    @Test
+    public void testIsStagedOnlyForFilesWithoutClinicalParent() {
+        final UUID stagedFolderId = insertTestFolder(jdbcTemplate);
+        final UUID stagedFileId = insertTestFile(jdbcTemplate, stagedFolderId, FILENAME, FILE_CONTENT);
+        final UUID attachedFolderId = insertTestFolder(jdbcTemplate);
+        final UUID attachedFileId = insertTestFile(jdbcTemplate, attachedFolderId, FILENAME, FILE_CONTENT);
+        insertExam(firstId("patients"), firstId("medics"), attachedFolderId, null);
+
+        assertTrue(fileDao.isStaged(stagedFileId));
+        assertFalse(fileDao.isStaged(attachedFileId));
+    }
+
+    @Rollback
+    @Test
+    public void testDeleteStagedRemovesFileAndEmptyFolder() {
+        final UUID folderId = insertTestFolder(jdbcTemplate);
+        final UUID fileId = insertTestFile(jdbcTemplate, folderId, FILENAME, FILE_CONTENT);
+
+        assertTrue(fileDao.deleteStaged(fileId));
+        em.flush();
+
+        assertEquals(0, JdbcTestUtils.countRowsInTableWhere(
+                jdbcTemplate, "folder_files", "id = '" + fileId + "'"));
+        assertEquals(0, JdbcTestUtils.countRowsInTableWhere(
+                jdbcTemplate, "folders", "id = '" + folderId + "'"));
+    }
+
+    @Rollback
+    @Test
+    public void testDeleteExpiredStagingKeepsRecentAndAttachedFolders() {
+        final UUID expiredFolderId = insertTestFolder(jdbcTemplate);
+        final UUID expiredFileId = insertTestFile(jdbcTemplate, expiredFolderId, FILENAME, FILE_CONTENT);
+        final UUID recentFolderId = insertTestFolder(jdbcTemplate);
+        final UUID recentFileId = insertTestFile(jdbcTemplate, recentFolderId, FILENAME, FILE_CONTENT);
+        final UUID attachedFolderId = insertTestFolder(jdbcTemplate);
+        final UUID attachedFileId = insertTestFile(jdbcTemplate, attachedFolderId, FILENAME, FILE_CONTENT);
+        insertExam(firstId("patients"), firstId("medics"), attachedFolderId, null);
+        final LocalDateTime cutoff = LocalDateTime.now().minusHours(24);
+        jdbcTemplate.update("UPDATE folders SET created_at = ? WHERE id IN (?, ?)",
+                cutoff.minusHours(1), expiredFolderId.toString(), attachedFolderId.toString());
+        jdbcTemplate.update("UPDATE folders SET created_at = ? WHERE id = ?",
+                cutoff.plusHours(1), recentFolderId.toString());
+
+        final int deletedFolders = fileDao.deleteExpiredStaging(cutoff);
+        em.flush();
+
+        assertEquals(1, deletedFolders);
+        assertFalse(fileDao.findById(expiredFileId).isPresent());
+        assertTrue(fileDao.findById(recentFileId).isPresent());
+        assertTrue(fileDao.findById(attachedFileId).isPresent());
     }
 
     @Rollback

@@ -197,7 +197,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
             requirePrescriptionRelationship(effectivePatientId, medic);
         }
 
-        return createResolved(
+        final Prescription created = createResolved(
                 effectivePatientId,
                 actorMedicId,
                 command.getDescription().trim(),
@@ -205,6 +205,8 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                 resolveCommandFiles(command.getFileIds()),
                 command.getAppointmentId()
         );
+        fileService.discardStagedFiles(command.getFileIds());
+        return created;
     }
 
     private void requirePrescriptionRelationship(final UUID patientId, final Medic medic) {

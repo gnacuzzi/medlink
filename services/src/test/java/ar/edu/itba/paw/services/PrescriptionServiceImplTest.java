@@ -131,6 +131,7 @@ public class PrescriptionServiceImplTest {
         // 3. Postcondiciones
 		assertSame(created, result);
 		assertEquals(List.of(persistedFile), result.getPrescriptionFiles());
+		verify(fileServiceMock).discardStagedFiles(List.of(stagedFileId));
 		verify(prescriptionDaoMock, never()).findById(created.getId());
 	}
 

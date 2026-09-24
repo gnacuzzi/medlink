@@ -134,6 +134,7 @@ public class RequestPrescriptionServiceImplTest {
         verify(prescriptionService).create(
                 eq(PATIENT_ID), eq(MEDIC_ID), eq("Description"), eq("Daily"), files.capture(), isNull());
         assertEquals("prescription.pdf", files.getValue().get(0).getFilename());
+        verify(fileService).discardStagedFiles(List.of(stagedFileId));
     }
 
     @Test

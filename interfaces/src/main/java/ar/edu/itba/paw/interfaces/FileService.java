@@ -31,5 +31,9 @@ public interface FileService {
 
     List<File> create(UUID folderId, List<File> files);
 
+    void discardStagedFiles(List<UUID> ids);
+
+    int cleanupExpiredStaging();
+
     void delete(UUID id);
 }

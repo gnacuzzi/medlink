@@ -5,6 +5,7 @@ import ar.edu.itba.paw.model.PaginatedResult;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.time.LocalDateTime;
 
 public interface FileDao {
     UUID createFolder();
@@ -28,6 +29,12 @@ public interface FileDao {
     boolean existsAnyInFolder(UUID folderId);
 
     File create(UUID folderId, String filename, byte[] fileContent);
+
+    boolean isStaged(UUID id);
+
+    boolean deleteStaged(UUID id);
+
+    int deleteExpiredStaging(LocalDateTime cutoff);
 
     void delete(UUID id);
 }

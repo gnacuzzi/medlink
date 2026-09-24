@@ -218,6 +218,7 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
         if (updated == null) {
             throw new DataInconsistencyException("Request disappeared while being approved");
         }
+        fileService.discardStagedFiles(command.getFileIds());
         return updated;
     }
 

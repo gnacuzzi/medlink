@@ -7,6 +7,7 @@ import ar.edu.itba.paw.interfaces.FileService;
 import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.exceptions.ExamNotFoundException;
+import ar.edu.itba.paw.model.exceptions.FileNotFoundException;
 import ar.edu.itba.paw.model.exceptions.ForbiddenOperationException;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.model.exceptions.PrescriptionNotFoundException;
@@ -14,12 +15,14 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.ArgumentCaptor;
 import org.mockito.junit.MockitoJUnitRunner;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.lang.reflect.Method;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -214,6 +217,62 @@ public class FileServiceImplTest {
         final File result = fileService.createStagedFile("report.docx", docx);
 
         assertSame(expected, result);
+    }
+
+    @Test
+    public void discardStagedFilesValidatesAllFilesBeforeDeletingThem() {
+        final UUID first = UUID.randomUUID();
+        final UUID second = UUID.randomUUID();
+        when(fileDao.isStaged(first)).thenReturn(true);
+        when(fileDao.isStaged(second)).thenReturn(true);
+        when(fileDao.deleteStaged(first)).thenReturn(true);
+        when(fileDao.deleteStaged(second)).thenReturn(true);
+
+        fileService.discardStagedFiles(List.of(first, second));
+
+        final org.mockito.InOrder order = inOrder(fileDao);
+        order.verify(fileDao).isStaged(first);
+        order.verify(fileDao).isStaged(second);
+        order.verify(fileDao).deleteStaged(first);
+        order.verify(fileDao).deleteStaged(second);
+    }
+
+    @Test
+    public void discardStagedFilesRejectsDuplicateIdsBeforeDeleting() {
+        final UUID id = UUID.randomUUID();
+
+        assertThrows(InvalidParameterException.class,
+                () -> fileService.discardStagedFiles(List.of(id, id)));
+
+        verify(fileDao, never()).deleteStaged(any());
+    }
+
+    @Test
+    public void discardStagedFilesDoesNotDeleteAnythingWhenValidationFails() {
+        final UUID valid = UUID.randomUUID();
+        final UUID missing = UUID.randomUUID();
+        when(fileDao.isStaged(valid)).thenReturn(true);
+        when(fileDao.isStaged(missing)).thenReturn(false);
+
+        assertThrows(FileNotFoundException.class,
+                () -> fileService.discardStagedFiles(List.of(valid, missing)));
+
+        verify(fileDao, never()).deleteStaged(any());
+    }
+
+    @Test
+    public void cleanupExpiredStagingUsesTwentyFourHourCutoff() {
+        when(fileDao.deleteExpiredStaging(any())).thenReturn(2);
+        final LocalDateTime before = LocalDateTime.now().minusHours(24).minusSeconds(1);
+
+        final int deleted = fileService.cleanupExpiredStaging();
+
+        final LocalDateTime after = LocalDateTime.now().minusHours(24).plusSeconds(1);
+        final ArgumentCaptor<LocalDateTime> cutoff = ArgumentCaptor.forClass(LocalDateTime.class);
+        verify(fileDao).deleteExpiredStaging(cutoff.capture());
+        assertEquals(2, deleted);
+        assertTrue(cutoff.getValue().isAfter(before));
+        assertTrue(cutoff.getValue().isBefore(after));
     }
 
     private byte[] validPdf() {

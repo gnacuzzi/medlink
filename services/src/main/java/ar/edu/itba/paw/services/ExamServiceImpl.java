@@ -360,7 +360,7 @@ public class ExamServiceImpl implements ExamService {
         }
 
         final List<File> orderFiles = resolveCommandFiles(command.getOrderFileIds());
-        return create(
+        final Exam created = create(
                 effectivePatientId,
                 actorMedicId,
                 command.getDescription().trim(),
@@ -368,6 +368,8 @@ public class ExamServiceImpl implements ExamService {
                 orderFiles,
                 command.getAppointmentId()
         );
+        fileService.discardStagedFiles(command.getOrderFileIds());
+        return created;
     }
 
     @Transactional
@@ -449,11 +451,13 @@ public class ExamServiceImpl implements ExamService {
         }
 
         final List<File> additions = new ArrayList<>();
+        final List<UUID> consumedStagedIds = new ArrayList<>();
         for (final UUID desiredId : desiredIds) {
             if (!existingIds.contains(desiredId)) {
                 final File staged = fileService.findById(desiredId)
                         .orElseThrow(() -> new FileNotFoundException("File not found with id: " + desiredId));
                 additions.add(new File(staged.getFilename(), staged.getFile()));
+                consumedStagedIds.add(desiredId);
             }
         }
 
@@ -462,6 +466,7 @@ public class ExamServiceImpl implements ExamService {
                 throw new DataInconsistencyException("Exam has no result folder");
             }
             fileService.create(exam.getResultFolderId(), additions);
+            fileService.discardStagedFiles(consumedStagedIds);
         }
 
         examDao.updateStatus(exam.getId(), desiredIds.isEmpty()

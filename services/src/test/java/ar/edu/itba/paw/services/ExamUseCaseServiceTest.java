@@ -124,6 +124,7 @@ public class ExamUseCaseServiceTest {
         final ArgumentCaptor<List<File>> files = ArgumentCaptor.forClass(List.class);
         verify(fileService).create(eq(resultFolderId), files.capture());
         assertEquals("result.pdf", files.getValue().get(0).getFilename());
+        verify(fileService).discardStagedFiles(List.of(stagedFileId));
         verify(examDao).updateStatus(examId, ExamStatus.PENDING_DOCTOR);
         assertNotNull(ExamServiceImpl.class
                 .getMethod("update", UpdateExamCommand.class, AuthenticatedActor.class)

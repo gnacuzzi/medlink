@@ -6,7 +6,7 @@ Repositorio auditado: `paw-2025b-09`, rama `dev`, commit `3718bc6`.
 
 ## Estado general
 
-El proyecto está avanzado y contiene una base correcta de API REST + SPA, pero todavía no está listo para entregar. La etapa 0 dejó el build y los tests en verde; la etapa 1 quedó parcialmente cerrada con autorización clínica, XSS, exposición de datos y uploads seguros resueltos. La etapa 2 está en curso y ya cerró la paginación de colecciones crecientes y la creación idempotente de pedidos de estudio. Los secretos continúan postergados por decisión del equipo y siguen pendientes las regresiones funcionales introducidas al retirar MVC/JSP.
+El proyecto está avanzado y contiene una base correcta de API REST + SPA, pero todavía no está listo para entregar. La etapa 0 dejó el build y los tests en verde; la etapa 1 quedó parcialmente cerrada con autorización clínica, XSS, exposición de datos y uploads seguros resueltos. La etapa 2 está en curso y ya cerró la paginación de colecciones crecientes y el ciclo de vida transaccional del staging de archivos. Los secretos continúan postergados por decisión del equipo y siguen pendientes las regresiones funcionales introducidas al retirar MVC/JSP.
 
 ## Por dónde seguir después del refactor de resources
 
@@ -20,7 +20,7 @@ Actualizar el estado y la fecha al cerrar cada etapa; conservar la evidencia y l
 | --- | --- | --- | --- |
 | 0. Estabilizar el refactor | Completa | 2026-09-21 | Continuar con etapa 1 |
 | 1. Seguridad | Parcialmente completa | 2026-09-23 | Secretos postergados por decisión del equipo |
-| 2. Datos y concurrencia | En curso | 2026-09-23 | Staging huérfano, atomicidad y calendario parcial |
+| 2. Datos y concurrencia | En curso | 2026-09-24 | Borrado de intervalos parciales del calendario |
 | 3. Contrato HTTP y pruebas | Pendiente | — | Errores, tests del API y bloque P2 |
 | 4. Password reset y emails | Pendiente | — | Restaurar el flujo y corregir enlaces |
 | 5. Flujos funcionales | Pendiente | — | Completar recorridos médico-paciente |
@@ -61,10 +61,12 @@ Etapa 1 cerrada parcialmente el 2026-09-23: los puntos 2 a 5 están implementado
 
 1. [x] Completar **“Corregir todos los `findAll` sin paginación”**.
 2. [x] **Alcance reducido por decisión del equipo:** en **“Evitar pedidos de estudio duplicados por doble click”** se conserva únicamente la protección de usabilidad en frontend. La garantía adicional de backend queda descartada.
-3. Verificar staging huérfano y atomicidad de archivos dentro de **“Limitar uploads”**.
+3. [x] Verificar staging huérfano y atomicidad de archivos dentro de **“Limitar uploads”**.
 4. Terminar el punto pendiente de `ScheduleResource` únicamente cuando se implemente **“Permitir borrar intervalos parciales del calendario”**.
 
 Criterio para avanzar: no se pagina en memoria una colección creciente, las operaciones repetidas no crean duplicados y las escrituras compuestas no dejan estado parcial.
+
+El punto 3 se cerró el 2026-09-24: los archivos temporales se consumen dentro de la misma transacción que crea o actualiza su estudio/receta y un proceso periódico elimina staging no asociado con más de 24 horas. No fue necesario modificar el esquema. La etapa permanece en curso por el punto 4; el punto 2 conserva el alcance de frontend aceptado por el equipo.
 
 ### Etapa 3 - Fijar el contrato HTTP y automatizar su verificación
 
@@ -212,22 +214,21 @@ Verificado el 2026-09-22: la SPA muestra los valores mediante expresiones JSX, p
 #### Evitar pedidos de estudio duplicados por doble click
 
 - [x] Deshabilitar el botón de pedir estudio mientras la operación está en curso.
-- [x] Evitar múltiples submits desde teclado, doble click o reintentos del navegador.
-- [x] Implementar una garantía de idempotencia o una validación de negocio en backend; la protección de UI sola no alcanza.
-- [x] Definir qué constituye un estudio duplicado para el mismo paciente, médico, turno y tipo.
-- [x] Responder con un status deliberado, por ejemplo 409, cuando corresponda.
-- [x] Agregar un test que dispare dos requests concurrentes y verifique que se cree un único estudio.
+- [x] Evitar múltiples submits desde teclado o doble click en la SPA.
+- [ ] ~~Implementar una garantía de idempotencia o una validación de negocio en backend; la protección de UI sola no alcanza.~~ Descartado por decisión del equipo.
+- [ ] ~~Definir qué constituye un estudio duplicado para el mismo paciente, médico, turno y tipo.~~ Fuera del alcance elegido.
+- [ ] ~~Responder con un status deliberado, por ejemplo 409, cuando corresponda.~~ Fuera del alcance elegido.
+- [ ] ~~Agregar un test que dispare dos requests concurrentes y verifique que se cree un único estudio.~~ Fuera del alcance elegido.
 
-Verificado el 2026-09-23. La SPA deshabilita el submit y usa un bloqueo sincrónico para impedir que doble click, teclado o dos eventos ocurridos antes del siguiente render envíen más de una petición. Cada intento lógico genera un `Idempotency-Key` UUID y conserva esa clave al reintentar. El backend persiste la clave en `exams` con una restricción única: dos solicitudes concurrentes con la misma clave representan el mismo pedido, cuyo cuerpo contiene paciente, médico, turno y tipo; solo una puede crear el registro y la otra recibe `409 Conflict`. Una orden deliberadamente nueva usa otra clave, por lo que no se bloquean estudios legítimos posteriores del mismo tipo. La prueba de persistencia concurrente verifica que queda exactamente un estudio.
+Decisión registrada el 2026-09-23. Este punto se trata como un detalle de usabilidad: la SPA deshabilita el submit durante la operación y usa un bloqueo sincrónico para impedir que dos eventos entren antes del siguiente render. No se agrega idempotencia, validación de duplicados, respuesta `409`, migración ni restricción de base para este caso.
 
 #### Regla transversal para acciones mutantes repetidas
 
 - [x] Deshabilitar botones y formularios de escritura mientras su request está en curso y mostrar el estado ocupado cuando corresponda.
 - [x] Revisar los formularios mutantes de la SPA para que un segundo click no emita otra solicitud mientras la primera siga pendiente.
 - [x] Usar un bloqueo sincrónico en creaciones críticas donde dos eventos puedan entrar antes de que React aplique el estado deshabilitado.
-- [x] Mantener en backend la garantía de integridad requerida por cada escritura crítica; el estado visual del botón no constituye esa garantía.
 
-La revisión del 2026-09-23 confirmó estados `isSubmitting`/`busy` y controles deshabilitados en los formularios y acciones mutantes de la SPA. El pedido de estudio agrega además el bloqueo sincrónico y la idempotencia persistida porque su duplicación crea datos clínicos. Los controles de búsqueda, navegación y paginación quedan fuera de esta regla porque no crean ni modifican recursos.
+La revisión del 2026-09-23 confirmó estados `isSubmitting`/`busy` y controles deshabilitados en los formularios y acciones mutantes de la SPA. El pedido de estudio agrega además el bloqueo sincrónico. Esta regla tiene alcance de frontend y usabilidad. Los controles de búsqueda, navegación y paginación quedan fuera porque no crean ni modifican recursos.
 
 #### Preservar el flujo médico-paciente completo
 
@@ -676,7 +677,7 @@ Criterio de cierre: `mvn clean package` debe instalar dependencias, ejecutar tes
 - [x] Establecer tamaño máximo de archivo antes de cargarlo completamente en memoria.
 - [x] Validar tipos de archivo permitidos mediante contenido, no sólo extensión/nombre.
 - [x] Sanitizar nombres usados en `Content-Disposition`.
-- [ ] Evitar carpetas y archivos de staging huérfanos.
+- [x] Evitar carpetas y archivos de staging huérfanos.
 - [x] Agregar tests de archivos vacíos, grandes, inválidos y no autorizados.
 
 Protecciones de seguridad verificadas el 2026-09-23:
@@ -687,7 +688,14 @@ Protecciones de seguridad verificadas el 2026-09-23:
 - `WebAuthConfig` limita el upload a pacientes y médicos. Las consultas y descargas siguen autorizándose contra el examen o receta padre, tanto en Spring Security como en servicio y persistence.
 - Las pruebas cubren tamaño excesivo, contenido disfrazado, ZIP genérico renombrado a DOCX, sanitización, nombre de descarga y accesos a archivos clínicos por usuarios no autorizados.
 
-Pendiente para la etapa 2: definir expiración o consumo de staging y eliminar de forma segura carpetas temporales que nunca se asociaron.
+Ciclo de vida y atomicidad verificados el 2026-09-24:
+
+- Cada upload se guarda inicialmente en una carpeta de staging independiente.
+- Al crear un estudio, cargar sus resultados, crear una receta o aprobar una renovación, el archivo temporal se copia al folder clínico y el archivo y folder de staging se eliminan dentro de la misma transacción. Un error en cualquier paso revierte el conjunto.
+- `FileService` rechaza IDs repetidos y comprueba que todos los archivos sigan siendo staging antes de eliminar alguno.
+- Una tarea horaria elimina archivos y carpetas temporales con más de 24 horas únicamente cuando ningún estudio ni receta referencia su folder.
+- Las pruebas de persistence verifican consumo, expiración y conservación de folders recientes o asociados; las pruebas de servicio verifican validación previa y el umbral de 24 horas.
+- La solución reutiliza `created_at` y las relaciones existentes, sin cambios en `schema.sql`.
 
 ### 14. Terminar cobertura frontend y limpieza
 
