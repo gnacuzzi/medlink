@@ -3,6 +3,7 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.interfaces.AuthenticatedActor;
 import ar.edu.itba.paw.interfaces.FileCollectionRole;
 import ar.edu.itba.paw.interfaces.FileDao;
+import ar.edu.itba.paw.interfaces.FileService;
 import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.exceptions.ExamNotFoundException;
@@ -17,9 +18,13 @@ import org.mockito.junit.MockitoJUnitRunner;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.lang.reflect.Method;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.*;
@@ -143,7 +148,7 @@ public class FileServiceImplTest {
     @Test
     public void createStagedFileCreatesFolderAndFileAsOneUseCase() {
         final UUID folderId = UUID.randomUUID();
-        final byte[] pdf = "%PDF-1.7 content".getBytes();
+        final byte[] pdf = validPdf();
         final File expected = new File("report_.pdf", pdf);
         when(fileDao.createFolder()).thenReturn(folderId);
         when(fileDao.create(folderId, "report_.pdf", pdf)).thenReturn(expected);
@@ -167,7 +172,7 @@ public class FileServiceImplTest {
     @Test
     public void createStagedFileHasSingleTransactionalBoundaryEvenWhenFileInsertFails() throws Exception {
         final UUID folderId = UUID.randomUUID();
-        final byte[] png = new byte[]{(byte) 0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a};
+        final byte[] png = validPng();
         when(fileDao.createFolder()).thenReturn(folderId);
         when(fileDao.create(folderId, "scan.png", png)).thenThrow(new IllegalStateException("insert failed"));
 
@@ -176,5 +181,61 @@ public class FileServiceImplTest {
         final Method method = FileServiceImpl.class
                 .getMethod("createStagedFile", String.class, byte[].class);
         assertNotNull(method.getAnnotation(Transactional.class));
+    }
+
+    @Test
+    public void createStagedFileRejectsOversizedContentBeforeCreatingFolder() {
+        final byte[] oversized = new byte[FileService.MAX_UPLOAD_SIZE_BYTES + 1];
+
+        assertThrows(InvalidParameterException.class,
+                () -> fileService.createStagedFile("large.pdf", oversized));
+
+        verify(fileDao, never()).createFolder();
+    }
+
+    @Test
+    public void createStagedFileRejectsGenericZipRenamedAsDocx() {
+        final byte[] genericZip = new byte[]{'P', 'K', 3, 4, 0, 0, 0, 0};
+
+        assertThrows(InvalidParameterException.class,
+                () -> fileService.createStagedFile("fake.docx", genericZip));
+
+        verify(fileDao, never()).createFolder();
+    }
+
+    @Test
+    public void createStagedFileAcceptsWordOpenXmlPackage() throws IOException {
+        final UUID folderId = UUID.randomUUID();
+        final byte[] docx = validDocx();
+        final File expected = new File("report.docx", docx);
+        when(fileDao.createFolder()).thenReturn(folderId);
+        when(fileDao.create(folderId, "report.docx", docx)).thenReturn(expected);
+
+        final File result = fileService.createStagedFile("report.docx", docx);
+
+        assertSame(expected, result);
+    }
+
+    private byte[] validPdf() {
+        return "%PDF-1.7\ncontent\n%%EOF".getBytes();
+    }
+
+    private byte[] validPng() {
+        return new byte[]{
+                (byte) 0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a,
+                0, 0, 0, 0, 'I', 'E', 'N', 'D', (byte) 0xae, 0x42, 0x60, (byte) 0x82
+        };
+    }
+
+    private byte[] validDocx() throws IOException {
+        final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
+            for (final String name : List.of("[Content_Types].xml", "_rels/.rels", "word/document.xml")) {
+                zip.putNextEntry(new ZipEntry(name));
+                zip.write("<xml/>".getBytes());
+                zip.closeEntry();
+            }
+        }
+        return bytes.toByteArray();
     }
 }

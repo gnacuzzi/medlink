@@ -6,7 +6,7 @@ Repositorio auditado: `paw-2025b-09`, rama `dev`, commit `3718bc6`.
 
 ## Estado general
 
-El proyecto está avanzado y contiene una base correcta de API REST + SPA, pero todavía no está listo para entregar. La etapa 0 dejó el build y los tests en verde; en seguridad ya se corrigieron autorización clínica, XSS y exposición innecesaria de datos personales, mientras siguen pendientes los secretos postergados por el equipo y las regresiones funcionales introducidas al retirar MVC/JSP.
+El proyecto está avanzado y contiene una base correcta de API REST + SPA, pero todavía no está listo para entregar. La etapa 0 dejó el build y los tests en verde; la etapa 1 quedó parcialmente cerrada con autorización clínica, XSS, exposición de datos y uploads seguros resueltos. Los secretos continúan postergados por decisión del equipo y siguen pendientes las regresiones funcionales introducidas al retirar MVC/JSP.
 
 ## Por dónde seguir después del refactor de resources
 
@@ -19,7 +19,7 @@ Actualizar el estado y la fecha al cerrar cada etapa; conservar la evidencia y l
 | Etapa | Estado | Última actualización | Próximo paso |
 | --- | --- | --- | --- |
 | 0. Estabilizar el refactor | Completa | 2026-09-21 | Continuar con etapa 1 |
-| 1. Seguridad | En curso | 2026-09-23 | Uploads; secretos postergados por decisión del equipo |
+| 1. Seguridad | Parcialmente completa | 2026-09-23 | Secretos postergados por decisión del equipo |
 | 2. Datos y concurrencia | Pendiente | — | Paginación, duplicados y atomicidad |
 | 3. Contrato HTTP y pruebas | Pendiente | — | Errores, tests del API y bloque P2 |
 | 4. Password reset y emails | Pendiente | — | Restaurar el flujo y corregir enlaces |
@@ -51,9 +51,11 @@ Hacer esta etapa inmediatamente después de obtener una baseline ejecutable; la 
 2. [x] Completar **“Corregir la autorización de datos clínicos”** junto con sus pruebas negativas entre usuarios.
 3. [x] Completar **“Corregir XSS en cobertura y plan”** y extender la revisión a los demás campos libres indicados.
 4. [x] Revisar **“Reducir la exposición de datos personales”**.
-5. Completar las protecciones de **“Limitar uploads”** que afecten seguridad, especialmente tamaño, tipo real, nombre y autorización.
+5. [x] Completar las protecciones de **“Limitar uploads”** que afecten seguridad, especialmente tamaño, tipo real, nombre y autorización.
 
 Criterio para avanzar: no hay secretos utilizables en Git/WAR, no se puede acceder a información clínica ajena alterando UUIDs o filtros y ningún dato ingresado por usuarios se ejecuta como HTML/script.
+
+Etapa 1 cerrada parcialmente el 2026-09-23: los puntos 2 a 5 están implementados y verificados. El punto 1, retiro y rotación de secretos, permanece pendiente por decisión del equipo; por ese motivo todavía no se cumple el criterio integral de cierre de la etapa. La limpieza periódica de staging huérfano se conserva en la etapa 2 como problema de ciclo de vida y atomicidad.
 
 ### Etapa 2 - Cerrar problemas graves de datos y concurrencia
 
@@ -658,11 +660,21 @@ Criterio de cierre: `mvn clean package` debe instalar dependencias, ejecutar tes
 
 ### 13. Limitar uploads
 
-- [ ] Establecer tamaño máximo de archivo antes de cargarlo completamente en memoria.
-- [ ] Validar tipos de archivo permitidos mediante contenido, no sólo extensión/nombre.
-- [ ] Sanitizar nombres usados en `Content-Disposition`.
+- [x] Establecer tamaño máximo de archivo antes de cargarlo completamente en memoria.
+- [x] Validar tipos de archivo permitidos mediante contenido, no sólo extensión/nombre.
+- [x] Sanitizar nombres usados en `Content-Disposition`.
 - [ ] Evitar carpetas y archivos de staging huérfanos.
-- [ ] Agregar tests de archivos vacíos, grandes, inválidos y no autorizados.
+- [x] Agregar tests de archivos vacíos, grandes, inválidos y no autorizados.
+
+Protecciones de seguridad verificadas el 2026-09-23:
+
+- El resource lee como máximo 5 MB más un byte y rechaza el exceso antes de crear carpetas o archivos.
+- `FileUploadPolicy` centraliza la limpieza del nombre y valida PDF, JPEG, PNG, DOC y DOCX por estructura y firmas reales. DOCX exige las entradas propias de Word y limita cantidad de entradas y expansión para evitar ZIP bombs.
+- Las descargas calculan `Content-Type` con contenido validado, emiten `X-Content-Type-Options: nosniff` y construyen `Content-Disposition` con fallback seguro y `filename*` UTF-8.
+- `WebAuthConfig` limita el upload a pacientes y médicos. Las consultas y descargas siguen autorizándose contra el examen o receta padre, tanto en Spring Security como en servicio y persistence.
+- Las pruebas cubren tamaño excesivo, contenido disfrazado, ZIP genérico renombrado a DOCX, sanitización, nombre de descarga y accesos a archivos clínicos por usuarios no autorizados.
+
+Pendiente para la etapa 2: definir expiración o consumo de staging y eliminar de forma segura carpetas temporales que nunca se asociaron.
 
 ### 14. Terminar cobertura frontend y limpieza
 

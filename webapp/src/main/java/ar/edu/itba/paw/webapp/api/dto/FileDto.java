@@ -1,13 +1,13 @@
 package ar.edu.itba.paw.webapp.api.dto;
 
 import ar.edu.itba.paw.model.File;
+import ar.edu.itba.paw.interfaces.FileUploadPolicy;
 
 import javax.xml.bind.annotation.XmlAccessType;
 import javax.xml.bind.annotation.XmlAccessorType;
 import javax.xml.bind.annotation.XmlRootElement;
 import javax.ws.rs.core.UriInfo;
 import java.net.URI;
-import java.net.URLConnection;
 
 @XmlRootElement
 @XmlAccessorType(XmlAccessType.FIELD)
@@ -27,7 +27,7 @@ public class FileDto {
 
         dto.id = file.getId().toString();
         dto.filename = file.getFilename();
-        dto.contentType = detectContentType(file.getFilename());
+        dto.contentType = FileUploadPolicy.contentType(file.getFilename(), file.getFile());
         dto.sizeBytes = file.getFile() == null ? 0 : file.getFile().length;
 
         final URI selfUri = uriInfo.getBaseUriBuilder().path("files").path(file.getId().toString()).build();
@@ -41,13 +41,6 @@ public class FileDto {
 
         dto.links = links;
         return dto;
-    }
-
-    private static String detectContentType(final String filename) {
-        final String contentType = URLConnection.guessContentTypeFromName(filename);
-        return contentType == null || contentType.isBlank()
-                ? "application/octet-stream"
-                : contentType;
     }
 
     public String getId() {

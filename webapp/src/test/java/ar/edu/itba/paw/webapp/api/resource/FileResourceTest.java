@@ -19,8 +19,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-import javax.servlet.ServletContext;
 import javax.ws.rs.core.Response;
+import javax.ws.rs.core.Request;
 import javax.ws.rs.core.UriBuilder;
 import javax.ws.rs.core.UriInfo;
 import java.io.ByteArrayInputStream;
@@ -42,15 +42,15 @@ public class FileResourceTest {
     @Mock
     private FileService fileService;
     @Mock
-    private ServletContext servletContext;
-    @Mock
     private UriInfo uriInfo;
+    @Mock
+    private Request request;
 
     private FileResource resource;
 
     @Before
     public void setUp() throws Exception {
-        resource = new FileResource(fileService, servletContext);
+        resource = new FileResource(fileService);
         final Field uriInfoField = FileResource.class.getDeclaredField("uriInfo");
         uriInfoField.setAccessible(true);
         uriInfoField.set(resource, uriInfo);
@@ -112,7 +112,7 @@ public class FileResourceTest {
 
     @Test
     public void createFileDelegatesValidatedBytesToAtomicServiceOperation() {
-        final byte[] pdf = "%PDF-1.7 content".getBytes();
+        final byte[] pdf = validPdf();
         final FormDataContentDisposition disposition = mock(FormDataContentDisposition.class);
         when(disposition.getFileName()).thenReturn("report.pdf");
         final File created = storedFile("report.pdf", pdf);
@@ -123,6 +123,18 @@ public class FileResourceTest {
         assertEquals(Response.Status.CREATED.getStatusCode(), response.getStatus());
         verify(fileService).createStagedFile("report.pdf", pdf);
         verify(fileService, never()).createFolder();
+    }
+
+    @Test
+    public void createFileRejectsOversizedStreamBeforeCallingService() {
+        final byte[] oversized = new byte[FileService.MAX_UPLOAD_SIZE_BYTES + 1];
+        final FormDataContentDisposition disposition = mock(FormDataContentDisposition.class);
+        when(disposition.getFileName()).thenReturn("large.pdf");
+
+        assertThrows(InvalidParameterException.class,
+                () -> resource.createFile(new ByteArrayInputStream(oversized), disposition));
+
+        verify(fileService, never()).createStagedFile(anyString(), any());
     }
 
     @Test
@@ -155,7 +167,27 @@ public class FileResourceTest {
         verifyZeroInteractions(fileService);
     }
 
+    @Test
+    public void getFileContentUsesSafeDispositionAndVerifiedContentType() {
+        final File file = storedFile("résumé\r\n\".pdf", validPdf());
+        when(fileService.findById(eq(file.getId()), any())).thenReturn(java.util.Optional.of(file));
+
+        final Response response = resource.getFileContent(file.getId().toString(), true, request);
+
+        assertEquals("application/pdf", response.getMediaType().toString());
+        assertEquals("nosniff", response.getHeaderString("X-Content-Type-Options"));
+        final String disposition = response.getHeaderString("Content-Disposition");
+        assertTrue(disposition.startsWith("attachment; filename=\""));
+        assertTrue(disposition.contains("filename*=UTF-8''"));
+        assertFalse(disposition.contains("\r"));
+        assertFalse(disposition.contains("\n"));
+    }
+
     private File storedFile(final String filename, final byte[] bytes) {
         return new File(UUID.randomUUID(), UUID.randomUUID(), filename, bytes, null, null);
+    }
+
+    private byte[] validPdf() {
+        return "%PDF-1.7\ncontent\n%%EOF".getBytes();
     }
 }

@@ -84,7 +84,7 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
                 .regexMatchers(HttpMethod.GET, "/api/exams/[0-9a-fA-F\\-]{36}").access("@accessChecks.canSeeExamByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
                 .regexMatchers(HttpMethod.GET, "/api/files/[0-9a-fA-F\\-]{36}").access("@accessChecks.canAccessFileByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
                 .regexMatchers(HttpMethod.GET, "/api/files/[0-9a-fA-F\\-]{36}/content").access("@accessChecks.canAccessFileByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/', request.getRequestURI().lastIndexOf('/') - 1) + 1, request.getRequestURI().lastIndexOf('/')))")
-                .antMatchers(HttpMethod.POST, "/api/files").authenticated()
+                .antMatchers(HttpMethod.POST, "/api/files").hasAnyRole("PATIENT", "MEDIC")
                 .regexMatchers(HttpMethod.GET, "/api/prescriptions/[0-9a-fA-F\\-]{36}").access("@accessChecks.canAccessPrescriptionByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
                 .regexMatchers(HttpMethod.GET, "/api/prescription-requests/[0-9a-fA-F\\-]{36}").access("@accessChecks.canAccessRequestPrescriptionByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")
                 .regexMatchers(HttpMethod.GET, "/api/schedules/[0-9a-fA-F\\-]{36}").access("@accessChecks.canAccessScheduleByIdString(authentication, request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1))")

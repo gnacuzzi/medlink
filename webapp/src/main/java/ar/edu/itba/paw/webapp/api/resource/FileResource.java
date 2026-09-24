@@ -4,6 +4,7 @@ import ar.edu.itba.paw.interfaces.AuthenticatedActor;
 import ar.edu.itba.paw.interfaces.FileCollectionRole;
 import ar.edu.itba.paw.webapp.api.VndMediaType;
 import ar.edu.itba.paw.interfaces.FileService;
+import ar.edu.itba.paw.interfaces.FileUploadPolicy;
 import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.PaginatedResult;
@@ -18,7 +19,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 
-import javax.servlet.ServletContext;
 import javax.ws.rs.Consumes;
 import javax.ws.rs.DefaultValue;
 import javax.ws.rs.GET;
@@ -39,7 +39,8 @@ import javax.ws.rs.core.UriInfo;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
-import java.net.URLConnection;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -50,14 +51,12 @@ import java.util.stream.Collectors;
 public class FileResource {
 
     private final FileService fileService;
-    private final ServletContext servletContext;
 
     @Context
     private UriInfo uriInfo;
 
-    public FileResource(final FileService fileService, final ServletContext servletContext) {
+    public FileResource(final FileService fileService) {
         this.fileService = fileService;
-        this.servletContext = servletContext;
     }
 
     @GET
@@ -153,6 +152,9 @@ public class FileResource {
             if (bytes.length == 0) {
                 return Response.status(Response.Status.BAD_REQUEST).build();
             }
+            if (bytes.length > FileService.MAX_UPLOAD_SIZE_BYTES) {
+                throw new InvalidParameterException("File exceeds the 5 MB size limit");
+            }
 
             final File created = fileService.createStagedFile(fileDisposition.getFileName(), bytes);
             return Response.created(uriInfo.getBaseUriBuilder()
@@ -184,7 +186,7 @@ public class FileResource {
             return notModified.build();
         }
 
-        final String contentType = detectContentType(file.getFilename());
+        final String contentType = FileUploadPolicy.contentType(file.getFilename(), file.getFile());
         final String dispositionType = download ? "attachment" : "inline";
 
         return Response.ok(file.getFile(), contentType)
@@ -192,7 +194,8 @@ public class FileResource {
                 .cacheControl(ApiCacheSupport.revalidate())
                 .lastModified(toDate(file.getUpdatedAt()))
                 .header(HttpHeaders.CONTENT_DISPOSITION,
-                        dispositionType + "; filename=\"" + file.getFilename() + "\"")
+                        contentDisposition(dispositionType, file.getFilename()))
+                .header("X-Content-Type-Options", "nosniff")
                 .header(HttpHeaders.CONTENT_LENGTH, file.getFile().length)
                 .build();
     }
@@ -311,18 +314,13 @@ public class FileResource {
         return "<" + uri + ">; rel=\"" + rel + "\"";
     }
 
-    private String detectContentType(final String filename) {
-        String mime = servletContext.getMimeType(filename);
-
-        if (mime == null || mime.isBlank()) {
-            mime = URLConnection.guessContentTypeFromName(filename);
-        }
-
-        if (mime == null || mime.isBlank()) {
-            mime = MediaType.APPLICATION_OCTET_STREAM;
-        }
-
-        return mime;
+    private String contentDisposition(final String dispositionType, final String filename) {
+        final String safeName = FileUploadPolicy.sanitizeFilename(filename);
+        final String asciiFallback = safeName.replaceAll("[^\\x20-\\x7E]", "_")
+                .replace('"', '_')
+                .replace('\\', '_');
+        final String encoded = URLEncoder.encode(safeName, StandardCharsets.UTF_8).replace("+", "%20");
+        return dispositionType + "; filename=\"" + asciiFallback + "\"; filename*=UTF-8''" + encoded;
     }
 
 }

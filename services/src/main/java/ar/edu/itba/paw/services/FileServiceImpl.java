@@ -2,6 +2,7 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.interfaces.FileDao;
 import ar.edu.itba.paw.interfaces.FileService;
+import ar.edu.itba.paw.interfaces.FileUploadPolicy;
 import ar.edu.itba.paw.interfaces.AuthenticatedActor;
 import ar.edu.itba.paw.interfaces.FileCollectionRole;
 import ar.edu.itba.paw.model.File;
@@ -12,11 +13,8 @@ import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.model.exceptions.PrescriptionNotFoundException;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Locale;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -30,9 +28,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class FileServiceImpl implements FileService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(FileServiceImpl.class);
-    private static final Set<String> ALLOWED_EXTENSIONS = Set.of("pdf", "jpg", "jpeg", "png", "doc", "docx");
-
-
     private final FileDao fileDao;
 
     @Autowired
@@ -123,7 +118,7 @@ public class FileServiceImpl implements FileService {
     @Transactional
     @Override
     public File createStagedFile(final String filename, final byte[] fileContent) {
-        final String safeFilename = validateAndSanitizeUpload(filename, fileContent);
+        final String safeFilename = FileUploadPolicy.validateAndSanitize(filename, fileContent);
         final UUID folderId = fileDao.createFolder();
         if (folderId == null) {
             throw new InvalidParameterException("Failed to create staging folder");
@@ -141,17 +136,8 @@ public class FileServiceImpl implements FileService {
             throw new InvalidParameterException("Folder id is required");
         }
 
-        if (filename == null || filename.isEmpty()) {
-            LOGGER.error("Attempted to create file with null or empty filename");
-            throw new InvalidParameterException("Filename is required");
-        }
-
-        if (fileContent == null) {
-            LOGGER.error("Attempted to create file with null file content");
-            throw new InvalidParameterException("File is required");
-        }
-
-        File createdFile = fileDao.create(folderId, filename, fileContent);
+        final String safeFilename = FileUploadPolicy.validateAndSanitize(filename, fileContent);
+        File createdFile = fileDao.create(folderId, safeFilename, fileContent);
         if (createdFile != null) {
             LOGGER.info("Successfully created file with ID: {} in folder: {}", createdFile.getId(), folderId);
         } else {
@@ -190,61 +176,4 @@ public class FileServiceImpl implements FileService {
         }
     }
 
-    private String validateAndSanitizeUpload(final String filename, final byte[] content) {
-        if (filename == null) {
-            throw new InvalidParameterException("Filename is required");
-        }
-
-        String sanitized = filename.replace('\\', '/');
-        sanitized = sanitized.substring(sanitized.lastIndexOf('/') + 1)
-                .replaceAll("[\\p{Cntrl}]", "")
-                .replace('"', '_')
-                .trim();
-        if (sanitized.isEmpty() || ".".equals(sanitized) || "..".equals(sanitized)) {
-            throw new InvalidParameterException("Filename is required");
-        }
-        if (sanitized.length() > 255) {
-            throw new InvalidParameterException("Filename is too long");
-        }
-        if (content == null || content.length == 0) {
-            throw new InvalidParameterException("File is required");
-        }
-        if (content.length > MAX_UPLOAD_SIZE_BYTES) {
-            throw new InvalidParameterException("File exceeds the 5 MB size limit");
-        }
-
-        final int dot = sanitized.lastIndexOf('.');
-        final String extension = dot < 0 ? "" : sanitized.substring(dot + 1).toLowerCase(Locale.ROOT);
-        if (!ALLOWED_EXTENSIONS.contains(extension) || !contentMatchesExtension(extension, content)) {
-            throw new InvalidParameterException("Unsupported file type or content");
-        }
-        return sanitized;
-    }
-
-    private boolean contentMatchesExtension(final String extension, final byte[] content) {
-        switch (extension) {
-            case "pdf":
-                return startsWith(content, new byte[]{'%', 'P', 'D', 'F', '-'});
-            case "jpg":
-            case "jpeg":
-                return startsWith(content, new byte[]{(byte) 0xff, (byte) 0xd8, (byte) 0xff});
-            case "png":
-                return startsWith(content, new byte[]{(byte) 0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a});
-            case "doc":
-                return startsWith(content, new byte[]{(byte) 0xd0, (byte) 0xcf, 0x11, (byte) 0xe0,
-                        (byte) 0xa1, (byte) 0xb1, 0x1a, (byte) 0xe1});
-            case "docx":
-                return content.length >= 4 && content[0] == 'P' && content[1] == 'K'
-                        && ((content[2] == 3 && content[3] == 4)
-                        || (content[2] == 5 && content[3] == 6)
-                        || (content[2] == 7 && content[3] == 8));
-            default:
-                return false;
-        }
-    }
-
-    private boolean startsWith(final byte[] content, final byte[] signature) {
-        return content.length >= signature.length
-                && Arrays.equals(Arrays.copyOf(content, signature.length), signature);
-    }
 }

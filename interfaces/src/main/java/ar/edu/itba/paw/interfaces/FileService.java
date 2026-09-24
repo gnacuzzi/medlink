@@ -9,7 +9,7 @@ import ar.edu.itba.paw.model.PaginatedResult;
 
 public interface FileService {
 
-    int MAX_UPLOAD_SIZE_BYTES = 5 * 1024 * 1024;
+    int MAX_UPLOAD_SIZE_BYTES = FileUploadPolicy.MAX_UPLOAD_SIZE_BYTES;
 
     UUID createFolder();
 

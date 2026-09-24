@@ -1174,6 +1174,9 @@ La respuesta es un array de `File` con `links.self`; la paginación usa los head
 ### Crear file – `POST /files`
 
 Sube un archivo y crea la entidad `File`. La asociación con exámenes o recetas se realiza luego desde el recurso que declara esa relación (`PATCH /exams/{examId}` o `POST /prescriptions`).
+Sólo pacientes y médicos autenticados pueden subir archivos. Una vez asociado, el acceso al archivo se autoriza mediante su examen o receta padre.
+
+Se aceptan archivos PDF, JPEG, PNG, DOC y DOCX de hasta 5 MB. El servidor verifica el contenido real además de la extensión; para DOCX valida la estructura Open XML y limita su expansión. El nombre se reduce a un nombre base seguro antes de persistirlo.
 
 ```http
 POST /files HTTP/1.1
@@ -1219,8 +1222,9 @@ Query param opcional:
 
 Responde contenido binario con:
 
-- `Content-Type` deducido.
-- `Content-Disposition: inline` o `attachment`.
+- `Content-Type` validado contra el contenido almacenado.
+- `Content-Disposition: inline` o `attachment`, con nombre seguro y `filename*` UTF-8.
+- `X-Content-Type-Options: nosniff`.
 - `ETag`, `Last-Modified`, `Cache-Control` y `Vary` según las reglas de cache HTTP.
 
 Status:
