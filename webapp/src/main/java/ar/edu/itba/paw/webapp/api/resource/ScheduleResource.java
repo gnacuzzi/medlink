@@ -4,15 +4,15 @@ import ar.edu.itba.paw.interfaces.CreateSchedulesCommand;
 import ar.edu.itba.paw.webapp.api.VndMediaType;
 import ar.edu.itba.paw.interfaces.ScheduleService;
 import ar.edu.itba.paw.model.Schedule;
-import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.api.dto.CreateScheduleDto;
 import ar.edu.itba.paw.webapp.api.dto.CreateSchedulesDto;
 import ar.edu.itba.paw.webapp.api.dto.ScheduleDto;
 import ar.edu.itba.paw.webapp.api.dto.ScheduleRequestData;
 import ar.edu.itba.paw.webapp.api.provider.ApiProblemResponses;
+import ar.edu.itba.paw.webapp.api.provider.ApiCollectionResponses;
+import ar.edu.itba.paw.webapp.api.provider.ApiParameters;
+import ar.edu.itba.paw.webapp.auth.ApiSecurityContext;
 import org.springframework.stereotype.Controller;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 
 import javax.validation.Valid;
@@ -31,7 +31,6 @@ import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriInfo;
 import java.time.DayOfWeek;
-import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -53,7 +52,7 @@ public class ScheduleResource {
 
     @GET
     public Response getSchedules(@QueryParam("medicId") final String medicId) {
-        final UUID medicUuid = parseUuidOrNull(medicId);
+        final UUID medicUuid = ApiParameters.optionalUuid(medicId);
         if (medicUuid == null) {
             return ApiProblemResponses.response(400, "A valid medicId is required.", uriInfo);
         }
@@ -63,9 +62,7 @@ public class ScheduleResource {
                 .collect(Collectors.toList());
         final GenericEntity<List<ScheduleDto>> entity = new GenericEntity<List<ScheduleDto>>(body) { };
 
-        return Response.ok(entity)
-                .header("X-Total-Count", body.size())
-                .build();
+        return ApiCollectionResponses.collection(entity, body.size());
     }
 
     @GET
@@ -81,8 +78,7 @@ public class ScheduleResource {
     @POST
     @Consumes({VndMediaType.SCHEDULE_V1, MediaType.APPLICATION_JSON})
     public Response createSchedule(@NotNull @Valid final CreateScheduleDto requestDto) {
-        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        final PawUserDetails principal = requirePrincipal(authentication);
+        final PawUserDetails principal = ApiSecurityContext.principal();
         final Schedule created = scheduleService.createSchedules(toCommand(requestDto), principal.getUsername()).get(0);
 
         return Response.created(uriInfo.getBaseUriBuilder()
@@ -97,8 +93,7 @@ public class ScheduleResource {
     @Path("batch")
     @Consumes({VndMediaType.SCHEDULE_V1, MediaType.APPLICATION_JSON})
     public Response createSchedules(@NotNull @Valid final CreateSchedulesDto requestDto) {
-        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        final PawUserDetails principal = requirePrincipal(authentication);
+        final PawUserDetails principal = ApiSecurityContext.principal();
         final List<ScheduleDto> body = scheduleService.createSchedules(toCommand(requestDto), principal.getUsername()).stream()
                 .map(schedule -> ScheduleDto.fromSchedule(schedule, uriInfo))
                 .collect(Collectors.toList());
@@ -113,49 +108,30 @@ public class ScheduleResource {
 
     private CreateSchedulesCommand toCommand(final ScheduleRequestData requestDto) {
         return new CreateSchedulesCommand(
-                UUID.fromString(requestDto.scheduleMedicId().trim()),
+                ApiParameters.requiredUuid(requestDto.scheduleMedicId(), "Invalid medic id"),
                 requestDto.scheduleWeekdays().stream()
-                        .map(value -> DayOfWeek.valueOf(value.trim().toUpperCase()))
+                        .map(value -> ApiParameters.requiredEnum(value, DayOfWeek.class, "Invalid weekday"))
                         .collect(Collectors.toList()),
-                LocalTime.parse(requestDto.scheduleStartTime().trim()),
-                LocalTime.parse(requestDto.scheduleEndTime().trim())
+                ApiParameters.requiredTime(requestDto.scheduleStartTime(), "Invalid start time"),
+                ApiParameters.requiredTime(requestDto.scheduleEndTime(), "Invalid end time")
         );
     }
 
     @DELETE
     @Path("{id}")
     public Response deleteSchedule(@PathParam("id") final String id) {
-        final UUID scheduleId = parseUuidOrNull(id);
+        final UUID scheduleId = ApiParameters.optionalUuid(id);
         if (scheduleId == null) {
             return ApiProblemResponses.response(400, "Invalid schedule id.", uriInfo);
         }
-        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        final PawUserDetails principal = requirePrincipal(authentication);
+        final PawUserDetails principal = ApiSecurityContext.principal();
         scheduleService.deleteSchedule(scheduleId, principal.getUsername());
         return Response.noContent().build();
     }
 
     private Optional<Schedule> findSchedule(final String id) {
-        final UUID scheduleId = parseUuidOrNull(id);
+        final UUID scheduleId = ApiParameters.optionalUuid(id);
         return scheduleId == null ? Optional.empty() : scheduleService.findById(scheduleId);
-    }
-
-    private PawUserDetails requirePrincipal(final Authentication authentication) {
-        if (authentication == null || !(authentication.getPrincipal() instanceof PawUserDetails)) {
-            throw new InvalidParameterException("Authenticated user not available");
-        }
-        return (PawUserDetails) authentication.getPrincipal();
-    }
-
-    private UUID parseUuidOrNull(final String value) {
-        if (value == null || value.trim().isEmpty()) {
-            return null;
-        }
-        try {
-            return UUID.fromString(value);
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
     }
 
 }

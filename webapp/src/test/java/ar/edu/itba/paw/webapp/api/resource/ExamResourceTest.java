@@ -47,6 +47,8 @@ public class ExamResourceTest {
         uriInfoField.setAccessible(true);
         uriInfoField.set(resource, uriInfo);
         when(uriInfo.getBaseUriBuilder()).thenReturn(UriBuilder.fromUri("http://localhost/api/"));
+        lenient().when(uriInfo.getRequestUriBuilder()).thenAnswer(invocation ->
+                UriBuilder.fromUri("http://localhost/api/exams"));
         authenticate(MEDIC_ID, "ROLE_MEDIC");
     }
 

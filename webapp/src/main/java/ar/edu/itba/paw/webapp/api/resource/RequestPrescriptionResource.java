@@ -4,6 +4,7 @@ import ar.edu.itba.paw.interfaces.AuthenticatedActor;
 import ar.edu.itba.paw.interfaces.CreateRequestPrescriptionCommand;
 import ar.edu.itba.paw.interfaces.RequestPrescriptionService;
 import ar.edu.itba.paw.interfaces.UpdateRequestPrescriptionCommand;
+import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.webapp.api.VndMediaType;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.RequestPrescription;
@@ -14,11 +15,11 @@ import ar.edu.itba.paw.webapp.api.dto.CreateRequestPrescriptionDto;
 import ar.edu.itba.paw.webapp.api.dto.RequestPrescriptionDto;
 import ar.edu.itba.paw.webapp.api.dto.UpdateRequestPrescriptionDto;
 import ar.edu.itba.paw.webapp.api.provider.ApiProblemResponses;
+import ar.edu.itba.paw.webapp.api.provider.ApiCollectionResponses;
+import ar.edu.itba.paw.webapp.api.provider.ApiParameters;
 import javax.ws.rs.PATCH;
-import ar.edu.itba.paw.webapp.auth.PawUserDetails;
+import ar.edu.itba.paw.webapp.auth.ApiSecurityContext;
 import org.springframework.stereotype.Controller;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 
 import javax.ws.rs.Consumes;
 import javax.ws.rs.DefaultValue;
@@ -33,11 +34,9 @@ import javax.ws.rs.core.GenericEntity;
 import javax.ws.rs.core.HttpHeaders;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
-import javax.ws.rs.core.UriBuilder;
 import javax.ws.rs.core.UriInfo;
 import javax.validation.Valid;
 import javax.validation.constraints.NotNull;
-import java.net.URI;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -62,35 +61,27 @@ public class RequestPrescriptionResource {
                                             @QueryParam("medicId") final String medicId,
                                             @QueryParam("oldPrescriptionId") final String oldPrescriptionId,
                                             @QueryParam("status") final String status,
-                                            @QueryParam("page") @DefaultValue("1") final int page,
-                                            @QueryParam("pageSize") @DefaultValue("10") final int pageSize) {
+                                            @QueryParam("page") @DefaultValue(PaginationConstants.DEFAULT_PAGE_PARAM) final int page,
+                                            @QueryParam("pageSize") @DefaultValue(PaginationConstants.DEFAULT_PAGE_SIZE_PARAM) final int pageSize) {
         final RequestPrescriptionFilter filter = buildFilter(patientId, medicId, oldPrescriptionId, status, page, pageSize);
         if (filter == null) {
             return ApiProblemResponses.response(400, "Invalid prescription request filters.", uriInfo);
         }
 
-        final PaginatedResult<RequestPrescription> result = requestPrescriptionService.findAll(filter, currentActor());
+        final PaginatedResult<RequestPrescription> result = requestPrescriptionService.findAll(filter, ApiSecurityContext.actor());
 
         final List<RequestPrescriptionDto> body = result.getItems().stream()
                 .map(request -> RequestPrescriptionDto.fromRequest(request, uriInfo))
                 .collect(Collectors.toList());
         final GenericEntity<List<RequestPrescriptionDto>> entity = new GenericEntity<List<RequestPrescriptionDto>>(body) { };
 
-        final Response.ResponseBuilder responseBuilder = Response.ok(entity)
-                .header("X-Total-Count", result.getTotalItems());
-
-        final String linkHeader = buildLinkHeader(result, patientId, medicId, oldPrescriptionId, status, filter.getPageSize());
-        if (!linkHeader.isBlank()) {
-            responseBuilder.header("Link", linkHeader);
-        }
-
-        return responseBuilder.build();
+        return ApiCollectionResponses.paginated(entity, result, uriInfo);
     }
 
     @GET
     @Path("{id}")
     public Response getPrescriptionRequest(@PathParam("id") final String id) {
-        final Optional<RequestPrescription> requestOpt = findRequest(id, currentActor());
+        final Optional<RequestPrescription> requestOpt = findRequest(id, ApiSecurityContext.actor());
         if (!requestOpt.isPresent()) {
             return ApiProblemResponses.response(404, "Prescription request not found.", uriInfo);
         }
@@ -102,9 +93,9 @@ public class RequestPrescriptionResource {
     public Response createPrescriptionRequest(@NotNull @Valid final CreateRequestPrescriptionDto requestDto) {
         final RequestPrescription created = requestPrescriptionService.requestRefill(
                 new CreateRequestPrescriptionCommand(
-                        parseRequiredUuid(requestDto.getOldPrescriptionId(), "Invalid prescription id"),
+                        ApiParameters.requiredUuid(requestDto.getOldPrescriptionId(), "Invalid prescription id"),
                         requestDto.getPatientReason()),
-                currentActor());
+                ApiSecurityContext.actor());
 
         return Response.created(uriInfo.getBaseUriBuilder()
                         .path("prescription-requests")
@@ -121,13 +112,13 @@ public class RequestPrescriptionResource {
                                               @NotNull @Valid final UpdateRequestPrescriptionDto requestDto) {
         final RequestPrescription updated = requestPrescriptionService.update(
                 new UpdateRequestPrescriptionCommand(
-                        parseRequiredUuid(id, "Invalid request id"),
+                        ApiParameters.requiredUuid(id, "Invalid request id"),
                         parseUpdateStatus(requestDto.getStatus()),
                         requestDto.getDescription(),
                         requestDto.getFrequency(),
                         requestDto.getDoctorNotes(),
-                        parseUuidList(requestDto.getFileIds())),
-                currentActor());
+                        ApiParameters.uuidList(requestDto.getFileIds(), "Invalid file id")),
+                ApiSecurityContext.actor());
 
         return Response.ok(RequestPrescriptionDto.fromRequest(updated, uriInfo))
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
@@ -135,23 +126,8 @@ public class RequestPrescriptionResource {
     }
 
     private Optional<RequestPrescription> findRequest(final String id, final AuthenticatedActor actor) {
-        final UUID requestId = parseUuidOrNull(id);
+        final UUID requestId = ApiParameters.optionalUuid(id);
         return requestId == null ? Optional.empty() : requestPrescriptionService.findById(requestId, actor);
-    }
-
-    private AuthenticatedActor currentActor() {
-        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !(authentication.getPrincipal() instanceof PawUserDetails)) {
-            throw new InvalidParameterException("Authenticated user not available");
-        }
-        final PawUserDetails principal = (PawUserDetails) authentication.getPrincipal();
-        if (principal.isMedic()) {
-            return new AuthenticatedActor(principal.getRoleId(), AuthenticatedActor.Role.MEDIC);
-        }
-        if (principal.isPatient()) {
-            return new AuthenticatedActor(principal.getRoleId(), AuthenticatedActor.Role.PATIENT);
-        }
-        throw new ar.edu.itba.paw.model.exceptions.ForbiddenOperationException();
     }
 
     private RequestPrescriptionFilter buildFilter(final String patientId,
@@ -160,11 +136,12 @@ public class RequestPrescriptionResource {
                                                   final String status,
                                                   final int page,
                                                   final int pageSize) {
-        final UUID patientUuid = parseUuidOrNull(patientId);
-        final UUID medicUuid = parseUuidOrNull(medicId);
-        final UUID oldPrescriptionUuid = parseUuidOrNull(oldPrescriptionId);
+        final UUID patientUuid = ApiParameters.optionalUuid(patientId);
+        final UUID medicUuid = ApiParameters.optionalUuid(medicId);
+        final UUID oldPrescriptionUuid = ApiParameters.optionalUuid(oldPrescriptionId);
         final boolean completed = status != null && "COMPLETED".equalsIgnoreCase(status.trim());
-        final RequestPrescriptionStatus requestStatus = completed ? null : parseStatusOrNull(status);
+        final RequestPrescriptionStatus requestStatus = completed ? null
+                : ApiParameters.optionalEnum(status, RequestPrescriptionStatus.class);
 
         if ((patientId != null && patientUuid == null)
                 || (medicId != null && medicUuid == null)
@@ -180,109 +157,12 @@ public class RequestPrescriptionResource {
                         patientUuid, medicUuid, oldPrescriptionUuid, requestStatus, page, pageSize);
     }
 
-    private UUID parseRequiredUuid(final String value, final String message) {
-        final UUID id = parseUuidOrNull(value);
-        if (id == null) {
-            throw new InvalidParameterException(message);
-        }
-        return id;
-    }
-
-    private List<UUID> parseUuidList(final List<String> values) {
-        if (values == null) {
-            return java.util.Collections.emptyList();
-        }
-        return values.stream()
-                .map(value -> parseRequiredUuid(value, "Invalid file id"))
-                .collect(Collectors.toList());
-    }
-
     private RequestPrescriptionStatus parseUpdateStatus(final String value) {
-        final RequestPrescriptionStatus status = parseStatusOrNull(value);
+        final RequestPrescriptionStatus status = ApiParameters.optionalEnum(value, RequestPrescriptionStatus.class);
         if (status != RequestPrescriptionStatus.APPROVED && status != RequestPrescriptionStatus.REJECTED) {
             throw new InvalidParameterException("Status must be APPROVED or REJECTED");
         }
         return status;
     }
 
-    private UUID parseUuidOrNull(final String value) {
-        if (value == null || value.trim().isEmpty()) {
-            return null;
-        }
-        try {
-            return UUID.fromString(value);
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
-    }
-
-    private RequestPrescriptionStatus parseStatusOrNull(final String value) {
-        if (value == null || value.trim().isEmpty()) {
-            return null;
-        }
-        try {
-            return RequestPrescriptionStatus.valueOf(value.trim().toUpperCase());
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
-    }
-
-    private String buildLinkHeader(final PaginatedResult<RequestPrescription> result,
-                                   final String patientId,
-                                   final String medicId,
-                                   final String oldPrescriptionId,
-                                   final String status,
-                                   final int pageSize) {
-        if (result.getTotalPages() == 0) {
-            return formatLink(buildCollectionUri(1, pageSize, patientId, medicId, oldPrescriptionId, status), "self");
-        }
-
-        final StringBuilder linkHeader = new StringBuilder();
-        appendLink(linkHeader, buildCollectionUri(result.getCurrentPage(), pageSize, patientId, medicId, oldPrescriptionId, status), "self");
-        appendLink(linkHeader, buildCollectionUri(1, pageSize, patientId, medicId, oldPrescriptionId, status), "first");
-        if (result.hasPrevious()) {
-            appendLink(linkHeader, buildCollectionUri(result.getPreviousPage(), pageSize, patientId, medicId, oldPrescriptionId, status), "prev");
-        }
-        if (result.hasNext()) {
-            appendLink(linkHeader, buildCollectionUri(result.getNextPage(), pageSize, patientId, medicId, oldPrescriptionId, status), "next");
-        }
-        appendLink(linkHeader, buildCollectionUri(result.getTotalPages(), pageSize, patientId, medicId, oldPrescriptionId, status), "last");
-        return linkHeader.toString();
-    }
-
-    private URI buildCollectionUri(final int page,
-                                   final int pageSize,
-                                   final String patientId,
-                                   final String medicId,
-                                   final String oldPrescriptionId,
-                                   final String status) {
-        final UriBuilder builder = uriInfo.getBaseUriBuilder()
-                .path("prescription-requests")
-                .queryParam("page", page)
-                .queryParam("pageSize", pageSize);
-        if (patientId != null && !patientId.trim().isEmpty()) {
-            builder.queryParam("patientId", patientId);
-        }
-        if (medicId != null && !medicId.trim().isEmpty()) {
-            builder.queryParam("medicId", medicId);
-        }
-        if (oldPrescriptionId != null && !oldPrescriptionId.trim().isEmpty()) {
-            builder.queryParam("oldPrescriptionId", oldPrescriptionId);
-        }
-        if (status != null && !status.trim().isEmpty()) {
-            builder.queryParam("status", status);
-        }
-        return builder.build();
-    }
-
-    private void appendLink(final StringBuilder builder, final URI uri, final String rel) {
-        if (builder.length() > 0) {
-            builder.append(", ");
-        }
-        builder.append(formatLink(uri, rel));
-    }
-
-    private String formatLink(final URI uri, final String rel) {
-        return "<" + uri + ">; rel=\"" + rel + "\"";
-    }
 }

@@ -12,10 +12,12 @@ public final class PaginationConstants {
     
     // Page number constants
     public static final int DEFAULT_PAGE = 1;
+    public static final String DEFAULT_PAGE_PARAM = "1";
     public static final int MIN_PAGE = 1;
     
     // Page size constants
     public static final int DEFAULT_PAGE_SIZE = 10;
+    public static final String DEFAULT_PAGE_SIZE_PARAM = "10";
     public static final int MIN_PAGE_SIZE = 1;
     public static final int MAX_PAGE_SIZE = 100;
     

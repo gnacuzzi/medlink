@@ -49,6 +49,8 @@ public class RequestPrescriptionResourceTest {
         uriInfoField.setAccessible(true);
         uriInfoField.set(resource, uriInfo);
         when(uriInfo.getBaseUriBuilder()).thenReturn(UriBuilder.fromUri("http://localhost/api/"));
+        lenient().when(uriInfo.getRequestUriBuilder()).thenAnswer(invocation ->
+                UriBuilder.fromUri("http://localhost/api/prescription-requests"));
     }
 
     @After

@@ -55,6 +55,8 @@ public class FileResourceTest {
         uriInfoField.setAccessible(true);
         uriInfoField.set(resource, uriInfo);
         when(uriInfo.getBaseUriBuilder()).thenReturn(UriBuilder.fromUri("http://localhost/api/"));
+        lenient().when(uriInfo.getRequestUriBuilder()).thenAnswer(invocation ->
+                UriBuilder.fromUri("http://localhost/api/files"));
 
         final PawUserDetails principal = new PawUserDetails(
                 PATIENT_ID,

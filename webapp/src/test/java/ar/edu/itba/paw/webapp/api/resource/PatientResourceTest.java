@@ -35,6 +35,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentMatchers.any;
 
@@ -63,6 +64,8 @@ public class PatientResourceTest {
         uriInfoField.setAccessible(true);
         uriInfoField.set(resource, uriInfo);
         when(uriInfo.getBaseUriBuilder()).thenReturn(UriBuilder.fromUri("http://localhost/api/"));
+        lenient().when(uriInfo.getRequestUriBuilder()).thenAnswer(invocation ->
+                UriBuilder.fromUri("http://localhost/api/patients"));
     }
 
     @After

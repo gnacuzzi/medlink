@@ -21,7 +21,7 @@ Actualizar el estado y la fecha al cerrar cada etapa; conservar la evidencia y l
 | 0. Estabilizar el refactor | Completa | 2026-09-21 | Continuar con etapa 1 |
 | 1. Seguridad | Parcialmente completa | 2026-09-23 | Secretos postergados por decisión del equipo |
 | 2. Datos y concurrencia | Parcialmente completa | 2026-09-24 | `ScheduleResource` postergado junto con el borrado parcial |
-| 3. Contrato HTTP y pruebas | En curso | 2026-09-26 | Bloque P2 y cobertura restante |
+| 3. Contrato HTTP y pruebas | En curso | 2026-09-27 | Cobertura restante de la etapa |
 | 4. Password reset y emails | Pendiente | — | Restaurar el flujo y corregir enlaces |
 | 5. Flujos funcionales | Pendiente | — | Completar recorridos médico-paciente |
 | 6. Build, base y despliegue | Pendiente | — | Migraciones y prueba en Tomcat |
@@ -72,7 +72,7 @@ El punto 3 se cerró el 2026-09-24: los archivos temporales se consumen dentro d
 
 1. [x] Completar **“Uniformar todos los errores del API”**.
 2. [x] Completar **“Agregar tests del API y de seguridad”**.
-3. Terminar los puntos aplicables de **“P2 - Prioridad media: eliminar plumbing HTTP repetido”**: paginación, parámetros tipados, principal, validación declarativa, mappers y respuestas de colección.
+3. [x] Terminar los puntos aplicables de **“P2 - Prioridad media: eliminar plumbing HTTP repetido”**: paginación, parámetros tipados, principal, validación declarativa, mappers y respuestas de colección.
 4. Completar **“Mantener y extender la cobertura de tests”**, **“Unificar helpers de validación de estado de base de datos”** y **“Volver a comprobar las correcciones de la primera entrega”**.
 
 Criterio para avanzar: seguridad, errores, media types, paginación, ETag, 401/403/404 y archivos quedan cubiertos por pruebas repetibles y usan contratos consistentes.
@@ -453,19 +453,21 @@ Criterio de cierre: `FileResource` no navega grafos de entidades ni pagina colec
 
 Estas tareas reducen tamaño y errores de mantenimiento, pero no deben hacerse antes de mover los casos de uso y corregir autorización.
 
-- [ ] Extraer la generación de links de paginación (`self`, `first`, `prev`, `next`, `last`) a una utilidad común de web.
-- [ ] Construir links a partir de `uriInfo.getRequestUriBuilder()` y reemplazar sólo `page`/`pageSize`, evitando reconstruir manualmente cada filtro en cada resource.
-- [ ] Reutilizar una única política para páginas vacías, página fuera de rango, `X-Total-Count` y tamaño máximo.
-- [ ] Reemplazar los múltiples `parseUuidOrNull`, `parseStatusOrNull`, parseos de fecha/hora y `try/catch` repetidos por `ParamConverter`, tipos de parámetros o helpers comunes.
-- [ ] Centralizar la obtención del principal autenticado y evitar repetir `SecurityContextHolder.getContext()` + `requirePrincipal`.
-- [ ] Usar validación declarativa (`@Valid`, `@NotNull` y constraints propios) en lugar de invocar `Validator` y construir maps manualmente en cada endpoint/handler.
-- [ ] Eliminar `try/catch` locales que sólo convierten excepciones a 400/403/404 y delegar esa traducción al mapper global `application/problem+json`.
-- [ ] Extraer el armado común de colecciones DTO + headers para evitar duplicación, sin crear una abstracción genérica difícil de entender.
-- [ ] Eliminar imports, campos y dependencias inyectadas que no se usan.
-- [ ] Aplicar nombres consistentes: `Resource` para adaptadores Jersey y `Service`/casos de uso para lógica de aplicación; evitar que `Handler` sea una segunda capa de servicios escondida dentro de web.
-- [ ] Ejecutar análisis estático y tests después de cada extracción para evitar cambiar contratos, media types o links accidentalmente.
+- [x] Extraer la generación de links de paginación (`self`, `first`, `prev`, `next`, `last`) a una utilidad común de web.
+- [x] Construir links a partir de `uriInfo.getRequestUriBuilder()` y reemplazar sólo `page`/`pageSize`, evitando reconstruir manualmente cada filtro en cada resource.
+- [x] Reutilizar una única política para páginas vacías, página fuera de rango, `X-Total-Count` y tamaño máximo.
+- [x] Reemplazar los múltiples `parseUuidOrNull`, `parseStatusOrNull`, parseos de fecha/hora y `try/catch` repetidos por `ParamConverter`, tipos de parámetros o helpers comunes.
+- [x] Centralizar la obtención del principal autenticado y evitar repetir `SecurityContextHolder.getContext()` + `requirePrincipal`.
+- [x] Usar validación declarativa (`@Valid`, `@NotNull` y constraints propios) en lugar de invocar `Validator` y construir maps manualmente en cada endpoint/handler.
+- [x] Eliminar `try/catch` locales que sólo convierten excepciones a 400/403/404 y delegar esa traducción al mapper global `application/problem+json`.
+- [x] Extraer el armado común de colecciones DTO + headers para evitar duplicación, sin crear una abstracción genérica difícil de entender.
+- [x] Eliminar imports, campos y dependencias inyectadas que no se usan.
+- [x] Aplicar nombres consistentes: `Resource` para adaptadores Jersey y `Service`/casos de uso para lógica de aplicación; evitar que `Handler` sea una segunda capa de servicios escondida dentro de web.
+- [x] Ejecutar análisis estático y tests después de cada extracción para evitar cambiar contratos, media types o links accidentalmente.
 
 Criterio de cierre: cambiar la política de paginación, parseo o errores requiere modificar un único componente común y no ocho resources distintos.
+
+Verificado el 2026-09-27: `ApiCollectionResponses` concentra cuerpos, `X-Total-Count` y links de paginación; parte de la URI solicitada y reemplaza únicamente `page` y `pageSize`, por lo que conserva automáticamente cualquier filtro actual o futuro. Los valores por defecto y límites siguen centralizados en `PaginationConstants`, incluida su reutilización desde las anotaciones JAX-RS. `ApiParameters` unifica UUID, enums, fechas, horas y listas tipadas, mientras `ApiSecurityContext` es el único adaptador entre Spring Security y `AuthenticatedActor`/`PawUserDetails`. Los endpoints de escritura usan Bean Validation declarativa y los errores de parámetros y dominio continúan delegados a los mappers globales. Se eliminaron de los resources los builders de links, parsers, accesos repetidos al contexto de seguridad e imports asociados. Pruebas específicas verifican filtros preservados, colección vacía y parseo uniforme; la suite del reactor queda en verde con 505 tests, 89 de ellos en `webapp`.
 
 ### Resultado arquitectónico esperado
 

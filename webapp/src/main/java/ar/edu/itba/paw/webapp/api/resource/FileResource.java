@@ -8,16 +8,15 @@ import ar.edu.itba.paw.interfaces.FileUploadPolicy;
 import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.PaginatedResult;
-import ar.edu.itba.paw.model.exceptions.ForbiddenOperationException;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.api.dto.FileDto;
 import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
+import ar.edu.itba.paw.webapp.api.provider.ApiCollectionResponses;
+import ar.edu.itba.paw.webapp.api.provider.ApiParameters;
 import ar.edu.itba.paw.webapp.api.provider.ApiProblemResponses;
-import ar.edu.itba.paw.webapp.auth.PawUserDetails;
+import ar.edu.itba.paw.webapp.auth.ApiSecurityContext;
 import org.glassfish.jersey.media.multipart.FormDataContentDisposition;
 import org.glassfish.jersey.media.multipart.FormDataParam;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 
 import javax.ws.rs.Consumes;
@@ -35,11 +34,9 @@ import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.EntityTag;
 import javax.ws.rs.core.Request;
 import javax.ws.rs.core.Response;
-import javax.ws.rs.core.UriBuilder;
 import javax.ws.rs.core.UriInfo;
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -65,15 +62,15 @@ public class FileResource {
     public Response getFiles(@QueryParam("examId") final String examId,
                              @QueryParam("prescriptionId") final String prescriptionId,
                              @QueryParam("role") final String role,
-                             @QueryParam("page") @DefaultValue("1") final int page,
-                             @QueryParam("pageSize") @DefaultValue("10") final int pageSize) {
+                             @QueryParam("page") @DefaultValue(PaginationConstants.DEFAULT_PAGE_PARAM) final int page,
+                             @QueryParam("pageSize") @DefaultValue(PaginationConstants.DEFAULT_PAGE_SIZE_PARAM) final int pageSize) {
         final int safePageSize = PaginationConstants.safePageSize(pageSize);
         final PaginatedResult<File> result = findRequestedFiles(
                 examId, prescriptionId, role, PaginationConstants.safePage(page), safePageSize);
         if (result == null) {
             return ApiProblemResponses.response(400, "Invalid file filters.", uriInfo);
         }
-        return fileCollectionResponse(result, examId, prescriptionId, role, safePageSize);
+        return fileCollectionResponse(result);
     }
 
     private PaginatedResult<File> findRequestedFiles(final String examId,
@@ -81,8 +78,8 @@ public class FileResource {
                                                      final String role,
                                                      final int page,
                                                      final int pageSize) {
-        final UUID examUuid = parseUuidOrNull(examId);
-        final UUID prescriptionUuid = parseUuidOrNull(prescriptionId);
+        final UUID examUuid = ApiParameters.optionalUuid(examId);
+        final UUID prescriptionUuid = ApiParameters.optionalUuid(prescriptionId);
 
         if ((examId != null && examUuid == null)
                 || (prescriptionId != null && prescriptionUuid == null)
@@ -90,46 +87,34 @@ public class FileResource {
             return null;
         }
 
-        final FileCollectionRole collectionRole = parseCollectionRole(role);
+        final FileCollectionRole collectionRole = ApiParameters.optionalEnum(role, FileCollectionRole.class);
         if ((role != null && collectionRole == null)
                 || (examUuid == null && prescriptionUuid == null)
                 || (prescriptionUuid != null && collectionRole != null)) {
             return null;
         }
 
-        final AuthenticatedActor actor = currentActor();
+        final AuthenticatedActor actor = ApiSecurityContext.actorOrForbidden();
         if (examUuid != null) {
             return fileService.findByExam(examUuid, collectionRole, page, pageSize, actor);
         }
         return fileService.findByPrescription(prescriptionUuid, page, pageSize, actor);
     }
 
-    private Response fileCollectionResponse(final PaginatedResult<File> result,
-                                            final String examId,
-                                            final String prescriptionId,
-                                            final String role,
-                                            final int pageSize) {
+    private Response fileCollectionResponse(final PaginatedResult<File> result) {
         final List<FileDto> body = result.getItems().stream()
                 .map(file -> FileDto.fromFile(file, uriInfo))
                 .collect(Collectors.toList());
         final GenericEntity<List<FileDto>> entity = new GenericEntity<List<FileDto>>(body) { };
 
-        final Response.ResponseBuilder responseBuilder = Response.ok(entity)
-                .header("X-Total-Count", result.getTotalItems());
-
-        final String linkHeader = buildLinkHeader(result, examId, prescriptionId, role, pageSize);
-        if (!linkHeader.isBlank()) {
-            responseBuilder.header("Link", linkHeader);
-        }
-
-        return responseBuilder.build();
+        return ApiCollectionResponses.paginated(entity, result, uriInfo);
     }
 
     @GET
     @Path("{id}")
     @Produces({VndMediaType.FILE_V1, MediaType.APPLICATION_JSON})
     public Response getFileMetadata(@PathParam("id") final String id) {
-        final Optional<File> fileOpt = findFile(id, currentActor());
+        final Optional<File> fileOpt = findFile(id, ApiSecurityContext.actorOrForbidden());
 
         if (!fileOpt.isPresent()) {
             return ApiProblemResponses.response(404, "File not found.", uriInfo);
@@ -174,7 +159,7 @@ public class FileResource {
     public Response getFileContent(@PathParam("id") final String id,
                                    @QueryParam("download") @DefaultValue("false") final boolean download,
                                    @Context final Request request) {
-        final Optional<File> fileOpt = findFile(id, currentActor());
+        final Optional<File> fileOpt = findFile(id, ApiSecurityContext.actorOrForbidden());
 
         if (!fileOpt.isPresent()) {
             return ApiProblemResponses.response(404, "File not found.", uriInfo);
@@ -209,110 +194,11 @@ public class FileResource {
     }
 
     private Optional<File> findFile(final String id, final AuthenticatedActor actor) {
-        final UUID fileId = parseUuidOrNull(id);
+        final UUID fileId = ApiParameters.optionalUuid(id);
         if (fileId == null) {
             return Optional.empty();
         }
         return fileService.findById(fileId, actor);
-    }
-
-    private UUID parseUuidOrNull(final String value) {
-        if (value == null || value.trim().isEmpty()) {
-            return null;
-        }
-
-        try {
-            return UUID.fromString(value);
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
-    }
-
-    private FileCollectionRole parseCollectionRole(final String value) {
-        if (value == null || value.trim().isEmpty()) {
-            return null;
-        }
-
-        try {
-            return FileCollectionRole.valueOf(value.trim().toUpperCase());
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
-    }
-
-    private AuthenticatedActor currentActor() {
-        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !(authentication.getPrincipal() instanceof PawUserDetails)) {
-            throw new ForbiddenOperationException();
-        }
-
-        final PawUserDetails principal = (PawUserDetails) authentication.getPrincipal();
-        if (principal.isMedic()) {
-            return new AuthenticatedActor(principal.getRoleId(), AuthenticatedActor.Role.MEDIC);
-        }
-        if (principal.isPatient()) {
-            return new AuthenticatedActor(principal.getRoleId(), AuthenticatedActor.Role.PATIENT);
-        }
-        throw new ForbiddenOperationException();
-    }
-
-    private String buildLinkHeader(final PaginatedResult<File> result,
-                                   final String examId,
-                                   final String prescriptionId,
-                                   final String role,
-                                   final int pageSize) {
-        if (result.getTotalPages() == 0) {
-            return formatLink(buildCollectionUri(1, pageSize, examId, prescriptionId, role), "self");
-        }
-
-        final StringBuilder linkHeader = new StringBuilder();
-        appendLink(linkHeader, buildCollectionUri(result.getCurrentPage(), pageSize, examId, prescriptionId, role), "self");
-        appendLink(linkHeader, buildCollectionUri(1, pageSize, examId, prescriptionId, role), "first");
-
-        if (result.hasPrevious()) {
-            appendLink(linkHeader, buildCollectionUri(result.getPreviousPage(), pageSize, examId, prescriptionId, role), "prev");
-        }
-
-        if (result.hasNext()) {
-            appendLink(linkHeader, buildCollectionUri(result.getNextPage(), pageSize, examId, prescriptionId, role), "next");
-        }
-
-        appendLink(linkHeader, buildCollectionUri(result.getTotalPages(), pageSize, examId, prescriptionId, role), "last");
-        return linkHeader.toString();
-    }
-
-    private URI buildCollectionUri(final int page,
-                                   final int pageSize,
-                                   final String examId,
-                                   final String prescriptionId,
-                                   final String role) {
-        final UriBuilder builder = uriInfo.getBaseUriBuilder()
-                .path("files")
-                .queryParam("page", page)
-                .queryParam("pageSize", pageSize);
-
-        if (examId != null && !examId.trim().isEmpty()) {
-            builder.queryParam("examId", examId);
-        }
-        if (prescriptionId != null && !prescriptionId.trim().isEmpty()) {
-            builder.queryParam("prescriptionId", prescriptionId);
-        }
-        if (role != null && !role.trim().isEmpty()) {
-            builder.queryParam("role", role);
-        }
-
-        return builder.build();
-    }
-
-    private void appendLink(final StringBuilder builder, final URI uri, final String rel) {
-        if (builder.length() > 0) {
-            builder.append(", ");
-        }
-        builder.append(formatLink(uri, rel));
-    }
-
-    private String formatLink(final URI uri, final String rel) {
-        return "<" + uri + ">; rel=\"" + rel + "\"";
     }
 
     private String contentDisposition(final String dispositionType, final String filename) {

@@ -2,26 +2,26 @@ package ar.edu.itba.paw.webapp.api.resource;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.ExamService;
-import ar.edu.itba.paw.interfaces.AuthenticatedActor;
 import ar.edu.itba.paw.interfaces.CreatePatientCommand;
 import ar.edu.itba.paw.interfaces.UpdatePatientCommand;
 import ar.edu.itba.paw.webapp.api.VndMediaType;
 import ar.edu.itba.paw.interfaces.PatientService;
+import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.PatientFilter;
-import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
+import ar.edu.itba.paw.webapp.api.provider.ApiCollectionResponses;
+import ar.edu.itba.paw.webapp.api.provider.ApiParameters;
 import ar.edu.itba.paw.webapp.api.provider.ApiProblemResponses;
 import ar.edu.itba.paw.webapp.api.dto.CreatePatientDto;
 import ar.edu.itba.paw.webapp.api.dto.PatientDto;
 import ar.edu.itba.paw.webapp.api.dto.PatientSummaryDto;
 import ar.edu.itba.paw.webapp.api.dto.PatientStatsDto;
 import ar.edu.itba.paw.webapp.api.dto.UpdatePatientDto;
+import ar.edu.itba.paw.webapp.auth.ApiSecurityContext;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.springframework.stereotype.Controller;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 
 import javax.ws.rs.Consumes;
 import javax.ws.rs.DefaultValue;
@@ -38,11 +38,9 @@ import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.EntityTag;
 import javax.ws.rs.core.Request;
 import javax.ws.rs.core.Response;
-import javax.ws.rs.core.UriBuilder;
 import javax.ws.rs.core.UriInfo;
 import javax.validation.Valid;
 import javax.validation.constraints.NotNull;
-import java.net.URI;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -73,8 +71,8 @@ public class PatientResource {
                                 @QueryParam("affiliateNumber") final String affiliateNumber,
                                 @QueryParam("idNumber") final String idNumber,
                                 @QueryParam("coverageName") final String coverageName,
-                                @QueryParam("page") @DefaultValue("1") final int page,
-                                @QueryParam("pageSize") @DefaultValue("10") final int pageSize) {
+                                @QueryParam("page") @DefaultValue(PaginationConstants.DEFAULT_PAGE_PARAM) final int page,
+                                @QueryParam("pageSize") @DefaultValue(PaginationConstants.DEFAULT_PAGE_SIZE_PARAM) final int pageSize) {
         final PatientFilter filter = buildFilter(medicId, affiliateNumber, idNumber, coverageName, page, pageSize);
         if (filter == null) {
             return ApiProblemResponses.response(400, "Invalid patient filters.", uriInfo);
@@ -97,15 +95,7 @@ public class PatientResource {
                 .collect(Collectors.toList());
         final GenericEntity<List<PatientSummaryDto>> entity = new GenericEntity<List<PatientSummaryDto>>(body) { };
 
-        final Response.ResponseBuilder responseBuilder = Response.ok(entity)
-                .header("X-Total-Count", result.getTotalItems());
-
-        final String linkHeader = buildLinkHeader(result, medicId, affiliateNumber, idNumber, coverageName, filter.getPageSize());
-        if (!linkHeader.isBlank()) {
-            responseBuilder.header("Link", linkHeader);
-        }
-
-        return responseBuilder.build();
+        return ApiCollectionResponses.paginated(entity, result, uriInfo);
     }
 
     @GET
@@ -154,26 +144,20 @@ public class PatientResource {
     @Consumes({VndMediaType.PATIENT_V1, MediaType.APPLICATION_JSON})
     public Response updatePatient(@PathParam("id") final String id,
                                   @NotNull @Valid final UpdatePatientDto requestDto) {
-        final UUID patientId = parseUuidOrNull(id);
-        if (patientId == null) {
-            throw new InvalidParameterException("Invalid patient id");
-        }
-        final Patient updated = patientService.update(toUpdateCommand(patientId, requestDto), currentActor());
+        final UUID patientId = ApiParameters.requiredUuid(id, "Invalid patient id");
+        final Patient updated = patientService.update(toUpdateCommand(patientId, requestDto), ApiSecurityContext.patientActor());
         return Response.ok(PatientDto.fromPatient(updated, uriInfo)).build();
     }
 
     @GET
     @Path("{id}/stats")
     public Response getPatientStats(@PathParam("id") final String id) {
-        final UUID patientId = parseUuidOrNull(id);
-        if (patientId == null) {
-            throw new InvalidParameterException("Invalid patient id");
-        }
+        final UUID patientId = ApiParameters.requiredUuid(id, "Invalid patient id");
         return Response.ok(PatientStatsDto.fromStats(id, patientService.getStats(patientId), uriInfo)).build();
     }
 
     private Optional<Patient> findPatient(final String id) {
-        final UUID patientId = parseUuidOrNull(id);
+        final UUID patientId = ApiParameters.optionalUuid(id);
         if (patientId == null) {
             return Optional.empty();
         }
@@ -181,30 +165,16 @@ public class PatientResource {
     }
 
     private boolean canViewSensitiveData(final UUID patientId) {
-        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !(authentication.getPrincipal() instanceof PawUserDetails)) {
+        final PawUserDetails principal = ApiSecurityContext.principalOrNull();
+        if (principal == null) {
             return false;
         }
-
-        final PawUserDetails principal = (PawUserDetails) authentication.getPrincipal();
         if (principal.isPatient()) {
             return principal.getRoleId().equals(patientId);
         }
         return principal.isMedic()
                 && (appointmentService.hasAppointmentWithMedic(patientId, principal.getUsername())
                 || examService.hasExamWithMedic(patientId, principal.getUsername()));
-    }
-
-    private AuthenticatedActor currentActor() {
-        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !(authentication.getPrincipal() instanceof PawUserDetails)) {
-            throw new InvalidParameterException("Authenticated user not available");
-        }
-        final PawUserDetails principal = (PawUserDetails) authentication.getPrincipal();
-        if (!principal.isPatient()) {
-            throw new ar.edu.itba.paw.model.exceptions.ForbiddenOperationException();
-        }
-        return new AuthenticatedActor(principal.getRoleId(), AuthenticatedActor.Role.PATIENT);
     }
 
     private CreatePatientCommand toCreateCommand(final CreatePatientDto dto) {
@@ -225,86 +195,11 @@ public class PatientResource {
                                       final String coverageName,
                                       final int page,
                                       final int pageSize) {
-        final UUID medicUuid = parseUuidOrNull(medicId);
+        final UUID medicUuid = ApiParameters.optionalUuid(medicId);
         if (medicId != null && medicUuid == null) {
             return null;
         }
         return new PatientFilter(medicUuid, affiliateNumber, idNumber, coverageName, page, pageSize);
     }
 
-    private UUID parseUuidOrNull(final String value) {
-        if (value == null || value.trim().isEmpty()) {
-            return null;
-        }
-
-        try {
-            return UUID.fromString(value);
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
-    }
-
-    private String buildLinkHeader(final PaginatedResult<Patient> result,
-                                   final String medicId,
-                                   final String affiliateNumber,
-                                   final String idNumber,
-                                   final String coverageName,
-                                   final int pageSize) {
-        if (result.getTotalPages() == 0) {
-            return formatLink(buildCollectionUri(1, pageSize, medicId, affiliateNumber, idNumber, coverageName), "self");
-        }
-
-        final StringBuilder linkHeader = new StringBuilder();
-        appendLink(linkHeader, buildCollectionUri(result.getCurrentPage(), pageSize, medicId, affiliateNumber, idNumber, coverageName), "self");
-        appendLink(linkHeader, buildCollectionUri(1, pageSize, medicId, affiliateNumber, idNumber, coverageName), "first");
-
-        if (result.hasPrevious()) {
-            appendLink(linkHeader, buildCollectionUri(result.getPreviousPage(), pageSize, medicId, affiliateNumber, idNumber, coverageName), "prev");
-        }
-
-        if (result.hasNext()) {
-            appendLink(linkHeader, buildCollectionUri(result.getNextPage(), pageSize, medicId, affiliateNumber, idNumber, coverageName), "next");
-        }
-
-        appendLink(linkHeader, buildCollectionUri(result.getTotalPages(), pageSize, medicId, affiliateNumber, idNumber, coverageName), "last");
-        return linkHeader.toString();
-    }
-
-    private URI buildCollectionUri(final int page,
-                                   final int pageSize,
-                                   final String medicId,
-                                   final String affiliateNumber,
-                                   final String idNumber,
-                                   final String coverageName) {
-        final UriBuilder builder = uriInfo.getBaseUriBuilder()
-                .path("patients")
-                .queryParam("page", page)
-                .queryParam("pageSize", pageSize);
-
-        if (medicId != null && !medicId.trim().isEmpty()) {
-            builder.queryParam("medicId", medicId);
-        }
-        if (affiliateNumber != null && !affiliateNumber.trim().isEmpty()) {
-            builder.queryParam("affiliateNumber", affiliateNumber);
-        }
-        if (idNumber != null && !idNumber.trim().isEmpty()) {
-            builder.queryParam("idNumber", idNumber);
-        }
-        if (coverageName != null && !coverageName.trim().isEmpty()) {
-            builder.queryParam("coverageName", coverageName);
-        }
-
-        return builder.build();
-    }
-
-    private void appendLink(final StringBuilder builder, final URI uri, final String rel) {
-        if (builder.length() > 0) {
-            builder.append(", ");
-        }
-        builder.append(formatLink(uri, rel));
-    }
-
-    private String formatLink(final URI uri, final String rel) {
-        return "<" + uri + ">; rel=\"" + rel + "\"";
-    }
 }

@@ -29,6 +29,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verifyZeroInteractions;
 import static org.mockito.Mockito.when;
 
@@ -48,6 +49,8 @@ public class PrescriptionResourceTest {
         uriInfoField.setAccessible(true);
         uriInfoField.set(resource, uriInfo);
         when(uriInfo.getBaseUriBuilder()).thenReturn(UriBuilder.fromUri("http://localhost/api/"));
+        lenient().when(uriInfo.getRequestUriBuilder()).thenAnswer(invocation ->
+                UriBuilder.fromUri("http://localhost/api/prescriptions"));
         final PawUserDetails principal = new PawUserDetails(
                 MEDIC_ID, "medic@example.com", "",
                 List.of(new SimpleGrantedAuthority("ROLE_MEDIC")));
