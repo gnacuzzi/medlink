@@ -21,7 +21,7 @@ Actualizar el estado y la fecha al cerrar cada etapa; conservar la evidencia y l
 | 0. Estabilizar el refactor | Completa | 2026-09-21 | Continuar con etapa 1 |
 | 1. Seguridad | Parcialmente completa | 2026-09-23 | Secretos postergados por decisión del equipo |
 | 2. Datos y concurrencia | Parcialmente completa | 2026-09-24 | `ScheduleResource` postergado junto con el borrado parcial |
-| 3. Contrato HTTP y pruebas | En curso | 2026-09-24 | Tests del API y bloque P2 |
+| 3. Contrato HTTP y pruebas | En curso | 2026-09-26 | Bloque P2 y cobertura restante |
 | 4. Password reset y emails | Pendiente | — | Restaurar el flujo y corregir enlaces |
 | 5. Flujos funcionales | Pendiente | — | Completar recorridos médico-paciente |
 | 6. Build, base y despliegue | Pendiente | — | Migraciones y prueba en Tomcat |
@@ -71,7 +71,7 @@ El punto 3 se cerró el 2026-09-24: los archivos temporales se consumen dentro d
 ### Etapa 3 - Fijar el contrato HTTP y automatizar su verificación
 
 1. [x] Completar **“Uniformar todos los errores del API”**.
-2. Completar **“Agregar tests del API y de seguridad”**.
+2. [x] Completar **“Agregar tests del API y de seguridad”**.
 3. Terminar los puntos aplicables de **“P2 - Prioridad media: eliminar plumbing HTTP repetido”**: paginación, parámetros tipados, principal, validación declarativa, mappers y respuestas de colección.
 4. Completar **“Mantener y extender la cobertura de tests”**, **“Unificar helpers de validación de estado de base de datos”** y **“Volver a comprobar las correcciones de la primera entrega”**.
 
@@ -595,18 +595,20 @@ Criterio de cierre: todos los links de emails deben abrir la pantalla correspond
 
 ### 6. Agregar tests del API y de seguridad
 
-- [ ] Crear tests de resources/endpoints en `webapp`.
-- [ ] Probar status, body, `Content-Type`, `Location`, `Link` y `X-Total-Count`.
-- [ ] Probar negociación con vendor media types, 406 y 415.
-- [ ] Probar validaciones y formato de errores.
-- [ ] Probar 401 versus 403.
-- [ ] Probar access token vencido y refresh token.
-- [ ] Probar ETag, `If-None-Match` y 304.
-- [ ] Probar que una 404 de `/api/*` siga siendo JSON y no se convierta en HTML de la SPA.
-- [ ] Probar aislamiento entre usuarios y roles.
-- [ ] Probar creación y descarga de archivos con autorización.
+- [x] Crear tests de resources/endpoints en `webapp`.
+- [x] Probar status, body, `Content-Type`, `Location`, `Link` y `X-Total-Count`.
+- [x] Probar negociación con vendor media types, 406 y 415.
+- [x] Probar validaciones y formato de errores.
+- [x] Probar 401 versus 403.
+- [x] Probar access token vencido y refresh token.
+- [x] Probar ETag, `If-None-Match` y 304.
+- [x] Probar que una 404 de `/api/*` siga siendo JSON y no se convierta en HTML de la SPA.
+- [x] Probar aislamiento entre usuarios y roles.
+- [x] Probar creación y descarga de archivos con autorización.
 
 Criterio de cierre: la suite debe detectar automáticamente los bypasses de autorización descriptos en esta auditoría.
+
+Verificado el 2026-09-26: los tests de contrato ejecutan endpoints reales mediante el dispatcher de Jersey y cubren negociación de media types versionados, respuestas 404/405/406/415 y el formato `application/problem+json`. La cadena real de Spring Security comprueba la diferencia entre 401 y 403, los roles habilitados para subir archivos y la autorización para descargar contenido. También se cubren access tokens vencidos, separación entre access y refresh tokens, `ETag`/`If-None-Match` con respuesta 304 y los headers de colección y creación ya ejercitados por los tests de resources. La matriz negativa detectó que cualquier médico podía consultar estudios y recetas ajenos; `AccessChecks` ahora exige pertenencia al profesional autenticado. La suite completa finaliza correctamente con 500 tests, 84 de ellos en `webapp`.
 
 ### 7. Reducir la exposición de datos personales
 

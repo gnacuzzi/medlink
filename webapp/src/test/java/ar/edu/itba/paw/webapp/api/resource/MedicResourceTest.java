@@ -81,6 +81,21 @@ public class MedicResourceTest {
     }
 
     @Test
+    public void matchingIfNoneMatchReturnsNotModifiedWithTheCurrentEtag() {
+        final Medic medic = new Medic(MEDIC_ID);
+        medic.setUpdatedAt(LocalDateTime.of(2026, 1, 1, 12, 0));
+        when(medicService.findById(MEDIC_ID)).thenReturn(Optional.of(medic));
+        when(request.evaluatePreconditions(any(EntityTag.class))).thenReturn(Response.notModified());
+
+        final Response response = resource.getMedic(MEDIC_ID.toString(), request);
+
+        assertEquals(Response.Status.NOT_MODIFIED.getStatusCode(), response.getStatus());
+        assertTrue(response.getEntityTag() != null);
+        assertTrue(response.getHeaderString("Cache-Control").contains("private"));
+        assertTrue(response.getHeaderString("Cache-Control").contains("must-revalidate"));
+    }
+
+    @Test
     public void getMedicStatsDelegatesToSingleServiceOperation() {
         when(medicService.getStats(MEDIC_ID)).thenReturn(new MedicStats(4, 3, 2, 1));
 

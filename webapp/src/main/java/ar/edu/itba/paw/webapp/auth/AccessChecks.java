@@ -55,8 +55,9 @@ public class AccessChecks {
 
             boolean isMedic = auth.getAuthorities().stream()
                     .anyMatch(a -> a.getAuthority().equals("ROLE_MEDIC"));
-            if (isMedic)
-                return true;
+            if (isMedic) {
+                return examService.isOwnedByMedicUsername(examId, auth.getName());
+            }
 
             boolean isPatient = auth.getAuthorities().stream()
                     .anyMatch(a -> a.getAuthority().equals("ROLE_PATIENT"));
@@ -404,7 +405,7 @@ public class AccessChecks {
             boolean isMedic = auth.getAuthorities().stream()
                     .anyMatch(a -> a.getAuthority().equals("ROLE_MEDIC"));
             if (isMedic) {
-                return true;
+                return prescriptionService.isOwnedByMedicUsername(prescriptionId, auth.getName());
             }
 
             boolean isPatient = auth.getAuthorities().stream()

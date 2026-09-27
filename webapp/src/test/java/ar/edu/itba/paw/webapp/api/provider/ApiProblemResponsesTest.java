@@ -60,4 +60,20 @@ public class ApiProblemResponsesTest {
         assertTrue(output.toString().contains("\"detail\":"));
         assertTrue(output.toString().contains("\"instance\":\"/api/exams\""));
     }
+
+    @Test
+    public void forbiddenIsDistinctFromUnauthenticatedAndDoesNotChallenge() throws Exception {
+        final HttpServletRequest request = mock(HttpServletRequest.class);
+        final HttpServletResponse response = mock(HttpServletResponse.class);
+        final StringWriter output = new StringWriter();
+        when(request.getRequestURI()).thenReturn("/api/exams");
+        when(response.getWriter()).thenReturn(new PrintWriter(output));
+
+        ApiProblemResponses.writeServletProblem(request, response, 403);
+
+        verify(response).setStatus(403);
+        verify(response, org.mockito.Mockito.never()).setHeader("WWW-Authenticate", "Bearer");
+        assertTrue(output.toString().contains("\"title\":\"Forbidden\""));
+        assertTrue(output.toString().contains("\"status\":403"));
+    }
 }
