@@ -40,6 +40,7 @@ export const esMessages: Messages = {
     formInvalid: "Revisá los datos del formulario.",
     conflict: "Los datos entran en conflicto con un registro existente.",
     passwordMismatch: "Las contraseñas no coinciden.",
+    postalCodeInvalid: "Ingresá un código postal de 4 dígitos.",
     alreadyExists: {
       idNumber: "Este documento ya está registrado.",
       email: "Este correo electrónico ya está registrado.",
@@ -428,6 +429,7 @@ export const esMessages: Messages = {
     emptyFilteredDescription: "Probá con otra especialidad o limpiá la búsqueda.",
     emptyAction: "Ver todos los médicos",
     showAllAction: "Ver todos los médicos",
+    resultSingular: "1 médico encontrado",
     results: "{count} médicos encontrados",
     viewDetails: "Ver detalle",
     previous: "Anterior",

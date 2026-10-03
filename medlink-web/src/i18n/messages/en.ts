@@ -40,6 +40,7 @@ export const enMessages: Messages = {
     formInvalid: "Please check the form details.",
     conflict: "The data conflicts with an existing record.",
     passwordMismatch: "Passwords do not match.",
+    postalCodeInvalid: "Enter a 4-digit postal code.",
     alreadyExists: {
       idNumber: "This document is already registered.",
       email: "This email is already registered.",
@@ -428,6 +429,7 @@ export const enMessages: Messages = {
     emptyFilteredDescription: "Try another specialty or clear the search.",
     emptyAction: "View all doctors",
     showAllAction: "View all doctors",
+    resultSingular: "1 doctor found",
     results: "{count} doctors found",
     viewDetails: "View details",
     previous: "Previous",

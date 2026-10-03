@@ -14,7 +14,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
-import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.EntityManager;
@@ -282,12 +281,10 @@ public class MedicJpaDaoTest {
         em.flush();
 
         // 3. Postcondiciones
-        int officeUpdatedCount = JdbcTestUtils.countRowsInTableWhere(
-            jdbcTemplate,
-            "medics",
-            "id = '" + medicId + "' AND name = '" + NEW_OFFICE_NAME.replace("'", "''") + "' AND address = '" + NEW_OFFICE_ADDRESS.replace("'", "''") + "' AND city = '" + NEW_OFFICE_CITY.replace("'", "''") + "' AND postal_code = '" + NEW_OFFICE_POSTAL_CODE.replace("'", "''") + "' AND country = '" + NEW_OFFICE_COUNTRY.replace("'", "''") + "'"
-        );
-        assertEquals(1, officeUpdatedCount);
+        TestUtils.assertRowCount(jdbcTemplate, 1, "medics",
+                "id = ? AND name = ? AND address = ? AND city = ? AND postal_code = ? AND country = ?",
+                medicId, NEW_OFFICE_NAME, NEW_OFFICE_ADDRESS, NEW_OFFICE_CITY,
+                NEW_OFFICE_POSTAL_CODE, NEW_OFFICE_COUNTRY);
     }
 
 
@@ -352,8 +349,8 @@ public class MedicJpaDaoTest {
         // 3. Postcondiciones
         assertNotNull(updatedMedic);
         assertEquals(NEW_SPECIALTY, updatedMedic.getSpecialty());
-        int updatedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "medics", "id = '" + medicId + "' AND specialty = '" + NEW_SPECIALTY.replace("'", "''") + "'");
-        assertEquals(1, updatedCount);
+        TestUtils.assertRowCount(jdbcTemplate, 1, "medics",
+                "id = ? AND specialty = ?", medicId, NEW_SPECIALTY);
     }
 
 

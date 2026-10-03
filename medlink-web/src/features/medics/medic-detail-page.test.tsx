@@ -110,6 +110,7 @@ describe("doctor list to detail flow", () => {
     const list = render(<MedicsPage />);
 
     const detailLink = await screen.findByRole("link", { name: "medicsPage.viewDetails" });
+    expect(screen.getByText("medicsPage.resultSingular")).toBeInTheDocument();
     expect(detailLink).toHaveAttribute("href", "/medics/detail?id=medic-id");
 
     list.unmount();

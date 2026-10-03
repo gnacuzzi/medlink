@@ -15,7 +15,6 @@ import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.test.jdbc.JdbcTestUtils;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
@@ -132,26 +131,15 @@ public class AppointmentJpaDaoTest {
 
         //3. Postcondiciones
         assertNotNull(appointment);
-        int createdCount = JdbcTestUtils.countRowsInTableWhere(
-            jdbcTemplate,
-            "appointments",
-            "id = '" + appointment.getId() + "'"
-        );
-        assertEquals(1, createdCount);
+        TestUtils.assertRowCount(jdbcTemplate, 1, "appointments", "id = ?", appointment.getId());
         assertEquals(medicId, appointment.getMedic().getId());
         assertEquals(patientId, appointment.getPatient().getId());
         assertEquals(appointmentAt, appointment.getAppointmentAt());
         assertEquals(REASON, appointment.getReason());
 
-        int persistedValuesCount = JdbcTestUtils.countRowsInTableWhere(
-            jdbcTemplate,
-            "appointments",
-            "id = '" + appointment.getId() + "'" +
-            " AND medic_id = '" + medicId + "'" +
-            " AND patient_id = '" + patientId + "'" +
-            " AND reason = '" + REASON + "'"
-        );
-        assertEquals(1, persistedValuesCount);
+        TestUtils.assertRowCount(jdbcTemplate, 1, "appointments",
+                "id = ? AND medic_id = ? AND patient_id = ? AND reason = ?",
+                appointment.getId(), medicId, patientId, REASON);
     }
 
     @Rollback
@@ -165,15 +153,7 @@ public class AppointmentJpaDaoTest {
         em.flush();
 
         // 3. Postcondiciones
-        Integer count = jdbcTemplate.queryForObject(
-            "SELECT COUNT(*) FROM appointments WHERE id = ?",
-            Integer.class,
-            appointmentId.toString()
-        );
-        assertNotNull(count);
-        assertEquals(Integer.valueOf(0), count);
-        int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "appointments", "id = '" + appointmentId.toString() + "'");
-        assertEquals(0, deletedCount);
+        TestUtils.assertRowCount(jdbcTemplate, 0, "appointments", "id = ?", appointmentId);
     }
 
     @Rollback

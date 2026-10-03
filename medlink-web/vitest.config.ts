@@ -5,6 +5,11 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [react()],
   test: {
+    coverage: {
+      exclude: ["src/**/*.test.{ts,tsx}", "src/**/*.d.ts"],
+      include: ["src/**/*.{ts,tsx}"],
+      reporter: ["text", "json-summary", "html"],
+    },
     environment: "jsdom",
     globals: true,
     setupFiles: ["./vitest.setup.ts"],

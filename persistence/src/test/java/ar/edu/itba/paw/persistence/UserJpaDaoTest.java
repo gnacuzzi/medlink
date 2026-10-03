@@ -12,7 +12,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
-import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.EntityManager;
@@ -91,9 +90,8 @@ public class UserJpaDaoTest {
 
 		//3. Postcondiciones
 		assertNotNull(user);
-		assertEquals(12, JdbcTestUtils.countRowsInTable(jdbcTemplate, "users"));
-		int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "users", "id = '" + user.getId().toString() + "'");
-		assertEquals(1, createdCount);
+		TestUtils.assertRowCount(jdbcTemplate, 12, "users");
+		TestUtils.assertRowCount(jdbcTemplate, 1, "users", "id = ?", user.getId());
 		assertEquals("DNI9999999", user.getIdNumber());
 		assertEquals(FIRST, user.getFirstName());
 		assertEquals(LAST, user.getLastName());
@@ -224,8 +222,8 @@ public class UserJpaDaoTest {
 				userId
 		);
 		assertEquals(newPasswordHash, updatedPasswordHash);
-		int pwCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "users", "id = '" + userId + "' AND password_hash = '" + newPasswordHash.replace("'", "''") + "'");
-		assertEquals(1, pwCount);
+		TestUtils.assertRowCount(jdbcTemplate, 1, "users",
+				"id = ? AND password_hash = ?", userId, newPasswordHash);
 	}
 
 	@Rollback

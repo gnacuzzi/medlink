@@ -182,7 +182,11 @@ export function MedicsPage() {
         t={t}
       />
 
-      <p className="text-sm text-slate-500">{t("medicsPage.results", { count: medics.totalCount })}</p>
+      <p className="text-sm text-slate-500">
+        {medics.totalCount === 1
+          ? t("medicsPage.resultSingular")
+          : t("medicsPage.results", { count: medics.totalCount })}
+      </p>
 
       <div className="grid gap-4">
         {medics.items.map((medic) => (

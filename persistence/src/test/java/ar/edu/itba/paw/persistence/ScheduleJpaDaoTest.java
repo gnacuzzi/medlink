@@ -13,7 +13,6 @@ import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.test.jdbc.JdbcTestUtils;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
@@ -95,8 +94,7 @@ public class ScheduleJpaDaoTest {
         assertEquals(TEST_WEEKDAY, schedule.getWeekday());
         assertEquals(TEST_START_TIME_9, schedule.getStartTime());
         assertEquals(TEST_END_TIME_17, schedule.getEndTime());
-        int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "schedules", "id = '" + schedule.getId().toString() + "'");
-        assertEquals(1, createdCount);
+        TestUtils.assertRowCount(jdbcTemplate, 1, "schedules", "id = ?", schedule.getId());
     }
 
     @Rollback
@@ -111,15 +109,7 @@ public class ScheduleJpaDaoTest {
         em.flush();
 
         // 3. Postcondiciones
-        Integer count = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM schedules WHERE id = ?",
-                Integer.class,
-                scheduleId.toString()
-        );
-        assertNotNull(count);
-        assertEquals(Integer.valueOf(0), count);
-        int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "schedules", "id = '" + scheduleId.toString() + "'");
-        assertEquals(0, deletedCount);
+        TestUtils.assertRowCount(jdbcTemplate, 0, "schedules", "id = ?", scheduleId);
     }
 
     @Rollback
@@ -135,15 +125,7 @@ public class ScheduleJpaDaoTest {
         em.flush();
 
         // 3. Postcondiciones
-        Integer count = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM schedules WHERE medic_id = ?",
-                Integer.class,
-                medicId.toString()
-        );
-        assertNotNull(count);
-        assertEquals(Integer.valueOf(0), count);
-        int deletedByMedicCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "schedules", "medic_id = '" + medicId.toString() + "'");
-        assertEquals(0, deletedByMedicCount);
+        TestUtils.assertRowCount(jdbcTemplate, 0, "schedules", "medic_id = ?", medicId);
     }
 
     @Rollback
@@ -260,8 +242,8 @@ public class ScheduleJpaDaoTest {
         assertEquals(TEST_TUESDAY, updatedSchedule.getWeekday());
         assertEquals(TEST_START_TIME_10, updatedSchedule.getStartTime());
         assertEquals(TEST_END_TIME_18, updatedSchedule.getEndTime());
-        int updatedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "schedules", "id = '" + scheduleId.toString() + "' AND weekday = '" + TEST_TUESDAY.toString() + "'");
-        assertEquals(1, updatedCount);
+        TestUtils.assertRowCount(jdbcTemplate, 1, "schedules",
+                "id = ? AND weekday = ?", scheduleId, TEST_TUESDAY.toString());
     }
 
     @Rollback

@@ -13,7 +13,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
-import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.EntityManager;
@@ -126,9 +125,8 @@ public class ExamJpaDaoTest {
         em.flush();
 
         //3. Postcondiciones
-        assertEquals(4, JdbcTestUtils.countRowsInTable(jdbcTemplate, "exams"));
-        int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "exams", "id = '" + createdExam.getId().toString() + "'");
-        assertEquals(1, createdCount);
+        TestUtils.assertRowCount(jdbcTemplate, 4, "exams");
+        TestUtils.assertRowCount(jdbcTemplate, 1, "exams", "id = ?", createdExam.getId());
         assertNotNull(createdExam);
         assertNotNull(createdExam.getId());
         assertEquals(EXAM_DESCRIPTION, createdExam.getDescription());
@@ -136,16 +134,9 @@ public class ExamJpaDaoTest {
         assertEquals(patientId, createdExam.getPatient().getId());
         assertEquals(medicId, createdExam.getMedic().getId());
 
-        int persistedValuesCount = JdbcTestUtils.countRowsInTableWhere(
-            jdbcTemplate,
-            "exams",
-            "id = '" + createdExam.getId().toString() + "'" +
-            " AND description = '" + EXAM_DESCRIPTION.replace("'", "''") + "'" +
-            " AND type = '" + EXAM_TYPE.replace("'", "''") + "'" +
-            " AND patient_id = '" + patientId + "'" +
-            " AND medic_id = '" + medicId + "'"
-        );
-        assertEquals(1, persistedValuesCount);
+        TestUtils.assertRowCount(jdbcTemplate, 1, "exams",
+                "id = ? AND description = ? AND type = ? AND patient_id = ? AND medic_id = ?",
+                createdExam.getId(), EXAM_DESCRIPTION, EXAM_TYPE, patientId, medicId);
     }
 
     @Rollback
@@ -165,15 +156,9 @@ public class ExamJpaDaoTest {
         assertEquals(UPDATED_TYPE, result.getType());
         assertEquals(RESULT_RESPONSE, result.getResultResponse());
 
-        int updatedCount = JdbcTestUtils.countRowsInTableWhere(
-            jdbcTemplate,
-            "exams",
-            "id = '" + examId.toString() + "'" +
-            " AND description = '" + UPDATED_DESCRIPTION.replace("'", "''") + "'" +
-            " AND type = '" + UPDATED_TYPE.replace("'", "''") + "'" +
-            " AND result_response = '" + RESULT_RESPONSE.replace("'", "''") + "'"
-        );
-        assertEquals(1, updatedCount);
+        TestUtils.assertRowCount(jdbcTemplate, 1, "exams",
+                "id = ? AND description = ? AND type = ? AND result_response = ?",
+                examId, UPDATED_DESCRIPTION, UPDATED_TYPE, RESULT_RESPONSE);
     }
 
     @Rollback
@@ -439,9 +424,8 @@ public class ExamJpaDaoTest {
         em.flush();
 
         //3. Postcondiciones
-        assertEquals(4, JdbcTestUtils.countRowsInTable(jdbcTemplate, "exams"));
-        int createdWithApptCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "exams", "id = '" + createdExam.getId().toString() + "'");
-        assertEquals(1, createdWithApptCount);
+        TestUtils.assertRowCount(jdbcTemplate, 4, "exams");
+        TestUtils.assertRowCount(jdbcTemplate, 1, "exams", "id = ?", createdExam.getId());
         assertNotNull(createdExam);
         assertNotNull(createdExam.getId());
         assertEquals(EXAM_DESCRIPTION, createdExam.getDescription());
@@ -582,8 +566,8 @@ public class ExamJpaDaoTest {
         );
         assertNotNull(status);
         assertEquals("COMPLETED", status);
-        int statusCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "exams", "id = '" + examId.toString() + "' AND status = 'COMPLETED'");
-        assertEquals(1, statusCount);
+        TestUtils.assertRowCount(jdbcTemplate, 1, "exams",
+                "id = ? AND status = ?", examId, "COMPLETED");
     }
 
     @Rollback
@@ -591,13 +575,13 @@ public class ExamJpaDaoTest {
     public void testUpdateStatusDoesNotModifyRowsForUnknownExam() {
         // 1. Precondiciones
         UUID unknownExamId = UUID.randomUUID();
-        int rowsBefore = JdbcTestUtils.countRowsInTable(jdbcTemplate, "exams");
+        int rowsBefore = TestUtils.rowCount(jdbcTemplate, "exams");
 
         // 2. Ejercitar la class under test
         examDao.updateStatus(unknownExamId, ar.edu.itba.paw.model.ExamStatus.COMPLETED);
 
         // 3. Postcondiciones
-        assertEquals(rowsBefore, JdbcTestUtils.countRowsInTable(jdbcTemplate, "exams"));
+        TestUtils.assertRowCount(jdbcTemplate, rowsBefore, "exams");
     }
 
     @Rollback

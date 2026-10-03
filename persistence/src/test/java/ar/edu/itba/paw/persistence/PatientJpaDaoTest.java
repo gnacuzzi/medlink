@@ -15,7 +15,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
-import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.EntityManager;
@@ -129,24 +128,16 @@ public class PatientJpaDaoTest {
 
         //3. Postcondiciones
         assertNotNull(patient);
-        assertEquals(4, JdbcTestUtils.countRowsInTable(jdbcTemplate, "patients"));
-        int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "patients", "id = '" + patient.getId().toString() + "'");
-        assertEquals(1, createdCount);
+        TestUtils.assertRowCount(jdbcTemplate, 4, "patients");
+        TestUtils.assertRowCount(jdbcTemplate, 1, "patients", "id = ?", patient.getId());
         assertEquals(user.getId(), patient.getUser().getId());
         assertEquals("AFF999999", patient.getAffiliateNumber());
         assertEquals(COVERAGE_NAME, patient.getCoverageName());
         assertEquals(COVERAGE_PLAN, patient.getCoveragePlan());
 
-        int persistedValuesCount = JdbcTestUtils.countRowsInTableWhere(
-            jdbcTemplate,
-            "patients",
-            "id = '" + patient.getId().toString() + "'" +
-            " AND user_id = '" + patient.getUser().getId() + "'" +
-            " AND affiliate_number = 'AFF999999'" +
-            " AND coverage_name = '" + COVERAGE_NAME.replace("'", "''") + "'" +
-            " AND coverage_plan = '" + COVERAGE_PLAN.replace("'", "''") + "'"
-        );
-        assertEquals(1, persistedValuesCount);
+        TestUtils.assertRowCount(jdbcTemplate, 1, "patients",
+                "id = ? AND user_id = ? AND affiliate_number = ? AND coverage_name = ? AND coverage_plan = ?",
+                patient.getId(), patient.getUser().getId(), "AFF999999", COVERAGE_NAME, COVERAGE_PLAN);
     }
 
     @Rollback
@@ -330,15 +321,9 @@ public class PatientJpaDaoTest {
         assertEquals(NEW_COVERAGE_PLAN, updatedPatient.getCoveragePlan());
         assertEquals(NEW_AFFILIATE_NUMBER, updatedPatient.getAffiliateNumber());
 
-        int updatedCount = JdbcTestUtils.countRowsInTableWhere(
-            jdbcTemplate,
-            "patients",
-            "id = '" + patient.getId().toString() + "'" +
-            " AND coverage_name = '" + NEW_COVERAGE_NAME.replace("'", "''") + "'" +
-            " AND coverage_plan = '" + NEW_COVERAGE_PLAN.replace("'", "''") + "'" +
-            " AND affiliate_number = '" + NEW_AFFILIATE_NUMBER.replace("'", "''") + "'"
-        );
-        assertEquals(1, updatedCount);
+        TestUtils.assertRowCount(jdbcTemplate, 1, "patients",
+                "id = ? AND coverage_name = ? AND coverage_plan = ? AND affiliate_number = ?",
+                patient.getId(), NEW_COVERAGE_NAME, NEW_COVERAGE_PLAN, NEW_AFFILIATE_NUMBER);
     }
 
     @Rollback

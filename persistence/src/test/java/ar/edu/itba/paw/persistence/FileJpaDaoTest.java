@@ -15,7 +15,6 @@ import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.test.jdbc.JdbcTestUtils;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
@@ -70,8 +69,7 @@ public class FileJpaDaoTest {
         assertEquals(FILENAME, createdFile.getFilename());
         assertArrayEquals(FILE_CONTENT, createdFile.getFile());
         assertEquals(folderId, createdFile.getFolderId());
-        int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "folder_files", "id = '" + createdFile.getId().toString() + "'");
-        assertEquals(1, createdCount);
+        TestUtils.assertRowCount(jdbcTemplate, 1, "folder_files", "id = ?", createdFile.getId());
     }
 
     @Rollback
@@ -84,14 +82,7 @@ public class FileJpaDaoTest {
 
         //3. Postcondiciones
         assertNotNull(folderId);
-        Integer count = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM folders WHERE id = ?",
-                Integer.class,
-                folderId.toString()
-        );
-        assertEquals(Integer.valueOf(1), count);
-        int folderCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "folders", "id = '" + folderId.toString() + "'");
-        assertEquals(1, folderCount);
+        TestUtils.assertRowCount(jdbcTemplate, 1, "folders", "id = ?", folderId);
     }
 
     @Rollback
@@ -100,26 +91,14 @@ public class FileJpaDaoTest {
         // 1. Precondiciones
         UUID folderId = insertTestFolder(jdbcTemplate);
         UUID fileId = insertTestFile(jdbcTemplate, folderId, FILENAME, FILE_CONTENT);
-        Integer countBefore = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM folder_files WHERE id = ?",
-                Integer.class,
-                fileId.toString()
-        );
-        assertEquals(Integer.valueOf(1), countBefore);
+        TestUtils.assertRowCount(jdbcTemplate, 1, "folder_files", "id = ?", fileId);
 
         // 2. Ejercitar la class under test
         fileDao.delete(fileId);
         em.flush();
 
         //3. Postcondiciones
-        Integer countAfter = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM folder_files WHERE id = ?",
-                Integer.class,
-                fileId.toString()
-        );
-        assertEquals(Integer.valueOf(0), countAfter);
-        int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "folder_files", "id = '" + fileId.toString() + "'");
-        assertEquals(0, deletedCount);
+        TestUtils.assertRowCount(jdbcTemplate, 0, "folder_files", "id = ?", fileId);
     }
 
     @Rollback
@@ -144,10 +123,8 @@ public class FileJpaDaoTest {
         assertTrue(fileDao.deleteStaged(fileId));
         em.flush();
 
-        assertEquals(0, JdbcTestUtils.countRowsInTableWhere(
-                jdbcTemplate, "folder_files", "id = '" + fileId + "'"));
-        assertEquals(0, JdbcTestUtils.countRowsInTableWhere(
-                jdbcTemplate, "folders", "id = '" + folderId + "'"));
+        TestUtils.assertRowCount(jdbcTemplate, 0, "folder_files", "id = ?", fileId);
+        TestUtils.assertRowCount(jdbcTemplate, 0, "folders", "id = ?", folderId);
     }
 
     @Rollback

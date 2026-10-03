@@ -7,7 +7,6 @@ import ar.edu.itba.paw.model.RequestPrescription;
 import ar.edu.itba.paw.model.RequestPrescriptionStatus;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Patient;
-import org.springframework.test.jdbc.JdbcTestUtils;
 
 import java.util.Map;
 import ar.edu.itba.paw.persistence.config.TestConfig;
@@ -111,19 +110,13 @@ public class RequestPrescriptionJpaDaoTest {
         // 3. Postcondiciones
         assertNotNull(created);
         assertNotNull(created.getId());
-        assertEquals(3, JdbcTestUtils.countRowsInTable(jdbcTemplate, "request_prescriptions"));
+        TestUtils.assertRowCount(jdbcTemplate, 3, "request_prescriptions");
 
-        int persistedValuesCount = JdbcTestUtils.countRowsInTableWhere(
-            jdbcTemplate,
-            "request_prescriptions",
-            "id = '" + created.getId().toString() + "'" +
-            " AND old_prescription_id = '" + oldPrescriptionId + "'" +
-            " AND medic_id = '" + medicId + "'" +
-            " AND patient_id = '" + patientId + "'" +
-            " AND patient_reason = 'Need refill'" +
-            " AND status = '" + RequestPrescriptionStatus.PENDING.name() + "'"
-        );
-        assertEquals(1, persistedValuesCount);
+        TestUtils.assertRowCount(jdbcTemplate, 1, "request_prescriptions",
+                "id = ? AND old_prescription_id = ? AND medic_id = ? AND patient_id = ?"
+                        + " AND patient_reason = ? AND status = ?",
+                created.getId(), oldPrescriptionId, medicId, patientId,
+                "Need refill", RequestPrescriptionStatus.PENDING.name());
     }
 
     @Rollback
@@ -337,14 +330,9 @@ public class RequestPrescriptionJpaDaoTest {
         assertNotNull(updated);
         assertEquals(RequestPrescriptionStatus.APPROVED, updated.getStatus());
         assertEquals(newPrescId, updated.getNewPrescription().getId());
-        int updatedCount = JdbcTestUtils.countRowsInTableWhere(
-            jdbcTemplate,
-            "request_prescriptions",
-            "id = '" + requestId.toString() + "'" +
-            " AND status = '" + RequestPrescriptionStatus.APPROVED.name() + "'" +
-            " AND new_prescription_id = '" + newPrescId + "'"
-        );
-        assertEquals(1, updatedCount);
+        TestUtils.assertRowCount(jdbcTemplate, 1, "request_prescriptions",
+                "id = ? AND status = ? AND new_prescription_id = ?",
+                requestId, RequestPrescriptionStatus.APPROVED.name(), newPrescId);
     }
 
     @Rollback
@@ -376,14 +364,9 @@ public class RequestPrescriptionJpaDaoTest {
         assertNotNull(updated);
         assertEquals(RequestPrescriptionStatus.REJECTED, updated.getStatus());
         assertEquals("Rejected because", updated.getDoctorNotes());
-        int rejectedCount = JdbcTestUtils.countRowsInTableWhere(
-            jdbcTemplate,
-            "request_prescriptions",
-            "id = '" + requestId.toString() + "'" +
-            " AND status = '" + RequestPrescriptionStatus.REJECTED.name() + "'" +
-            " AND doctor_notes = 'Rejected because'"
-        );
-        assertEquals(1, rejectedCount);
+        TestUtils.assertRowCount(jdbcTemplate, 1, "request_prescriptions",
+                "id = ? AND status = ? AND doctor_notes = ?",
+                requestId, RequestPrescriptionStatus.REJECTED.name(), "Rejected because");
     }
 
     @Rollback

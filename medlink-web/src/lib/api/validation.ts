@@ -111,6 +111,9 @@ function translateApiFieldError(field: string, message: string, t: Translate): s
   if (message === "Passwords must match") {
     return t("validation.passwordMismatch");
   }
+  if (field === "postalCode") {
+    return t("validation.postalCodeInvalid");
+  }
   if (field === "form") {
     return t("validation.formInvalid");
   }

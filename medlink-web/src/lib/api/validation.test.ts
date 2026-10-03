@@ -96,6 +96,15 @@ describe("translateApiFieldErrors", () => {
 
     expect(result).toEqual({ weekdays: "El bloque se superpone con un horario existente." });
   });
+
+  it("explica el formato esperado cuando el código postal es inválido", () => {
+    const result = translateApiFieldErrors(
+      { postalCode: "Postal code must have 4 digits" },
+      (key) => key === "validation.postalCodeInvalid" ? "Ingresá un código postal de 4 dígitos." : key,
+    );
+
+    expect(result).toEqual({ postalCode: "Ingresá un código postal de 4 dígitos." });
+  });
 });
 
 describe("getApiFormMessage", () => {

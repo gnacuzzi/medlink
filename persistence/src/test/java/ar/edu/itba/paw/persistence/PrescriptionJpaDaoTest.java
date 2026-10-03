@@ -13,7 +13,6 @@ import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.test.jdbc.JdbcTestUtils;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
@@ -107,25 +106,13 @@ public class PrescriptionJpaDaoTest {
         assertNotNull(created.getId());
         assertEquals(patientId, created.getPatient().getId());
         assertEquals(medicId, created.getMedic().getId());
-        assertEquals(4, JdbcTestUtils.countRowsInTable(jdbcTemplate, "prescriptions"));
+        TestUtils.assertRowCount(jdbcTemplate, 4, "prescriptions");
 
-        int createdCount = JdbcTestUtils.countRowsInTableWhere(
-            jdbcTemplate,
-            "prescriptions",
-            "id = '" + created.getId().toString() + "'"
-        );
-        assertEquals(1, createdCount);
+        TestUtils.assertRowCount(jdbcTemplate, 1, "prescriptions", "id = ?", created.getId());
 
-        int persistedValuesCount = JdbcTestUtils.countRowsInTableWhere(
-            jdbcTemplate,
-            "prescriptions",
-            "id = '" + created.getId().toString() + "'" +
-            " AND description = 'Take one tablet'" +
-            " AND frequency = 'Once a day'" +
-            " AND patient_id = '" + patientId + "'" +
-            " AND medic_id = '" + medicId + "'"
-        );
-        assertEquals(1, persistedValuesCount);
+        TestUtils.assertRowCount(jdbcTemplate, 1, "prescriptions",
+                "id = ? AND description = ? AND frequency = ? AND patient_id = ? AND medic_id = ?",
+                created.getId(), "Take one tablet", "Once a day", patientId, medicId);
 
     }
 
@@ -141,7 +128,7 @@ public class PrescriptionJpaDaoTest {
                 null, medicId, null, "Take one tablet", "Once a day", prescriptionFolderId));
 
         // 3. Postcondiciones
-        assertEquals(3, JdbcTestUtils.countRowsInTable(jdbcTemplate, "prescriptions"));
+        TestUtils.assertRowCount(jdbcTemplate, 3, "prescriptions");
     }
 
     @Rollback

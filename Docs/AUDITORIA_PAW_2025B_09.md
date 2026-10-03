@@ -6,7 +6,7 @@ Repositorio auditado: `paw-2025b-09`, rama `dev`, commit `3718bc6`.
 
 ## Estado general
 
-El proyecto está avanzado y contiene una base correcta de API REST + SPA, pero todavía no está listo para entregar. La etapa 0 dejó el build y los tests en verde; la etapa 1 quedó parcialmente cerrada con autorización clínica, XSS, exposición de datos y uploads seguros resueltos. La etapa 2 está en curso y ya cerró la paginación de colecciones crecientes y el ciclo de vida transaccional del staging de archivos. Los secretos continúan postergados por decisión del equipo y siguen pendientes las regresiones funcionales introducidas al retirar MVC/JSP.
+El proyecto está avanzado y contiene una base correcta de API REST + SPA, pero todavía no está listo para entregar. La etapa 0 dejó el build y los tests en verde; la etapa 1 quedó parcialmente cerrada con autorización clínica, XSS, exposición de datos y uploads seguros resueltos. La etapa 2 está en curso y ya cerró la paginación de colecciones crecientes y el ciclo de vida transaccional del staging de archivos. La etapa 3 quedó cerrada con el contrato HTTP cubierto, los helpers de estado de base unificados y una medición reproducible de cobertura. Los secretos continúan postergados por decisión del equipo y siguen pendientes las regresiones funcionales introducidas al retirar MVC/JSP.
 
 ## Por dónde seguir después del refactor de resources
 
@@ -16,16 +16,16 @@ Esta sección es una **hoja de ruta**, no una segunda lista de requisitos. Las c
 
 Actualizar el estado y la fecha al cerrar cada etapa; conservar la evidencia y las casillas de detalle en sus secciones correspondientes. `Pendiente` significa que todavía no se verificó el criterio de cierre, aunque haya tareas individuales terminadas.
 
-| Etapa | Estado | Última actualización | Próximo paso |
-| --- | --- | --- | --- |
-| 0. Estabilizar el refactor | Completa | 2026-09-21 | Continuar con etapa 1 |
-| 1. Seguridad | Parcialmente completa | 2026-09-23 | Secretos postergados por decisión del equipo |
-| 2. Datos y concurrencia | Parcialmente completa | 2026-09-24 | `ScheduleResource` postergado junto con el borrado parcial |
-| 3. Contrato HTTP y pruebas | En curso | 2026-09-27 | Cobertura restante de la etapa |
-| 4. Password reset y emails | Pendiente | — | Restaurar el flujo y corregir enlaces |
-| 5. Flujos funcionales | Pendiente | — | Completar recorridos médico-paciente |
-| 6. Build, base y despliegue | Pendiente | — | Migraciones y prueba en Tomcat |
-| 7. Optimización y cierre | Pendiente | — | Cliente, cache y validación final |
+| Etapa                       | Estado                | Última actualización | Próximo paso                                               |
+| --------------------------- | --------------------- | -------------------- | ---------------------------------------------------------- |
+| 0. Estabilizar el refactor  | Completa              | 2026-09-21           | Continuar con etapa 1                                      |
+| 1. Seguridad                | Parcialmente completa | 2026-09-23           | Secretos postergados por decisión del equipo               |
+| 2. Datos y concurrencia     | Parcialmente completa | 2026-09-24           | `ScheduleResource` postergado junto con el borrado parcial |
+| 3. Contrato HTTP y pruebas  | Completa              | 2026-10-02           | Continuar con etapa 4                                      |
+| 4. Password reset y emails  | Pendiente             | —                    | Restaurar el flujo y corregir enlaces                      |
+| 5. Flujos funcionales       | Pendiente             | —                    | Completar recorridos médico-paciente                       |
+| 6. Build, base y despliegue | Pendiente             | —                    | Migraciones y prueba en Tomcat                             |
+| 7. Optimización y cierre    | Pendiente             | —                    | Cliente, cache y validación final                          |
 
 Los refactors específicos de `AppointmentResource`, `FileResource`, `ExamResource`, `PrescriptionResource`, `RequestPrescriptionResource`, `MedicResource`, `PatientResource`, `ScheduleResource`, `AuthApiResource` y `ApiRootResource` ya figuran mayormente terminados. La revisión transversal quedó cerrada en la etapa 0; corresponde continuar con la etapa 1.
 
@@ -73,9 +73,11 @@ El punto 3 se cerró el 2026-09-24: los archivos temporales se consumen dentro d
 1. [x] Completar **“Uniformar todos los errores del API”**.
 2. [x] Completar **“Agregar tests del API y de seguridad”**.
 3. [x] Terminar los puntos aplicables de **“P2 - Prioridad media: eliminar plumbing HTTP repetido”**: paginación, parámetros tipados, principal, validación declarativa, mappers y respuestas de colección.
-4. Completar **“Mantener y extender la cobertura de tests”**, **“Unificar helpers de validación de estado de base de datos”** y **“Volver a comprobar las correcciones de la primera entrega”**.
+4. [x] Completar **“Mantener y extender la cobertura de tests”**, **“Unificar helpers de validación de estado de base de datos”** y **“Volver a comprobar las correcciones de la primera entrega”**.
 
 Criterio para avanzar: seguridad, errores, media types, paginación, ETag, 401/403/404 y archivos quedan cubiertos por pruebas repetibles y usan contratos consistentes.
+
+Etapa 3 cerrada el 2026-10-02: `mvn clean verify` ejecuta la suite Java y genera reportes JaCoCo por módulo; `npm run test:coverage` ejecuta Vitest y genera reportes V8. La cobertura global todavía no se usa como gate porque la SPA parte de un baseline bajo; el trabajo para ampliar sus flujos sigue explícitamente pendiente en **“Terminar cobertura frontend y limpieza”** y no se oculta detrás del cierre de esta etapa.
 
 ### Etapa 4 - Restaurar password reset y corregir emails
 
@@ -239,28 +241,64 @@ La revisión del 2026-09-23 confirmó estados `isSubmitting`/`busy` y controles 
 - [ ] Probar el recorrido con ambos roles y verificar emails, permisos y navegación.
 - [ ] Mantener esta funcionalidad, destacada positivamente en TP2, al corregir seguridad y REST.
 
-### Código y tests - [ OJO:  en realidad ya los resolvimos, VERIFICAR ]
+### Código y tests - verificados el 2026-10-02
 
 #### Unificar helpers de validación de estado de base de datos
 
-- [ ] Localizar los usos de `queryForMap` y `countRowsInTableWhere` en los tests.
-- [ ] Elegir un único enfoque consistente para verificar el estado persistido.
-- [ ] Reemplazar usos duplicados o equivalentes sin reducir la claridad de las aserciones.
-- [ ] Mantener los helpers dentro de utilidades de test, sin filtrarlos a código productivo.
+- [x] Localizar los usos de `queryForMap` y `countRowsInTableWhere` en los tests.
+- [x] Elegir un único enfoque consistente para verificar el estado persistido.
+- [x] Reemplazar usos duplicados o equivalentes sin reducir la claridad de las aserciones.
+- [x] Mantener los helpers dentro de utilidades de test, sin filtrarlos a código productivo.
+
+Verificado el 2026-10-02: no quedan usos de `queryForMap`, `countRowsInTableWhere` ni `JdbcTestUtils` en persistence. `TestUtils.rowCount` y `TestUtils.assertRowCount` concentran las comprobaciones, usan parámetros SQL para los valores y validan el identificador de tabla. También se eliminaron conteos duplicados que verificaban dos veces la misma postcondición. Los 233 tests de persistence terminaron en verde.
 
 #### Mantener y extender la cobertura de tests
 
-- [ ] Preservar la cobertura que fue considerada muy completa en TP2.
-- [ ] Actualizar tests cuando cambie deliberadamente un contrato, evitando dejarlos rojos como ocurre actualmente con `testRejectFail`.
-- [ ] Extender la cobertura hacia API, seguridad y frontend, que son los riesgos nuevos del TP final.
-- [ ] Medir cobertura para detectar pérdidas durante la migración MVC/JSP -> REST/SPA.
+- [x] Preservar la cobertura que fue considerada muy completa en TP2.
+- [x] Actualizar tests cuando cambie deliberadamente un contrato, evitando dejarlos rojos como ocurre actualmente con `testRejectFail`.
+- [x] Extender la cobertura hacia API, seguridad y frontend, que son los riesgos nuevos del TP final.
+- [x] Medir cobertura para detectar pérdidas durante la migración MVC/JSP -> REST/SPA.
+
+Verificado el 2026-10-02: el caso antes llamado `testRejectFail` continúa alineado con `ConflictException`/HTTP 409. El reactor ejecuta 506 tests Java: 233 de persistence, 183 de services y 90 de webapp/API/seguridad. JaCoCo queda integrado al lifecycle `verify`; el baseline medido fue 87,13% de líneas en persistence, 51,34% en services y 46,58% en webapp. La SPA ejecuta 48 tests y Vitest genera reportes de texto, JSON y HTML mediante `npm run test:coverage`; el baseline es 16,44% de statements, 13,28% de branches, 14,45% de funciones y 17,00% de líneas. Este número confirma una pérdida de cobertura durante la migración a SPA: queda como baseline visible para no retroceder, pero no permite considerar terminada la cobertura funcional del frontend. Ese incremento conserva sus casillas pendientes en **“Terminar cobertura frontend y limpieza”**.
 
 #### Volver a comprobar las correcciones de la primera entrega
 
-- [ ] Identificar la lista completa de observaciones del TP1.
-- [ ] Convertir cada observación previa en un test o comprobación reproducible cuando sea posible.
-- [ ] Confirmar que la migración a REST/SPA no reintrodujo problemas ya corregidos.
-- [ ] Conservar el cumplimiento que la devolución del TP2 calificó como satisfactorio.
+- [x] Identificar la lista completa de observaciones del TP1.
+- [x] Convertir cada observación previa en un test o comprobación reproducible cuando sea posible.
+- [x] Confirmar que la migración a REST/SPA no reintrodujo problemas ya corregidos.
+- [x] Conservar el cumplimiento que la devolución del TP2 calificó como satisfactorio.
+
+Fuente revisada: únicamente la sección que comienza en **“Grupo 9”** de `Devolucin_TP1.pdf`. Las observaciones anteriores a ese encabezado pertenecen a otro grupo y fueron excluidas deliberadamente.
+
+Resultado de la revisión del 2026-10-02:
+
+- [x] El código postal inválido se asocia al campo y ahora explica que deben ingresarse cuatro dígitos; existe regresión frontend para la traducción del error.
+- [x] Guardar el perfil ya no redirige a una ruta incorrecta: la SPA conserva la pantalla y muestra el resultado de la operación.
+- [x] El listado de médicos distingue **“Mis médicos”** de **“Todos los médicos”**, explica el estado vacío y ofrece la acción para abrir el listado completo.
+- [x] El filtro por especialidad usa coincidencia parcial y escapa `%`, `_` y `\`; `SqlLikeUtilsTest` conserva la regresión.
+- [ ] Mostrar la disponibilidad del profesional sin obligar a iniciar el flujo de reserva o desplazarse. Requiere una decisión de UX/nuevo recorrido y no se implementó en esta tanda; queda documentado para la etapa 5.
+- [x] Reservar un horario pasado ya produce un error de negocio controlado; `AppointmentServiceImplTest` cubre la regresión y el API normaliza el error sin stacktrace.
+- [x] Los links de detalle y el cambio de tamaño de página ya no duplican el context path. `toApiPath`, el estado de URL y los links de paginación tienen pruebas específicas.
+- [x] El estado vacío de estudios ofrece una acción para agendar una cita cuando corresponde.
+- [x] El listado de médicos usa singular para **“1 médico encontrado”** y conserva una prueba de render.
+- [x] Los estados de estudios distinguen **“Esperando resultados”** de **“Revisión pendiente”**, evitando sugerir una acción incorrecta al médico.
+- [x] `validation-api` aparece una sola vez en el árbol efectivo de dependencias (`mvn dependency:tree`).
+- [x] La configuración productiva registra la aplicación desde `WARN`; `ProductionLoggingConfigTest` evita reintroducir `INFO`/`DEBUG` en `logback.xml`.
+- [ ] Las credenciales versionadas siguen pendientes por decisión del equipo y permanecen registradas en **“Retirar y rotar todos los secretos publicados”**.
+- [x] Las validaciones sintácticas viven en DTOs/constraints y las reglas de negocio en services; los resources no reconstruyen entidades para actualizarlas.
+- [x] Los chequeos de identidad y permisos se concentran en Spring Security/`AccessChecks` y vuelven a validarse en services para los casos clínicos; las pruebas negativas entre usuarios permanecen verdes.
+- [x] Las actualizaciones de perfil entran por una única operación transaccional de servicio y los resources sólo adaptan DTOs/comandos.
+- [ ] La inconsistencia histórica `null`/`Optional` está resuelta en las lecturas, pero algunos comandos de escritura todavía usan `null` para indicar que no hubo actualización. Es deuda técnica acotada, no una regresión del contrato REST.
+- [x] Los handlers comodín de `PageNotFound` desaparecieron; el fallback estático de la SPA y el 404 JSON de `/api/*` se verifican por separado.
+- [x] Los límites de paginación están centralizados en `PaginationConstants`.
+- [x] `PasswordsMatchValidator` recibe los nombres de campos por anotación y no usa `instanceof` de formularios concretos.
+- [x] Los estudios pendientes ya se filtran y paginan en base de datos; no se cargan 1000 filas para recortarlas en memoria.
+- [ ] Todavía se construyen `User` en `UserServiceImpl` y objetos `File` al materializar staging. No sucede en controllers/resources ni crea entidades clínicas parciales, pero se conserva como deuda de diseño para no ampliar este trabajo a otro refactor de dominio.
+- [x] Persistence usa JPA y consultas específicas; no quedan row mappers que reconstruyan todo el grafo por composición.
+- [x] Los patrones `LIKE` escapan caracteres especiales y tienen cobertura unitaria.
+- [x] Los tests de persistence comprueban estado real de DB; `assertThrows` se usa para errores y Mockito queda reservado a tests unitarios/de adaptación donde la colaboración delegada forma parte del contrato, no para demostrar persistencia.
+
+No se creó ningún flujo nuevo para cerrar esta revisión. Los puntos aún abiertos se conservaron como pendientes explícitos: disponibilidad inmediata en UX, rotación de secretos y la limpieza de retornos/objetos parciales de dominio.
 
 #### Corregir todos los `findAll` sin paginación - marcado como error grave en TP2
 
@@ -636,15 +674,15 @@ Verificado el 2026-09-23: las colecciones usan `PatientSummaryDto` y `MedicSumma
 
 Criterio de cierre: el frontend debe poder procesar cualquier error API con un único contrato.
 
-Verificado el 2026-09-24: `ApiProblemResponses` centraliza el contrato RFC 7807 y
-`ApiProblemResponseFilter` normaliza también los errores generados por Jersey, incluidos
-404, 405, 406 y 415. Los resources dejaron de construir errores vacíos; Spring Security
-emite el mismo cuerpo para 401 y 403, con `WWW-Authenticate: Bearer` en 401. Se conserva
-400 para sintaxis, identificadores y filtros inválidos, y 422 para Bean Validation con la
-extensión `errors`. Las inconsistencias internas y las excepciones no controladas se
-registran en servidor y responden un detalle opaco. La suite completa del reactor y las
-64 pruebas de `webapp` terminaron en verde; también pasaron las 15 pruebas focalizadas del
-cliente HTTP y sus helpers de validación. Las pruebas nuevas cubren el contrato, Security,
+Verificado el 2026-09-24: `ApiProblemResponses` centraliza el contrato RFC 7807 y  
+`ApiProblemResponseFilter` normaliza también los errores generados por Jersey, incluidos  
+404, 405, 406 y 415. Los resources dejaron de construir errores vacíos; Spring Security  
+emite el mismo cuerpo para 401 y 403, con `WWW-Authenticate: Bearer` en 401. Se conserva  
+400 para sintaxis, identificadores y filtros inválidos, y 422 para Bean Validation con la  
+extensión `errors`. Las inconsistencias internas y las excepciones no controladas se  
+registran en servidor y responden un detalle opaco. La suite completa del reactor y las  
+64 pruebas de `webapp` terminaron en verde; también pasaron las 15 pruebas focalizadas del  
+cliente HTTP y sus helpers de validación. Las pruebas nuevas cubren el contrato, Security,  
 errores de framework y ausencia de filtrado de detalles internos.
 
 ### 9. Implementar migraciones productivas reproducibles
