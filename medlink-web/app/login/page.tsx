@@ -14,6 +14,9 @@ function LoginPageContent() {
     searchParams.get("registered") === "patient" || searchParams.get("registered") === "medic"
       ? t("login.registrationSuccess")
       : null;
+  const resetMessage = searchParams.get("reset") === "success"
+    ? t("passwordReset.resetSuccess")
+    : null;
 
   return (
     <main className="min-h-screen bg-[#f5f7fb] px-4 py-12 text-slate-950 sm:px-6 lg:px-8">
@@ -36,6 +39,11 @@ function LoginPageContent() {
             {registrationMessage ? (
               <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
                 {registrationMessage}
+              </div>
+            ) : null}
+            {resetMessage ? (
+              <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+                {resetMessage}
               </div>
             ) : null}
             <LoginForm />

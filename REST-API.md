@@ -139,7 +139,7 @@ X-Total-Count: 87
 
 ## Autenticación y emisión de tokens
 
-La autenticación se resuelve a nivel de seguridad HTTP/Spring Security. No se modelan recursos de dominio como `/login`, `/sessions` o `/password-resets`, porque no representan entidades del dominio Medlink.
+La autenticación se resuelve a nivel de seguridad HTTP/Spring Security. No se modelan recursos con verbos como `/login` ni `/reset-password`. La recuperación se expresa como una actualización parcial de la colección `/users`, diferenciada por media types de intención.
 
 Para el MVP de la SPA se documentan endpoints técnicos mínimos de seguridad. Esta decisión es operativa y puede ajustarse más adelante sin cambiar los recursos del dominio (`/patients`, `/appointments`, `/files`, etc.).
 
@@ -230,8 +230,30 @@ Si no hay autenticación válida:
 
 La renovación de tokens y la recuperación de contraseña siguen siendo parte del mecanismo de seguridad, no del dominio.
 
-- Si más adelante se agrega refresh token, se documentará como endpoint técnico separado.
-- La recuperación de contraseña no aparece en el descriptor de recursos ni en el resumen de endpoints de dominio.
+- La renovación usa `POST /token` con un refresh token.
+- La recuperación no requiere autenticación y nunca recibe un `userId`: el token opaco identifica al usuario.
+
+#### Solicitar recuperación – `PATCH /users`
+
+```http
+PATCH /users HTTP/1.1
+Content-Type: application/vnd.medlink.password-reset-request.v1+json
+
+{"email":"patient@example.com"}
+```
+
+Siempre responde `202 Accepted`, exista o no la cuenta, para no revelar emails registrados.
+
+#### Confirmar recuperación – `PATCH /users`
+
+```http
+PATCH /users HTTP/1.1
+Content-Type: application/vnd.medlink.password-reset-confirmation.v1+json
+
+{"token":"opaque-token","password":"new-password","repeatPassword":"new-password"}
+```
+
+Responde `204 No Content` y consume el token. Un token inválido, vencido o ya utilizado responde `400 Bad Request`; validaciones de campos responden `422 Unprocessable Content`.
 
 ## Descriptor de la aplicación – `GET /`
 
@@ -1319,10 +1341,11 @@ Estas consultas devuelven arrays del recurso correspondiente con sus `links.self
 - `PATCH /prescription-requests/{requestId}`
 - `POST /schedules`
 - `DELETE /schedules/{scheduleId}`
+- `PATCH /users` con media type de solicitud o confirmación de recuperación
 
 Todas las operaciones respetan:
 
 - **URNs con solo sustantivos**.
 - **Autodescubrimiento** vía `links` en recursos y descriptor en `/`.
 - **Verbos HTTP estándar**, códigos de respuesta adecuados (`200`, `201`, `204`, `400`, `401`, `404`, etc.).
-- **Autenticación stateless** como concern transversal, con endpoints técnicos mínimos (`/token`, `/me`) y sin modelar login, sessions o password reset como recursos del dominio.
+- **Autenticación stateless** como concern transversal, con emisión/renovación en `/token` y recuperación como actualización parcial de `/users`.

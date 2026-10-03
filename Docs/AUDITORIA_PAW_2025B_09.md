@@ -6,7 +6,7 @@ Repositorio auditado: `paw-2025b-09`, rama `dev`, commit `3718bc6`.
 
 ## Estado general
 
-El proyecto está avanzado y contiene una base correcta de API REST + SPA, pero todavía no está listo para entregar. La etapa 0 dejó el build y los tests en verde; la etapa 1 quedó parcialmente cerrada con autorización clínica, XSS, exposición de datos y uploads seguros resueltos. La etapa 2 está en curso y ya cerró la paginación de colecciones crecientes y el ciclo de vida transaccional del staging de archivos. La etapa 3 quedó cerrada con el contrato HTTP cubierto, los helpers de estado de base unificados y una medición reproducible de cobertura. Los secretos continúan postergados por decisión del equipo y siguen pendientes las regresiones funcionales introducidas al retirar MVC/JSP.
+El proyecto está avanzado y contiene una base correcta de API REST + SPA, pero todavía no está listo para entregar. La etapa 0 dejó el build y los tests en verde; la etapa 1 quedó parcialmente cerrada con autorización clínica, XSS, exposición de datos y uploads seguros resueltos. La etapa 2 está en curso y ya cerró la paginación de colecciones crecientes y el ciclo de vida transaccional del staging de archivos. La etapa 3 quedó cerrada con el contrato HTTP cubierto, los helpers de estado de base unificados y una medición reproducible de cobertura. La etapa 4 ya restauró el flujo REST/SPA de recuperación de contraseña y continúa con el login posterior y los enlaces de email. Los secretos continúan postergados por decisión del equipo y siguen pendientes las regresiones funcionales introducidas al retirar MVC/JSP.
 
 ## Por dónde seguir después del refactor de resources
 
@@ -22,7 +22,7 @@ Actualizar el estado y la fecha al cerrar cada etapa; conservar la evidencia y l
 | 1. Seguridad                | Parcialmente completa | 2026-09-23           | Secretos postergados por decisión del equipo               |
 | 2. Datos y concurrencia     | Parcialmente completa | 2026-09-24           | `ScheduleResource` postergado junto con el borrado parcial |
 | 3. Contrato HTTP y pruebas  | Completa              | 2026-10-02           | Continuar con etapa 4                                      |
-| 4. Password reset y emails  | Pendiente             | —                    | Restaurar el flujo y corregir enlaces                      |
+| 4. Password reset y emails  | Parcialmente completa | 2026-10-02           | Definir login posterior y corregir enlaces                 |
 | 5. Flujos funcionales       | Pendiente             | —                    | Completar recorridos médico-paciente                       |
 | 6. Build, base y despliegue | Pendiente             | —                    | Migraciones y prueba en Tomcat                             |
 | 7. Optimización y cierre    | Pendiente             | —                    | Cliente, cache y validación final                          |
@@ -83,7 +83,7 @@ Etapa 3 cerrada el 2026-10-02: `mvn clean verify` ejecuta la suite Java y genera
 
 El orden interno importa porque los enlaces y el login automático dependen de que exista primero el flujo REST/SPA de recuperación.
 
-1. Completar **“Restaurar el flujo de recuperación de contraseña”**.
+1. [x] Completar **“Restaurar el flujo de recuperación de contraseña”**.
 2. Completar **“Dejar al usuario autenticado después de recuperar la contraseña”**.
 3. Completar **“Corregir todos los enlaces enviados por email”**.
 4. Cerrar el punto pendiente de **“Completar los headers de los emails”** verificando todos los CTA contra las rutas reales.
@@ -594,19 +594,20 @@ Criterio de cierre: `mvn clean test` y `mvn clean package` deben terminar con `B
 
 ### 4. Restaurar el flujo de recuperación de contraseña
 
-- [ ] Definir recursos REST para solicitar y confirmar un reset de contraseña.
-- [ ] Agregar la pantalla SPA para solicitar el email de recuperación.
-- [ ] Agregar la pantalla SPA que recibe el token y permite establecer una contraseña nueva.
-- [ ] Volver a mostrar el enlace “¿Olvidaste tu contraseña?” en login.
-- [ ] Mapear correctamente token inválido, vencido y ya utilizado.
-- [ ] Evitar revelar si un email está registrado.
-- [ ] Agregar tests de API, servicio y frontend para todo el flujo.
+- [x] Definir recursos REST para solicitar y confirmar un reset de contraseña.
+- [x] Agregar la pantalla SPA para solicitar el email de recuperación.
+- [x] Agregar la pantalla SPA que recibe el token y permite establecer una contraseña nueva.
+- [x] Volver a mostrar el enlace “¿Olvidaste tu contraseña?” en login.
+- [x] Mapear correctamente token inválido, vencido y ya utilizado.
+- [x] Evitar revelar si un email está registrado.
+- [x] Agregar tests de API, servicio y frontend para todo el flujo.
 
 Evidencia:
 
-- El servicio `PasswordResetServiceImpl` sigue presente.
-- No existe un resource API de password reset.
-- No existen rutas SPA `forgot-password` ni `reset-password`.
+- Verificado el 2026-10-02: `PATCH /api/users` distingue solicitud y confirmación mediante `application/vnd.medlink.password-reset-request.v1+json` y `application/vnd.medlink.password-reset-confirmation.v1+json`, como recomienda la PAW-Wiki para actualizaciones parciales con intenciones distintas. La solicitud responde siempre `202`; la confirmación responde `204` y sólo recibe token y contraseñas, nunca `userId`.
+- El servicio genera un token de 24 horas, envía el enlace a `/reset-password?token=...`, actualiza el hash dentro de una transacción y marca el token como usado. Tokens inválidos, vencidos o consumidos comparten una respuesta `400` que no revela su estado interno.
+- La SPA vuelve a enlazar `/forgot-password` desde login, ofrece ambas pantallas y retorna a `/login?reset=success` después de cambiar la contraseña. El login automático permanece separado en el siguiente punto.
+- La cobertura nueva ejercita servicio, validación de DTOs, resource, acceso anónimo, media type del cliente y formularios frontend.
 
 Criterio de cierre: un usuario debe poder completar el flujo desde login hasta iniciar sesión con su nueva contraseña.
 

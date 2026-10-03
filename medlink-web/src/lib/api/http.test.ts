@@ -35,6 +35,22 @@ describe("apiFetch", () => {
     );
   });
 
+  it("conserva un Content-Type vendor específico al enviar JSON", async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    await apiFetch("/users", {
+      method: "PATCH",
+      auth: false,
+      headers: { "Content-Type": "application/vnd.medlink.password-reset-request.v1+json" },
+      bodyJson: { email: "patient@example.com" },
+    });
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(new Headers(init.headers).get("Content-Type")).toBe(
+      "application/vnd.medlink.password-reset-request.v1+json",
+    );
+  });
+
   it("parsea bodies application/problem+json y expone el payload en ApiError", async () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse(422, { detail: "Validation failed.", errors: [] }, "application/problem+json"),

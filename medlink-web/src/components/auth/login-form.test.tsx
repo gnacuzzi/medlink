@@ -41,6 +41,15 @@ beforeEach(() => {
 });
 
 describe("LoginForm", () => {
+  it("ofrece el acceso al recupero de contraseña", () => {
+    renderForm();
+
+    expect(screen.getByRole("link", { name: /olvidaste tu contraseña/i })).toHaveAttribute(
+      "href",
+      "/forgot-password",
+    );
+  });
+
   it("muestra los field errors de la API (422) en el campo exacto", async () => {
     loginMock.mockRejectedValueOnce(
       new ApiError("fail", 422, {

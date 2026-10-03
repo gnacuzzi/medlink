@@ -54,6 +54,7 @@ public class WebAuthConfig extends WebSecurityConfigurerAdapter {
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 .and().authorizeRequests()
                 .antMatchers("/api/token").permitAll()
+                .antMatchers(HttpMethod.PATCH, "/api/users").permitAll()
                 .antMatchers("/api/").permitAll()
                 .antMatchers("/api").permitAll()
                 .antMatchers(HttpMethod.POST, "/api/patients").permitAll()

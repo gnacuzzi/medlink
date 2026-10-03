@@ -155,14 +155,14 @@ Esto ya esta anotado como `4B` en [`implementation.md`](implementation.md).
 Falta definir con el equipo:
 
 - como modelar `logout` del lado API
-- como modelar cambio/reset de password
+- como modelar el cambio autenticado de password
 
 Ya se hablo que:
 
 - no deberia haber verbos raros en la URI
-- para password probablemente tenga sentido `PATCH`
+- el reset quedó modelado como `PATCH /users`, distinguiendo solicitud y confirmación mediante vendor media types
 
-Pero esa parte todavia no se cerro.
+El logout y el cambio autenticado todavía no se cerraron; el recupero sin sesión ya está implementado.
 
 ### D. `application/problem+json`
 

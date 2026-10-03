@@ -144,7 +144,7 @@ export async function apiFetchResponse<T>(
     const requestHeaders = new Headers(headers);
     requestHeaders.set("Accept", acceptFor(path));
 
-    if (bodyJson !== undefined) {
+    if (bodyJson !== undefined && !requestHeaders.has("Content-Type")) {
       requestHeaders.set("Content-Type", "application/json");
     }
 
@@ -209,7 +209,7 @@ export async function apiFetchBlob(
     requestHeaders.set("Authorization", `Bearer ${accessToken}`);
   }
 
-  if (bodyJson !== undefined) {
+  if (bodyJson !== undefined && !requestHeaders.has("Content-Type")) {
     requestHeaders.set("Content-Type", "application/json");
   }
 

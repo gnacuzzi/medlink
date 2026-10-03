@@ -99,6 +99,15 @@ public class WebAuthConfigTest {
     }
 
     @Test
+    public void anonymousUserCanReachPasswordResetEndpoint() throws Exception {
+        final FilterChain downstream = mock(FilterChain.class);
+
+        perform(HttpMethod.PATCH, "/api/users", null, downstream);
+
+        verify(downstream).doFilter(any(), any());
+    }
+
+    @Test
     public void patientCannotDownloadAFileRejectedByOwnershipCheck() throws Exception {
         when(tokenService.parseAccessToken("patient-token")).thenReturn(authentication("ROLE_PATIENT"));
         when(fileService.canAccess(eq(FILE_ID), any())).thenReturn(false);

@@ -60,7 +60,7 @@ reemplace los flujos JSP y podamos decidir el cutover final.
 - En `medics` se aplicó la misma poda segura que en `patients`: se removieron `MedicService.create(...)`, `MedicService.delete(...)` y `MedicDao.delete(...)`, mientras que `update(...)`, `updateAppointmentDuration(...)`, `createOrUpdateMedic(...)` y `updateOfficeData(...)` se mantuvieron porque siguen vivos por `ProfileService`, registro y handlers REST.
 - En `password reset` se removió `PasswordResetTokenDao.lastRequestUserIdByEmail(...)`, que había quedado completamente huérfano. En `users` también se podó `UserService.delete(...)` y `UserDao.delete(...)`, que no tenían callers productivos fuera del propio impl/test.
 - La pasada final de confirmación de `4B` revisó también las familias que no se habían tocado fuerte (`files`, `schedules`, `users`, `password reset`) y no encontró nuevos recortes seguros comparables. `FileDao`/`FileService` y `ScheduleDao`/`ScheduleService` siguen bastante vivos por callers reales en services, API, MVC o tests de persistencia, así que por ahora se consideran suficientemente justificados para quedar como están.
-- En auth todavía queda por definir con el equipo el cierre de sesión del lado API y el contrato de cambio/reset de contraseña. `logout` no debería expresarse como verbo en la URI, y para password seguramente convenga modelar un `PATCH`, pero eso queda pendiente de alineación antes de implementarlo.
+- En auth todavía queda por definir con el equipo el cierre de sesión y el cambio de contraseña autenticado. El recupero quedó implementado como dos representaciones de `PATCH /api/users`: solicitud y confirmación, diferenciadas por vendor media type; el token identifica al usuario sin enviar `userId`.
 
 ## Reglas de implementación
 

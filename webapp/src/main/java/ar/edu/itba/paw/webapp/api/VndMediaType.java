@@ -16,6 +16,8 @@ public final class VndMediaType {
     public static final String PRESCRIPTION_REQUEST_V1 = "application/vnd.medlink.prescription-request.v1+json";
     public static final String SCHEDULE_V1 = "application/vnd.medlink.schedule.v1+json";
     public static final String FILE_V1 = "application/vnd.medlink.file.v1+json";
+    public static final String PASSWORD_RESET_REQUEST_V1 = "application/vnd.medlink.password-reset-request.v1+json";
+    public static final String PASSWORD_RESET_CONFIRMATION_V1 = "application/vnd.medlink.password-reset-confirmation.v1+json";
 
     private VndMediaType() {
     }

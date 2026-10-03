@@ -108,6 +108,12 @@ export function LoginForm() {
           {fieldErrors.password ? <span className="text-xs text-red-600">{fieldErrors.password}</span> : null}
         </label>
 
+        <div className="text-right">
+          <Link className="text-sm font-medium text-[#0d47a1] hover:underline" href="/forgot-password">
+            {t("login.forgotPassword")}
+          </Link>
+        </div>
+
         {errorMessage ? (
           <p className="text-center text-xs text-red-600">{errorMessage}</p>
         ) : null}

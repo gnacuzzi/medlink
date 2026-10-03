@@ -16,6 +16,32 @@ export function login(payload: LoginPayload): Promise<TokenResponse> {
   });
 }
 
+export function requestPasswordReset(email: string): Promise<null> {
+  return apiFetch<null>("/users", {
+    method: "PATCH",
+    auth: false,
+    headers: {
+      "Content-Type": "application/vnd.medlink.password-reset-request.v1+json",
+    },
+    bodyJson: { email },
+  });
+}
+
+export function confirmPasswordReset(
+  token: string,
+  password: string,
+  repeatPassword: string,
+): Promise<null> {
+  return apiFetch<null>("/users", {
+    method: "PATCH",
+    auth: false,
+    headers: {
+      "Content-Type": "application/vnd.medlink.password-reset-confirmation.v1+json",
+    },
+    bodyJson: { token, password, repeatPassword },
+  });
+}
+
 type ResourceProfile = {
   id: string;
   firstName?: string;

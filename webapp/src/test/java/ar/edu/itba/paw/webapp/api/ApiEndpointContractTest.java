@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.api;
 
 import ar.edu.itba.paw.interfaces.AuthenticationService;
+import ar.edu.itba.paw.interfaces.PasswordResetService;
 import ar.edu.itba.paw.webapp.api.dto.ApiErrorDto;
 import ar.edu.itba.paw.webapp.api.dto.ApiDescriptorDto;
 import ar.edu.itba.paw.webapp.api.provider.ApiProblemResponseFilter;
@@ -8,6 +9,7 @@ import ar.edu.itba.paw.webapp.api.provider.ApiProblemResponses;
 import ar.edu.itba.paw.webapp.api.provider.ApiThrowableMapper;
 import ar.edu.itba.paw.webapp.api.resource.ApiRootResource;
 import ar.edu.itba.paw.webapp.api.resource.AuthApiResource;
+import ar.edu.itba.paw.webapp.api.resource.PasswordResetResource;
 import org.glassfish.jersey.internal.MapPropertiesDelegate;
 import org.glassfish.jersey.server.ApplicationHandler;
 import org.glassfish.jersey.server.ContainerRequest;
@@ -39,6 +41,7 @@ public class ApiEndpointContractTest {
         final ResourceConfig config = new ResourceConfig()
                 .register(ApiRootResource.class)
                 .register(new AuthApiResource(mock(AuthenticationService.class)))
+                .register(new PasswordResetResource(mock(PasswordResetService.class)))
                 .register(ApiThrowableMapper.class)
                 .register(ApiProblemResponseFilter.class);
         application = new ApplicationHandler(config);
@@ -79,6 +82,25 @@ public class ApiEndpointContractTest {
 
         assertProblem(response, 405);
         assertTrue(response.getAllowedMethods().contains("GET"));
+    }
+
+    @Test
+    public void passwordResetIntentIsSelectedByVendorContentType() throws Exception {
+        final ContainerResponse requestResponse = request(
+                "users",
+                "PATCH",
+                MediaType.APPLICATION_JSON,
+                VndMediaType.PASSWORD_RESET_REQUEST_V1,
+                "{\"email\":\"patient@example.com\"}");
+        final ContainerResponse confirmationResponse = request(
+                "users",
+                "PATCH",
+                MediaType.APPLICATION_JSON,
+                VndMediaType.PASSWORD_RESET_CONFIRMATION_V1,
+                "{\"token\":\"opaque-token\",\"password\":\"new-password\",\"repeatPassword\":\"new-password\"}");
+
+        assertEquals(202, requestResponse.getStatus());
+        assertEquals(204, confirmationResponse.getStatus());
     }
 
     private ContainerResponse request(final String path,

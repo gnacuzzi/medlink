@@ -77,6 +77,23 @@ public class FormValidationTest {
         assertEquals(Set.of("doctorNotes"), fields(validator.validate(requestUpdate)));
     }
 
+    @Test
+    public void passwordResetRequestRequiresAValidEmail() {
+        final PasswordResetRequestDto dto = new PasswordResetRequestDto();
+        dto.setEmail("not-an-email");
+
+        assertEquals(Set.of("email"), fields(validator.validate(dto)));
+    }
+
+    @Test
+    public void passwordResetConfirmationRequiresMatchingPasswordsAndToken() {
+        final PasswordResetConfirmationDto dto = new PasswordResetConfirmationDto();
+        dto.setPassword("one-password");
+        dto.setRepeatPassword("another-password");
+
+        assertEquals(Set.of("token", "repeatPassword"), fields(validator.validate(dto)));
+    }
+
     private Set<String> fields(final Set<? extends ConstraintViolation<?>> violations) {
         return violations.stream()
                 .map(violation -> violation.getPropertyPath().toString())
