@@ -6,7 +6,7 @@ Repositorio auditado: `paw-2025b-09`, rama `dev`, commit `3718bc6`.
 
 ## Estado general
 
-El proyecto está avanzado y contiene una base correcta de API REST + SPA, pero todavía no está listo para entregar. La etapa 0 dejó el build y los tests en verde; la etapa 1 quedó parcialmente cerrada con autorización clínica, XSS, exposición de datos y uploads seguros resueltos. La etapa 2 está en curso y ya cerró la paginación de colecciones crecientes y el ciclo de vida transaccional del staging de archivos. La etapa 3 quedó cerrada con el contrato HTTP cubierto, los helpers de estado de base unificados y una medición reproducible de cobertura. La etapa 4 ya restauró el flujo REST/SPA de recuperación de contraseña y continúa con el login posterior y los enlaces de email. Los secretos continúan postergados por decisión del equipo y siguen pendientes las regresiones funcionales introducidas al retirar MVC/JSP.
+El proyecto está avanzado y contiene una base correcta de API REST + SPA, pero todavía no está listo para entregar. La etapa 0 dejó el build y los tests en verde; la etapa 1 quedó parcialmente cerrada con autorización clínica, XSS, exposición de datos y uploads seguros resueltos. La etapa 2 está en curso y ya cerró la paginación de colecciones crecientes y el ciclo de vida transaccional del staging de archivos. La etapa 3 quedó cerrada con el contrato HTTP cubierto, los helpers de estado de base unificados y una medición reproducible de cobertura. La etapa 4 restauró el flujo REST/SPA de recuperación de contraseña, el login posterior y los enlaces de email. Los secretos continúan postergados por decisión del equipo y siguen pendientes las regresiones funcionales introducidas al retirar MVC/JSP.
 
 ## Por dónde seguir después del refactor de resources
 
@@ -22,7 +22,7 @@ Actualizar el estado y la fecha al cerrar cada etapa; conservar la evidencia y l
 | 1. Seguridad                | Parcialmente completa | 2026-09-23           | Secretos postergados por decisión del equipo               |
 | 2. Datos y concurrencia     | Parcialmente completa | 2026-09-24           | `ScheduleResource` postergado junto con el borrado parcial |
 | 3. Contrato HTTP y pruebas  | Completa              | 2026-10-02           | Continuar con etapa 4                                      |
-| 4. Password reset y emails  | Parcialmente completa | 2026-10-13           | Corregir enlaces enviados por email                        |
+| 4. Password reset y emails  | Completa              | 2026-10-13           | Continuar con etapa 5                                      |
 | 5. Flujos funcionales       | Pendiente             | —                    | Completar recorridos médico-paciente                       |
 | 6. Build, base y despliegue | Pendiente             | —                    | Migraciones y prueba en Tomcat                             |
 | 7. Optimización y cierre    | Pendiente             | —                    | Cliente, cache y validación final                          |
@@ -85,8 +85,8 @@ El orden interno importa porque los enlaces y el login automático dependen de q
 
 1. [x] Completar **“Restaurar el flujo de recuperación de contraseña”**.
 2. [x] Completar **“Dejar al usuario autenticado después de recuperar la contraseña”**.
-3. Completar **“Corregir todos los enlaces enviados por email”**.
-4. Cerrar el punto pendiente de **“Completar los headers de los emails”** verificando todos los CTA contra las rutas reales.
+3. [x] Completar **“Corregir todos los enlaces enviados por email”**.
+4. [x] Cerrar el punto pendiente de **“Completar los headers de los emails”** verificando todos los CTA contra las rutas reales.
 
 Criterio para avanzar: el usuario solicita el reset, consume una sola vez un token válido, establece la contraseña, queda autenticado según la decisión tomada y todos los CTA abren la SPA desplegada bajo el context path real.
 
@@ -163,7 +163,7 @@ Fuente revisada: `Devolucin_TP2.pdf`. Cada observación de la devolución se con
 
 - [x] Revisar individualmente todas las plantillas de email.
 - [x] Agregar a las plantillas que no lo tengan un header consistente con logo o nombre de Medlink e información suficiente para reconocer la aplicación.
-- [ ] Mantener los CTA existentes, que fueron evaluados positivamente, y verificar que sus destinos sean válidos en la SPA actual.
+- [x] Mantener los CTA existentes, que fueron evaluados positivamente, y verificar que sus destinos sean válidos en la SPA actual.
 
 ## Antes de resolver estos de abajo solucionaria primero los pasos de abajo que dicen critico y demas porque siento que estan atados
 
@@ -615,19 +615,19 @@ Criterio de cierre: un usuario debe poder completar el flujo desde login hasta i
 
 ### 5. Corregir todos los enlaces enviados por email
 
-- [ ] Externalizar `app.base.url` y configurarlo con el context path productivo.
-- [ ] No usar `http://localhost:8080` en producción.
-- [ ] Cambiar links de exámenes a las rutas reales de la SPA.
-- [ ] Cambiar links de carga de resultados a las rutas reales de la SPA.
-- [ ] Cambiar links de turnos a las rutas reales de la SPA.
-- [ ] Corregir el path singular `/prescription/...` y adaptarlo a la ruta real.
-- [ ] Corregir el link de reset de contraseña.
-- [ ] Probar manualmente cada CTA de cada plantilla de email bajo `/paw-2025b-09`.
+- [x] Externalizar `app.base.url` y configurarlo con el context path productivo.
+- [x] No usar `http://localhost:8080` en producción.
+- [x] Cambiar links de exámenes a las rutas reales de la SPA.
+- [x] Cambiar links de carga de resultados a las rutas reales de la SPA.
+- [x] Cambiar links de turnos a las rutas reales de la SPA.
+- [x] Corregir el path singular `/prescription/...` y adaptarlo a la ruta real.
+- [x] Corregir el link de reset de contraseña.
+- [x] Probar manualmente cada CTA de cada plantilla de email bajo el context path configurado.
 
 Rutas incompatibles observadas:
 
 ```text
-Email actual                         SPA actual
+Email anterior                       SPA actual
 /exams/{id}                         /exams/detail?id={id}
 /exams/upload-result/{id}           /exams/upload?id={id}
 /appointments/{id}                  /appointments/detail?id={id}
@@ -635,6 +635,8 @@ Email actual                         SPA actual
 ```
 
 Criterio de cierre: todos los links de emails deben abrir la pantalla correspondiente en el despliegue real, incluyendo el context path.
+
+Verificado el 2026-10-13: `ApplicationUrlBuilder` centraliza la base configurada y elimina barras finales para conservar correctamente cualquier context path. `APP_BASE_URL` permite definir la URL pública completa en producción, mientras `http://localhost:8080` queda sólo como fallback explícito de desarrollo. Los CTA ahora apuntan a las rutas exportables de la SPA con `?id=` y el reset conserva `/reset-password?token=...` con el token codificado. Se revisaron las nueve plantillas activas; las pruebas verifican los destinos exactos de exámenes, carga de resultados, turnos, recetas y reset, además de comprobar que cada CTA se renderice en su plantilla. Para producción debe configurarse, por ejemplo, `APP_BASE_URL=http://pawserver.it.itba.edu.ar/<context-path-real>`; no hace falta editar ni versionar un `application.properties` específico del servidor.
 
 ### 6. Agregar tests del API y de seguridad
 

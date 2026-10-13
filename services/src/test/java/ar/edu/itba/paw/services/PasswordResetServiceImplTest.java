@@ -46,7 +46,7 @@ public class PasswordResetServiceImplTest {
     public void setUp() {
         passwordResetService = new PasswordResetServiceImpl(
                 passwordResetTokenDao, userDao, emailService, passwordEncoder,
-                "https://example.test/paw2025b-09");
+                new ApplicationUrlBuilder("https://example.test/paw2025b-09"));
     }
 
     @Test

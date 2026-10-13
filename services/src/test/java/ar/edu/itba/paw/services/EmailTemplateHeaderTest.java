@@ -77,6 +77,27 @@ public class EmailTemplateHeaderTest {
     }
 
     @Test
+    public void everyEmailCallToActionRendersItsProvidedSpaDestination() {
+        SpringTemplateEngine engine = templateEngine();
+        Context context = templateContext();
+
+        Map<String, String> destinationsByTemplate = new HashMap<>();
+        destinationsByTemplate.put("appointmentCreatedMedicEmailTemplate", "https://example.test/appointment");
+        destinationsByTemplate.put("appointmentCreatedPatientEmailTemplate", "https://example.test/appointment");
+        destinationsByTemplate.put("examCommentAddedEmailTemplate", "https://example.test/exam");
+        destinationsByTemplate.put("examRequestEmailTemplate", "https://example.test/exam");
+        destinationsByTemplate.put("examUploadedEmailTemplate", "https://example.test/exam");
+        destinationsByTemplate.put("passwordResetEmailTemplate", "https://example.test/reset-password?token=test");
+        destinationsByTemplate.put("prescriptionRequestEmailTemplate", "https://example.test/prescription");
+
+        for (Map.Entry<String, String> entry : destinationsByTemplate.entrySet()) {
+            String html = engine.process("mail/" + entry.getKey(), context);
+            assertTrue(entry.getKey() + " must render its CTA destination",
+                    html.contains("href=\"" + entry.getValue() + "\""));
+        }
+    }
+
+    @Test
     public void emailTemplatesEscapeUserControlledText() {
         SpringTemplateEngine engine = templateEngine();
         Context context = templateContext();

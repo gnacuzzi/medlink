@@ -10,15 +10,12 @@ import ar.edu.itba.paw.model.exceptions.InvalidTokenException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 @Service
@@ -31,19 +28,19 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     private final EmailService emailService;
     private final PasswordEncoder passwordEncoder;
 
-    private final String baseUrl;
+    private final ApplicationUrlBuilder applicationUrls;
 
     @Autowired
     public PasswordResetServiceImpl(PasswordResetTokenDao passwordResetTokenDao,
             UserDao userDao,
             EmailService emailService,
             PasswordEncoder passwordEncoder,
-            @Value("${app.base.url}") String baseUrl) {
+            ApplicationUrlBuilder applicationUrls) {
         this.passwordResetTokenDao = passwordResetTokenDao;
         this.userDao = userDao;
         this.emailService = emailService;
         this.passwordEncoder = passwordEncoder;
-        this.baseUrl = baseUrl;
+        this.applicationUrls = applicationUrls;
     }
 
     @Transactional
@@ -62,8 +59,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         LocalDateTime expiresAt = LocalDateTime.now().plusHours(24);
 
         passwordResetTokenDao.create(user.getId(), token, expiresAt);
-        String resetUrl = baseUrl + "/reset-password?token="
-                + URLEncoder.encode(token, StandardCharsets.UTF_8);
+        String resetUrl = applicationUrls.passwordReset(token);
 
         emailService.sendPasswordReset(email, resetUrl, user.getLocale());
         LOGGER.info("Password reset email queued for user {}", user.getId());
