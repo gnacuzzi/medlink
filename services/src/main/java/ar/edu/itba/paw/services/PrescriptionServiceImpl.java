@@ -94,11 +94,6 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                 normalizedFilter.getPage(),
                 normalizedFilter.getPageSize());
 
-        if (normalizedFilter.getAppointmentId() != null && normalizedFilter.getPatientId() != null) {
-            LOGGER.error("Appointment id and patient id cannot be provided together");
-            throw new InvalidParameterException("Appointment id and patient id cannot be provided together");
-        }
-
         PaginatedResult<Prescription> result = prescriptionDao.findAll(
                 normalizedFilter.getAppointmentId(),
                 normalizedFilter.getPatientId(),

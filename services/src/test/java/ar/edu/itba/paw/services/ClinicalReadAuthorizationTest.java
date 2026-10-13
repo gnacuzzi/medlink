@@ -129,6 +129,30 @@ public class ClinicalReadAuthorizationTest {
     }
 
     @Test
+    public void patientCanFilterExamsByAppointmentWithinTheirOwnScope() {
+        final UUID appointmentId = UUID.randomUUID();
+        when(examDao.findAll(appointmentId, PATIENT_A, null, null, null, 1, 10))
+                .thenReturn(emptyPage());
+
+        examService.findAll(
+                new ExamFilter(appointmentId, null, null, null, null, 1, 10), PATIENT_ACTOR);
+
+        verify(examDao).findAll(appointmentId, PATIENT_A, null, null, null, 1, 10);
+    }
+
+    @Test
+    public void patientCanFilterPrescriptionsByAppointmentWithinTheirOwnScope() {
+        final UUID appointmentId = UUID.randomUUID();
+        when(prescriptionDao.findAll(appointmentId, PATIENT_A, null, 1, 10, null))
+                .thenReturn(emptyPage());
+
+        prescriptionService.findAll(
+                new PrescriptionFilter(appointmentId, null, null, null, 1, 10), PATIENT_ACTOR);
+
+        verify(prescriptionDao).findAll(appointmentId, PATIENT_A, null, 1, 10, null);
+    }
+
+    @Test
     public void medicRequestListIsScopedWhenQueryOmitsMedicId() {
         when(requestDao.findAll(null, MEDIC_A, null, null, 1, 10)).thenReturn(emptyPage());
 

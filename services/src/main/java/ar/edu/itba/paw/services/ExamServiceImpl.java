@@ -105,11 +105,6 @@ public class ExamServiceImpl implements ExamService {
                 normalizedFilter.getPage(),
                 normalizedFilter.getPageSize());
 
-        if (normalizedFilter.getAppointmentId() != null && normalizedFilter.getPatientId() != null) {
-            LOGGER.error("Appointment id and patient id cannot be provided together");
-            throw new InvalidParameterException("Appointment id and patient id cannot be provided together");
-        }
-
         PaginatedResult<Exam> result = examDao.findAll(
                 normalizedFilter.getAppointmentId(),
                 normalizedFilter.getPatientId(),

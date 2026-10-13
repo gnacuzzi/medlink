@@ -55,6 +55,8 @@ export function ExamDetailPage({ examId }: { examId: string }) {
   const [resultFiles, setResultFiles] = useState<StoredFile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [relatedErrorMessage, setRelatedErrorMessage] = useState<string | null>(null);
+  const [resultFilesLoaded, setResultFilesLoaded] = useState(false);
   const [busyFileId, setBusyFileId] = useState<string | null>(null);
   const [selectedFileId, setSelectedFileId] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -66,9 +68,15 @@ export function ExamDetailPage({ examId }: { examId: string }) {
     let cancelled = false;
 
     async function loadExam() {
+      setErrorMessage(null);
+      setRelatedErrorMessage(null);
+      setResultFilesLoaded(false);
       try {
         const nextExam = await getExam(examId);
-        const [nextPatient, nextMedic, nextAppointment, nextOrderFiles, nextResultFiles] = await Promise.all([
+        if (cancelled) return;
+        setExam(nextExam);
+
+        const [patientResult, medicResult, appointmentResult, orderFilesResult, resultFilesResult] = await Promise.allSettled([
           nextExam.links.patient ? getPatient(nextExam.links.patient) : Promise.resolve(null),
           nextExam.links.medic ? getMedic(nextExam.links.medic) : Promise.resolve(null),
           nextExam.links.appointment ? getAppointment(nextExam.links.appointment) : Promise.resolve(null),
@@ -78,15 +86,19 @@ export function ExamDetailPage({ examId }: { examId: string }) {
 
         if (cancelled) return;
 
-        setExam(nextExam);
-        setPatient(nextPatient);
-        setMedic(nextMedic);
-        setAppointment(nextAppointment);
-        setOrderFiles(nextOrderFiles);
-        setResultFiles(nextResultFiles);
-        setErrorMessage(null);
+        setPatient(patientResult.status === "fulfilled" ? patientResult.value : null);
+        setMedic(medicResult.status === "fulfilled" ? medicResult.value : null);
+        setAppointment(appointmentResult.status === "fulfilled" ? appointmentResult.value : null);
+        setOrderFiles(orderFilesResult.status === "fulfilled" ? orderFilesResult.value : []);
+        setResultFiles(resultFilesResult.status === "fulfilled" ? resultFilesResult.value : []);
+        setResultFilesLoaded(resultFilesResult.status === "fulfilled");
+        if ([patientResult, medicResult, appointmentResult, orderFilesResult, resultFilesResult]
+          .some((result) => result.status === "rejected")) {
+          setRelatedErrorMessage(t("examDetail.relatedUnavailable"));
+        }
       } catch {
         if (!cancelled) {
+          setExam(null);
           setErrorMessage(t("examDetail.unavailableDescription"));
         }
       } finally {
@@ -176,12 +188,12 @@ export function ExamDetailPage({ examId }: { examId: string }) {
     );
   }
 
-  const canUploadResults = currentUser?.role === "PATIENT" && resultFiles.length === 0;
+  const canUploadResults = currentUser?.role === "PATIENT" && resultFilesLoaded && resultFiles.length === 0;
   const canComment = currentUser?.role === "MEDIC";
 
   return (
     <div className="grid gap-6">
-      <FeedbackBanner errorMessage={null} successMessage={searchParams.get("created") ? t("common.createdSuccess") : null} />
+      <FeedbackBanner errorMessage={relatedErrorMessage} successMessage={searchParams.get("created") ? t("common.createdSuccess") : null} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Link className="text-sm font-medium text-[#0d47a1] hover:text-[#1565c0]" href="/exams">
           {t("examDetail.back")}

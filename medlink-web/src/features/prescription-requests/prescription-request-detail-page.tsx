@@ -56,6 +56,7 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [busyFileId, setBusyFileId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [relatedErrorMessage, setRelatedErrorMessage] = useState<string | null>(null);
 
   const oversizedFiles = useMemo(() => selectedFiles.filter((file) => file.size > MAX_FILE_SIZE_BYTES), [selectedFiles]);
 
@@ -64,17 +65,26 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
 
     async function load() {
       setIsLoading(true);
+      setErrorMessage(null);
+      setRelatedErrorMessage(null);
 
       try {
         const nextRequest = await getPrescriptionRequest(requestId);
-        const [nextPatient, nextMedic, nextOldPrescription, nextNewPrescription] = await Promise.all([
+        if (cancelled) return;
+        setRequest(nextRequest);
+
+        const [patientResult, medicResult, oldPrescriptionResult, newPrescriptionResult] = await Promise.allSettled([
           nextRequest.links.patient ? getPatient(nextRequest.links.patient) : Promise.resolve(null),
           nextRequest.links.medic ? getMedic(nextRequest.links.medic) : Promise.resolve(null),
           nextRequest.links.oldPrescription ? getPrescription(nextRequest.links.oldPrescription) : Promise.resolve(null),
           nextRequest.links.newPrescription ? getPrescription(nextRequest.links.newPrescription) : Promise.resolve(null),
         ]);
 
-        const [nextOldFiles, nextNewFiles] = await Promise.all([
+        const nextPatient = patientResult.status === "fulfilled" ? patientResult.value : null;
+        const nextMedic = medicResult.status === "fulfilled" ? medicResult.value : null;
+        const nextOldPrescription = oldPrescriptionResult.status === "fulfilled" ? oldPrescriptionResult.value : null;
+        const nextNewPrescription = newPrescriptionResult.status === "fulfilled" ? newPrescriptionResult.value : null;
+        const [oldFilesResult, newFilesResult] = await Promise.allSettled([
           nextOldPrescription ? listPrescriptionFiles(nextOldPrescription.id) : Promise.resolve([]),
           nextNewPrescription ? listPrescriptionFiles(nextNewPrescription.id) : Promise.resolve([]),
         ]);
@@ -83,21 +93,24 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
           return;
         }
 
-        setRequest(nextRequest);
         setPatient(nextPatient);
         setMedic(nextMedic);
         setOldPrescription(nextOldPrescription);
         setNewPrescription(nextNewPrescription);
-        setOldFiles(nextOldFiles);
-        setNewFiles(nextNewFiles);
+        setOldFiles(oldFilesResult.status === "fulfilled" ? oldFilesResult.value : []);
+        setNewFiles(newFilesResult.status === "fulfilled" ? newFilesResult.value : []);
         setForm({
           description: nextOldPrescription?.description ?? "",
           frequency: nextOldPrescription?.frequency ?? "",
           doctorNotes: nextRequest.doctorNotes ?? "",
         });
-        setErrorMessage(null);
+        if ([patientResult, medicResult, oldPrescriptionResult, newPrescriptionResult, oldFilesResult, newFilesResult]
+          .some((result) => result.status === "rejected")) {
+          setRelatedErrorMessage(t("prescriptionRequestDetail.relatedUnavailable"));
+        }
       } catch {
         if (!cancelled) {
+          setRequest(null);
           setErrorMessage(t("prescriptionRequestDetail.unavailableDescription"));
         }
       } finally {
@@ -249,7 +262,7 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
         ) : null}
       </div>
 
-      <FeedbackBanner errorMessage={errorMessage} successMessage={searchParams.get("created") ? t("common.createdSuccess") : null} />
+      <FeedbackBanner errorMessage={errorMessage ?? relatedErrorMessage} successMessage={searchParams.get("created") ? t("common.createdSuccess") : null} />
 
       <SectionCard title={oldPrescription?.description ?? t("prescriptionRequestDetail.requestTitle")}>
         <div className="grid gap-4 md:grid-cols-2">

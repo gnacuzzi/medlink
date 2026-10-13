@@ -32,16 +32,22 @@ export function AppointmentDetailPage({ appointmentId }: { appointmentId: string
   const [isLoading, setIsLoading] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [relatedErrorMessage, setRelatedErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
 
     async function load() {
       setIsLoading(true);
+      setErrorMessage(null);
+      setRelatedErrorMessage(null);
 
       try {
         const nextAppointment = await getAppointment(appointmentId);
-        const [nextMedic, nextPatient, examsResult, prescriptionsResult] = await Promise.all([
+        if (cancelled) return;
+        setAppointment(nextAppointment);
+
+        const [medicResult, patientResult, examsResult, prescriptionsResult] = await Promise.allSettled([
           nextAppointment.links.medic ? getMedic(nextAppointment.links.medic) : Promise.resolve(null),
           nextAppointment.links.patient ? getPatient(nextAppointment.links.patient) : Promise.resolve(null),
           listExams({ appointmentId, page: 1, pageSize: 5 }),
@@ -52,14 +58,16 @@ export function AppointmentDetailPage({ appointmentId }: { appointmentId: string
           return;
         }
 
-        setAppointment(nextAppointment);
-        setMedic(nextMedic);
-        setPatient(nextPatient);
-        setExams(examsResult.items);
-        setPrescriptions(prescriptionsResult.items);
-        setErrorMessage(null);
+        setMedic(medicResult.status === "fulfilled" ? medicResult.value : null);
+        setPatient(patientResult.status === "fulfilled" ? patientResult.value : null);
+        setExams(examsResult.status === "fulfilled" ? examsResult.value.items : []);
+        setPrescriptions(prescriptionsResult.status === "fulfilled" ? prescriptionsResult.value.items : []);
+        if ([medicResult, patientResult, examsResult, prescriptionsResult].some((result) => result.status === "rejected")) {
+          setRelatedErrorMessage(t("appointmentDetail.relatedUnavailable"));
+        }
       } catch {
         if (!cancelled) {
+          setAppointment(null);
           setErrorMessage(t("appointmentDetail.unavailableDescription"));
         }
       } finally {
@@ -143,7 +151,7 @@ export function AppointmentDetailPage({ appointmentId }: { appointmentId: string
         </div>
       </div>
 
-      <FeedbackBanner errorMessage={errorMessage} successMessage={searchParams.get("created") ? t("common.createdSuccess") : null} />
+      <FeedbackBanner errorMessage={errorMessage ?? relatedErrorMessage} successMessage={searchParams.get("created") ? t("common.createdSuccess") : null} />
 
       <SectionCard title={formatDateTime(appointment.appointmentAt, locale)}>
         <div className="grid gap-4 md:grid-cols-2">

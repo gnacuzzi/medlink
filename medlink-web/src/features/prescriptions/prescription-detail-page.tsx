@@ -50,6 +50,7 @@ export function PrescriptionDetailPage({ prescriptionId }: { prescriptionId: str
   const [files, setFiles] = useState<StoredFile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [relatedErrorMessage, setRelatedErrorMessage] = useState<string | null>(null);
   const [busyFileId, setBusyFileId] = useState<string | null>(null);
   const [selectedFileId, setSelectedFileId] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -61,9 +62,14 @@ export function PrescriptionDetailPage({ prescriptionId }: { prescriptionId: str
     let cancelled = false;
 
     async function loadPrescription() {
+      setErrorMessage(null);
+      setRelatedErrorMessage(null);
       try {
         const nextPrescription = await getPrescription(prescriptionId);
-        const [nextPatient, nextMedic, nextAppointment, nextFiles] = await Promise.all([
+        if (cancelled) return;
+        setPrescription(nextPrescription);
+
+        const [patientResult, medicResult, appointmentResult, filesResult] = await Promise.allSettled([
           nextPrescription.links.patient ? getPatient(nextPrescription.links.patient) : Promise.resolve(null),
           nextPrescription.links.medic ? getMedic(nextPrescription.links.medic) : Promise.resolve(null),
           nextPrescription.links.appointment
@@ -76,14 +82,16 @@ export function PrescriptionDetailPage({ prescriptionId }: { prescriptionId: str
           return;
         }
 
-        setPrescription(nextPrescription);
-        setPatient(nextPatient);
-        setMedic(nextMedic);
-        setAppointment(nextAppointment);
-        setFiles(nextFiles);
-        setErrorMessage(null);
+        setPatient(patientResult.status === "fulfilled" ? patientResult.value : null);
+        setMedic(medicResult.status === "fulfilled" ? medicResult.value : null);
+        setAppointment(appointmentResult.status === "fulfilled" ? appointmentResult.value : null);
+        setFiles(filesResult.status === "fulfilled" ? filesResult.value : []);
+        if ([patientResult, medicResult, appointmentResult, filesResult].some((result) => result.status === "rejected")) {
+          setRelatedErrorMessage(t("prescriptionDetail.relatedUnavailable"));
+        }
       } catch {
         if (!cancelled) {
+          setPrescription(null);
           setErrorMessage(t("prescriptionDetail.unavailableDescription"));
         }
       } finally {
@@ -189,7 +197,7 @@ export function PrescriptionDetailPage({ prescriptionId }: { prescriptionId: str
 
   return (
     <div className="grid gap-6">
-      <FeedbackBanner errorMessage={null} successMessage={searchParams.get("created") ? t("common.createdSuccess") : null} />
+      <FeedbackBanner errorMessage={relatedErrorMessage} successMessage={searchParams.get("created") ? t("common.createdSuccess") : null} />
       <div className="flex items-center justify-between gap-3">
         <Link className="text-sm font-medium text-[#0d47a1] hover:text-[#1565c0]" href="/prescriptions">
           {t("prescriptionDetail.back")}
