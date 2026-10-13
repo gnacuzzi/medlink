@@ -18,6 +18,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -82,10 +83,14 @@ public class PasswordResetServiceImplTest {
         resetToken.setToken(VALID_TOKEN);
         when(passwordResetTokenDao.findValidByToken(eq(VALID_TOKEN), any(LocalDateTime.class)))
                 .thenReturn(Optional.of(resetToken));
+        final User user = new User();
+        user.setEmail(EMAIL);
+        when(userDao.findById(USER_ID)).thenReturn(Optional.of(user));
         when(passwordEncoder.encode(NEW_PASSWORD)).thenReturn(HASHED_PASSWORD);
 
-        passwordResetService.confirmReset(VALID_TOKEN, NEW_PASSWORD);
+        final String email = passwordResetService.confirmReset(VALID_TOKEN, NEW_PASSWORD);
 
+        assertEquals(EMAIL, email);
         verify(userDao).updatePasswordHash(USER_ID, HASHED_PASSWORD);
         verify(passwordResetTokenDao).markUsed(eq(VALID_TOKEN), any(LocalDateTime.class));
     }
@@ -124,6 +129,9 @@ public class PasswordResetServiceImplTest {
         resetToken.setUserId(USER_ID);
         when(passwordResetTokenDao.findValidByToken(eq(VALID_TOKEN), any(LocalDateTime.class)))
                 .thenReturn(Optional.of(resetToken), Optional.empty());
+        final User user = new User();
+        user.setEmail(EMAIL);
+        when(userDao.findById(USER_ID)).thenReturn(Optional.of(user));
         when(passwordEncoder.encode(NEW_PASSWORD)).thenReturn(HASHED_PASSWORD);
 
         passwordResetService.confirmReset(VALID_TOKEN, NEW_PASSWORD);

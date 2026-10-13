@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.api;
 
 import ar.edu.itba.paw.interfaces.AuthenticationService;
+import ar.edu.itba.paw.interfaces.AuthenticationTokens;
 import ar.edu.itba.paw.interfaces.PasswordResetService;
 import ar.edu.itba.paw.webapp.api.dto.ApiErrorDto;
 import ar.edu.itba.paw.webapp.api.dto.ApiDescriptorDto;
@@ -28,6 +29,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /** Contract tests that cross Jersey routing and content negotiation. */
 public class ApiEndpointContractTest {
@@ -38,10 +40,16 @@ public class ApiEndpointContractTest {
 
     @Before
     public void setUp() {
+        final AuthenticationService authenticationService = mock(AuthenticationService.class);
+        final PasswordResetService passwordResetService = mock(PasswordResetService.class);
+        when(passwordResetService.confirmReset("opaque-token", "new-password"))
+                .thenReturn("patient@example.com");
+        when(authenticationService.authenticate("patient@example.com", "new-password"))
+                .thenReturn(new AuthenticationTokens("access", "refresh", "Bearer", 900));
         final ResourceConfig config = new ResourceConfig()
                 .register(ApiRootResource.class)
-                .register(new AuthApiResource(mock(AuthenticationService.class)))
-                .register(new PasswordResetResource(mock(PasswordResetService.class)))
+                .register(new AuthApiResource(authenticationService))
+                .register(new PasswordResetResource(passwordResetService, authenticationService))
                 .register(ApiThrowableMapper.class)
                 .register(ApiProblemResponseFilter.class);
         application = new ApplicationHandler(config);
@@ -100,7 +108,7 @@ public class ApiEndpointContractTest {
                 "{\"token\":\"opaque-token\",\"password\":\"new-password\",\"repeatPassword\":\"new-password\"}");
 
         assertEquals(202, requestResponse.getStatus());
-        assertEquals(204, confirmationResponse.getStatus());
+        assertEquals(200, confirmationResponse.getStatus());
     }
 
     private ContainerResponse request(final String path,

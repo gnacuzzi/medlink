@@ -30,6 +30,7 @@ beforeEach(() => {
   requestMock.mockReset();
   confirmMock.mockReset();
   replaceMock.mockReset();
+  window.localStorage.clear();
 });
 
 describe("password reset forms", () => {
@@ -55,7 +56,26 @@ describe("password reset forms", () => {
     expect(confirmMock).not.toHaveBeenCalled();
   });
 
-  it("confirma con token y vuelve al login", async () => {
+  it("confirma con token, guarda la sesión y abre el dashboard", async () => {
+    confirmMock.mockResolvedValueOnce({
+      accessToken: "new-access",
+      refreshToken: "new-refresh",
+      tokenType: "Bearer",
+      expiresIn: 900,
+    });
+    renderWithI18n(<PasswordResetConfirmationForm token="valid-token" />);
+    const passwordInputs = screen.getAllByLabelText(/contraseña/i);
+    await userEvent.type(passwordInputs[0], "new-password");
+    await userEvent.type(passwordInputs[1], "new-password");
+    await userEvent.click(screen.getByRole("button", { name: /guardar contraseña/i }));
+
+    await waitFor(() => expect(replaceMock).toHaveBeenCalledWith("/dashboard"));
+    expect(confirmMock).toHaveBeenCalledWith("valid-token", "new-password", "new-password");
+    expect(window.localStorage.getItem("medlink.accessToken")).toBe("new-access");
+    expect(window.localStorage.getItem("medlink.refreshToken")).toBe("new-refresh");
+  });
+
+  it("vuelve al login si el reset terminó pero no se pudo emitir la sesión", async () => {
     confirmMock.mockResolvedValueOnce(null);
     renderWithI18n(<PasswordResetConfirmationForm token="valid-token" />);
     const passwordInputs = screen.getAllByLabelText(/contraseña/i);
@@ -64,7 +84,6 @@ describe("password reset forms", () => {
     await userEvent.click(screen.getByRole("button", { name: /guardar contraseña/i }));
 
     await waitFor(() => expect(replaceMock).toHaveBeenCalledWith("/login?reset=success"));
-    expect(confirmMock).toHaveBeenCalledWith("valid-token", "new-password", "new-password");
   });
 
   it("explica tokens inválidos, vencidos o utilizados", async () => {

@@ -253,7 +253,9 @@ Content-Type: application/vnd.medlink.password-reset-confirmation.v1+json
 {"token":"opaque-token","password":"new-password","repeatPassword":"new-password"}
 ```
 
-Responde `204 No Content` y consume el token. Un token inválido, vencido o ya utilizado responde `400 Bad Request`; validaciones de campos responden `422 Unprocessable Content`.
+Después de consumir el token y persistir la contraseña nueva, responde `200 OK` con el mismo `TokenResponseDto` que `POST /token`. El cliente queda autenticado sin reenviar el token de reset ni conocer un `userId`.
+
+Si la contraseña se actualizó pero excepcionalmente falla la emisión de la sesión, responde `204 No Content`: el reset permanece confirmado y el usuario puede iniciar sesión normalmente con la contraseña nueva. Un token inválido, vencido o ya utilizado responde `400 Bad Request`; validaciones de campos responden `422 Unprocessable Content`.
 
 ## Descriptor de la aplicación – `GET /`
 

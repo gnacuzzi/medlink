@@ -31,8 +31,8 @@ export function confirmPasswordReset(
   token: string,
   password: string,
   repeatPassword: string,
-): Promise<null> {
-  return apiFetch<null>("/users", {
+): Promise<TokenResponse | null> {
+  return apiFetch<TokenResponse | null>("/users", {
     method: "PATCH",
     auth: false,
     headers: {

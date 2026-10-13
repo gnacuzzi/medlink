@@ -22,7 +22,7 @@ Actualizar el estado y la fecha al cerrar cada etapa; conservar la evidencia y l
 | 1. Seguridad                | Parcialmente completa | 2026-09-23           | Secretos postergados por decisión del equipo               |
 | 2. Datos y concurrencia     | Parcialmente completa | 2026-09-24           | `ScheduleResource` postergado junto con el borrado parcial |
 | 3. Contrato HTTP y pruebas  | Completa              | 2026-10-02           | Continuar con etapa 4                                      |
-| 4. Password reset y emails  | Parcialmente completa | 2026-10-02           | Definir login posterior y corregir enlaces                 |
+| 4. Password reset y emails  | Parcialmente completa | 2026-10-13           | Corregir enlaces enviados por email                        |
 | 5. Flujos funcionales       | Pendiente             | —                    | Completar recorridos médico-paciente                       |
 | 6. Build, base y despliegue | Pendiente             | —                    | Migraciones y prueba en Tomcat                             |
 | 7. Optimización y cierre    | Pendiente             | —                    | Cliente, cache y validación final                          |
@@ -84,7 +84,7 @@ Etapa 3 cerrada el 2026-10-02: `mvn clean verify` ejecuta la suite Java y genera
 El orden interno importa porque los enlaces y el login automático dependen de que exista primero el flujo REST/SPA de recuperación.
 
 1. [x] Completar **“Restaurar el flujo de recuperación de contraseña”**.
-2. Completar **“Dejar al usuario autenticado después de recuperar la contraseña”**.
+2. [x] Completar **“Dejar al usuario autenticado después de recuperar la contraseña”**.
 3. Completar **“Corregir todos los enlaces enviados por email”**.
 4. Cerrar el punto pendiente de **“Completar los headers de los emails”** verificando todos los CTA contra las rutas reales.
 
@@ -169,11 +169,13 @@ Fuente revisada: `Devolucin_TP2.pdf`. Cada observación de la devolución se con
 
 #### Dejar al usuario autenticado después de recuperar la contraseña
 
-- [ ] Una vez restaurado el flujo de password reset, definir un mecanismo seguro para iniciar sesión automáticamente al confirmar la contraseña nueva.
-- [ ] Emitir tokens nuevos solamente después de consumir y validar el token de reset.
-- [ ] Invalidar el token de reset utilizado y evitar que pueda reutilizarse.
-- [ ] Redirigir al dashboard correspondiente al rol del usuario.
-- [ ] Agregar pruebas para reset exitoso, token vencido, token reutilizado y fallo al emitir la sesión.
+- [x] Una vez restaurado el flujo de password reset, definir un mecanismo seguro para iniciar sesión automáticamente al confirmar la contraseña nueva.
+- [x] Emitir tokens nuevos solamente después de consumir y validar el token de reset.
+- [x] Invalidar el token de reset utilizado y evitar que pueda reutilizarse.
+- [x] Redirigir al dashboard correspondiente al rol del usuario.
+- [x] Agregar pruebas para reset exitoso, token vencido, token reutilizado y fallo al emitir la sesión.
+
+Verificado el 2026-10-13: `PasswordResetService.confirmReset` valida el token, actualiza el hash y lo marca como usado dentro de su transacción antes de devolver la identidad autenticable. Recién entonces `PasswordResetResource` solicita un par nuevo de access/refresh tokens y responde `200` con `Cache-Control: no-store`. La SPA persiste ambos tokens y navega a `/dashboard`, donde el shell resuelve la vista correspondiente al rol incluido en el JWT. Si la emisión de sesión falla después de confirmar el reset, el API responde `204` y la SPA vuelve al login con el mensaje de contraseña actualizada; no intenta reutilizar el token consumido. Las pruebas cubren el camino exitoso, token inválido/vencido, reutilización, orden de consumo, persistencia de la sesión y fallback de emisión.
 
 #### Conservar la recomendación de duración de turnos
 
@@ -604,9 +606,9 @@ Criterio de cierre: `mvn clean test` y `mvn clean package` deben terminar con `B
 
 Evidencia:
 
-- Verificado el 2026-10-02: `PATCH /api/users` distingue solicitud y confirmación mediante `application/vnd.medlink.password-reset-request.v1+json` y `application/vnd.medlink.password-reset-confirmation.v1+json`, como recomienda la PAW-Wiki para actualizaciones parciales con intenciones distintas. La solicitud responde siempre `202`; la confirmación responde `204` y sólo recibe token y contraseñas, nunca `userId`.
+- Verificado el 2026-10-13: `PATCH /api/users` distingue solicitud y confirmación mediante `application/vnd.medlink.password-reset-request.v1+json` y `application/vnd.medlink.password-reset-confirmation.v1+json`, como recomienda la PAW-Wiki para actualizaciones parciales con intenciones distintas. La solicitud responde siempre `202`; la confirmación sólo recibe token y contraseñas, nunca `userId`, y devuelve la sesión nueva después de consumir el token.
 - El servicio genera un token de 24 horas, envía el enlace a `/reset-password?token=...`, actualiza el hash dentro de una transacción y marca el token como usado. Tokens inválidos, vencidos o consumidos comparten una respuesta `400` que no revela su estado interno.
-- La SPA vuelve a enlazar `/forgot-password` desde login, ofrece ambas pantallas y retorna a `/login?reset=success` después de cambiar la contraseña. El login automático permanece separado en el siguiente punto.
+- La SPA vuelve a enlazar `/forgot-password` desde login, ofrece ambas pantallas, guarda el nuevo access/refresh token y abre `/dashboard`. Sólo retorna a `/login?reset=success` como fallback si el reset terminó pero la emisión automática de sesión falló.
 - La cobertura nueva ejercita servicio, validación de DTOs, resource, acceso anónimo, media type del cliente y formularios frontend.
 
 Criterio de cierre: un usuario debe poder completar el flujo desde login hasta iniciar sesión con su nueva contraseña.

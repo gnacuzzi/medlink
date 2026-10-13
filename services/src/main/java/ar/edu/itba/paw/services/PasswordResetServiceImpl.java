@@ -71,7 +71,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
 
     @Transactional
     @Override
-    public void confirmReset(String token, String rawNewPassword) {
+    public String confirmReset(String token, String rawNewPassword) {
         if (token == null || token.trim().isEmpty() || rawNewPassword == null || rawNewPassword.trim().isEmpty()) {
             throw new InvalidTokenException();
         }
@@ -80,10 +80,13 @@ public class PasswordResetServiceImpl implements PasswordResetService {
                 .findValidByToken(token, LocalDateTime.now())
                 .orElseThrow(InvalidTokenException::new);
         final UUID userId = resetToken.getUserId();
+        final User user = userDao.findById(userId)
+                .orElseThrow(InvalidTokenException::new);
 
         String hashedPassword = passwordEncoder.encode(rawNewPassword);
         userDao.updatePasswordHash(userId, hashedPassword);
         passwordResetTokenDao.markUsed(token, LocalDateTime.now());
         LOGGER.info("Password reset completed for user {}", userId);
+        return user.getEmail();
     }
 }
