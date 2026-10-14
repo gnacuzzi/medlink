@@ -27,6 +27,7 @@ import java.util.UUID;
 public class ScheduleServiceImpl implements ScheduleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ScheduleServiceImpl.class);
+    private static final Duration MINIMUM_SCHEDULE_DURATION = Duration.ofMinutes(30);
 
     private final ScheduleDao scheduleDao;
     private final MedicDao medicDao;
@@ -214,6 +215,76 @@ public class ScheduleServiceImpl implements ScheduleService {
 
     @Transactional
     @Override
+    public void deleteScheduleSlot(final UUID scheduleId,
+                                   final LocalTime slotStartTime,
+                                   final String actorUsername) {
+        LOGGER.info("Removing appointment slot starting at {} from schedule {}", slotStartTime, scheduleId);
+        if (scheduleId == null) {
+            throw new InvalidParameterException("Schedule ID cannot be null");
+        }
+        if (slotStartTime == null) {
+            throw new InvalidParameterException("Slot start time is required");
+        }
+        if (actorUsername == null || actorUsername.trim().isEmpty()) {
+            throw new ForbiddenOperationException();
+        }
+
+        final Schedule existingSchedule = scheduleDao.findById(scheduleId)
+                .orElseThrow(() -> new ScheduleNotFoundException("Schedule with ID " + scheduleId + " not found"));
+        final Medic actor = medicDao.findByEmail(actorUsername)
+                .orElseThrow(ForbiddenOperationException::new);
+        if (!actor.getId().equals(existingSchedule.getMedicId())) {
+            throw new ForbiddenOperationException("The schedule does not belong to the authenticated medic");
+        }
+
+        final LocalTime originalStart = existingSchedule.getStartTime();
+        final LocalTime originalEnd = existingSchedule.getEndTime();
+        if (actor.getAppointmentDuration() == null) {
+            throw new InvalidParameterException("Appointment duration is required");
+        }
+        final Duration appointmentDuration = Duration.between(LocalTime.MIDNIGHT, actor.getAppointmentDuration());
+        if (appointmentDuration.isZero() || appointmentDuration.isNegative()) {
+            throw new InvalidParameterException("Appointment duration must be positive");
+        }
+
+        final Duration offset = Duration.between(originalStart, slotStartTime);
+        if (offset.isNegative() || offset.toNanos() % appointmentDuration.toNanos() != 0) {
+            throw new InvalidParameterException("Slot start time must match the medic appointment grid");
+        }
+
+        LocalTime slotEndTime = slotStartTime.plus(appointmentDuration);
+        if (slotEndTime.isAfter(originalEnd)) {
+            throw new InvalidParameterException("The appointment slot must be contained in the schedule");
+        }
+
+        // A trailing remainder shorter than one appointment can never be booked, so remove it with the last slot.
+        if (!slotEndTime.equals(originalEnd)
+                && Duration.between(slotEndTime, originalEnd).compareTo(appointmentDuration) < 0) {
+            slotEndTime = originalEnd;
+        }
+
+        validateReplacementOverlap(existingSchedule, originalStart, slotStartTime);
+        validateReplacementOverlap(existingSchedule, slotEndTime, originalEnd);
+
+        scheduleDao.removeInterval(scheduleId, slotStartTime, slotEndTime);
+        LOGGER.info("Successfully removed appointment slot {}-{} from schedule {}",
+                slotStartTime, slotEndTime, scheduleId);
+    }
+
+    private void validateReplacementOverlap(final Schedule existingSchedule,
+                                            final LocalTime startTime,
+                                            final LocalTime endTime) {
+        if (startTime.equals(endTime)) {
+            return;
+        }
+        if (scheduleDao.hasTimeConflict(existingSchedule.getMedicId(), existingSchedule.getWeekday(),
+                startTime, endTime, existingSchedule.getId())) {
+            throw new ScheduleConflictException("The resulting schedule conflicts with another interval");
+        }
+    }
+
+    @Transactional
+    @Override
     public void updateAllMedicSchedules(UUID medicId, List<Schedule> newSchedules) {
         LOGGER.info("Updating all schedules for medic: {} with {} new schedules", medicId,
                 newSchedules != null ? newSchedules.size() : 0);
@@ -326,7 +397,7 @@ public class ScheduleServiceImpl implements ScheduleService {
             throw new InvalidParameterException("Schedule must be between 06:00 and 22:00");
         }
         final Duration duration = Duration.between(startTime, endTime);
-        if (duration.compareTo(Duration.ofMinutes(30)) < 0) {
+        if (duration.compareTo(MINIMUM_SCHEDULE_DURATION) < 0) {
             throw new InvalidParameterException("Schedule duration must be at least 30 minutes");
         }
         if (duration.compareTo(Duration.ofHours(12)) > 0) {

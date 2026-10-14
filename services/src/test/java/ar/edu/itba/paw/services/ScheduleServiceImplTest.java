@@ -544,6 +544,82 @@ public class ScheduleServiceImplTest {
         verify(scheduleDaoMock, never()).delete(any());
     }
 
+    @Test
+    public void testDeleteScheduleSlotTrimsBeginning() {
+        UUID scheduleId = UUID.randomUUID();
+        Schedule schedule = schedule(scheduleId, START_TIME, END_TIME);
+        when(scheduleDaoMock.findById(scheduleId)).thenReturn(Optional.of(schedule));
+        when(medicDaoMock.findByEmail(MEDIC_EMAIL)).thenReturn(Optional.of(medicWithDuration(30)));
+
+        scheduleService.deleteScheduleSlot(scheduleId, START_TIME, MEDIC_EMAIL);
+
+        verify(scheduleDaoMock).hasTimeConflict(
+                MEDIC_ID, MONDAY, LocalTime.of(9, 30), END_TIME, scheduleId);
+        verify(scheduleDaoMock).removeInterval(scheduleId, START_TIME, LocalTime.of(9, 30));
+    }
+
+    @Test
+    public void testDeleteScheduleSlotTrimsEnd() {
+        UUID scheduleId = UUID.randomUUID();
+        Schedule schedule = schedule(scheduleId, START_TIME, END_TIME);
+        when(scheduleDaoMock.findById(scheduleId)).thenReturn(Optional.of(schedule));
+        when(medicDaoMock.findByEmail(MEDIC_EMAIL)).thenReturn(Optional.of(medicWithDuration(30)));
+
+        scheduleService.deleteScheduleSlot(scheduleId, LocalTime.of(16, 30), MEDIC_EMAIL);
+
+        verify(scheduleDaoMock).hasTimeConflict(
+                MEDIC_ID, MONDAY, START_TIME, LocalTime.of(16, 30), scheduleId);
+        verify(scheduleDaoMock).removeInterval(scheduleId, LocalTime.of(16, 30), END_TIME);
+    }
+
+    @Test
+    public void testDeleteScheduleSlotSplitsMiddle() {
+        UUID scheduleId = UUID.randomUUID();
+        Schedule schedule = schedule(scheduleId, START_TIME, END_TIME);
+        when(scheduleDaoMock.findById(scheduleId)).thenReturn(Optional.of(schedule));
+        when(medicDaoMock.findByEmail(MEDIC_EMAIL)).thenReturn(Optional.of(medicWithDuration(45)));
+
+        scheduleService.deleteScheduleSlot(scheduleId, LocalTime.of(12, 0), MEDIC_EMAIL);
+
+        verify(scheduleDaoMock).hasTimeConflict(
+                MEDIC_ID, MONDAY, START_TIME, LocalTime.of(12, 0), scheduleId);
+        verify(scheduleDaoMock).hasTimeConflict(
+                MEDIC_ID, MONDAY, LocalTime.of(12, 45), END_TIME, scheduleId);
+        verify(scheduleDaoMock).removeInterval(scheduleId, LocalTime.of(12, 0), LocalTime.of(12, 45));
+    }
+
+    @Test
+    public void testDeleteScheduleSlotRejectsStartOutsideAppointmentGrid() {
+        UUID scheduleId = UUID.randomUUID();
+        Schedule schedule = schedule(scheduleId, START_TIME, END_TIME);
+        when(scheduleDaoMock.findById(scheduleId)).thenReturn(Optional.of(schedule));
+        when(medicDaoMock.findByEmail(MEDIC_EMAIL)).thenReturn(Optional.of(medicWithDuration(30)));
+
+        InvalidParameterException exception = assertThrows(InvalidParameterException.class, () ->
+                scheduleService.deleteScheduleSlot(scheduleId, LocalTime.of(9, 15), MEDIC_EMAIL));
+
+        assertEquals("Slot start time must match the medic appointment grid", exception.getMessage());
+        verify(scheduleDaoMock, never()).removeInterval(any(), any(), any());
+    }
+
+    private Medic medicWithDuration(final int minutes) {
+        Medic medic = new Medic(MEDIC_ID);
+        medic.setAppointmentDuration(LocalTime.of(minutes / 60, minutes % 60));
+        return medic;
+    }
+
+    private Schedule schedule(final UUID scheduleId,
+                              final LocalTime startTime,
+                              final LocalTime endTime) {
+        Schedule schedule = new Schedule();
+        schedule.setId(scheduleId);
+        schedule.setMedicId(MEDIC_ID);
+        schedule.setWeekday(MONDAY);
+        schedule.setStartTime(startTime);
+        schedule.setEndTime(endTime);
+        return schedule;
+    }
+
     private CreateSchedulesCommand command(final UUID medicId,
                                            final List<DayOfWeek> weekdays,
                                            final LocalTime startTime,

@@ -31,6 +31,7 @@ import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriInfo;
 import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -119,14 +120,25 @@ public class ScheduleResource {
 
     @DELETE
     @Path("{id}")
-    public Response deleteSchedule(@PathParam("id") final String id) {
+    public Response deleteSchedule(@PathParam("id") final String id,
+                                   @QueryParam("slotStartTime") final String slotStartTime) {
         final UUID scheduleId = ApiParameters.optionalUuid(id);
         if (scheduleId == null) {
             return ApiProblemResponses.response(400, "Invalid schedule id.", uriInfo);
         }
         final PawUserDetails principal = ApiSecurityContext.principal();
-        scheduleService.deleteSchedule(scheduleId, principal.getUsername());
+        if (isBlank(slotStartTime)) {
+            scheduleService.deleteSchedule(scheduleId, principal.getUsername());
+            return Response.noContent().build();
+        }
+
+        final LocalTime parsedSlotStartTime = ApiParameters.requiredTime(slotStartTime, "Invalid slot start time");
+        scheduleService.deleteScheduleSlot(scheduleId, parsedSlotStartTime, principal.getUsername());
         return Response.noContent().build();
+    }
+
+    private boolean isBlank(final String value) {
+        return value == null || value.trim().isEmpty();
     }
 
     private Optional<Schedule> findSchedule(final String id) {

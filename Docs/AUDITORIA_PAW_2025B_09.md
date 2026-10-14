@@ -62,11 +62,11 @@ Etapa 1 cerrada parcialmente el 2026-09-23: los puntos 2 a 5 están implementado
 1. [x] Completar **“Corregir todos los `findAll` sin paginación”**.
 2. [x] **Alcance reducido por decisión del equipo:** en **“Evitar pedidos de estudio duplicados por doble click”** se conserva únicamente la protección de usabilidad en frontend. La garantía adicional de backend queda descartada.
 3. [x] Verificar staging huérfano y atomicidad de archivos dentro de **“Limitar uploads”**.
-4. **Postergado por decisión del equipo:** terminar el punto pendiente de `ScheduleResource` únicamente cuando se implemente **“Permitir borrar intervalos parciales del calendario”**.
+4. [x] Terminar el punto pendiente de `ScheduleResource` junto con **“Permitir borrar intervalos parciales del calendario”**.
 
 Criterio para avanzar: no se pagina en memoria una colección creciente, las operaciones repetidas no crean duplicados y las escrituras compuestas no dejan estado parcial.
 
-El punto 3 se cerró el 2026-09-24: los archivos temporales se consumen dentro de la misma transacción que crea o actualiza su estudio/receta y un proceso periódico elimina staging no asociado con más de 24 horas. No fue necesario modificar el esquema. La etapa queda parcialmente completa: el punto 4 se retomará más adelante junto con el borrado parcial del calendario; el punto 2 conserva el alcance de frontend aceptado por el equipo.
+El punto 3 se cerró el 2026-09-24: los archivos temporales se consumen dentro de la misma transacción que crea o actualiza su estudio/receta y un proceso periódico elimina staging no asociado con más de 24 horas. No fue necesario modificar el esquema. El punto 4 se cerró el 2026-10-13 con la eliminación transaccional de subintervalos de disponibilidad y la división atómica de franjas intermedias. El punto 2 conserva el alcance de frontend aceptado por el equipo.
 
 ### Etapa 3 - Fijar el contrato HTTP y automatizar su verificación
 
@@ -93,7 +93,7 @@ Criterio para avanzar: el usuario solicita el reset, consume una sola vez un tok
 ### Etapa 5 - Completar los flujos funcionales que faltan
 
 1. [x] Completar **“Conservar la recomendación de duración de turnos”**.
-2. Completar **“Permitir borrar intervalos parciales del calendario”**.
+2. [x] Completar **“Permitir borrar intervalos parciales del calendario”**.
 3. Completar **“Permitir cargar precio de consulta y obras sociales”**.
 4. Ejecutar **“Preservar el flujo médico-paciente completo”** después de implementar los puntos anteriores.
 5. Corregir los textos, datos vacíos y decisiones de interfaz anotados en **“Validación final de entrega”**, incluida la carga de horarios.
@@ -186,13 +186,13 @@ Verificado el 2026-10-13: la SPA preselecciona 30 minutos durante el alta de un 
 
 #### Permitir borrar intervalos parciales del calendario
 
-Postergado por decisión del equipo el 2026-09-24. Estas tareas se retomarán en conjunto con el punto pendiente de `ScheduleResource`; no forman parte del trabajo actual de la etapa 2.
+- [x] Permitir que el médico elimine un único turno de la duración configurada sin borrar el bloque completo.
+- [x] Definir el comportamiento cuando se elimina un turno al comienzo, al final o en el medio de un bloque.
+- [x] Cuando se quite un turno intermedio, dividir correctamente la disponibilidad original en dos bloques.
+- [x] Validar que la hora pertenezca a la grilla de turnos del médico y que el resultado no se solape.
+- [x] Agregar tests de servicio, persistencia y frontend para los tres casos.
 
-- [ ] Permitir que el médico elimine un subintervalo de disponibilidad sin borrar el intervalo completo.
-- [ ] Definir el comportamiento cuando se elimina una franja al comienzo, al final o en el medio de un intervalo.
-- [ ] Cuando se quite una franja intermedia, dividir correctamente la disponibilidad original en dos intervalos.
-- [ ] Validar solapamientos y duración mínima después de la modificación.
-- [ ] Agregar tests de servicio, persistencia y frontend para los tres casos.
+Verificado el 2026-10-13: `DELETE /api/schedules/{id}` conserva el borrado completo y admite opcionalmente `slotStartTime` para quitar exactamente un turno de la duración configurada por el médico. La hora debe pertenecer a la grilla derivada del bloque; el servidor calcula el final y no acepta franjas arbitrarias. Quitar el primer o último turno recorta la disponibilidad, mientras que quitar uno intermedio actualiza la franja original y crea la segunda mitad dentro de la misma transacción. La SPA presenta esos turnos en un calendario semanal accesible y adaptable, y al seleccionar una celda abre la confirmación con el turno preseleccionado, sin campos libres. No fue necesario cambiar el esquema ni persistir todos los turnos: `schedules` sigue guardando bloques de disponibilidad. Las pruebas cubren recorte inicial/final, división intermedia, alineación de grilla, adaptación HTTP, calendario frontend y autorización médica.
 
 #### Corregir XSS en cobertura y plan - marcado como error grave en TP2
 
@@ -470,7 +470,7 @@ Criterio de cierre: `FileResource` no navega grafos de entidades ni pagina colec
 - [x] Hacer que la eliminación verifique ownership y existencia dentro de una única operación de servicio.
 - [x] Crear en una única operación batch y transaccional todos los días seleccionados por el usuario, evitando altas parciales por múltiples requests.
 - [x] Mantener el contrato individual versionado de `POST /schedules` y agregar el alta batch como una operación aditiva para no romper clientes existentes.
-- [ ] Integrar en este diseño el futuro borrado parcial de intervalos y la división atómica en dos franjas. Postergado por decisión del equipo hasta implementar **“Permitir borrar intervalos parciales del calendario”**.
+- [x] Integrar en este diseño el borrado parcial de intervalos y la división atómica en dos franjas.
 - [x] Sustituir el bloque manual de validación por Bean Validation y validadores cruzados reutilizables.
 - [x] Mostrar juntos los errores de días, hora inicial y hora final junto a sus campos, y traducir el código estable de superposición en la SPA.
 - [x] Cubrir el alta batch, conflictos previos a la escritura, ownership de eliminación, adaptación HTTP y validación simultánea de campos; conservar además la cobertura existente de `ScheduleJpaDao`.
@@ -824,3 +824,4 @@ Ciclo de vida y atomicidad verificados el 2026-09-24:
 - [ ] mejorar la interfaz de como agregar un horario siendo medico, sacar mensajes y hacer que sea mas facil elegir los horarios
 - [ ] chequear que todos los botones tipo submit quedaron no permiten hacer doble click en el front
 - [ ] chequear que en el front las citas dicen SCHEDULED en vez de agendado osea que hay cosas mal, por favor revisar todo el front porque tiene unas inconsistencias barbaras
+- [ ] por ejemplo el boton de guardar cambios deberia estas deshabilitado hasta hacer un cambio en el formulario

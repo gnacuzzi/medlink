@@ -1153,6 +1153,21 @@ Authorization: Bearer {token}
 - 404 Not Found: no existe.
 - 409 Conflict: la franja no puede eliminarse porque tiene turnos asociados.
 
+También puede eliminarse un único turno disponible enviando su hora de inicio:
+
+```http
+DELETE /schedules/{scheduleId}?slotStartTime=12:00 HTTP/1.1
+Authorization: Bearer {token}
+```
+
+- El servidor obtiene la duración del turno configurada por el médico y calcula el final; el cliente no puede elegir una duración arbitraria.
+- La hora inicial debe coincidir con uno de los turnos generados desde el comienzo de la franja.
+- Si el turno está al comienzo o al final, la franja original se recorta.
+- Si está en el medio, la franja original se divide atómicamente en dos.
+- No se materializa cada turno en la base: se conservan únicamente los bloques de disponibilidad resultantes.
+- El intervalo solicitado debe estar completamente contenido en el schedule original.
+- `400 Bad Request`: intervalo incompleto, inválido, fuera de la franja original o con remanentes demasiado cortos.
+
 ---
 
 ## Recurso File

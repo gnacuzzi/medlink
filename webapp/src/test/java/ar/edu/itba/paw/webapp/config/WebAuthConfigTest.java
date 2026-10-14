@@ -44,6 +44,7 @@ import static org.mockito.Mockito.when;
 public class WebAuthConfigTest {
 
     private static final UUID FILE_ID = UUID.fromString("30000000-0000-0000-0000-000000000001");
+    private static final UUID SCHEDULE_ID = UUID.fromString("40000000-0000-0000-0000-000000000001");
 
     private AnnotationConfigApplicationContext context;
     private ApiTokenService tokenService;
@@ -94,6 +95,28 @@ public class WebAuthConfigTest {
 
         final MockHttpServletResponse response = perform(
                 HttpMethod.POST, "/api/files", "patient-token", downstream);
+
+        verify(downstream).doFilter(any(), any());
+    }
+
+    @Test
+    public void patientCannotDeleteScheduleIntervals() throws Exception {
+        when(tokenService.parseAccessToken("patient-token")).thenReturn(authentication("ROLE_PATIENT"));
+        final FilterChain downstream = mock(FilterChain.class);
+
+        final MockHttpServletResponse response = perform(
+                HttpMethod.DELETE, "/api/schedules/" + SCHEDULE_ID, "patient-token", downstream);
+
+        assertEquals(403, response.getStatus());
+        verify(downstream, never()).doFilter(any(), any());
+    }
+
+    @Test
+    public void medicCanReachScheduleIntervalDeletion() throws Exception {
+        when(tokenService.parseAccessToken("medic-token")).thenReturn(authentication("ROLE_MEDIC"));
+        final FilterChain downstream = mock(FilterChain.class);
+
+        perform(HttpMethod.DELETE, "/api/schedules/" + SCHEDULE_ID, "medic-token", downstream);
 
         verify(downstream).doFilter(any(), any());
     }

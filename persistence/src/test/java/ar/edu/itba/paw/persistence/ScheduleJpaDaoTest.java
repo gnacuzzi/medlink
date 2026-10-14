@@ -114,6 +114,57 @@ public class ScheduleJpaDaoTest {
 
     @Rollback
     @Test
+    public void testRemoveIntervalAtBeginning(){
+        UUID medicId = getMedicId1();
+        UUID scheduleId = insertTestSchedule(jdbcTemplate, medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
+
+        scheduleDao.removeInterval(scheduleId, TEST_START_TIME_9, LocalTime.of(9, 30));
+        em.flush();
+        em.clear();
+
+        Schedule updated = scheduleDao.findById(scheduleId).orElseThrow(AssertionError::new);
+        assertEquals(LocalTime.of(9, 30), updated.getStartTime());
+        assertEquals(TEST_END_TIME_17, updated.getEndTime());
+        TestUtils.assertRowCount(jdbcTemplate, 1, "schedules", "medic_id = ? AND weekday = ?", medicId, TEST_WEEKDAY.toString());
+    }
+
+    @Rollback
+    @Test
+    public void testRemoveIntervalAtEnd(){
+        UUID medicId = getMedicId1();
+        UUID scheduleId = insertTestSchedule(jdbcTemplate, medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
+
+        scheduleDao.removeInterval(scheduleId, LocalTime.of(16, 30), TEST_END_TIME_17);
+        em.flush();
+        em.clear();
+
+        Schedule updated = scheduleDao.findById(scheduleId).orElseThrow(AssertionError::new);
+        assertEquals(TEST_START_TIME_9, updated.getStartTime());
+        assertEquals(LocalTime.of(16, 30), updated.getEndTime());
+        TestUtils.assertRowCount(jdbcTemplate, 1, "schedules", "medic_id = ? AND weekday = ?", medicId, TEST_WEEKDAY.toString());
+    }
+
+    @Rollback
+    @Test
+    public void testRemoveIntervalInMiddleSplitsSchedule(){
+        UUID medicId = getMedicId1();
+        UUID scheduleId = insertTestSchedule(jdbcTemplate, medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
+
+        scheduleDao.removeInterval(scheduleId, TEST_END_TIME_12, LocalTime.of(12, 30));
+        em.flush();
+        em.clear();
+
+        List<Schedule> schedules = scheduleDao.findByMedicIdAndWeekday(medicId, TEST_WEEKDAY);
+        assertEquals(2, schedules.size());
+        assertEquals(scheduleId, schedules.get(0).getId());
+        assertEquals(TEST_START_TIME_9, schedules.get(0).getStartTime());
+        assertEquals(TEST_END_TIME_12, schedules.get(0).getEndTime());
+        assertEquals(LocalTime.of(12, 30), schedules.get(1).getStartTime());
+        assertEquals(TEST_END_TIME_17, schedules.get(1).getEndTime());
+    }
+
+    @Rollback
+    @Test
     public void testDeleteByMedicId(){
         // 1. Precondiciones
         UUID medicId = getMedicId1();

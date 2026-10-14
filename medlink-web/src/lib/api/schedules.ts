@@ -40,3 +40,10 @@ export function deleteSchedule(id: string): Promise<void> {
     method: "DELETE",
   });
 }
+
+export function deleteScheduleSlot(id: string, slotStartTime: string): Promise<void> {
+  const query = buildQuery({ slotStartTime });
+  return apiFetch<void>(`/schedules/${id}${query}`, {
+    method: "DELETE",
+  });
+}

@@ -22,6 +22,8 @@ public interface ScheduleService {
 
     void deleteSchedule(UUID scheduleId, String actorUsername);
 
+    void deleteScheduleSlot(UUID scheduleId, LocalTime slotStartTime, String actorUsername);
+
     void updateAllMedicSchedules(UUID medicId, List<Schedule> newSchedules);
 
     boolean isMedicAvailable(UUID medicId, DayOfWeek weekday, LocalTime time);

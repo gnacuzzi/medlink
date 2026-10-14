@@ -114,10 +114,35 @@ public class ScheduleResourceTest {
         // 1. Precondiciones: id inválido
 
         // 2. Una única invocación al resource bajo prueba
-        final Response response = resource.deleteSchedule("not-a-uuid");
+        final Response response = resource.deleteSchedule("not-a-uuid", null);
 
         // 3. Postcondiciones
         assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), response.getStatus());
+        verify(scheduleService, never()).deleteSchedule(
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString());
+    }
+
+    @Test
+    public void deleteScheduleWithoutIntervalKeepsWholeDeleteContract() {
+        final UUID scheduleId = UUID.randomUUID();
+
+        final Response response = resource.deleteSchedule(scheduleId.toString(), null);
+
+        assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
+        verify(scheduleService).deleteSchedule(scheduleId, MEDIC_EMAIL);
+        verify(scheduleService, never()).deleteScheduleSlot(
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.anyString());
+    }
+
+    @Test
+    public void deleteScheduleWithSlotStartDelegatesSlotDelete() {
+        final UUID scheduleId = UUID.randomUUID();
+
+        final Response response = resource.deleteSchedule(scheduleId.toString(), "12:00");
+
+        assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
+        verify(scheduleService).deleteScheduleSlot(scheduleId, LocalTime.of(12, 0), MEDIC_EMAIL);
         verify(scheduleService, never()).deleteSchedule(
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString());
     }
