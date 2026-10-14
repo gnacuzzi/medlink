@@ -92,7 +92,7 @@ Criterio para avanzar: el usuario solicita el reset, consume una sola vez un tok
 
 ### Etapa 5 - Completar los flujos funcionales que faltan
 
-1. Completar **“Conservar la recomendación de duración de turnos”**.
+1. [x] Completar **“Conservar la recomendación de duración de turnos”**.
 2. Completar **“Permitir borrar intervalos parciales del calendario”**.
 3. Completar **“Permitir cargar precio de consulta y obras sociales”**.
 4. Ejecutar **“Preservar el flujo médico-paciente completo”** después de implementar los puntos anteriores.
@@ -179,8 +179,10 @@ Verificado el 2026-10-13: `PasswordResetService.confirmReset` valida el token, a
 
 #### Conservar la recomendación de duración de turnos
 
-- [ ] Verificar que el alta o edición de la agenda siga recomendando o preseleccionando una duración razonable de turno.
-- [ ] Evitar que los cambios de SPA, calendario o agenda eliminen este comportamiento que fue evaluado positivamente.
+- [x] Verificar que el alta o edición de la agenda siga recomendando o preseleccionando una duración razonable de turno.
+- [x] Evitar que los cambios de SPA, calendario o agenda eliminen este comportamiento que fue evaluado positivamente.
+
+Verificado el 2026-10-13: la SPA preselecciona 30 minutos durante el alta de un médico y conserva la duración configurada al editar su perfil. Ambos formularios comparten un selector con las duraciones recomendadas del flujo anterior (15, 30, 45, 60, 90 y 120 minutos), sin impedir que se ingrese un valor personalizado. El servicio mantiene además 30 minutos como valor de respaldo cuando el alta no especifica una duración. Las pruebas cubren la preselección, el cambio mediante una recomendación, la persistencia desde el perfil y el valor por defecto del backend.
 
 #### Permitir borrar intervalos parciales del calendario
 

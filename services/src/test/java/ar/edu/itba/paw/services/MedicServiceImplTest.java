@@ -85,6 +85,31 @@ public class MedicServiceImplTest {
     }
 
     @Test
+    public void testCreateMedicWithoutDurationKeepsThirtyMinuteRecommendation() {
+        UUID userId = UUID.randomUUID();
+        UUID medicId = UUID.randomUUID();
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "es");
+        user.setId(userId);
+        Medic initial = new Medic(user, LICENSE_NUMBER, SPECIALTY);
+        initial.setId(medicId);
+        Medic expected = new Medic(user, LICENSE_NUMBER, SPECIALTY);
+        expected.setId(medicId);
+        expected.setAppointmentDuration(LocalTime.of(0, 30));
+        when(medicDaoMock.findByLicenseNumber(LICENSE_NUMBER)).thenReturn(Optional.empty());
+        when(userServiceMock.create(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, "password", "es")).thenReturn(user);
+        when(medicDaoMock.create(userId, LICENSE_NUMBER, SPECIALTY)).thenReturn(initial);
+        when(medicDaoMock.updateOfficeData(medicId, FIRST, "Address", "City", "1234", "Country", LocalTime.of(0, 30)))
+                .thenReturn(expected);
+        CreateMedicCommand command = new CreateMedicCommand(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE,
+                LICENSE_NUMBER, SPECIALTY, "password", null, "Address", "City", "1234", "Country", "es", null);
+
+        Medic result = medicService.create(command);
+
+        assertSame(expected, result);
+        verify(medicDaoMock).updateOfficeData(medicId, FIRST, "Address", "City", "1234", "Country", LocalTime.of(0, 30));
+    }
+
+    @Test
     public void testCreateMedicFromCommandRejectsDuplicateIdNumber() {
         // 1. Precondiciones
         when(userServiceMock.isIdNumberInUse(ID_NUMBER, null)).thenReturn(true);

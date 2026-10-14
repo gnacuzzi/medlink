@@ -49,6 +49,13 @@ export const esMessages: Messages = {
       affiliateNumber: "Este número de afiliado ya está registrado.",
     },
   },
+  appointmentDurationField: {
+    help: "30 minutos es una duración recomendada. También podés elegir otra opción o ingresar un valor personalizado.",
+    recommendations: "Duraciones recomendadas",
+    minutes: "{count} min",
+    hours: "{count} h",
+    hoursMinutes: "{hours} h {minutes} min",
+  },
   login: {
     title: "Iniciar Sesión",
     subtitle: "Accede a tu cuenta",

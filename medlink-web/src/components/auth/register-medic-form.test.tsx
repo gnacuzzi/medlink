@@ -19,6 +19,19 @@ beforeEach(() => {
 });
 
 describe("RegisterMedicForm", () => {
+  it("preselecciona 30 minutos y permite elegir una duración recomendada", async () => {
+    render(<I18nProvider><RegisterMedicForm /></I18nProvider>);
+
+    const durationInput = screen.getByRole("spinbutton", { name: "Duración de turno (minutos)" });
+    expect(durationInput).toHaveValue(30);
+    expect(screen.getByRole("button", { name: "30 min" })).toHaveAttribute("aria-pressed", "true");
+
+    await userEvent.click(screen.getByRole("button", { name: "45 min" }));
+
+    expect(durationInput).toHaveValue(45);
+    expect(screen.getByRole("button", { name: "45 min" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("muestra formato, regla cruzada y unicidad juntos y localizados", async () => {
     registerMedicMock.mockRejectedValueOnce(new ApiError("fail", 422, {
       detail: "Internal validation details",

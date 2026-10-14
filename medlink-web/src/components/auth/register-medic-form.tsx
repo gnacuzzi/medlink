@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { AppointmentDurationField } from "@/src/components/forms/appointment-duration-field";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { ApiError } from "@/src/lib/api/http";
 import { registerMedic } from "@/src/lib/api/registration";
@@ -121,10 +122,9 @@ export function RegisterMedicForm() {
           <Input error={fieldErrors.city} label={t("registerMedic.city")} value={form.city} onChange={(value) => setField("city", value)} />
           <Input error={fieldErrors.postalCode} label={t("registerMedic.postalCode")} value={form.postalCode} onChange={(value) => setField("postalCode", value)} />
           <Input error={fieldErrors.country} label={t("registerMedic.country")} value={form.country} onChange={(value) => setField("country", value)} />
-          <Input
+          <AppointmentDurationField
             error={fieldErrors.appointmentDurationMinutes}
             label={t("registerMedic.appointmentDurationMinutes")}
-            type="number"
             value={form.appointmentDurationMinutes}
             onChange={(value) => setField("appointmentDurationMinutes", value)}
           />
