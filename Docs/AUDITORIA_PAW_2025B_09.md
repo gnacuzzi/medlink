@@ -24,7 +24,7 @@ Actualizar el estado y la fecha al cerrar cada etapa; conservar la evidencia y l
 | 3. Contrato HTTP y pruebas  | Completa              | 2026-10-02           | Continuar con etapa 4                                      |
 | 4. Password reset y emails  | Completa              | 2026-10-13           | Continuar con etapa 5                                      |
 | 5. Flujos funcionales       | Pendiente             | —                    | Completar recorridos médico-paciente                       |
-| 6. Build, base y despliegue | Pendiente             | —                    | Migraciones y prueba en Tomcat                             |
+| 6. Build, base y despliegue | Pendiente             | 2026-11-19           | Build frontend y prueba en Tomcat                          |
 | 7. Optimización y cierre    | Pendiente             | —                    | Cliente, cache y validación final                          |
 
 Los refactors específicos de `AppointmentResource`, `FileResource`, `ExamResource`, `PrescriptionResource`, `RequestPrescriptionResource`, `MedicResource`, `PatientResource`, `ScheduleResource`, `AuthApiResource` y `ApiRootResource` ya figuran mayormente terminados. La revisión transversal quedó cerrada en la etapa 0; corresponde continuar con la etapa 1.
@@ -102,13 +102,13 @@ Criterio para avanzar: los recorridos principales funcionan de punta a punta par
 
 ### Etapa 6 - Hacer reproducible el build, la base y el despliegue
 
-1. Completar **“Implementar migraciones productivas reproducibles”**.
+1. [x] **“Implementar migraciones productivas reproducibles”**: requisito descartado por no corresponder al alcance del cuatrimestre 2025B.
 2. Completar **“Integrar formalmente el frontend al reactor Maven”**.
 3. Preparar y probar el deploy en el Tomcat del ITBA.
-4. Probar una base vacía y una migración desde una base existente; conservar un dump antes del despliegue real.
+4. Probar el despliegue con la configuración de base exigida en 2025B; conservar un dump antes del despliegue real.
 5. Verificar el WAR resultante y documentar ejecución, despliegue y usuarios de prueba en el README.
 
-Criterio para avanzar: desde un checkout limpio se construye un único WAR reproducible, la base se crea o migra sin pérdida y el artefacto funciona en el Tomcat objetivo.
+Criterio para avanzar: desde un checkout limpio se construye un único WAR reproducible y el artefacto funciona en el Tomcat objetivo con la configuración de base exigida en 2025B.
 
 ### Etapa 7 - Optimización, robustez del cliente y terminación
 
@@ -692,17 +692,17 @@ registran en servidor y responden un detalle opaco. La suite completa del reacto
 cliente HTTP y sus helpers de validación. Las pruebas nuevas cubren el contrato, Security,  
 errores de framework y ausencia de filtrado de detalles internos.
 
-### 9. Implementar migraciones productivas reproducibles
+### 9. Implementar migraciones productivas reproducibles — no aplicable
 
-- [ ] Dejar de depender de `hibernate.hbm2ddl.auto=update` como mecanismo de migración.
-- [ ] Ordenar y versionar los SQL existentes.
-- [ ] Registrar qué migraciones ya se ejecutaron.
-- [ ] Ejecutar migraciones al desplegar o mediante un paso operativo documentado.
-- [ ] Probar una base vacía.
-- [ ] Probar una base con datos de una versión anterior y verificar que no haya pérdidas.
-- [ ] Eliminar imports/configuración de inicialización que hayan quedado muertos.
+- [x] Dejar de depender de `hibernate.hbm2ddl.auto=update` como mecanismo de migración. No aplicable al alcance evaluado.
+- [x] Ordenar y versionar los SQL existentes. No aplicable al alcance evaluado.
+- [x] Registrar qué migraciones ya se ejecutaron. No aplicable al alcance evaluado.
+- [x] Ejecutar migraciones al desplegar o mediante un paso operativo documentado. No aplicable al alcance evaluado.
+- [x] Probar una base vacía. No exigido como parte de este punto para el cuatrimestre 2025B.
+- [x] Probar una base con datos de una versión anterior y verificar que no haya pérdidas. No exigido como parte de este punto para el cuatrimestre 2025B.
+- [x] Eliminar imports/configuración de inicialización que hayan quedado muertos. Sin acción requerida por este punto.
 
-Criterio de cierre: el mismo procedimiento debe crear una base nueva y actualizar una base existente de forma segura y repetible.
+Cierre por decisión del equipo (2026-11-19): este bloque se considera aprobado porque las migraciones productivas reproducibles no formaban parte de los requisitos del cuatrimestre 2025B. No se incorporó Flyway ni se presume implementado un mecanismo equivalente.
 
 ### 10. Integrar formalmente el frontend al reactor Maven
 
@@ -797,7 +797,7 @@ Ciclo de vida y atomicidad verificados el 2026-09-24:
 4. Recuperar el build Maven en verde.
 5. Restaurar password reset y corregir links de emails.
 6. Uniformar errores y ampliar tests del API.
-7. Formalizar migraciones y build frontend.
+7. Formalizar el build frontend.
 8. Completar cache, uploads, frontend tests y limpieza.
 
 ## Validación final de entrega
@@ -816,11 +816,11 @@ Ciclo de vida y atomicidad verificados el 2026-09-24:
 - [ ] Ningún usuario accede a información clínica ajena.
 - [ ] Registro, login, logout y recuperación de contraseña funcionan.
 - [ ] Todos los enlaces enviados por mail funcionan en producción.
-- [ ] Migración desde una base anterior conserva la información.
+- [x] Migración desde una base anterior conserva la información. No aplicable al alcance del cuatrimestre 2025B.
 - [ ] README documenta ejecución, despliegue y usuarios de prueba por rol.
 - [ ] EL FLUJO DE TODA LA APLICACION FUNCIONA BIEN TANTO CON CURL COMO EN EL FRONT (por ejemplo, se muestra nombre del consultorio vacio aunque nunca lo hacemos llenar por eso siempre esta vacio, hay que sacar eso en el detalle del medico. despues tambien en detalle de medico aparece esto "Este profesional todavía no tiene estudios visibles en este resumen." cuando deberia ser un mensaje mas tipo este profesional todavia no te hizo hacer estudios o algo asi. MIRAR TODOS LOS DETALLES DEL FRONT Y AJUSTARLOS SI NO TIENEN SENTIDO LAS COSAS)
 - [ ] el servidor del itba es tomcat, fijarse si nuestro deploy va a funcionar 
-- [ ] antes de hacer el deploy tener un dump de la bd porque si cambiamos el schema quizas haya que hacer migracion
+- [ ] antes de hacer el deploy tener un dump de la bd como respaldo
 - [ ] mejorar la interfaz de como agregar un horario siendo medico, sacar mensajes y hacer que sea mas facil elegir los horarios
 - [ ] chequear que todos los botones tipo submit quedaron no permiten hacer doble click en el front
 - [ ] chequear que en el front las citas dicen SCHEDULED en vez de agendado osea que hay cosas mal, por favor revisar todo el front porque tiene unas inconsistencias barbaras
