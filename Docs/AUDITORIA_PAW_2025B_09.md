@@ -1,5 +1,5 @@
 # Auditoría y lista de cambios — PAW 2025B Grupo 09
-
+# DEPRECATED: todo lo que quedaba por hacer se paso a paw-2025b-09/Docs/AUDITORIA_PAW_2025B_09_NUEVA.md
 Fecha de auditoría: 12 de septiembre de 2026.
 
 Repositorio auditado: `paw-2025b-09`, rama `dev`, commit `3718bc6`.

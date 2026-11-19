@@ -1,0 +1,319 @@
+# Auditoría nueva y lista de cambios — PAW 2025B Grupo 09
+
+Fecha de auditoría: 19 de noviembre de 2026.
+
+Repositorio auditado: `paw-2025b-09`, rama `dev`, commit `f49096f1`, incluyendo el estado actual del árbol de trabajo.
+
+Documento base: `Docs/AUDITORIA_PAW_2025B_09.md`.
+
+## Alcance y criterio
+
+Esta auditoría conserva, sin cambiar su redacción, los puntos que permanecen sin completar en la auditoría anterior y agrega hallazgos comprobados contra el repositorio actual. Se excluyen únicamente los puntos que la auditoría anterior marca expresamente como descartados, fuera del alcance elegido, no aplicables o no exigidos.
+
+Las casillas quedan abiertas: este documento registra trabajo por hacer y no presume resuelto ningún punto por el solo hecho de haber sido auditado.
+
+
+## Estado comprobado en esta auditoría
+
+- `mvn clean test`: `BUILD SUCCESS`, con 526 tests Java aprobados (236 de persistence, 189 de services y 101 de webapp).
+- `npm test`: 17 archivos y 63 tests aprobados.
+- `npm run lint`: finaliza sin errores; informa que la información de `baseline-browser-mapping` está desactualizada.
+- `mvn clean package`: `BUILD SUCCESS` al ejecutarlo fuera del sandbox, porque Turbopack necesita crear un proceso que abre un puerto local.
+- WAR generado: `webapp/target/webapp.war`, 37 MB, íntegro según `unzip -tq`, con `index.html`, assets hasheados, resources del API y JARs de services y persistence.
+- El árbol de trabajo no estaba limpio al comenzar: `mappings.txt` aparece eliminado en la raíz y `Docs/mappings.txt` aparece sin seguimiento. Esta auditoría no modifica esos cambios preexistentes.
+
+El build verde confirma una baseline ejecutable, pero no cierra los pendientes funcionales, de despliegue o de calidad detallados abajo.
+
+## Prioridades nuevas detectadas
+
+### P0 — Corregir N+1 al materializar DTOs de colecciones
+
+Es un error conceptual grave resolver relaciones mediante accesos repetidos desde Java en lugar de hacer los joins necesarios en base de datos. El repositorio pagina primero los IDs, pero las consultas de datos de varias colecciones recuperan solamente la entidad raíz. Después, los DTOs acceden a asociaciones `LAZY` mientras `OpenEntityManagerInViewFilter` mantiene abierto el contexto de persistencia para `/*`.
+
+El caso más directo está en turnos: `AppointmentJpaDao.findAll` ejecuta `SELECT a FROM Appointment a WHERE a.id IN :ids`, y `AppointmentDto.fromAppointment` accede luego al nombre del médico y del paciente. Cada acceso puede inicializar `Medic.user` y `Patient.user` por separado. El mismo riesgo aparece en las colecciones de médicos y pacientes, cuyos DTOs resumen leen nombre y apellido desde la asociación `user` lazy.
+
+- [ ] Medir la cantidad real de queries de los listados de appointments, medics y patients con más de un elemento por página.
+- [ ] Agregar tests de regresión que fallen si la cantidad de queries crece linealmente con el tamaño de la página.
+- [ ] Recuperar en una sola consulta las asociaciones necesarias para cada representación mediante `JOIN FETCH`, entity graphs o proyecciones específicas.
+- [ ] Mantener paginación y conteo en base de datos; no reemplazar el problema por una paginación en memoria.
+- [ ] Revisar exams, prescriptions y prescription requests para confirmar que leer IDs de proxies no provoque consultas adicionales en el proveedor JPA usado.
+- [ ] Evitar que `OpenEntityManagerInViewFilter` oculte lazy loads producidos durante el mapeo de DTOs.
+- [ ] Evaluar limitar o retirar `OpenEntityManagerInViewFilter` cuando todos los casos de uso entreguen datos completamente materializados desde services/persistence.
+
+Criterio de cierre: la cantidad de queries de cada colección paginada permanece acotada al aumentar `pageSize`, y ningún DTO depende de lazy loading accidental desde la capa web.
+
+### P0 — Reemplazar tests que validan implementación con Mockito
+
+Se indica expresamente que `verify()`, `never()`, `ArgumentCaptor`, `InOrder` y equivalentes encubiertos no deben usarse para demostrar el comportamiento de services o persistence, porque validan colaboración interna en lugar del estado o resultado observable.
+
+La revisión encontró 138 llamadas a `verify`, 50 usos de `never` y referencias a `ArgumentCaptor`/`InOrder` distribuidas en 25 archivos de test. Hay usos tanto en tests de resources como en services. Esto contradice el punto previo de la auditoría que daba por cerrada la adecuación de Mockito a las reglas de la cátedra.
+
+- [ ] Inventariar los 25 archivos que usan `verify`, `never`, `ArgumentCaptor` o `InOrder` y clasificarlos por capa.
+- [ ] Reescribir los tests de service para afirmar resultados, excepciones y cambios de estado observables sin verificar llamadas internas.
+- [ ] Reemplazar capturas de argumentos por fakes o stubs con estado consultable cuando sea necesario comprobar una postcondición.
+- [ ] Mantener en los tests de persistence las precondiciones por SQL y las postcondiciones contra el estado real de la base.
+- [ ] Revisar los tests de resources por separado: deben comprobar adaptación HTTP, contrato del request y response, status y headers, sin acoplarse innecesariamente a la secuencia interna.
+- [ ] Agregar una comprobación reproducible que impida reintroducir los patrones de Mockito prohibidos por la guía de la materia.
+
+Criterio de cierre: los tests prueban contratos y estado observable, no el orden o la cantidad de invocaciones internas de la implementación.
+
+### P1 — Remodelar password reset como recursos REST explícitos
+
+`PasswordResetResource` expone dos operaciones distintas sobre `PATCH /api/users` y las selecciona exclusivamente mediante `Content-Type`: una solicita el email y otra consume el token, cambia la contraseña y emite una sesión. Esto no modifica una representación identificada de un usuario y convierte el media type en selector de casos de uso inconexos.
+
+La checklist vigente indica que `PATCH` debe modificar campos reales del recurso y no inventar operaciones escondidas por MIME type. También exige recursos identificables y acciones fuera del path.
+
+- [ ] Diseñar un recurso explícito para solicitudes de recuperación, por ejemplo una colección de password reset requests, sin exponer si el email existe.
+- [ ] Diseñar una representación explícita para confirmar o consumir el token de recuperación.
+- [ ] Usar `POST` para crear una solicitud cuando la operación no sea idempotente y conservar `202 Accepted` para evitar enumeración de emails.
+- [ ] Definir la semántica de consumo del token como operación sobre un recurso identificable, sin convertir `PATCH /users` en dos comandos elegidos por media type.
+- [ ] Actualizar links de email, SPA, documentación y tests de contrato en la misma tanda.
+- [ ] Mantener el consumo de un solo uso, el vencimiento, la actualización transaccional y el fallback de autenticación ya implementados.
+
+Criterio de cierre: cada URI identifica un recurso claro, el verbo expresa la semántica de la operación y el contrato no depende de un media type para ocultar dos comandos distintos sobre la colección de usuarios.
+
+### P1 — Separar autenticación inicial y refresh en el contrato HTTP
+
+`POST /api/token` recibe un único DTO opcional y decide entre login o refresh según exista `refreshToken`. El endpoint es singular, mezcla dos contratos de entrada bajo `application/json` y devuelve access y refresh tokens en el cuerpo. Se proponen recursos predecibles, autenticación en metadata HTTP y una política explícita para no transportar el refresh token innecesariamente.
+
+- [ ] Definir si la autenticación inicial usará `Authorization: Basic` o una representación propia de credenciales, y documentar la decisión.
+- [ ] Separar claramente el contrato de emisión inicial del contrato de refresh, mediante recursos o media types con una única intención cada uno.
+- [ ] Revisar el nombre y cardinalidad de `/token` frente a la regla de recursos sustantivos en plural.
+- [ ] Definir si los tokens se devuelven en headers o body y mantener una única convención documentada y probada.
+- [ ] Garantizar `Cache-Control: no-store` en todas las respuestas que contengan credenciales.
+- [ ] Verificar que el refresh token sólo viaje cuando se crea o renueva la sesión y nunca en respuestas API ordinarias.
+- [ ] Actualizar el descriptor del API para publicar el recurso de autenticación; actualmente `ApiDescriptorDto` no lo enlaza.
+
+Criterio de cierre: login y refresh tienen contratos inequívocos, descubribles y cubiertos por tests, sin un DTO opcional que cambie silenciosamente la operación.
+
+### P1 — Restaurar el aislamiento de módulos Maven
+
+Se establece que `webapp` debe compilar contra `interfaces` y `model`, mientras las implementaciones de `services` y `persistence` deben entrar con scope `runtime`. En el repositorio, `webapp/pom.xml` declara `services` con scope `compile`, aunque no existen imports de `ar.edu.itba.paw.services` o `ar.edu.itba.paw.persistence` desde el código de `webapp`.
+
+- [ ] Cambiar la dependencia `webapp -> services` a scope `runtime`.
+- [ ] Confirmar que persistence siga llegando en runtime sin quedar disponible para compilar código web contra implementaciones concretas.
+- [ ] Ejecutar `mvn dependency:tree` y documentar el grafo efectivo entre módulos.
+- [ ] Agregar una comprobación arquitectónica o de build que falle si `webapp` importa implementaciones de services o persistence.
+- [ ] Volver a ejecutar tests, package e inspección del WAR después del cambio de scopes.
+
+Criterio de cierre: los errores de dependencia entre capas se convierten en errores de compilación y el WAR conserva todas las implementaciones necesarias en runtime.
+
+### P1 — Incorporar concurrencia condicional en actualizaciones REST
+
+El API genera ETags y responde `304` en varias lecturas de detalle, pero los `PATCH` no usan `If-Match`. Dos clientes pueden leer la misma versión, editarla y sobrescribirse con estrategia last-write-wins sin recibir `412 Precondition Failed`.
+
+- [ ] Definir qué recursos editables requieren prevención de lost updates: medics, patients, appointments, exams y prescription requests.
+- [ ] Exigir `If-Match` en actualizaciones donde el conflicto de versión pueda perder datos.
+- [ ] Comparar la precondición contra la misma versión usada para construir el ETag de lectura.
+- [ ] Responder deliberadamente `412 Precondition Failed` cuando la representación haya cambiado.
+- [ ] Definir y probar el comportamiento cuando falta `If-Match` si la precondición se vuelve obligatoria.
+- [ ] Actualizar el cliente para conservar el ETag de detalle y enviarlo en la modificación correspondiente.
+- [ ] Agregar tests con dos ediciones concurrentes sobre la misma versión.
+
+Criterio de cierre: una actualización basada en una versión obsoleta no pisa silenciosamente una modificación más nueva.
+
+### P2 — Corregir el contrato de creación masiva de horarios
+
+`POST /api/schedules/batch` introduce una variante especial en el path. La creación devuelve `201 Created` con `Location: /api/schedules`, que identifica la colección y no un recurso creado concreto. El body contiene varios recursos.
+
+- [ ] Decidir si una colección de horarios se crea enviando una representación individual o una lista al mismo `POST /api/schedules` mediante negociación de contenido.
+- [ ] Evitar que `batch` funcione como nombre de operación o detalle de implementación en la URI.
+- [ ] Definir qué identifica `Location` cuando una solicitud crea varios recursos.
+- [ ] Considerar un recurso de operación/lote identificable si la creación masiva necesita identidad y seguimiento propios.
+- [ ] Documentar atomicidad y respuesta cuando sólo uno de los horarios solicitados es inválido o entra en conflicto.
+- [ ] Cubrir el contrato definitivo con tests de status, `Location`, body y rollback integral.
+
+Criterio de cierre: la URI modela un recurso, `Location` identifica correctamente el resultado y la atomicidad de la creación múltiple queda explícita.
+
+### P2 — Evitar duplicar IDs internos y links relacionados en DTOs
+
+Los DTOs exponen links HATEOAS, pero varias representaciones también publican `medicId`, `patientId`, `appointmentId` y otros identificadores de relaciones. Se recomienda que el cliente navegue por URIs y que no dependa de foreign keys o IDs internos sueltos cuando ya existe un link relacionado.
+
+- [ ] Inventariar todos los campos `*Id` de DTOs públicos y distinguir identidad propia de foreign keys de relaciones.
+- [ ] Mantener links `self` y links a recursos relacionados como contrato navegable.
+- [ ] Retirar foreign keys duplicadas cuando el cliente pueda resolver la relación desde el link correspondiente.
+- [ ] Si algún ID debe conservarse por una necesidad funcional concreta, documentar y probar esa decisión.
+- [ ] Actualizar el frontend para usar los links entregados por el API en lugar de reconstruir rutas con IDs.
+
+Criterio de cierre: el cliente no necesita conocer nombres de foreign keys ni reconstruir URIs que el API ya publica.
+
+### P2 — Actualizar documentación ejecutable y de despliegue
+
+El `README.md` raíz sólo contiene credenciales de prueba. `medlink-web/README.md` todavía presenta como “próximo paso” implementar login contra `POST /api/token` y reconstruir sesión con `GET /api/me`, aunque el login ya existe y no hay un endpoint `/api/me` en el API actual.
+
+- [ ] Reescribir el README raíz con prerrequisitos, configuración externa, comandos de test/build, ejecución local, generación del WAR y despliegue en Tomcat.
+- [ ] Documentar el context path real y cómo configurar `APP_BASE_URL`, base de datos y SMTP sin editar archivos versionados.
+- [ ] Documentar usuarios de prueba por rol sin confundirlos con credenciales productivas.
+- [ ] Actualizar `medlink-web/README.md` para describir el flujo de autenticación realmente implementado.
+- [ ] Eliminar la referencia inexistente a `GET /api/me` o implementar y documentar ese recurso si se decide que forma parte del contrato.
+- [ ] Mantener `REST-API.md` sincronizado con paths, media types, errores, auth, paginación, ETags y links actuales.
+- [ ] Agregar un procedimiento de smoke test sobre el WAR desplegado en Tomcat.
+
+Criterio de cierre: una persona que parte de un checkout limpio puede probar, empaquetar y desplegar la aplicación siguiendo únicamente la documentación versionada.
+
+## Pendientes heredados sin cambios de redacción
+
+Los siguientes puntos se copian literalmente de `AUDITORIA_PAW_2025B_09.md`. No se incluyen los ítems tachados o marcados allí como descartados, fuera de alcance, no aplicables o no exigidos.
+
+### Etapa 5 - Completar los flujos funcionales que faltan
+
+3. Completar **“Permitir cargar precio de consulta y obras sociales”**.
+4. Ejecutar **“Preservar el flujo médico-paciente completo”** después de implementar los puntos anteriores.
+5. Corregir los textos, datos vacíos y decisiones de interfaz anotados en **“Validación final de entrega”**, incluida la carga de horarios.
+
+Criterio para avanzar: los recorridos principales funcionan de punta a punta para médico y paciente, tanto desde la SPA como desde el API, sin mensajes o campos que no tengan sentido funcional.
+
+### Etapa 6 - Hacer reproducible el build, la base y el despliegue
+
+2. Completar **“Integrar formalmente el frontend al reactor Maven”**.
+3. Preparar y probar el deploy en el Tomcat del ITBA.
+4. Probar el despliegue con la configuración de base exigida en 2025B; conservar un dump antes del despliegue real.
+5. Verificar el WAR resultante y documentar ejecución, despliegue y usuarios de prueba en el README.
+
+Criterio para avanzar: desde un checkout limpio se construye un único WAR reproducible y el artefacto funciona en el Tomcat objetivo con la configuración de base exigida en 2025B.
+
+### Etapa 7 - Optimización, robustez del cliente y terminación
+
+2. Completar **“Completar cache y optimización”**.
+3. Completar **“Terminar cobertura frontend y limpieza”**.
+4. Ejecutar toda la **“Validación final de entrega”** y el smoke test médico-paciente.
+
+Criterio de cierre final: todas las comprobaciones de entrega están marcadas con evidencia obtenida sobre el WAR y el entorno de despliegue reales.
+
+#### Permitir cargar precio de consulta y obras sociales
+
+- [ ] Verificar que el médico pueda establecer y editar el precio de la consulta desde su perfil.
+- [ ] Mostrar el precio donde sea relevante antes de solicitar un turno.
+- [ ] Modelar las obras sociales aceptadas por el médico.
+- [ ] Permitir agregar y quitar obras sociales desde la edición del perfil.
+- [ ] Mostrar y, si corresponde, filtrar médicos por obra social.
+- [ ] Persistir ambos datos y exponerlos mediante DTOs y recursos REST apropiados.
+- [ ] No resolver las obras sociales como un string ambiguo si el dominio necesita una colección o entidad propia.
+- [ ] Agregar validaciones y tests de API/frontend.
+
+#### Preservar el flujo médico-paciente completo
+
+- [ ] Ejecutar un smoke test completo desde la solicitud del turno hasta la emisión de la receta.
+- [ ] Incluir agenda, reserva, atención, pedido y carga de estudio, comentario y prescripción.
+- [ ] Probar el recorrido con ambos roles y verificar emails, permisos y navegación.
+- [ ] Mantener esta funcionalidad, destacada positivamente en TP2, al corregir seguridad y REST.
+
+#### Volver a comprobar las correcciones de la primera entrega
+
+- [ ] Mostrar la disponibilidad del profesional sin obligar a iniciar el flujo de reserva o desplazarse. Requiere una decisión de UX/nuevo recorrido y no se implementó en esta tanda; queda documentado para la etapa 5.
+- [ ] Las credenciales versionadas siguen pendientes por decisión del equipo y permanecen registradas en **“Retirar y rotar todos los secretos publicados”**.
+- [ ] La inconsistencia histórica `null`/`Optional` está resuelta en las lecturas, pero algunos comandos de escritura todavía usan `null` para indicar que no hubo actualización. Es deuda técnica acotada, no una regresión del contrato REST.
+- [ ] Todavía se construyen `User` en `UserServiceImpl` y objetos `File` al materializar staging. No sucede en controllers/resources ni crea entidades clínicas parciales, pero se conserva como deuda de diseño para no ampliar este trabajo a otro refactor de dominio.
+
+### 1. Retirar y rotar todos los secretos publicados
+
+- [ ] Rotar inmediatamente la contraseña SMTP actualmente versionada.
+- [ ] Rotar las credenciales de la base de datos que aparecen comentadas en el repositorio, si todavía son válidas.
+- [ ] Reemplazar la clave JWT versionada y asumir que la actual está comprometida.
+- [ ] Sacar secretos y credenciales de `application.properties`.
+- [ ] Cargar secretos mediante variables de entorno o configuración externa no versionada.
+- [ ] Evitar que `jwt.key` se incluya como recurso fijo dentro del WAR.
+- [ ] Revisar el historial Git, porque borrar los valores del último commit no elimina su exposición anterior.
+- [ ] Verificar el WAR final para confirmar que no contenga secretos.
+
+Evidencia:
+
+- `webapp/src/main/resources/application.properties`
+- `webapp/src/main/resources/jwt.key`
+
+Criterio de cierre: ningún secreto real debe estar presente en el árbol Git ni en el WAR y todas las credenciales expuestas deben haber sido rotadas fuera del repositorio.
+
+### 10. Integrar formalmente el frontend al reactor Maven
+
+- [ ] Convertir `medlink-web` en un módulo Maven de frontend o implementar una estructura equivalente igual de reproducible.
+- [ ] Declararlo en el POM padre.
+- [ ] Hacer que `webapp` dependa explícitamente del módulo frontend para asegurar el orden.
+- [ ] Usar instalación reproducible basada en `package-lock.json`, idealmente `npm ci`.
+- [ ] Ejecutar tests y build frontend desde Maven.
+- [ ] Verificar que `mvn clean` elimine outputs frontend anteriores.
+- [ ] Inspeccionar el WAR después de un build limpio.
+
+Criterio de cierre: `mvn clean package` debe instalar dependencias, ejecutar tests, construir la SPA y empaquetar exclusivamente los assets del build actual.
+
+Evidencia nueva del 2026-11-19: el build Maven instala Node, ejecuta `npm install --no-audit --no-fund` y `npm run build`, pero no ejecuta `npm test`, `npm run lint` ni `npm run test:coverage`. `medlink-web` no figura como módulo en el POM padre y sus outputs viven fuera de los directorios `target` que limpia Maven.
+
+### 11. Completar cache y optimización
+
+- [ ] Mantener ETag/304 para representaciones dinámicas donde corresponda.
+- [ ] Agregar cache largo e `immutable` para assets con hash.
+- [ ] Evitar cache inmutable de `index.html` y `404.html`.
+- [ ] Verificar que imágenes o archivos modificables no tengan URI inmutable sin versionado.
+- [ ] Agregar cache por URI/identity map en el cliente.
+- [ ] Deduplicar requests en vuelo, no sólo UUIDs dentro de un único batch.
+- [ ] Ejecutar Lighthouse o una verificación equivalente.
+
+### 12. Mejorar el cliente HTTP y el refresh
+
+- [ ] Aplicar el flujo de refresh también a descargas realizadas mediante `apiFetchBlob`.
+- [ ] Cerrar la sesión cuando el refresh falle definitivamente.
+- [ ] Revisar almacenamiento de access y refresh tokens frente a XSS.
+- [ ] Evitar reconstruir paths conocidos cuando el API ya entrega links HATEOAS.
+
+### 14. Terminar cobertura frontend y limpieza
+
+- [ ] Agregar tests de formularios de alta y edición.
+- [ ] Agregar tests de listados, filtros y paginación sincronizados con URL.
+- [ ] Agregar tests de rutas protegidas y roles.
+- [ ] Agregar tests de estados loading, empty, 401, 403, 404 y error global.
+- [ ] Agregar tests del flujo de archivos y refresh.
+- [ ] Resolver los seis warnings actuales de ESLint.
+- [ ] Revisar textos y pluralización de i18n.
+
+Nota de esta auditoría: `npm run lint` ya no reporta los seis warnings históricos de ESLint, pero la casilla se conserva literalmente y sin completar como se solicitó. Antes de cerrarla debe registrarse evidencia actualizada en el documento fuente o en la implementación.
+
+## Validación final de entrega
+
+- [ ] Repositorio limpio y sin secretos.
+- [ ] `mvn clean test` en verde.
+- [ ] Tests frontend en verde desde Maven.
+- [ ] `mvn clean package` en verde desde un checkout limpio.
+- [ ] WAR único con `index.html`, rutas SPA, assets y backend.
+- [ ] Root y deep links funcionan bajo `/paw-2025b-09`.
+- [ ] API válida responde JSON.
+- [ ] API inexistente responde 404 JSON, no HTML.
+- [ ] 401 y 403 tienen semántica y cuerpo correctos.
+- [ ] ETag/304 funciona.
+- [ ] Assets hasheados tienen cache largo; `index.html` no.
+- [ ] Ningún usuario accede a información clínica ajena.
+- [ ] Registro, login, logout y recuperación de contraseña funcionan.
+- [ ] Todos los enlaces enviados por mail funcionan en producción.
+- [ ] README documenta ejecución, despliegue y usuarios de prueba por rol.
+- [ ] EL FLUJO DE TODA LA APLICACION FUNCIONA BIEN TANTO CON CURL COMO EN EL FRONT (por ejemplo, se muestra nombre del consultorio vacio aunque nunca lo hacemos llenar por eso siempre esta vacio, hay que sacar eso en el detalle del medico. despues tambien en detalle de medico aparece esto "Este profesional todavía no tiene estudios visibles en este resumen." cuando deberia ser un mensaje mas tipo este profesional todavia no te hizo hacer estudios o algo asi. MIRAR TODOS LOS DETALLES DEL FRONT Y AJUSTARLOS SI NO TIENEN SENTIDO LAS COSAS)
+- [ ] el servidor del itba es tomcat, fijarse si nuestro deploy va a funcionar 
+- [ ] antes de hacer el deploy tener un dump de la bd como respaldo
+- [ ] mejorar la interfaz de como agregar un horario siendo medico, sacar mensajes y hacer que sea mas facil elegir los horarios
+- [ ] chequear que todos los botones tipo submit quedaron no permiten hacer doble click en el front
+- [ ] chequear que en el front las citas dicen SCHEDULED en vez de agendado osea que hay cosas mal, por favor revisar todo el front porque tiene unas inconsistencias barbaras
+- [ ] por ejemplo el boton de guardar cambios deberia estas deshabilitado hasta hacer un cambio en el formulario
+
+## Comprobaciones adicionales antes de cerrar la auditoría
+
+- [ ] Ejecutar el WAR en la versión concreta de Tomcat usada por el ITBA, no sólo inspeccionar el ZIP.
+- [ ] Verificar root, deep links y refresh de todas las rutas exportadas de Next bajo el context path real.
+- [ ] Comprobar con el contenedor real que el `<error-page>` global de 404 no convierta errores de `/api/*` en `404.html`.
+- [ ] Comprobar headers reales de `index.html`, `404.html`, assets hasheados, JSON dinámico y archivos descargables.
+- [ ] Verificar que las reglas `rewrites` de desarrollo no formen parte del supuesto de despliegue estático; Next advierte durante el build que rewrites, redirects y headers no se aplican con `output: export`.
+- [ ] Ejecutar el smoke test con una base vacía permitida por el alcance y con una copia de la base de despliegue respaldada.
+- [ ] Medir Lighthouse o equivalente sobre el WAR desplegado, no sobre `next dev`.
+- [ ] Revisar los logs de tests: actualmente la suite imprime advertencias severas de registro duplicado/ignorado de providers Jersey en `ApiEndpointContractTest`, aunque los tests terminen en verde.
+- [ ] Configurar el logging de tests para que los fallos esperados no oculten errores reales entre grandes stack traces y mensajes DEBUG.
+- [ ] Confirmar manualmente media types, `Location`, `Link`, `X-Total-Count`, `ETag`, `WWW-Authenticate`, 401, 403, 404, 405, 406, 409, 412, 415 y 422 sobre el WAR real.
+
+## Orden recomendado actualizado
+
+1. Retirar y rotar secretos publicados.
+2. Medir y corregir N+1 en colecciones y DTOs.
+3. Reescribir los tests acoplados a implementación según las reglas.
+4. Remodelar password reset y autenticación/refresh como recursos REST inequívocos.
+5. Restaurar scopes Maven entre capas.
+6. Completar precio de consulta y obras sociales.
+7. Integrar tests, lint y build frontend al reactor reproducible.
+8. Completar cache, refresh, HATEOAS y control de concurrencia con ETags.
+9. Corregir UX, textos, estados, formularios y cobertura frontend.
+10. Ejecutar smoke médico-paciente y contrato HTTP sobre el WAR desplegado en Tomcat.
+11. Completar documentación, respaldo de base y checklist final con evidencia.
