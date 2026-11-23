@@ -129,6 +129,7 @@ public class PatientJpaDao implements PatientDao {
 
         TypedQuery<Patient> dataQ = em.createQuery(
                 "SELECT p FROM Patient p " +
+                        "JOIN FETCH p.user " +
                         "WHERE p.id IN :ids",
                 Patient.class
         );

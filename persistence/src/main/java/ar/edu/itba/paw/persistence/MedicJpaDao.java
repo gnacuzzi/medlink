@@ -122,6 +122,7 @@ public class MedicJpaDao implements MedicDao {
 
         TypedQuery<Medic> dataQ = em.createQuery(
                 "SELECT m FROM Medic m " +
+                        "JOIN FETCH m.user " +
                         "WHERE m.id IN :ids",
                 Medic.class
         );
