@@ -119,4 +119,25 @@ describe("PatientDetailPage stored XSS protection", () => {
     expect(mocks.listAppointments).not.toHaveBeenCalled();
     expect(screen.queryByText("patient@example.com")).not.toBeInTheDocument();
   });
+
+  it("shows the ID number to a medic who can see the patient's private data", async () => {
+    render(<PatientDetailPage patientId="patient-id" />);
+
+    expect(await screen.findByText("patientDetail.idNumber")).toBeInTheDocument();
+    expect(screen.getByText("12345678")).toBeInTheDocument();
+  });
+
+  it("does not show an ID number block in the limited view", async () => {
+    mocks.getPatient.mockResolvedValue({
+      id: "patient-id",
+      firstName: "New",
+      lastName: "Patient",
+      links: { self: "/api/patients/patient-id" },
+    });
+
+    render(<PatientDetailPage patientId="patient-id" />);
+
+    expect(await screen.findByText("New Patient")).toBeInTheDocument();
+    expect(screen.queryByText("patientDetail.idNumber")).not.toBeInTheDocument();
+  });
 });

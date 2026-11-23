@@ -415,7 +415,7 @@ public class AppointmentJpaDaoTest {
 
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Patient> result = appointmentDao.findPatientsByMedic(medicId, null, null, null, null, 1, 10);
+        PaginatedResult<Patient> result = appointmentDao.findPatientsByMedic(medicId, null, null, null, null, null, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(result);
@@ -440,7 +440,7 @@ public class AppointmentJpaDaoTest {
         UUID patientId1 = getPatientId1();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Patient> affiliate1Result = appointmentDao.findPatientsByMedic(medicId, AFFILIATE_NUMBER, null, null, null, 1, 10);
+        PaginatedResult<Patient> affiliate1Result = appointmentDao.findPatientsByMedic(medicId, null, AFFILIATE_NUMBER, null, null, null, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(affiliate1Result);
@@ -458,7 +458,7 @@ public class AppointmentJpaDaoTest {
         UUID patientId1 = getPatientId1();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Patient> idNumber1Result = appointmentDao.findPatientsByMedic(medicId, null, "DNI2345678", null, null, 1, 10);
+        PaginatedResult<Patient> idNumber1Result = appointmentDao.findPatientsByMedic(medicId, null, null, "DNI2345678", null, null, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(idNumber1Result);
@@ -476,7 +476,7 @@ public class AppointmentJpaDaoTest {
         UUID patientId1 = getPatientId2();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Patient> healthPlusResult = appointmentDao.findPatientsByMedic(medicId, null, null, COVERAGE_NAME, null, 1, 10);
+        PaginatedResult<Patient> healthPlusResult = appointmentDao.findPatientsByMedic(medicId, null, null, null, COVERAGE_NAME, null, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(healthPlusResult);
@@ -831,11 +831,11 @@ public class AppointmentJpaDaoTest {
     public void testFindPatientsByMedicLoadsNamesInBoundedQueries() {
         UUID medicId = getMedicId1();
         long singleItemQueries = countStatements(em, () ->
-                patientNames(appointmentDao.findPatientsByMedic(medicId, null, null, null, null, 1, 1)));
+                patientNames(appointmentDao.findPatientsByMedic(medicId, null, null, null, null, null, 1, 1)));
         long fullPageQueries = countStatements(em, () ->
-                patientNames(appointmentDao.findPatientsByMedic(medicId, null, null, null, null, 1, 10)));
+                patientNames(appointmentDao.findPatientsByMedic(medicId, null, null, null, null, null, 1, 10)));
 
-        assertTrue(appointmentDao.findPatientsByMedic(medicId, null, null, null, null, 1, 10).getItems().size() > 1);
+        assertTrue(appointmentDao.findPatientsByMedic(medicId, null, null, null, null, null, 1, 10).getItems().size() > 1);
         assertEquals(singleItemQueries, fullPageQueries);
     }
 
@@ -851,5 +851,24 @@ public class AppointmentJpaDaoTest {
 
     private List<String> patientNames(PaginatedResult<Patient> result) {
         return result.getItems().stream().map(p -> p.getFirstName() + " " + p.getLastName()).toList();
+    }
+
+    @Test
+    public void testFindPatientsByMedicFiltersByName() {
+        UUID medicId = getMedicId1();
+
+        PaginatedResult<Patient> result = appointmentDao.findPatientsByMedic(medicId, "luis", null, null, null, null, 1, 10);
+
+        assertEquals(1, result.getItems().size());
+        assertEquals("Luis", result.getItems().get(0).getFirstName());
+    }
+
+    @Test
+    public void testFindPatientsByMedicNameDoesNotMatchOtherMedicsPatients() {
+        UUID medicId = getMedicId1();
+
+        PaginatedResult<Patient> result = appointmentDao.findPatientsByMedic(medicId, "sofia", null, null, null, null, 1, 10);
+
+        assertTrue(result.getItems().isEmpty());
     }
 }

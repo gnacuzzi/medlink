@@ -21,7 +21,7 @@ public interface PatientService {
 
         PaginatedResult<Patient> findAll(PatientFilter filter);
 
-        PaginatedResult<Patient> findAll(String affiliateNumber, String idNumber, String coverageName,
+        PaginatedResult<Patient> findAll(String name, String affiliateNumber, String idNumber, String coverageName,
                         int page, int pageSize);
 
         Patient update(UUID id, String coverageName, String coveragePlan, String affiliateNumber);

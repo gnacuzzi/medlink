@@ -106,7 +106,8 @@ public class PatientServiceImpl implements PatientService {
 
                 final PatientFilter normalizedFilter = normalizeFilter(filter);
 
-                LOGGER.info("Finding paginated patients - affiliate: {}, idNumber: {}, coverage: {}, page: {}, pageSize: {}",
+                LOGGER.info("Finding paginated patients - name: {}, affiliate: {}, idNumber: {}, coverage: {}, page: {}, pageSize: {}",
+                                normalizedFilter.getName(),
                                 normalizedFilter.getAffiliateNumber(),
                                 normalizedFilter.getIdNumber(),
                                 normalizedFilter.getCoverageName(),
@@ -115,6 +116,7 @@ public class PatientServiceImpl implements PatientService {
 
                 PaginatedResult<Patient> result = patientDao.findAll(
                                 null,
+                                normalizedFilter.getName(),
                                 normalizedFilter.getAffiliateNumber(),
                                 normalizedFilter.getIdNumber(),
                                 normalizedFilter.getCoverageName(),
@@ -127,9 +129,9 @@ public class PatientServiceImpl implements PatientService {
 
         @Transactional(readOnly = true)
         @Override
-        public PaginatedResult<Patient> findAll(final String affiliateNumber, final String idNumber,
+        public PaginatedResult<Patient> findAll(final String name, final String affiliateNumber, final String idNumber,
                         final String coverageName, int page, int pageSize) {
-                return findAll(new PatientFilter(null, affiliateNumber, idNumber, coverageName, page, pageSize));
+                return findAll(new PatientFilter(null, name, affiliateNumber, idNumber, coverageName, page, pageSize));
         }
 
         private PatientFilter normalizeFilter(final PatientFilter filter) {

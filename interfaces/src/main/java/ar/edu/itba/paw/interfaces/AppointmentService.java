@@ -29,7 +29,7 @@ public interface AppointmentService {
     PaginatedResult<Medic> findMedicsByPatient(UUID patientId, String specialty, String licenseNumber,
                                                       int page, int pageSize);
 
-    PaginatedResult<Patient> findPatientsByMedic(UUID medicId, String affiliateNumber, String idNumber, String coverageName, String medicEmail,
+    PaginatedResult<Patient> findPatientsByMedic(UUID medicId, String name, String affiliateNumber, String idNumber, String coverageName, String medicEmail,
                                                         int page, int pageSize);
 
     Appointment create(UUID medicId, UUID patientId, LocalDateTime appointmentAt, String reason);

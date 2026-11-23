@@ -38,6 +38,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 
 @RunWith(MockitoJUnitRunner.class)
 public class PatientResourceTest {
@@ -92,10 +93,27 @@ public class PatientResourceTest {
         when(patient.getLastName()).thenReturn("Ient");
         when(patientService.findAll(any())).thenReturn(new PaginatedResult<>(List.of(patient), 1, 10, 1, 1));
 
-        final Response response = resource.getPatients(null, null, null, null, 1, 10);
+        final Response response = resource.getPatients(null, null, null, null, null, 1, 10);
 
         final List<?> patients = (List<?>) response.getEntity();
         assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
+        assertTrue(patients.get(0) instanceof PatientSummaryDto);
+    }
+
+    @Test
+    public void getPatientsFiltersByName() {
+        final Patient patient = org.mockito.Mockito.mock(Patient.class);
+        when(patient.getId()).thenReturn(PATIENT_ID);
+        when(patient.getFirstName()).thenReturn("Pat");
+        when(patient.getLastName()).thenReturn("Ient");
+        when(patientService.findAll(argThat(filter -> filter != null && "pat ie".equals(filter.getName()))))
+                .thenReturn(new PaginatedResult<>(List.of(patient), 1, 10, 1, 1));
+
+        final Response response = resource.getPatients(null, "pat ie", null, null, null, 1, 10);
+
+        final List<?> patients = (List<?>) response.getEntity();
+        assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
+        assertEquals(1, patients.size());
         assertTrue(patients.get(0) instanceof PatientSummaryDto);
     }
 

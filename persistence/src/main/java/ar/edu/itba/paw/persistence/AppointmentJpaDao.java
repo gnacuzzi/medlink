@@ -304,6 +304,7 @@ public class AppointmentJpaDao implements AppointmentDao {
     @Override
     public PaginatedResult<Patient> findPatientsByMedic(
             UUID medicId,
+            String name,
             String affiliateNumber,
             String idNumber,
             String coverageName,
@@ -319,6 +320,10 @@ public class AppointmentJpaDao implements AppointmentDao {
         Map<String, Object> params = new HashMap<>();
         params.put("medicId", medicId);
 
+        if (name != null && !name.trim().isEmpty()) {
+            where.append(" AND LOWER(pu.first_name || ' ' || pu.last_name) LIKE LOWER(:name) ESCAPE '\\'");
+            params.put("name", SqlLikeUtils.escapeLikePattern(name));
+        }
         if (affiliateNumber != null && !affiliateNumber.trim().isEmpty()) {
             where.append(" AND LOWER(p.affiliate_number) LIKE LOWER(:affiliateNumber) ESCAPE '\\'");
             params.put("affiliateNumber", SqlLikeUtils.escapeLikePattern(affiliateNumber));
