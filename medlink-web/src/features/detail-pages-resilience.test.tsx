@@ -158,8 +158,8 @@ const request = {
 const emptyPage = { items: [], totalCount: 0, page: 1, pageSize: 5, totalPages: 0, hasPrevious: false, hasNext: false };
 
 beforeEach(() => {
-  Object.entries(mocks).forEach(([name, mock]) => {
-    if (name !== "translate") mock.mockReset();
+  Object.values(mocks).forEach((mock) => {
+    if (vi.isMockFunction(mock)) mock.mockReset();
   });
   mocks.getAppointment.mockResolvedValue(appointment);
   mocks.getRelatedAppointment.mockResolvedValue(appointment);
