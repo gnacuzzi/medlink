@@ -2,6 +2,8 @@
 
 Fecha de auditoría: 19 de noviembre de 2026.
 
+Última actualización: 23 de noviembre de 2026, rama `dev`, commit `5b212417` (incluye los pull requests #70, #71 y #72). Ver **“Cambios incorporados después de la auditoría”**.
+
 Repositorio auditado: `paw-2025b-09`, rama `dev`, commit `f49096f1`, incluyendo el estado actual del árbol de trabajo.
 
 Documento base: `Docs/AUDITORIA_PAW_2025B_09.md`.
@@ -24,6 +26,35 @@ Las casillas quedan abiertas: este documento registra trabajo por hacer y no pre
 
 El build verde confirma una baseline ejecutable, pero no cierra los pendientes funcionales, de despliegue o de calidad detallados abajo.
 
+Estado comprobado el 23 de noviembre de 2026 sobre `dev` (`5b212417`):
+
+- `mvn clean install`: `BUILD SUCCESS`, con 543 tests Java aprobados (246 de persistence, 195 de services y 102 de webapp).
+- `npm test`: 18 archivos y 72 tests aprobados.
+- `npm run lint`: finaliza sin errores ni warnings.
+- `npx tsc --noEmit`: informa 13 errores de tipos, todos en archivos de test (`use-url-list-state.test.ts`, `page-size-selector.test.tsx` y `detail-pages-resilience.test.tsx`). Ver **“P2 — Corregir errores de tipos en tests del frontend”**.
+
+## Cambios incorporados después de la auditoría
+
+### PR #70 — Unificación de horarios contiguos (`fix/merge-adjacent-schedules`)
+
+- Al crear un horario, `ScheduleServiceImpl` lo une con los bloques contiguos del mismo médico y día, siguiendo la cadena hacia ambos lados. Quitar un turno y volver a agregarlo ya no deja el día partido en varios bloques, y también se unifican fragmentos que ya existían en la base.
+- El calendario semanal muestra todas las filas entre el primer y el último turno, aunque alguna quede vacía.
+- Tests: 6 de service (con un DAO en memoria, sin `verify`) y 1 de frontend.
+- No cierra el ítem de **“Validación final de entrega”** sobre mejorar la interfaz para agregar horarios: la carga sigue siendo la misma.
+
+### PR #71 — N+1 en colecciones paginadas (`fix/n-plus-one-collections`)
+
+- Cierra la parte principal de **“P0 — Corregir N+1 al materializar DTOs de colecciones”**. Ver el detalle y la evidencia en esa sección.
+
+### PR #72 — Filtros en el listado de pacientes (`feat/list-filters`)
+
+- Nuevo parámetro `name` en `GET /api/patients`: coincidencia parcial, sin distinguir mayúsculas, contra “nombre apellido”. Funciona en la colección general y en los pacientes de un médico. Documentado en `REST-API.md`.
+- La pantalla de pacientes tiene un panel de filtros (nombre, DNI, afiliado y obra social) que se abre con un botón, guarda el estado en la URL y tiene un estado vacío propio para búsquedas sin resultados.
+- El detalle del paciente muestra el DNI en la vista completa, con la misma regla que ya se aplicaba a teléfono, email y afiliado.
+- Tests: 5 de persistence, 1 de resource y 6 de frontend.
+- La pantalla de médicos conserva solo el filtro por especialidad, por decisión del equipo; la API sigue aceptando `licenseNumber`.
+- Deja abierta una decisión de privacidad: ver **“P2 — Revisar filtros parciales de DNI y afiliado en la colección general”**.
+
 ## Prioridades nuevas detectadas
 
 ### P0 — Corregir N+1 al materializar DTOs de colecciones
@@ -32,15 +63,25 @@ Es un error conceptual grave resolver relaciones mediante accesos repetidos desd
 
 El caso más directo está en turnos: `AppointmentJpaDao.findAll` ejecuta `SELECT a FROM Appointment a WHERE a.id IN :ids`, y `AppointmentDto.fromAppointment` accede luego al nombre del médico y del paciente. Cada acceso puede inicializar `Medic.user` y `Patient.user` por separado. El mismo riesgo aparece en las colecciones de médicos y pacientes, cuyos DTOs resumen leen nombre y apellido desde la asociación `user` lazy.
 
-- [ ] Medir la cantidad real de queries de los listados de appointments, medics y patients con más de un elemento por página.
-- [ ] Agregar tests de regresión que fallen si la cantidad de queries crece linealmente con el tamaño de la página.
-- [ ] Recuperar en una sola consulta las asociaciones necesarias para cada representación mediante `JOIN FETCH`, entity graphs o proyecciones específicas.
-- [ ] Mantener paginación y conteo en base de datos; no reemplazar el problema por una paginación en memoria.
-- [ ] Revisar exams, prescriptions y prescription requests para confirmar que leer IDs de proxies no provoque consultas adicionales en el proveedor JPA usado.
+- [x] Medir la cantidad real de queries de los listados de appointments, medics y patients con más de un elemento por página.
+- [x] Agregar tests de regresión que fallen si la cantidad de queries crece linealmente con el tamaño de la página.
+- [x] Recuperar en una sola consulta las asociaciones necesarias para cada representación mediante `JOIN FETCH`, entity graphs o proyecciones específicas.
+- [x] Mantener paginación y conteo en base de datos; no reemplazar el problema por una paginación en memoria.
+- [x] Revisar exams, prescriptions y prescription requests para confirmar que leer IDs de proxies no provoque consultas adicionales en el proveedor JPA usado.
 - [ ] Evitar que `OpenEntityManagerInViewFilter` oculte lazy loads producidos durante el mapeo de DTOs.
 - [ ] Evaluar limitar o retirar `OpenEntityManagerInViewFilter` cuando todos los casos de uso entreguen datos completamente materializados desde services/persistence.
 
+Evidencia del 23 de noviembre de 2026 (PR #71):
+
+- Medición contra PostgreSQL con `log_statement=all`, sin contar las sentencias de sesión y transacción. Antes del cambio, `GET /appointments` ejecutaba 15 queries con 5 elementos y 25 con 10 (dos por elemento: paciente o médico y su usuario); `GET /medics` y `GET /patients`, 8 y 13 (una por elemento). Después del cambio, los seis listados paginados (appointments, medics, patients, exams, prescriptions y prescription requests) ejecutan 3 queries (conteo, IDs y datos) sin importar `pageSize`.
+- Se agregó `JOIN FETCH` de `medic.user` y `patient.user` en `AppointmentJpaDao.findAll`, `AppointmentJpaDao.findMedicsByPatient`, `MedicJpaDao.findAll` y `PatientJpaDao.findAll`. `AppointmentJpaDao.findPatientsByMedic` ya lo tenía.
+- Exams, prescriptions y prescription requests ya estaban acotados en 3 queries: sus DTOs solo leen IDs de proxies y Hibernate 5.6 no los inicializa.
+- Los tests de persistence habilitan las estadísticas de Hibernate (`TestUtils.countStatements`) y comparan una página de 1 elemento contra una de 10; sin el cambio, fallan 4 de los 5.
+- Queda pendiente `OpenEntityManagerInViewFilter`: los listados ya no lo necesitan, pero falta revisar detalles y archivos antes de limitarlo o retirarlo.
+
 Criterio de cierre: la cantidad de queries de cada colección paginada permanece acotada al aumentar `pageSize`, y ningún DTO depende de lazy loading accidental desde la capa web.
+
+Estado al 23 de noviembre de 2026: la primera mitad del criterio se cumple para todas las colecciones paginadas. La segunda queda pendiente hasta revisar `OpenEntityManagerInViewFilter`.
 
 ### P0 — Reemplazar tests que validan implementación con Mockito
 
@@ -136,6 +177,27 @@ Los DTOs exponen links HATEOAS, pero varias representaciones también publican `
 - [ ] Actualizar el frontend para usar los links entregados por el API en lugar de reconstruir rutas con IDs.
 
 Criterio de cierre: el cliente no necesita conocer nombres de foreign keys ni reconstruir URIs que el API ya publica.
+
+### P2 — Revisar filtros parciales de DNI y afiliado en la colección general
+
+Desde el PR #72, un médico puede filtrar `GET /api/patients` por `idNumber` y `affiliateNumber` con coincidencia parcial también en la vista de todos los pacientes. La representación resumida oculta esos datos, pero con búsquedas parciales sucesivas un médico podría deducir el DNI o el afiliado de pacientes que no atiende. Se habilitó así por decisión del equipo.
+
+- [ ] Confirmar con el equipo si se mantiene el comportamiento actual.
+- [ ] Si no se mantiene, limitar esos filtros a los pacientes del médico o exigir coincidencia exacta en la colección general.
+- [ ] Agregar tests de API que fijen el comportamiento elegido.
+
+Criterio de cierre: el comportamiento de estos filtros es una decisión explícita, documentada y cubierta por tests.
+
+### P2 — Corregir errores de tipos en tests del frontend
+
+`npx tsc --noEmit` informa 13 errores en archivos de test. No rompen `npm test` ni `npm run build`, pero indican tests que no respetan los tipos de los componentes y hooks que prueban.
+
+- [ ] Corregir los 7 errores de `src/lib/hooks/use-url-list-state.test.ts` (globals de Vitest sin tipar y parámetros con `any` implícito).
+- [ ] Corregir los 5 errores de `src/components/pagination/page-size-selector.test.tsx`.
+- [ ] Corregir el error de `src/features/detail-pages-resilience.test.tsx`.
+- [ ] Agregar el chequeo de tipos a los scripts del frontend para que no se reintroduzcan.
+
+Criterio de cierre: `npx tsc --noEmit` termina sin errores.
 
 ### P2 — Actualizar documentación ejecutable y de despliegue
 
@@ -307,7 +369,7 @@ Nota de esta auditoría: `npm run lint` ya no reporta los seis warnings históri
 ## Orden recomendado actualizado
 
 1. Retirar y rotar secretos publicados.
-2. Medir y corregir N+1 en colecciones y DTOs.
+2. ~~Medir y corregir N+1 en colecciones y DTOs.~~ Hecho en el PR #71, salvo la revisión de `OpenEntityManagerInViewFilter`.
 3. Reescribir los tests acoplados a implementación según las reglas.
 4. Remodelar password reset y autenticación/refresh como recursos REST inequívocos.
 5. Restaurar scopes Maven entre capas.
