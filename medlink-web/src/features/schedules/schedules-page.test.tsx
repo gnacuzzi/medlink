@@ -98,3 +98,19 @@ describe("SchedulesPage appointment slot removal", () => {
     expect(mocks.deleteScheduleSlot).not.toHaveBeenCalled();
   });
 });
+
+describe("SchedulesPage weekly calendar", () => {
+  it("muestra las filas sin turnos que quedan entre el primer y el último horario", async () => {
+    mocks.listSchedules.mockResolvedValue([
+      { ...originalSchedule, id: "morning", startTime: "09:00:00", endTime: "13:00:00" },
+      { ...originalSchedule, id: "afternoon", startTime: "14:00:00", endTime: "15:00:00" },
+    ]);
+    render(<I18nProvider><SchedulesPage /></I18nProvider>);
+
+    const calendar = await screen.findByRole("grid", { name: "Calendario semanal de disponibilidad" });
+    const rowHeaders = within(calendar).getAllByRole("rowheader").map((header) => header.textContent);
+    expect(rowHeaders).toEqual([
+      "09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "12:30", "13:00", "13:30", "14:00", "14:30",
+    ]);
+  });
+});

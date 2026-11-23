@@ -486,7 +486,7 @@ function WeeklyScheduleCalendar({
   const slots = schedules.flatMap((schedule) =>
     buildScheduleSlots(schedule, durationMinutes).map((slot) => ({ ...slot, schedule })),
   );
-  const rowStartTimes = Array.from(new Set(slots.map((slot) => slot.startTime))).sort();
+  const rowStartTimes = buildRowStartTimes(slots.map((slot) => slot.startTime), durationMinutes);
   const slotsByCell = new Map(
     slots.map((slot) => [`${slot.schedule.weekday ?? ""}-${slot.startTime}`, slot]),
   );
@@ -697,6 +697,20 @@ function buildScheduleSlots(schedule: Schedule, durationMinutes: number) {
     startMinutes += durationMinutes;
   }
   return slots;
+}
+
+function buildRowStartTimes(slotStartTimes: string[], durationMinutes: number) {
+  const startTimes = new Set(slotStartTimes);
+  if (startTimes.size === 0 || durationMinutes <= 0) {
+    return Array.from(startTimes).sort();
+  }
+
+  const sortedMinutes = Array.from(startTimes).map(minutesSinceMidnight).sort((a, b) => a - b);
+  const lastMinutes = sortedMinutes[sortedMinutes.length - 1];
+  for (let minutes = sortedMinutes[0]; minutes <= lastMinutes; minutes += durationMinutes) {
+    startTimes.add(formatMinutes(minutes));
+  }
+  return Array.from(startTimes).sort();
 }
 
 function minutesSinceMidnight(time: string) {

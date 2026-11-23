@@ -19,9 +19,13 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 @Service
 public class ScheduleServiceImpl implements ScheduleService {
@@ -144,14 +148,75 @@ public class ScheduleServiceImpl implements ScheduleService {
         // Create all schedules in a single transaction
         List<Schedule> createdSchedules = new java.util.ArrayList<>();
         for (DayOfWeek weekday : weekdays) {
-            Schedule createdSchedule = scheduleDao.create(medicId, weekday, startTime, endTime);
+            Schedule createdSchedule = createMergingAdjacent(medicId, weekday, startTime, endTime);
             createdSchedules.add(createdSchedule);
             LOGGER.info("Created schedule with ID: {} for medic: {} on {} from {} to {}",
-                    createdSchedule.getId(), medicId, weekday, startTime, endTime);
+                    createdSchedule.getId(), medicId, weekday,
+                    createdSchedule.getStartTime(), createdSchedule.getEndTime());
         }
 
         LOGGER.info("Successfully created {} schedules for medic: {}", createdSchedules.size(), medicId);
         return createdSchedules;
+    }
+
+    private Schedule createMergingAdjacent(final UUID medicId,
+                                           final DayOfWeek weekday,
+                                           final LocalTime startTime,
+                                           final LocalTime endTime) {
+        final List<Schedule> daySchedules = new ArrayList<>(scheduleDao.findByMedicIdAndWeekday(medicId, weekday));
+        final List<Schedule> adjacentSchedules = new ArrayList<>();
+        LocalTime mergedStart = startTime;
+        LocalTime mergedEnd = endTime;
+
+        Optional<Schedule> previous = takeScheduleEndingAt(daySchedules, mergedStart);
+        while (previous.isPresent()) {
+            adjacentSchedules.add(previous.get());
+            mergedStart = previous.get().getStartTime();
+            previous = takeScheduleEndingAt(daySchedules, mergedStart);
+        }
+
+        Optional<Schedule> next = takeScheduleStartingAt(daySchedules, mergedEnd);
+        while (next.isPresent()) {
+            adjacentSchedules.add(next.get());
+            mergedEnd = next.get().getEndTime();
+            next = takeScheduleStartingAt(daySchedules, mergedEnd);
+        }
+
+        if (adjacentSchedules.isEmpty()) {
+            return scheduleDao.create(medicId, weekday, startTime, endTime);
+        }
+
+        final Schedule kept = adjacentSchedules.stream()
+                .min(Comparator.comparing(Schedule::getStartTime))
+                .orElseThrow(IllegalStateException::new);
+        for (Schedule absorbed : adjacentSchedules) {
+            if (!absorbed.getId().equals(kept.getId())) {
+                scheduleDao.delete(absorbed.getId());
+            }
+        }
+        LOGGER.info("Merging new interval {}-{} on {} with {} adjacent schedules into {}-{}",
+                startTime, endTime, weekday, adjacentSchedules.size(), mergedStart, mergedEnd);
+        return scheduleDao.update(kept.getId(), weekday, mergedStart, mergedEnd);
+    }
+
+    private Optional<Schedule> takeScheduleEndingAt(final List<Schedule> schedules, final LocalTime time) {
+        return takeFirstMatching(schedules, schedule -> schedule.getEndTime().equals(time));
+    }
+
+    private Optional<Schedule> takeScheduleStartingAt(final List<Schedule> schedules, final LocalTime time) {
+        return takeFirstMatching(schedules, schedule -> schedule.getStartTime().equals(time));
+    }
+
+    private Optional<Schedule> takeFirstMatching(final List<Schedule> schedules, final Predicate<Schedule> condition) {
+        final Iterator<Schedule> iterator = schedules.iterator();
+        while (iterator.hasNext()) {
+            final Schedule schedule = iterator.next();
+            if (condition.test(schedule)) {
+                iterator.remove();
+                return Optional.of(schedule);
+            }
+        }
+        return Optional.empty();
     }
 
     @Transactional
