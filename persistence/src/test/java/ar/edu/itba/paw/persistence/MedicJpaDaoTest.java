@@ -32,6 +32,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertFalse;
+import static ar.edu.itba.paw.persistence.TestUtils.countStatements;
 
 @RunWith(SpringJUnit4ClassRunner.class)
 @ContextConfiguration(classes = {TestConfig.class})
@@ -477,5 +478,16 @@ public class MedicJpaDaoTest {
 
         // 3. Postcondiciones
         assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testFindAllLoadsUserNamesInBoundedQueries() {
+        long singleItemQueries = countStatements(em, () -> medicDao.findAll(null, null, null, 1, 1).getItems()
+                .stream().map(m -> m.getFirstName() + " " + m.getLastName()).toList());
+        long fullPageQueries = countStatements(em, () -> medicDao.findAll(null, null, null, 1, 10).getItems()
+                .stream().map(m -> m.getFirstName() + " " + m.getLastName()).toList());
+
+        assertTrue(medicDao.findAll(null, null, null, 1, 10).getItems().size() > 1);
+        assertEquals(singleItemQueries, fullPageQueries);
     }
 }

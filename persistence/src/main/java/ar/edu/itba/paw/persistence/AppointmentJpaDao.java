@@ -95,6 +95,10 @@ public class AppointmentJpaDao implements AppointmentDao {
 
         TypedQuery<Appointment> dataQuery = em.createQuery(
                 "SELECT a FROM Appointment a " +
+                        "JOIN FETCH a.medic m " +
+                        "JOIN FETCH m.user " +
+                        "JOIN FETCH a.patient p " +
+                        "JOIN FETCH p.user " +
                         "WHERE a.id IN :ids",
                 Appointment.class
         );
@@ -277,7 +281,7 @@ public class AppointmentJpaDao implements AppointmentDao {
         }
 
         TypedQuery<Medic> dataQuery = em.createQuery(
-                "SELECT m FROM Medic m WHERE m.id IN :ids",
+                "SELECT m FROM Medic m JOIN FETCH m.user WHERE m.id IN :ids",
                 Medic.class
         );
         dataQuery.setParameter("ids", ids);

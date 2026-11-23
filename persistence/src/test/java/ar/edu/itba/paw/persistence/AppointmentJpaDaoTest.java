@@ -804,5 +804,52 @@ public class AppointmentJpaDaoTest {
         assertEquals(0, uniquePatientsCount);
     }
 
+    @Test
+    public void testFindAllLoadsMedicAndPatientNamesInBoundedQueries() {
+        long singleItemQueries = countStatements(em, () ->
+                appointmentNames(appointmentDao.findAll(null, null, null, null, true, 1, 1)));
+        long fullPageQueries = countStatements(em, () ->
+                appointmentNames(appointmentDao.findAll(null, null, null, null, true, 1, 10)));
 
+        assertTrue(appointmentDao.findAll(null, null, null, null, true, 1, 10).getItems().size() > 2);
+        assertEquals(singleItemQueries, fullPageQueries);
+    }
+
+    @Test
+    public void testFindMedicsByPatientLoadsNamesInBoundedQueries() {
+        UUID patientId = getPatientId1();
+        long singleItemQueries = countStatements(em, () ->
+                medicNames(appointmentDao.findMedicsByPatient(patientId, null, null, 1, 1)));
+        long fullPageQueries = countStatements(em, () ->
+                medicNames(appointmentDao.findMedicsByPatient(patientId, null, null, 1, 10)));
+
+        assertTrue(appointmentDao.findMedicsByPatient(patientId, null, null, 1, 10).getItems().size() > 1);
+        assertEquals(singleItemQueries, fullPageQueries);
+    }
+
+    @Test
+    public void testFindPatientsByMedicLoadsNamesInBoundedQueries() {
+        UUID medicId = getMedicId1();
+        long singleItemQueries = countStatements(em, () ->
+                patientNames(appointmentDao.findPatientsByMedic(medicId, null, null, null, null, 1, 1)));
+        long fullPageQueries = countStatements(em, () ->
+                patientNames(appointmentDao.findPatientsByMedic(medicId, null, null, null, null, 1, 10)));
+
+        assertTrue(appointmentDao.findPatientsByMedic(medicId, null, null, null, null, 1, 10).getItems().size() > 1);
+        assertEquals(singleItemQueries, fullPageQueries);
+    }
+
+    private List<String> appointmentNames(PaginatedResult<Appointment> result) {
+        return result.getItems().stream()
+                .map(a -> a.getMedic().getFirstName() + " " + a.getPatient().getFirstName())
+                .toList();
+    }
+
+    private List<String> medicNames(PaginatedResult<Medic> result) {
+        return result.getItems().stream().map(m -> m.getFirstName() + " " + m.getLastName()).toList();
+    }
+
+    private List<String> patientNames(PaginatedResult<Patient> result) {
+        return result.getItems().stream().map(p -> p.getFirstName() + " " + p.getLastName()).toList();
+    }
 }
