@@ -196,7 +196,7 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Transactional(readOnly = true)
     @Override
-    public PaginatedResult<Patient> findPatientsByMedic(UUID medicId, String affiliateNumber, String idNumber, String coverageName, String medicEmail,
+    public PaginatedResult<Patient> findPatientsByMedic(UUID medicId, String name, String affiliateNumber, String idNumber, String coverageName, String medicEmail,
                                                         int page, int pageSize) {
         if (page < PaginationConstants.MIN_PAGE) {
             page = PaginationConstants.DEFAULT_PAGE;
@@ -204,7 +204,7 @@ public class AppointmentServiceImpl implements AppointmentService {
         if (pageSize < PaginationConstants.MIN_PAGE_SIZE || pageSize > PaginationConstants.MAX_PAGE_SIZE) {
             pageSize = PaginationConstants.DEFAULT_PAGE_SIZE;
         }
-        return appointmentDao.findPatientsByMedic(medicId, affiliateNumber, idNumber, coverageName, medicEmail, page, pageSize);
+        return appointmentDao.findPatientsByMedic(medicId, name, affiliateNumber, idNumber, coverageName, medicEmail, page, pageSize);
     }
 
     @Transactional

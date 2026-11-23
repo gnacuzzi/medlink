@@ -121,6 +121,7 @@ export function PatientDetailPage({ patientId }: { patientId: string }) {
         {hasSensitiveData ? (
           <div className="grid gap-4 md:grid-cols-2">
             <InfoBlock label={t("patientDetail.ageLabel")} value={patient.age ? String(patient.age) : "-"} />
+            <InfoBlock label={t("patientDetail.idNumber")} value={patient.idNumber} />
             <InfoBlock label={t("patientDetail.mobile")} value={patient.mobile} />
             <InfoBlock label={t("patientDetail.email")} value={patient.email} />
             <InfoBlock label={t("patientDetail.coverage")} value={patient.coverageName} />

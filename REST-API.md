@@ -324,6 +324,7 @@ Entidad fuerte, identificada por `patientId` (`uuid`).
 
 Query params opcionales (coinciden con filtros actuales del dominio):
 
+- `name`: coincidencia parcial, sin distinguir mayúsculas, contra "nombre apellido"
 - `affiliateNumber`
 - `idNumber`
 - `coverageName`

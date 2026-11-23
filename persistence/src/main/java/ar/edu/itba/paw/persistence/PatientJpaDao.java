@@ -68,6 +68,7 @@ public class PatientJpaDao implements PatientDao {
     @Override
     public PaginatedResult<Patient> findAll(
             UUID userId,
+            String name,
             String affiliateNumber,
             String idNumber,
             String coverageName,
@@ -84,6 +85,10 @@ public class PatientJpaDao implements PatientDao {
         if (userId != null) {
             where.append(" AND p.user_id = :userId");
             params.put("userId", userId);
+        }
+        if (name != null && !name.trim().isEmpty()) {
+            where.append(" AND LOWER(u.first_name || ' ' || u.last_name) LIKE LOWER(:name) ESCAPE '\\'");
+            params.put("name", SqlLikeUtils.escapeLikePattern(name));
         }
         if (affiliateNumber != null && !affiliateNumber.trim().isEmpty()) {
             where.append(" AND LOWER(p.affiliate_number) LIKE LOWER(:affiliateNumber) ESCAPE '\\'");

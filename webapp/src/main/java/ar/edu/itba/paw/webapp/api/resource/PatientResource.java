@@ -68,12 +68,13 @@ public class PatientResource {
 
     @GET
     public Response getPatients(@QueryParam("medicId") final String medicId,
+                                @QueryParam("name") final String name,
                                 @QueryParam("affiliateNumber") final String affiliateNumber,
                                 @QueryParam("idNumber") final String idNumber,
                                 @QueryParam("coverageName") final String coverageName,
                                 @QueryParam("page") @DefaultValue(PaginationConstants.DEFAULT_PAGE_PARAM) final int page,
                                 @QueryParam("pageSize") @DefaultValue(PaginationConstants.DEFAULT_PAGE_SIZE_PARAM) final int pageSize) {
-        final PatientFilter filter = buildFilter(medicId, affiliateNumber, idNumber, coverageName, page, pageSize);
+        final PatientFilter filter = buildFilter(medicId, name, affiliateNumber, idNumber, coverageName, page, pageSize);
         if (filter == null) {
             return ApiProblemResponses.response(400, "Invalid patient filters.", uriInfo);
         }
@@ -82,6 +83,7 @@ public class PatientResource {
                 ? patientService.findAll(filter)
                 : appointmentService.findPatientsByMedic(
                         filter.getMedicId(),
+                        filter.getName(),
                         filter.getAffiliateNumber(),
                         filter.getIdNumber(),
                         filter.getCoverageName(),
@@ -190,6 +192,7 @@ public class PatientResource {
     }
 
     private PatientFilter buildFilter(final String medicId,
+                                      final String name,
                                       final String affiliateNumber,
                                       final String idNumber,
                                       final String coverageName,
@@ -199,7 +202,7 @@ public class PatientResource {
         if (medicId != null && medicUuid == null) {
             return null;
         }
-        return new PatientFilter(medicUuid, affiliateNumber, idNumber, coverageName, page, pageSize);
+        return new PatientFilter(medicUuid, name, affiliateNumber, idNumber, coverageName, page, pageSize);
     }
 
 }
