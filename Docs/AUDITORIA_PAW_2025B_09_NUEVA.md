@@ -2,7 +2,7 @@
 
 Fecha de auditoría: 19 de noviembre de 2026.
 
-Última actualización: 23 de noviembre de 2026, rama `dev`, commit `5b212417` (incluye los pull requests #70, #71 y #72). Ver **“Cambios incorporados después de la auditoría”**.
+Última actualización: 23 de noviembre de 2026, rama `dev`, commit `c7f1b75c` (incluye los pull requests #70 a #74). Ver **“Cambios incorporados después de la auditoría”**.
 
 Repositorio auditado: `paw-2025b-09`, rama `dev`, commit `f49096f1`, incluyendo el estado actual del árbol de trabajo.
 
@@ -31,7 +31,7 @@ Estado comprobado el 23 de noviembre de 2026 sobre `dev` (`5b212417`):
 - `mvn clean install`: `BUILD SUCCESS`, con 543 tests Java aprobados (246 de persistence, 195 de services y 102 de webapp).
 - `npm test`: 18 archivos y 72 tests aprobados.
 - `npm run lint`: finaliza sin errores ni warnings.
-- `npx tsc --noEmit`: informa 13 errores de tipos, todos en archivos de test (`use-url-list-state.test.ts`, `page-size-selector.test.tsx` y `detail-pages-resilience.test.tsx`). Ver **“P2 — Corregir errores de tipos en tests del frontend”**.
+- `npx tsc --noEmit`: informaba 13 errores de tipos, todos en archivos de test. Se corrigieron en el PR #74 y `npm run typecheck` termina sin errores. Ver **“P2 — Corregir errores de tipos en tests del frontend”**.
 
 ## Cambios incorporados después de la auditoría
 
@@ -54,6 +54,14 @@ Estado comprobado el 23 de noviembre de 2026 sobre `dev` (`5b212417`):
 - Tests: 5 de persistence, 1 de resource y 6 de frontend.
 - La pantalla de médicos conserva solo el filtro por especialidad, por decisión del equipo; la API sigue aceptando `licenseNumber`.
 - Deja abierta una decisión de privacidad: ver **“P2 — Revisar filtros parciales de DNI y afiliado en la colección general”**.
+
+### PR #73 — Actualización de esta auditoría (`docs/update-audit`)
+
+- Registra los cambios de los PR #70 a #72 y agrega los pendientes nuevos de esta sección.
+
+### PR #74 — Errores de tipos en tests del frontend (`fix/frontend-test-types`)
+
+- Cierra la parte de corrección de **“P2 — Corregir errores de tipos en tests del frontend”**. Ver el detalle en esa sección.
 
 ## Prioridades nuevas detectadas
 
@@ -190,14 +198,20 @@ Criterio de cierre: el comportamiento de estos filtros es una decisión explíci
 
 ### P2 — Corregir errores de tipos en tests del frontend
 
-`npx tsc --noEmit` informa 13 errores en archivos de test. No rompen `npm test` ni `npm run build`, pero indican tests que no respetan los tipos de los componentes y hooks que prueban.
+`npx tsc --noEmit` informaba 13 errores en archivos de test. No rompían `npm test` ni `npm run build`, pero indicaban tests que no respetaban los tipos de los componentes y hooks que prueban.
 
-- [ ] Corregir los 7 errores de `src/lib/hooks/use-url-list-state.test.ts` (globals de Vitest sin tipar y parámetros con `any` implícito).
-- [ ] Corregir los 5 errores de `src/components/pagination/page-size-selector.test.tsx`.
-- [ ] Corregir el error de `src/features/detail-pages-resilience.test.tsx`.
+- [x] Corregir los 7 errores de `src/lib/hooks/use-url-list-state.test.ts` (globals de Vitest sin tipar y parámetros con `any` implícito).
+- [x] Corregir los 5 errores de `src/components/pagination/page-size-selector.test.tsx`.
+- [x] Corregir el error de `src/features/detail-pages-resilience.test.tsx`.
 - [ ] Agregar el chequeo de tipos a los scripts del frontend para que no se reintroduzcan.
 
-Criterio de cierre: `npx tsc --noEmit` termina sin errores.
+Evidencia del 23 de noviembre de 2026 (PR #74):
+
+- Los dos primeros archivos usaban `describe`, `it`, `expect` y `vi` como globales de Vitest sin importarlos. Ahora los importan desde `vitest`, como el resto de los tests.
+- `detail-pages-resilience.test.tsx` llamaba `mockReset` también sobre la función de traducción. Ahora usa `vi.isMockFunction`.
+- Se agregó el script `npm run typecheck` (`tsc --noEmit`), que termina sin errores. La última casilla sigue abierta porque el script no se ejecuta automáticamente: el build Maven solo corre `npm run build`. Se resuelve junto con **“10. Integrar formalmente el frontend al reactor Maven”**.
+
+Criterio de cierre: `npx tsc --noEmit` termina sin errores. Cumplido el 23 de noviembre de 2026; queda pendiente que el chequeo se ejecute en el build.
 
 ### P2 — Actualizar documentación ejecutable y de despliegue
 
@@ -297,7 +311,7 @@ Criterio de cierre: ningún secreto real debe estar presente en el árbol Git ni
 
 Criterio de cierre: `mvn clean package` debe instalar dependencias, ejecutar tests, construir la SPA y empaquetar exclusivamente los assets del build actual.
 
-Evidencia nueva del 2026-11-19: el build Maven instala Node, ejecuta `npm install --no-audit --no-fund` y `npm run build`, pero no ejecuta `npm test`, `npm run lint` ni `npm run test:coverage`. `medlink-web` no figura como módulo en el POM padre y sus outputs viven fuera de los directorios `target` que limpia Maven.
+Evidencia nueva del 2026-11-19: el build Maven instala Node, ejecuta `npm install --no-audit --no-fund` y `npm run build`, pero no ejecuta `npm test`, `npm run lint` ni `npm run test:coverage`. Desde el PR #74 también existe `npm run typecheck`, que conviene sumar a los mismos pasos. `medlink-web` no figura como módulo en el POM padre y sus outputs viven fuera de los directorios `target` que limpia Maven.
 
 ### 11. Completar cache y optimización
 
