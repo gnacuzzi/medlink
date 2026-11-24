@@ -16,9 +16,11 @@ public interface AppointmentDao {
     PaginatedResult<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate, LocalDateTime endDate, boolean isDescending,
             int page, int pageSize);
 
-    List<Appointment> findInRange(UUID medicId, UUID patientId, LocalDateTime startDate, LocalDateTime endDate, boolean isDescending);
+    List<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate, LocalDateTime endDate, boolean isDescending);
 
     Appointment create(UUID medicId, UUID patientId, LocalDateTime appointmentAt, String reason);
+
+    Appointment update(UUID id, UUID medicId, UUID patientId, LocalDateTime appointmentAt, String reason);
 
     void delete(UUID id);
 
@@ -27,7 +29,7 @@ public interface AppointmentDao {
     PaginatedResult<Medic> findMedicsByPatient(UUID patientId, String specialty, String licenseNumber,
                                                int page, int pageSize);
 
-    PaginatedResult<Patient> findPatientsByMedic(UUID medicId, String name, String affiliateNumber, String idNumber, String coverageName, String medicEmail,
+    PaginatedResult<Patient> findPatientsByMedic(UUID medicId, String affiliateNumber, String idNumber, String coverageName, String medicEmail,
                                                  int page, int pageSize);
 
     boolean isOwnedByPatientUsername(UUID appointmentId, String username);

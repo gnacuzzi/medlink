@@ -12,6 +12,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.EntityManager;
@@ -90,8 +91,9 @@ public class UserJpaDaoTest {
 
 		//3. Postcondiciones
 		assertNotNull(user);
-		TestUtils.assertRowCount(jdbcTemplate, 12, "users");
-		TestUtils.assertRowCount(jdbcTemplate, 1, "users", "id = ?", user.getId());
+		assertEquals(12, JdbcTestUtils.countRowsInTable(jdbcTemplate, "users"));
+		int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "users", "id = '" + user.getId().toString() + "'");
+		assertEquals(1, createdCount);
 		assertEquals("DNI9999999", user.getIdNumber());
 		assertEquals(FIRST, user.getFirstName());
 		assertEquals(LAST, user.getLastName());
@@ -106,7 +108,7 @@ public class UserJpaDaoTest {
 		// 1) Precondiciones
 
 		// 2) Ejercitar
-		User user = userDao.findByEmail(EMAIL).orElse(null);
+		User user = userDao.findAll(EMAIL, null, null).stream().findFirst().orElse(null);
 
 		// 3) Postcondiciones
 		assertNotNull(user);
@@ -119,7 +121,7 @@ public class UserJpaDaoTest {
 		// 1) Precondiciones
 
 		// 2) Ejercitar
-		User user = userDao.findByEmail(EMAIL + "invalid email!").orElse(null);
+		User user = userDao.findAll(EMAIL+"invalid email!", null, null).stream().findFirst().orElse(null);
 
 		// 3) Postcondiciones
 		Assert.assertNull(user);
@@ -132,7 +134,7 @@ public class UserJpaDaoTest {
 		// 1. Precondiciones
 
 		// 2. Ejercitar la class under test
-		User user = userDao.findByIdNumber(ID_NUMBER).orElse(null);
+		User user = userDao.findAll(null, ID_NUMBER, null).stream().findFirst().orElse(null);
 
 		//3. Postcondiciones
 		assertNotNull(user);
@@ -145,7 +147,32 @@ public class UserJpaDaoTest {
 		// 1. Precondiciones
 
 		// 2. Ejercitar la class under test
-		User user = userDao.findByIdNumber(ID_NUMBER + "invalid id number!").orElse(null);
+		User user = userDao.findAll(null, ID_NUMBER+"invalid id number!", null).stream().findFirst().orElse(null);
+
+		//3. Postcondiciones
+		Assert.assertNull(user);
+	}
+
+	@Rollback
+	@Test
+	public void testFindByMobile() {
+		// 1. Precondiciones
+
+		// 2. Ejercitar la class under test
+		User user = userDao.findAll(null, null, MOBILE).stream().findFirst().orElse(null);
+
+		//3. Postcondiciones
+		assertNotNull(user);
+		assertEquals(MOBILE, user.getMobile());
+	}
+
+	@Rollback
+	@Test
+	public void testFindByInvalidMobile(){
+		// 1. Precondiciones
+
+		// 2. Ejercitar la class under test
+		User user = userDao.findAll(null, null, MOBILE+"invalid mobile!").stream().findFirst().orElse(null);
 
 		//3. Postcondiciones
 		Assert.assertNull(user);
@@ -203,6 +230,23 @@ public class UserJpaDaoTest {
 		Assert.assertFalse(isPatient);
 	}
 
+
+	@Rollback
+	@Test
+	public void testDelete(){
+		// 1. Precondiciones
+		String userId = getUserIdByEmail(EMAIL);
+
+		// 2. Ejercitar la class under test
+		userDao.delete(java.util.UUID.fromString(userId));
+		em.flush();
+
+		//3. Postcondiciones
+		assertEquals(10, JdbcTestUtils.countRowsInTable(jdbcTemplate, "users"));
+		int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "users", "id = '" + userId + "'");
+		assertEquals(0, deletedCount);
+	}
+
 	@Rollback
 	@Test
 	public void testUpdatePasswordHash(){
@@ -222,8 +266,8 @@ public class UserJpaDaoTest {
 				userId
 		);
 		assertEquals(newPasswordHash, updatedPasswordHash);
-		TestUtils.assertRowCount(jdbcTemplate, 1, "users",
-				"id = ? AND password_hash = ?", userId, newPasswordHash);
+		int pwCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "users", "id = '" + userId + "' AND password_hash = '" + newPasswordHash.replace("'", "''") + "'");
+		assertEquals(1, pwCount);
 	}
 
 	@Rollback
@@ -240,6 +284,71 @@ public class UserJpaDaoTest {
 		assertEquals(EMAIL, user.getEmail());
 		assertEquals(FIRST, user.getFirstName());
 		assertEquals(LAST, user.getLastName());
+	}
+
+	@Rollback
+	@Test
+	public void testFindUsersWithMultipleFilters(){
+		// 1. Precondiciones
+
+		// 2. Ejercitar la class under test
+		var result = userDao.findAll(TEST_EMAIL_1, TEST_ID_NUMBER_1, TEST_MOBILE_1);
+
+		// 3. Postcondiciones
+		assertNotNull(result);
+		assertEquals(1, result.size());
+		assertEquals(TEST_EMAIL_1, result.get(0).getEmail());
+		assertEquals(TEST_ID_NUMBER_1, result.get(0).getIdNumber());
+		assertEquals(TEST_MOBILE_1, result.get(0).getMobile());
+		assertEquals(TEST_FIRST_NAME_1, result.get(0).getFirstName());
+	}
+
+	@Rollback
+	@Test
+	public void testFindUsersByEmailAndIdNumber(){
+		// 1. Precondiciones
+
+		// 2. Ejercitar la class under test
+		var result = userDao.findAll(TEST_EMAIL_1, TEST_ID_NUMBER_1, null);
+
+		// 3. Postcondiciones
+		assertNotNull(result);
+		assertEquals(1, result.size());
+		assertEquals(TEST_EMAIL_1, result.get(0).getEmail());
+		assertEquals(TEST_ID_NUMBER_1, result.get(0).getIdNumber());
+		assertEquals(TEST_FIRST_NAME_1, result.get(0).getFirstName());
+	}
+
+	@Rollback
+	@Test
+	public void testFindUsersByIdNumberAndMobile(){
+		// 1. Precondiciones
+
+		// 2. Ejercitar la class under test
+		var result = userDao.findAll(null, TEST_ID_NUMBER_1, TEST_MOBILE_1);
+
+		// 3. Postcondiciones
+		assertNotNull(result);
+		assertEquals(1, result.size());
+		assertEquals(TEST_ID_NUMBER_1, result.get(0).getIdNumber());
+		assertEquals(TEST_MOBILE_1, result.get(0).getMobile());
+		assertEquals(TEST_FIRST_NAME_1, result.get(0).getFirstName());
+	}
+
+	@Rollback
+	@Test
+	public void testFindUsersWithNoFilters(){
+		// 1. Precondiciones
+
+		// 2. Ejercitar la class under test
+		var result = userDao.findAll(null, null, null);
+
+		// 3. Postcondiciones
+		assertNotNull(result);
+		assertEquals(11, result.size());
+		assertTrue(result.stream().anyMatch(u -> TEST_FIRST_NAME_1.equals(u.getFirstName())));
+		assertTrue(result.stream().anyMatch(u -> TEST_FIRST_NAME_2.equals(u.getFirstName())));
+		assertTrue(result.stream().anyMatch(u -> TEST_FIRST_NAME_3.equals(u.getFirstName())));
 	}
 
 	@Rollback

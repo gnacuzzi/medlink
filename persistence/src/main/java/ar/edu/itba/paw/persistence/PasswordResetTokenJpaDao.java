@@ -73,4 +73,21 @@ public class PasswordResetTokenJpaDao implements PasswordResetTokenDao {
           .executeUpdate();
     }
 
+    @Override
+    public UUID lastRequestUserIdByEmail(String email) {
+        if (email == null || email.trim().isEmpty()) {
+            return null;
+        }
+        
+        TypedQuery<UUID> query = em.createQuery(
+            "SELECT p.userId FROM PasswordResetToken p JOIN User u ON p.userId = u.id " +
+            "WHERE u.email = :email ORDER BY p.createdAt DESC", 
+            UUID.class);
+        query.setParameter("email", email);
+        query.setMaxResults(1);
+        
+        List<UUID> results = query.getResultList();
+        return results.isEmpty() ? null : results.get(0);
+    }
+    
 }

@@ -1,9 +1,11 @@
 package ar.edu.itba.paw.persistence;
 
+import ar.edu.itba.paw.interfaces.FileDao;
 import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.PrescriptionDao;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Prescription;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
@@ -18,17 +20,54 @@ public class PrescriptionJpaDao implements PrescriptionDao {
     @PersistenceContext
     private EntityManager em;
 
+    private final FileDao fileDao;
+
+    @Autowired
+    public PrescriptionJpaDao(FileDao fileDao) {
+        this.fileDao = fileDao;
+    }
+
     @Override
     public Optional<Prescription> findById(UUID id) {
         if(id == null) {
             return Optional.empty();
         }
 
-        return Optional.ofNullable(em.find(Prescription.class, id));
+        Prescription prescription = em.find(Prescription.class, id);
+        if(prescription != null) {
+            prescription.setPrescriptionFiles(fileDao.findByFolderId(prescription.getPrescriptionFolderId()));
+        }
+
+        return Optional.ofNullable(prescription);
     }
 
     @Override
-    public PaginatedResult<Prescription> findAll(
+    public List<Prescription> findAll(UUID appointmentId, UUID patientId, Boolean isBought) {
+        final StringBuilder queryBuilder = new StringBuilder("FROM Prescription p WHERE 1=1 ");
+        final Map<String, Object> parameters = new HashMap<>();
+
+        if (appointmentId != null) {
+            queryBuilder.append("AND p.appointment.id = :appointmentId ");
+            parameters.put("appointmentId", appointmentId);
+        }
+        if (patientId != null) {
+            queryBuilder.append("AND p.patient.id = :patientId ");
+            parameters.put("patientId", patientId);
+        }
+        if (isBought != null) {
+            queryBuilder.append("AND p.isBought = :isBought ");
+            parameters.put("isBought", isBought);
+        }
+
+        queryBuilder.append("ORDER BY p.createdAt DESC");
+
+        final TypedQuery<Prescription> query = em.createQuery(queryBuilder.toString(), Prescription.class);
+        parameters.forEach(query::setParameter);
+        return query.getResultList();
+    }
+
+    @Override
+    public PaginatedResult<Prescription> findAllPaginated(
             UUID appointmentId,
             UUID patientId,
             Boolean isBought,
@@ -190,4 +229,35 @@ public class PrescriptionJpaDao implements PrescriptionDao {
         return query.getSingleResult() > 0;
     }
 
+    @Override
+    public Prescription update(UUID id, String description, String frequency) {
+        if(id == null) {
+            throw new IllegalArgumentException("ID cannot be null");
+        }
+
+        Prescription existingPrescription = em.find(Prescription.class, id);
+        if(existingPrescription == null) {
+            return null;
+        }
+
+        if (description != null) {
+            existingPrescription.setDescription(description);
+        }
+        if (frequency != null) {
+            existingPrescription.setFrequency(frequency);
+        }
+
+        return em.merge(existingPrescription);
+    }
+
+    @Override
+    public void delete(UUID id) {
+        if(id == null) {
+            return;
+        }
+        Prescription prescription = em.find(Prescription.class, id);
+        if(prescription != null) {
+            em.remove(prescription);
+        }
+    }
 }

@@ -4,7 +4,6 @@ import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.PatientDao;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
-import ar.edu.itba.paw.model.PatientStats;
 import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.persistence.utils.SqlLikeUtils;
 import org.springframework.stereotype.Repository;
@@ -51,24 +50,37 @@ public class PatientJpaDao implements PatientDao {
     }
 
     @Override
-    public Optional<Patient> findByAffiliateNumber(String affiliateNumber) {
-        if (affiliateNumber == null || affiliateNumber.trim().isEmpty()) {
-            return Optional.empty();
+    public List<Patient> findAll(UUID userId, String affiliateNumber, String idNumber, String coverageName) {
+        final StringBuilder jpql = new StringBuilder("SELECT p FROM Patient p WHERE 1=1");
+        final Map<String, Object> params = new HashMap<>();
+
+        if (userId != null) {
+            jpql.append(" AND p.user.id = :userId");
+            params.put("userId", userId);
+        }
+        if (affiliateNumber != null && !affiliateNumber.trim().isEmpty()) {
+            jpql.append(" AND LOWER(p.affiliateNumber) LIKE :affiliateNumber ESCAPE '\\'");
+            params.put("affiliateNumber", SqlLikeUtils.escapeLikePattern(affiliateNumber));
+        }
+        if (idNumber != null && !idNumber.trim().isEmpty()) {
+            jpql.append(" AND LOWER(p.user.idNumber) LIKE :idNumber ESCAPE '\\'");
+            params.put("idNumber", SqlLikeUtils.escapeLikePattern(idNumber));
+        }
+        if (coverageName != null && !coverageName.trim().isEmpty()) {
+            jpql.append(" AND LOWER(p.coverageName) LIKE :coverageName ESCAPE '\\'");
+            params.put("coverageName", SqlLikeUtils.escapeLikePattern(coverageName));
         }
 
-        return em.createQuery(
-                        "SELECT p FROM Patient p WHERE p.affiliateNumber = :affiliateNumber",
-                        Patient.class)
-                .setParameter("affiliateNumber", affiliateNumber.trim())
-                .getResultList()
-                .stream()
-                .findFirst();
+        jpql.append(" ORDER BY p.user.lastName, p.user.firstName");
+
+        final TypedQuery<Patient> query = em.createQuery(jpql.toString(), Patient.class);
+        params.forEach(query::setParameter);
+        return query.getResultList();
     }
 
     @Override
-    public PaginatedResult<Patient> findAll(
+    public PaginatedResult<Patient> findAllPaginated(
             UUID userId,
-            String name,
             String affiliateNumber,
             String idNumber,
             String coverageName,
@@ -85,10 +97,6 @@ public class PatientJpaDao implements PatientDao {
         if (userId != null) {
             where.append(" AND p.user_id = :userId");
             params.put("userId", userId);
-        }
-        if (name != null && !name.trim().isEmpty()) {
-            where.append(" AND LOWER(u.first_name || ' ' || u.last_name) LIKE LOWER(:name) ESCAPE '\\'");
-            params.put("name", SqlLikeUtils.escapeLikePattern(name));
         }
         if (affiliateNumber != null && !affiliateNumber.trim().isEmpty()) {
             where.append(" AND LOWER(p.affiliate_number) LIKE LOWER(:affiliateNumber) ESCAPE '\\'");
@@ -114,13 +122,12 @@ public class PatientJpaDao implements PatientDao {
         if (totalItems == 0) return new PaginatedResult<>(List.of(), 0, safeSize, safePage, 0);
 
         int totalPages = (int) Math.ceil((double) totalItems / safeSize);
-        if (safePage > totalPages) return new PaginatedResult<>(List.of(), totalItems, safeSize, safePage, totalPages);
 
         String idSql =
                 "SELECT CAST(p.id AS VARCHAR(36)) AS id " +
                         "FROM patients p INNER JOIN users u ON p.user_id = u.id" +
                         where +
-                        " ORDER BY p.created_at DESC, p.id DESC";
+                        " ORDER BY p.created_at DESC";
 
         Query idQ = em.createNativeQuery(idSql);
         params.forEach(idQ::setParameter);
@@ -134,22 +141,12 @@ public class PatientJpaDao implements PatientDao {
 
         TypedQuery<Patient> dataQ = em.createQuery(
                 "SELECT p FROM Patient p " +
-                        "JOIN FETCH p.user " +
-                        "WHERE p.id IN :ids",
+                        "WHERE p.id IN :ids " +
+                        "ORDER BY p.createdAt DESC",
                 Patient.class
         );
         dataQ.setParameter("ids", ids);
-        List<Patient> fetched = dataQ.getResultList();
-
-        Map<UUID, Patient> byId = fetched.stream()
-                .collect(java.util.stream.Collectors.toMap(Patient::getId, p -> p));
-        List<Patient> patients = new java.util.ArrayList<>(ids.size());
-        for (UUID id : ids) {
-            Patient patient = byId.get(id);
-            if (patient != null) {
-                patients.add(patient);
-            }
-        }
+        List<Patient> patients = dataQ.getResultList();
 
         return new PaginatedResult<>(patients, totalItems, safeSize, safePage, totalPages);
     }
@@ -187,58 +184,10 @@ public class PatientJpaDao implements PatientDao {
     }
 
     @Override
-    public boolean isAffiliateNumberTaken(String affiliateNumber, UUID excludePatientId) {
-        if (affiliateNumber == null || affiliateNumber.trim().isEmpty()) {
-            return false;
+    public void delete(UUID id) {
+        Patient patient = em.find(Patient.class, id);
+        if (patient != null) {
+            em.remove(patient);
         }
-
-        final Long count;
-
-        if (excludePatientId == null) {
-            count = em.createQuery(
-                            "SELECT COUNT(p) " +
-                                    "FROM Patient p " +
-                                    "WHERE p.affiliateNumber = :affiliateNumber",
-                            Long.class)
-                    .setParameter("affiliateNumber", affiliateNumber.trim())
-                    .getSingleResult();
-        } else {
-            count = em.createQuery(
-                            "SELECT COUNT(p) " +
-                                    "FROM Patient p " +
-                                    "WHERE p.affiliateNumber = :affiliateNumber " +
-                                    "AND p.id <> :excludeId",
-                            Long.class)
-                    .setParameter("affiliateNumber", affiliateNumber.trim())
-                    .setParameter("excludeId", excludePatientId)
-                    .getSingleResult();
-        }
-
-        return count != null && count > 0;
-    }
-
-    @Override
-    public Optional<PatientStats> getStats(final UUID patientId) {
-        if (patientId == null) {
-            return Optional.empty();
-        }
-        final Query query = em.createNativeQuery(
-                "SELECT " +
-                        "(SELECT COUNT(DISTINCT a.medic_id) FROM appointments a WHERE a.patient_id = p.id) AS unique_medics_count, " +
-                        "(SELECT COUNT(*) FROM appointments a WHERE a.patient_id = p.id AND a.appointment_at > CURRENT_TIMESTAMP) AS upcoming_appointments_count, " +
-                        "(SELECT COUNT(*) FROM exams e WHERE e.patient_id = p.id AND e.result_response IS NULL) AS pending_exams_count, " +
-                        "(SELECT COUNT(*) FROM prescriptions pr WHERE pr.patient_id = p.id AND pr.is_bought = FALSE) AS active_prescriptions_count " +
-                        "FROM patients p WHERE p.id = :patientId");
-        query.setParameter("patientId", patientId);
-        @SuppressWarnings("unchecked")
-        final List<Object[]> rows = query.getResultList();
-        if (rows.isEmpty()) {
-            return Optional.empty();
-        }
-        final Object[] row = rows.get(0);
-        return Optional.of(new PatientStats(
-                ((Number) row[0]).longValue(), ((Number) row[1]).longValue(),
-                ((Number) row[2]).longValue(), ((Number) row[3]).longValue()
-        ));
     }
 }

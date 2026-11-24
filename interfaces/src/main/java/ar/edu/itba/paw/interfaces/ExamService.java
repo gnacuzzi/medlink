@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.Exam;
-import ar.edu.itba.paw.model.ExamFilter;
 import ar.edu.itba.paw.model.ExamStatus;
 import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.PaginatedResult;
@@ -13,13 +12,9 @@ import java.util.UUID;
 public interface ExamService {
         Optional<Exam> findById(UUID id);
 
-        Optional<Exam> findById(UUID id, AuthenticatedActor actor);
+        List<Exam> findAll(UUID appointmentId, UUID patientId, String type, ExamStatus status);
 
-        PaginatedResult<Exam> findAll(ExamFilter filter);
-
-        PaginatedResult<Exam> findAll(ExamFilter filter, AuthenticatedActor actor);
-
-        PaginatedResult<Exam> findAll(UUID appointmentId, UUID patientId, String type, UUID medicId,
+        PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, UUID medicId, 
                         ExamStatus status, int page, int pageSize);
 
         long countPendingExamsByMedic(UUID medicId);
@@ -44,10 +39,6 @@ public interface ExamService {
 
         boolean isFileOwnedByMedicUsername(UUID fileId, String username);
 
-        Exam create(CreateExamCommand command, AuthenticatedActor actor);
-
-        Exam update(UpdateExamCommand command, AuthenticatedActor actor);
-
         Exam create(UUID patientId, UUID medicId, String description, String type, List<File> orderFiles,
                         UUID appointmentId);
 
@@ -56,4 +47,6 @@ public interface ExamService {
         void removeResultFile(UUID examId, UUID fileId);
 
         Exam update(UUID id, String description, String type, String resultResponse);
+
+        void delete(UUID id);
 }

@@ -1,7 +1,10 @@
 package ar.edu.itba.paw.interfaces;
 
-public interface PasswordResetService {
-    void requestReset(String email);
+import java.util.UUID;
 
-    String confirmReset(String token, String rawNewPassword);
+public interface PasswordResetService {
+    void requestReset(String email);            // genera token y envía mail (respuesta neutra)
+    UUID validateToken(String token);           // devuelve userId si es válido
+    boolean confirmReset(String token, String rawNewPassword);
 }
+

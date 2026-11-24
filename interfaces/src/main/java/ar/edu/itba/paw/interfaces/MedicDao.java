@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.Medic;
-import ar.edu.itba.paw.model.MedicStats;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Schedule;
 
@@ -18,20 +17,20 @@ public interface MedicDao {
 
         Optional<Medic> findByEmail(String email);
 
-        Optional<Medic> findByLicenseNumber(String licenseNumber);
+        List<Medic> findAll(UUID userId, String specialty, String licenseNumber);
 
-        PaginatedResult<Medic> findAll(UUID userId, String specialty, String licenseNumber, int page,
+        PaginatedResult<Medic> findAllPaginated(UUID userId, String specialty, String licenseNumber, int page,
                         int pageSize);
 
         Medic create(UUID userId, String licenseNumber, String specialty);
 
         Medic update(UUID id, String licenseNumber, String specialty, String address, String city, String postalCode, String country);
 
+        void delete(UUID id);
+
         Medic updateOfficeData(UUID medicId, String name, String address, String city,
                         String postalCode, String country, LocalTime appointmentDuration);
 
         List<Schedule> getMedicSchedules(UUID medicId);
-
-        Optional<MedicStats> getStats(UUID medicId);
 
 }

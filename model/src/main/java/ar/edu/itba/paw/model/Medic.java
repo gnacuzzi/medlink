@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.model;
 
 import javax.persistence.*;
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.UUID;
@@ -44,9 +43,6 @@ public class Medic {
     @Column(name = "appointment_duration", nullable = false)
     private LocalTime appointmentDuration; // Duración de cada turno
 
-    @Column(name="appointment_price", precision = 10, scale = 2, nullable = false)
-    private BigDecimal appointmentPrice;
-
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
@@ -62,9 +58,6 @@ public class Medic {
         }
         if (appointmentDuration == null) {
             appointmentDuration = LocalTime.of(0, 30); 
-        }
-        if (appointmentPrice == null) {
-            appointmentPrice = BigDecimal.ZERO;
         }
     }
 
@@ -88,7 +81,6 @@ public class Medic {
         this.licenseNumber = licenseNumber;
         this.specialty = specialty;
         this.appointmentDuration = LocalTime.of(0, 30); // 30 minutos por defecto
-        this.appointmentPrice = BigDecimal.ZERO;
     }
 
     // Getters and Setters
@@ -219,13 +211,5 @@ public class Medic {
             return null;
         }
         return java.time.Period.between(user.getDateOfBirth(), java.time.LocalDate.now()).getYears();
-    }
-
-    public BigDecimal getAppointmentPrice() {
-        return appointmentPrice;
-    }
-
-    public void setAppointmentPrice(BigDecimal appointmentPrice) {
-        this.appointmentPrice = appointmentPrice;
     }
 }

@@ -9,10 +9,6 @@ import org.slf4j.LoggerFactory;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.ExamService;
-import ar.edu.itba.paw.interfaces.AuthenticatedActor;
-import ar.edu.itba.paw.interfaces.FileService;
-import ar.edu.itba.paw.interfaces.MedicService;
-import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.interfaces.PrescriptionService;
 import ar.edu.itba.paw.interfaces.RequestPrescriptionService;
 import ar.edu.itba.paw.interfaces.ScheduleService;
@@ -23,29 +19,16 @@ public class AccessChecks {
 
     private final ExamService examService;
     private final AppointmentService appointmentService;
-    private final PatientService patientService;
-    private final MedicService medicService;
     private final PrescriptionService prescriptionService;
     private final RequestPrescriptionService requestPrescriptionService;
     private final ScheduleService scheduleService;
-    private final FileService fileService;
 
-    public AccessChecks(ExamService examService,
-                        AppointmentService appointmentService,
-                        PatientService patientService,
-                        MedicService medicService,
-                        PrescriptionService prescriptionService,
-                        RequestPrescriptionService requestPrescriptionService,
-                        ScheduleService scheduleService,
-                        FileService fileService) {
+    public AccessChecks(ExamService examService, AppointmentService appointmentService, PrescriptionService prescriptionService, RequestPrescriptionService requestPrescriptionService, ScheduleService scheduleService) {
         this.examService = examService;
         this.appointmentService = appointmentService;
-        this.patientService = patientService;
-        this.medicService = medicService;
         this.prescriptionService = prescriptionService;
         this.requestPrescriptionService = requestPrescriptionService;
         this.scheduleService = scheduleService;
-        this.fileService = fileService;
     }
 
     public boolean canSeeExam(Authentication auth, UUID examId) {
@@ -55,9 +38,8 @@ public class AccessChecks {
 
             boolean isMedic = auth.getAuthorities().stream()
                     .anyMatch(a -> a.getAuthority().equals("ROLE_MEDIC"));
-            if (isMedic) {
-                return examService.isOwnedByMedicUsername(examId, auth.getName());
-            }
+            if (isMedic)
+                return true;
 
             boolean isPatient = auth.getAuthorities().stream()
                     .anyMatch(a -> a.getAuthority().equals("ROLE_PATIENT"));
@@ -180,19 +162,23 @@ public class AccessChecks {
 
     public boolean canAccessFile(Authentication auth, UUID fileId) {
         try {
-            if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof PawUserDetails))
+            if (auth == null || !auth.isAuthenticated())
                 return false;
 
-            final PawUserDetails principal = (PawUserDetails) auth.getPrincipal();
-            final AuthenticatedActor.Role role;
-            if (principal.isMedic()) {
-                role = AuthenticatedActor.Role.MEDIC;
-            } else if (principal.isPatient()) {
-                role = AuthenticatedActor.Role.PATIENT;
-            } else {
-                return false;
+            String username = auth.getName();
+
+            boolean isMedic = auth.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_MEDIC"));
+            if (isMedic) {
+                return true;
             }
-            return fileService.canAccess(fileId, new AuthenticatedActor(principal.getRoleId(), role));
+
+            boolean isPatient = auth.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_PATIENT"));
+            if (!isPatient)
+                return false;
+
+            return examService.isFileOwnedByPatientUsername(fileId, username) || prescriptionService.isFileOwnedByPatientUsername(fileId, username);
         } catch (Exception e) {
             LOGGER.warn("Error while evaluating canAccessFile for fileId {}: {}", fileId, e.getMessage());
             return false;
@@ -244,72 +230,6 @@ public class AccessChecks {
         } catch (Exception e) {
             LOGGER.warn("Unexpected error in canAccessPatientDetailsByIdString for '{}' : {}", patientIdStr,
                     e.getMessage());
-            return false;
-        }
-    }
-
-    public boolean canAccessApiPatientResourceByPath(Authentication auth, String requestUri) {
-        final UUID patientId = extractResourceId(requestUri, "stats");
-        return patientId != null && canAccessApiPatientResource(auth, patientId);
-    }
-
-    public boolean canAccessApiPatientStatsByPath(Authentication auth, String requestUri) {
-        final UUID patientId = extractResourceId(requestUri, "stats");
-        return patientId != null && canAccessSensitivePatientData(auth, patientId);
-    }
-
-    public boolean canAccessApiMedicResourceByPath(Authentication auth, String requestUri) {
-        final UUID medicId = extractResourceId(requestUri, "stats");
-        return medicId != null && canAccessApiMedicResource(auth, medicId);
-    }
-
-    public boolean canAccessApiMedicStatsByPath(Authentication auth, String requestUri) {
-        final UUID medicId = extractResourceId(requestUri, "stats");
-        return medicId != null && canAccessApiMedicStats(auth, medicId);
-    }
-
-    public boolean canEditOwnMedicByIdString(Authentication auth, String medicIdStr) {
-        if (medicIdStr == null) {
-            return false;
-        }
-
-        try {
-            final UUID medicId = UUID.fromString(medicIdStr);
-            if (auth == null || !auth.isAuthenticated() || !hasRole(auth, "ROLE_MEDIC")) {
-                return false;
-            }
-
-            return medicService.findByEmail(auth.getName())
-                    .map(medic -> medic.getId().equals(medicId))
-                    .orElse(false);
-        } catch (IllegalArgumentException e) {
-            LOGGER.debug("Invalid UUID format for medic id '{}': {}", medicIdStr, e.getMessage());
-            return false;
-        } catch (Exception e) {
-            LOGGER.warn("Error while evaluating own medic edit access for medicId {}: {}", medicIdStr, e.getMessage());
-            return false;
-        }
-    }
-
-    public boolean canEditOwnPatientByIdString(Authentication auth, String patientIdStr) {
-        if (patientIdStr == null) {
-            return false;
-        }
-
-        try {
-            final UUID patientId = UUID.fromString(patientIdStr);
-            if (auth == null || !auth.isAuthenticated() || !hasRole(auth, "ROLE_PATIENT")) {
-                return false;
-            }
-
-            return patientService.findByEmail(auth.getName())
-                    .map(patient -> patient.getId().equals(patientId))
-                    .orElse(false);
-        } catch (IllegalArgumentException e) {
-            LOGGER.debug("Invalid UUID format for patient id '{}': {}", patientIdStr, e.getMessage());
-            return false;
-        } catch (Exception e) {
-            LOGGER.warn("Error while evaluating own patient edit access for patientId {}: {}", patientIdStr, e.getMessage());
             return false;
         }
     }
@@ -405,7 +325,7 @@ public class AccessChecks {
             boolean isMedic = auth.getAuthorities().stream()
                     .anyMatch(a -> a.getAuthority().equals("ROLE_MEDIC"));
             if (isMedic) {
-                return prescriptionService.isOwnedByMedicUsername(prescriptionId, auth.getName());
+                return true;
             }
 
             boolean isPatient = auth.getAuthorities().stream()
@@ -503,125 +423,6 @@ public class AccessChecks {
         } catch (Exception e) {
             LOGGER.warn("Unexpected error in canAccessScheduleByIdString for '{}' : {}", scheduleIdStr, e.getMessage());
             return false;
-        }
-    }
-
-    private boolean canAccessApiPatientResource(Authentication auth, UUID patientId) {
-        try {
-            if (auth == null || !auth.isAuthenticated()) {
-                return false;
-            }
-
-            final String username = auth.getName();
-            if (hasRole(auth, "ROLE_PATIENT")) {
-                return patientService.findByEmail(username)
-                        .map(patient -> patient.getId().equals(patientId))
-                        .orElse(false);
-            }
-
-            if (hasRole(auth, "ROLE_MEDIC")) {
-                return true;
-            }
-
-            return false;
-        } catch (Exception e) {
-            LOGGER.warn("Error while evaluating API patient access for patientId {}: {}", patientId, e.getMessage());
-            return false;
-        }
-    }
-
-    private boolean canAccessSensitivePatientData(Authentication auth, UUID patientId) {
-        try {
-            if (auth == null || !auth.isAuthenticated()) {
-                return false;
-            }
-
-            if (hasRole(auth, "ROLE_PATIENT")) {
-                return patientService.findByEmail(auth.getName())
-                        .map(patient -> patient.getId().equals(patientId))
-                        .orElse(false);
-            }
-
-            return hasRole(auth, "ROLE_MEDIC")
-                    && (appointmentService.hasAppointmentWithMedic(patientId, auth.getName())
-                    || examService.hasExamWithMedic(patientId, auth.getName()));
-        } catch (Exception e) {
-            LOGGER.warn("Error while evaluating sensitive patient access for patientId {}: {}", patientId, e.getMessage());
-            return false;
-        }
-    }
-
-    private boolean canAccessApiMedicResource(Authentication auth, UUID medicId) {
-        try {
-            if (auth == null || !auth.isAuthenticated()) {
-                return false;
-            }
-
-            if (hasRole(auth, "ROLE_PATIENT")) {
-                return true;
-            }
-
-            if (hasRole(auth, "ROLE_MEDIC")) {
-                return medicService.findByEmail(auth.getName())
-                        .map(medic -> medic.getId().equals(medicId))
-                        .orElse(false);
-            }
-
-            return false;
-        } catch (Exception e) {
-            LOGGER.warn("Error while evaluating API medic access for medicId {}: {}", medicId, e.getMessage());
-            return false;
-        }
-    }
-
-    private boolean canAccessApiMedicStats(Authentication auth, UUID medicId) {
-        try {
-            if (auth == null || !auth.isAuthenticated() || !hasRole(auth, "ROLE_MEDIC")) {
-                return false;
-            }
-
-            return medicService.findByEmail(auth.getName())
-                    .map(medic -> medic.getId().equals(medicId))
-                    .orElse(false);
-        } catch (Exception e) {
-            LOGGER.warn("Error while evaluating API medic stats access for medicId {}: {}", medicId, e.getMessage());
-            return false;
-        }
-    }
-
-    private boolean hasRole(Authentication auth, String role) {
-        return auth.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals(role));
-    }
-
-    private UUID extractResourceId(String requestUri, String trailingSegmentToIgnore) {
-        if (requestUri == null || requestUri.isBlank()) {
-            return null;
-        }
-
-        String normalized = requestUri;
-        if (normalized.endsWith("/")) {
-            normalized = normalized.substring(0, normalized.length() - 1);
-        }
-
-        final int lastSlash = normalized.lastIndexOf('/');
-        if (lastSlash < 0) {
-            return null;
-        }
-
-        String candidate = normalized.substring(lastSlash + 1);
-        if (candidate.equals(trailingSegmentToIgnore)) {
-            final int previousSlash = normalized.lastIndexOf('/', lastSlash - 1);
-            if (previousSlash < 0) {
-                return null;
-            }
-            candidate = normalized.substring(previousSlash + 1, lastSlash);
-        }
-
-        try {
-            return UUID.fromString(candidate);
-        } catch (IllegalArgumentException e) {
-            return null;
         }
     }
 

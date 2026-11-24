@@ -57,7 +57,18 @@
     </style>
 </head>
 <body>
-<div th:replace="mail/fragments/header :: header(#{email.exam.comment.subtitle})"></div>
+<div class="header">
+    <h1>
+        <a
+                th:href="${appUrl}"
+                target="_blank"
+                rel="noopener noreferrer"
+                th:text="${appName != null ? appName : 'MedLink'}"
+                style="color:#ffffff !important; text-decoration:none !important; display:inline-block; line-height:1.2;"
+        >MedLink</a>
+    </h1>
+    <p th:text="#{email.exam.comment.subtitle}"></p>
+</div>
 
 <div class="content">
     <p th:text="#{email.greeting}"></p>
