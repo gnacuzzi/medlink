@@ -55,7 +55,7 @@
           <groupId>${project.groupId}</groupId>
           <artifactId>services</artifactId>
           <version>${project.version}</version>
-          <scope>compile</scope>
+          <scope>runtime</scope>
       </dependency>
       <dependency>
           <groupId>${project.groupId}</groupId>
@@ -118,6 +118,18 @@
           <groupId>org.springframework</groupId>
           <artifactId>spring-orm</artifactId>
       </dependency>
+      <dependency>
+          <groupId>org.springframework</groupId>
+          <artifactId>spring-context-support</artifactId>
+      </dependency>
+      <dependency>
+          <groupId>javax.mail</groupId>
+          <artifactId>mail</artifactId>
+      </dependency>
+      <dependency>
+          <groupId>org.thymeleaf</groupId>
+          <artifactId>thymeleaf-spring4</artifactId>
+      </dependency>
 
       <dependency>
           <groupId>org.glassfish.jersey.containers</groupId>
@@ -165,6 +177,34 @@
 
   <build>
     <finalName>webapp</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <version>3.6.2</version>
+        <executions>
+          <execution>
+            <id>enforce-module-isolation</id>
+            <goals><goal>enforce</goal></goals>
+            <configuration>
+              <rules>
+                <bannedDependencies>
+                  <message>Webapp must compile against contracts and models; implementations belong in runtime.</message>
+                  <excludes>
+                    <exclude>${project.groupId}:services</exclude>
+                    <exclude>${project.groupId}:persistence</exclude>
+                  </excludes>
+                  <includes>
+                    <include>${project.groupId}:services:*:*:runtime</include>
+                    <include>${project.groupId}:persistence:*:*:runtime</include>
+                  </includes>
+                </bannedDependencies>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
     <pluginManagement><!-- lock down plugins versions to avoid using Maven defaults (may be moved to parent pom) -->
       <plugins>
           <plugin>
