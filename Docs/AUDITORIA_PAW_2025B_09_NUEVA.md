@@ -114,6 +114,8 @@ Los tests de disponibilidad comprueban las franjas exactas de dos días, la excl
 
 `ScheduleServiceImplTest` comprueba el estado de los horarios tras el borrado, el recorte y la división de bloques. También comprueba que se conserven los horarios si falla la autorización, si la franja es inválida o si hay un solapamiento. La suite quedó sin verificaciones de interacciones y aprobó sus 41 tests. `mvn -pl services -am test` aprobó 443 tests Java en total.
 
+`PatientServiceImplTest` comprueba el alta con los datos de cobertura esperados, el rechazo de un afiliado duplicado sin crear otro paciente y la actualización de nombre y cobertura con conservación de los campos omitidos. También comprueba que una actualización no autorizada deje el estado intacto. La suite quedó sin verificaciones de interacciones y pasaron sus 15 tests y los 443 tests de `mvn -pl services -am test`.
+
 ### P1 — Remodelar password reset como recursos REST explícitos
 
 `PasswordResetResource` expone dos operaciones distintas sobre `PATCH /api/users` y las selecciona exclusivamente mediante `Content-Type`: una solicita el email y otra consume el token, cambia la contraseña y emite una sesión. Esto no modifica una representación identificada de un usuario y convierte el media type en selector de casos de uso inconexos.
