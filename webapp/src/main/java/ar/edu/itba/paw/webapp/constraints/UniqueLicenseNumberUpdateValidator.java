@@ -4,13 +4,11 @@ import ar.edu.itba.paw.interfaces.MedicService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Component;
 
 import javax.validation.ConstraintValidator;
 import javax.validation.ConstraintValidatorContext;
 import java.util.UUID;
 
-@Component
 public class UniqueLicenseNumberUpdateValidator implements ConstraintValidator<UniqueLicenseNumberUpdate, String> {
 
     @Autowired
@@ -36,10 +34,10 @@ public class UniqueLicenseNumberUpdateValidator implements ConstraintValidator<U
             }
         } catch (Exception e) {
             // If we can't get the current medic, fall back to checking if license number exists at all
-            return !medicService.isLicenseNumberInUse(licenseNumber, null);
+            return medicService.findAll(null, null, licenseNumber).isEmpty();
         }
 
         // Fallback: check if license number exists at all
-        return !medicService.isLicenseNumberInUse(licenseNumber, null);
+        return medicService.findAll(null, null, licenseNumber).isEmpty();
     }
 }

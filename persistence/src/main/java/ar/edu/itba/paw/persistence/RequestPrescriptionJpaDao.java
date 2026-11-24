@@ -34,7 +34,7 @@ public class RequestPrescriptionJpaDao implements RequestPrescriptionDao {
     }
 
     @Override
-    public PaginatedResult<RequestPrescription> findAll(
+    public PaginatedResult<RequestPrescription> findAllPaginated(
             UUID patientId,
             UUID medicId,
             UUID oldPrescriptionId,
@@ -232,27 +232,50 @@ public class RequestPrescriptionJpaDao implements RequestPrescriptionDao {
         return ((Number) q.getSingleResult()).intValue();
     }
 
+
     @Override
-    public RequestPrescription approveRequest(UUID id, UUID newPrescriptionId, String doctorNotes) {
-        final RequestPrescription request = em.find(RequestPrescription.class, id);
-        if (request == null) {
-            return null;
+    public void updateStatus(UUID id, RequestPrescriptionStatus status) {
+        if (id == null || status == null) {
+            throw new IllegalArgumentException("ID and status cannot be null");
         }
-        request.setStatus(RequestPrescriptionStatus.APPROVED);
-        request.setNewPrescription(em.getReference(ar.edu.itba.paw.model.Prescription.class, newPrescriptionId));
-        request.setDoctorNotes(doctorNotes);
-        return request;
+
+        RequestPrescription existingRequestPrescription = em.find(RequestPrescription.class, id);
+        if (existingRequestPrescription != null) {
+            existingRequestPrescription.setStatus(status);
+            em.merge(existingRequestPrescription);
+        }
     }
 
     @Override
-    public RequestPrescription rejectRequest(UUID id, String doctorNotes) {
-        final RequestPrescription request = em.find(RequestPrescription.class, id);
-        if (request == null) {
-            return null;
-        }
-        request.setStatus(RequestPrescriptionStatus.REJECTED);
-        request.setDoctorNotes(doctorNotes);
-        return request;
+    public void approveRequest(UUID id, UUID newPrescriptionId, String doctorNotes) {
+        String sql = "UPDATE request_prescriptions " +
+                "SET status = :status, " +
+                "    new_prescription_id = :newPrescriptionId, " +
+                "    doctor_notes = :doctorNotes, " +
+                "    updated_at = now() " +
+                "WHERE id = :id";
+
+        Query q = em.createNativeQuery(sql);
+        q.setParameter("status", RequestPrescriptionStatus.APPROVED.name());
+        q.setParameter("newPrescriptionId", newPrescriptionId);
+        q.setParameter("doctorNotes", doctorNotes);
+        q.setParameter("id", id);
+        q.executeUpdate();
+    }
+
+    @Override
+    public void rejectRequest(UUID id, String doctorNotes) {
+        String sql = "UPDATE request_prescriptions " +
+                "SET status = :status, " +
+                "    doctor_notes = :doctorNotes, " +
+                "    updated_at = now() " +
+                "WHERE id = :id";
+
+        Query q = em.createNativeQuery(sql);
+        q.setParameter("status", RequestPrescriptionStatus.REJECTED.name());
+        q.setParameter("doctorNotes", doctorNotes);
+        q.setParameter("id", id);
+        q.executeUpdate();
     }
 
 

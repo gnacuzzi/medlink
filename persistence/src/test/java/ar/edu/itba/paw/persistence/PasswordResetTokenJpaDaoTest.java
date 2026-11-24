@@ -93,8 +93,12 @@ public class PasswordResetTokenJpaDaoTest {
         em.flush();
 
         //3. Postcondiciones
-        TestUtils.assertRowCount(jdbcTemplate, 1, "password_reset_tokens",
-                "token = ? AND user_id = ?", token, userId);
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM password_reset_tokens WHERE token = ? AND user_id = ?",
+                Integer.class,
+                token, userId.toString()
+        );
+        assertEquals(Integer.valueOf(1), count);
         PasswordResetToken createdToken = jdbcTemplate.queryForObject(
                 "SELECT * FROM password_reset_tokens WHERE token = ?",
                 (rs, rowNum) -> {
@@ -112,6 +116,7 @@ public class PasswordResetTokenJpaDaoTest {
         assertEquals(userId, createdToken.getUserId());
         assertNotNull(createdToken.getExpiresAt());
         assertNull(createdToken.getUsedAt());
+        //todo: countintablewhere
     }
 
     @Test
@@ -207,16 +212,29 @@ public class PasswordResetTokenJpaDaoTest {
 
         insertTestPasswordResetToken(jdbcTemplate, userId2, usedToken, futureExpiry, now.minusMinutes(30));
 
-        TestUtils.assertRowCount(jdbcTemplate, 3, "password_reset_tokens",
-                "token IN (?, ?, ?)", validToken, expiredToken, usedToken);
+        Integer countBefore = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM password_reset_tokens WHERE token IN (?, ?, ?)",
+                Integer.class,
+                validToken, expiredToken, usedToken
+        );
+        assertEquals(Integer.valueOf(3), countBefore);
 
         // 2. Ejercitar la class under test
         passwordResetTokenDao.deleteExpired(now);
 
         //3. Postcondiciones
-        TestUtils.assertRowCount(jdbcTemplate, 1, "password_reset_tokens",
-                "token IN (?, ?, ?)", validToken, expiredToken, usedToken);
-        TestUtils.assertRowCount(jdbcTemplate, 1, "password_reset_tokens", "token = ?", validToken);
+        Integer countAfter = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM password_reset_tokens WHERE token IN (?, ?, ?)",
+                Integer.class,
+                validToken, expiredToken, usedToken
+        );
+        assertEquals(Integer.valueOf(1), countAfter);
+        Integer validTokenCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM password_reset_tokens WHERE token = ?",
+                Integer.class,
+                validToken
+        );
+        assertEquals(Integer.valueOf(1), validTokenCount);
     }
 
 

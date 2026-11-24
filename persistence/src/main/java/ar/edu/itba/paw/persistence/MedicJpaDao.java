@@ -3,7 +3,6 @@ package ar.edu.itba.paw.persistence;
 import ar.edu.itba.paw.interfaces.MedicDao;
 import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.model.Medic;
-import ar.edu.itba.paw.model.MedicStats;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Schedule;
 import ar.edu.itba.paw.model.User;
@@ -48,22 +47,32 @@ public class MedicJpaDao implements MedicDao {
     }
 
     @Override
-    public Optional<Medic> findByLicenseNumber(String licenseNumber) {
-        if (licenseNumber == null || licenseNumber.trim().isEmpty()) {
-            return Optional.empty();
+    public List<Medic> findAll(UUID userId, String specialty, String licenseNumber) {
+        final StringBuilder jpql = new StringBuilder("SELECT m FROM Medic m WHERE 1=1");
+        final Map<String, Object> params = new HashMap<>();
+
+        if (userId != null) {
+            jpql.append(" AND m.user.id = :userId");
+            params.put("userId", userId);
+        }
+        if (specialty != null && !specialty.trim().isEmpty()) {
+            jpql.append(" AND LOWER(m.specialty) LIKE :specialty ESCAPE '\\'");
+            params.put("specialty", SqlLikeUtils.escapeLikePattern(specialty));
+        }
+        if (licenseNumber != null && !licenseNumber.trim().isEmpty()) {
+            jpql.append(" AND m.licenseNumber = :licenseNumber");
+            params.put("licenseNumber", licenseNumber);
         }
 
-        return em.createQuery(
-                        "SELECT m FROM Medic m WHERE m.licenseNumber = :licenseNumber",
-                        Medic.class)
-                .setParameter("licenseNumber", licenseNumber.trim())
-                .getResultList()
-                .stream()
-                .findFirst();
+        jpql.append(" ORDER BY m.createdAt DESC");
+
+        final TypedQuery<Medic> query = em.createQuery(jpql.toString(), Medic.class);
+        params.forEach(query::setParameter);
+        return query.getResultList();
     }
 
     @Override
-    public PaginatedResult<Medic> findAll(
+    public PaginatedResult<Medic> findAllPaginated(
             UUID userId,
             String specialty,
             String licenseNumber,
@@ -101,13 +110,12 @@ public class MedicJpaDao implements MedicDao {
         if (totalItems == 0) return new PaginatedResult<>(List.of(), 0, safeSize, safePage, 0);
 
         int totalPages = (int) Math.ceil((double) totalItems / safeSize);
-        if (safePage > totalPages) return new PaginatedResult<>(List.of(), totalItems, safeSize, safePage, totalPages);
 
         String idSql =
                 "SELECT CAST(m.id AS VARCHAR(36)) AS id " +
                         "FROM medics m INNER JOIN users u ON m.user_id = u.id" +
                         where +
-                        " ORDER BY m.created_at DESC, m.id DESC";
+                        " ORDER BY m.created_at DESC";
 
         Query idQ = em.createNativeQuery(idSql);
         params.forEach(idQ::setParameter);
@@ -122,22 +130,12 @@ public class MedicJpaDao implements MedicDao {
 
         TypedQuery<Medic> dataQ = em.createQuery(
                 "SELECT m FROM Medic m " +
-                        "JOIN FETCH m.user " +
-                        "WHERE m.id IN :ids",
+                        "WHERE m.id IN :ids " +
+                        "ORDER BY m.createdAt DESC",
                 Medic.class
         );
         dataQ.setParameter("ids", ids);
-        List<Medic> fetched = dataQ.getResultList();
-
-        Map<UUID, Medic> byId = fetched.stream()
-                .collect(java.util.stream.Collectors.toMap(Medic::getId, m -> m));
-        List<Medic> medics = new java.util.ArrayList<>(ids.size());
-        for (UUID id : ids) {
-            Medic medic = byId.get(id);
-            if (medic != null) {
-                medics.add(medic);
-            }
-        }
+        List<Medic> medics = dataQ.getResultList();
 
         return new PaginatedResult<>(medics, totalItems, safeSize, safePage, totalPages);
     }
@@ -184,6 +182,14 @@ public class MedicJpaDao implements MedicDao {
     }
 
     @Override
+    public void delete(UUID id) {
+        final Medic medic = em.find(Medic.class, id);
+        if (medic != null) {
+            em.remove(medic);
+        }
+    }
+
+    @Override
     public Medic updateOfficeData(UUID medicId, String name, String address, String city, String postalCode, String country, LocalTime appointmentDuration) {
         final Medic medic = em.find(Medic.class, medicId);
         if (medic != null) {
@@ -209,31 +215,6 @@ public class MedicJpaDao implements MedicDao {
                 "SELECT s FROM Schedule s WHERE s.medicId = :medicId ORDER BY s.weekday, s.startTime", Schedule.class)
                 .setParameter("medicId", medicId)
                 .getResultList();
-    }
-
-    @Override
-    public Optional<MedicStats> getStats(final UUID medicId) {
-        if (medicId == null) {
-            return Optional.empty();
-        }
-        final Query query = em.createNativeQuery(
-                "SELECT " +
-                        "(SELECT COUNT(DISTINCT a.patient_id) FROM appointments a WHERE a.medic_id = m.id) AS unique_patients_count, " +
-                        "(SELECT COUNT(*) FROM appointments a WHERE a.medic_id = m.id AND a.appointment_at > CURRENT_TIMESTAMP) AS upcoming_appointments_count, " +
-                        "(SELECT COUNT(*) FROM exams e WHERE e.medic_id = m.id AND e.result_response IS NULL) AS pending_exams_count, " +
-                        "(SELECT COUNT(*) FROM request_prescriptions r WHERE r.medic_id = m.id AND r.status = 'PENDING') AS pending_requests_count " +
-                        "FROM medics m WHERE m.id = :medicId");
-        query.setParameter("medicId", medicId);
-        @SuppressWarnings("unchecked")
-        final List<Object[]> rows = query.getResultList();
-        if (rows.isEmpty()) {
-            return Optional.empty();
-        }
-        final Object[] row = rows.get(0);
-        return Optional.of(new MedicStats(
-                ((Number) row[0]).longValue(), ((Number) row[1]).longValue(),
-                ((Number) row[2]).longValue(), ((Number) row[3]).longValue()
-        ));
     }
 
 }

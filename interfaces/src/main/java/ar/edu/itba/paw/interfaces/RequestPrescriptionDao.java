@@ -11,7 +11,7 @@ public interface RequestPrescriptionDao {
 
     Optional<RequestPrescription> findById(UUID id);
 
-    PaginatedResult<RequestPrescription> findAll(UUID patientId, UUID medicId, UUID oldPrescriptionId, RequestPrescriptionStatus status, int page, int pageSize);
+    PaginatedResult<RequestPrescription> findAllPaginated(UUID patientId, UUID medicId, UUID oldPrescriptionId, RequestPrescriptionStatus status, int page, int pageSize);
 
     PaginatedResult<RequestPrescription> findApprovedAndRejectedPaginated(UUID patientId,
                                                                           UUID medicId,
@@ -21,9 +21,11 @@ public interface RequestPrescriptionDao {
 
     int count(UUID patientId, UUID medicId, RequestPrescriptionStatus status);
 
-    RequestPrescription approveRequest(UUID id, UUID newPrescriptionId, String doctorNotes);
+    void updateStatus(UUID id, RequestPrescriptionStatus status);
 
-    RequestPrescription rejectRequest(UUID id, String doctorNotes);
+    void approveRequest(UUID id, UUID newPrescriptionId, String doctorNotes);
+
+    void rejectRequest(UUID id, String doctorNotes);
 
     boolean existsPendingForPrescription(UUID oldPrescriptionId, UUID patientId);
 

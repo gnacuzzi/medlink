@@ -4,15 +4,11 @@ import ar.edu.itba.paw.interfaces.EmailService;
 import ar.edu.itba.paw.interfaces.ExamDao;
 import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.FileService;
-import ar.edu.itba.paw.interfaces.AuthenticatedActor;
-import ar.edu.itba.paw.interfaces.CreateExamCommand;
-import ar.edu.itba.paw.interfaces.UpdateExamCommand;
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.PatientDao;
 import ar.edu.itba.paw.interfaces.MedicDao;
 import ar.edu.itba.paw.model.Exam;
-import ar.edu.itba.paw.model.ExamFilter;
 import ar.edu.itba.paw.model.ExamStatus;
 import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.Patient;
@@ -28,11 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -78,70 +70,32 @@ public class ExamServiceImpl implements ExamService {
 
     @Transactional(readOnly = true)
     @Override
-    public Optional<Exam> findById(final UUID id, final AuthenticatedActor actor) {
-        ClinicalDataAuthorization.requireActor(actor);
-        final Optional<Exam> exam = findById(id);
-        exam.ifPresent(value -> ClinicalDataAuthorization.requireAccess(
-                value.getPatient().getId(), value.getMedic().getId(), actor));
-        return exam;
+    public List<Exam> findAll(UUID appointmentId, UUID patientId, String type, ExamStatus status) {
+        LOGGER.info("Finding exams - appointmentId: {}, patientId: {}, type: {}, status: {}", 
+                appointmentId, patientId, type, status);
+
+        if (appointmentId != null && patientId != null) {
+            LOGGER.error("Appointment id and patient id cannot be provided together");
+            throw new InvalidParameterException("Appointment id and patient id cannot be provided together");
+        }
+
+        List<Exam> exams = examDao.findAll(appointmentId, patientId, type, status);
+        LOGGER.info("Found {} exams matching criteria", exams.size());
+        return exams;
     }
 
     @Transactional(readOnly = true)
     @Override
-    public PaginatedResult<Exam> findAll(final ExamFilter filter) {
-        if (filter == null) {
-            throw new InvalidParameterException("Exam filter cannot be null");
-        }
-
-        final ExamFilter normalizedFilter = normalizeFilter(filter);
-
+    public PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, UUID medicId,
+            ExamStatus status, int page, int pageSize) {
         LOGGER.info(
                 "Finding paginated exams - appointmentId: {}, patientId: {}, type: {}, medicId: {}, status: {}, page: {}, pageSize: {}",
-                normalizedFilter.getAppointmentId(),
-                normalizedFilter.getPatientId(),
-                normalizedFilter.getType(),
-                normalizedFilter.getMedicId(),
-                normalizedFilter.getStatus(),
-                normalizedFilter.getPage(),
-                normalizedFilter.getPageSize());
+                appointmentId, patientId, type, medicId, status, page, pageSize);
 
-        PaginatedResult<Exam> result = examDao.findAll(
-                normalizedFilter.getAppointmentId(),
-                normalizedFilter.getPatientId(),
-                normalizedFilter.getType(),
-                normalizedFilter.getMedicId(),
-                normalizedFilter.getStatus(),
-                normalizedFilter.getPage(),
-                normalizedFilter.getPageSize()
-        );
-        LOGGER.info("Found {} exams", result.getItems().size());
-        return result;
-    }
-
-    @Transactional(readOnly = true)
-    @Override
-    public PaginatedResult<Exam> findAll(final ExamFilter filter, final AuthenticatedActor actor) {
-        if (filter == null) {
-            throw new InvalidParameterException("Exam filter cannot be null");
+        if (appointmentId != null && patientId != null) {
+            LOGGER.error("Appointment id and patient id cannot be provided together");
+            throw new InvalidParameterException("Appointment id and patient id cannot be provided together");
         }
-        final UUID patientId = ClinicalDataAuthorization.scope(
-                filter.getPatientId(), actor, AuthenticatedActor.Role.PATIENT);
-        final UUID medicId = ClinicalDataAuthorization.scope(
-                filter.getMedicId(), actor, AuthenticatedActor.Role.MEDIC);
-        return findAll(new ExamFilter(filter.getAppointmentId(), patientId, medicId, filter.getType(),
-                filter.getStatus(), filter.getPage(), filter.getPageSize()));
-    }
-
-    @Transactional(readOnly = true)
-    @Override
-    public PaginatedResult<Exam> findAll(UUID appointmentId, UUID patientId, String type, UUID medicId,
-            ExamStatus status, int page, int pageSize) {
-        return findAll(new ExamFilter(appointmentId, patientId, medicId, type, status, page, pageSize));
-    }
-
-    private ExamFilter normalizeFilter(final ExamFilter filter) {
-        int page = filter.getPage();
-        int pageSize = filter.getPageSize();
 
         if (page < PaginationConstants.MIN_PAGE) {
             LOGGER.warn("Invalid page number {} provided, defaulting to {}", page, PaginationConstants.DEFAULT_PAGE);
@@ -152,7 +106,10 @@ public class ExamServiceImpl implements ExamService {
             pageSize = PaginationConstants.DEFAULT_PAGE_SIZE;
         }
 
-        return filter.withPagination(page, pageSize);
+        PaginatedResult<Exam> result = examDao.findAllPaginated(appointmentId, patientId, type, medicId, 
+                status, page, pageSize);
+        LOGGER.info("Found {} exams", result.getItems().size());
+        return result;
     }
 
     @Transactional(readOnly = true)
@@ -180,7 +137,7 @@ public class ExamServiceImpl implements ExamService {
         pageSize = PaginationConstants.safePageSize(pageSize);
 
         // Use status filter to get pending patient exams efficiently
-        PaginatedResult<Exam> result = examDao.findAll(null, patientId, null, null, ExamStatus.PENDING_PATIENT, page, pageSize);
+        PaginatedResult<Exam> result = examDao.findAllPaginated(null, patientId, null, null, ExamStatus.PENDING_PATIENT, page, pageSize);
         LOGGER.info("Found {} pending exams for patient: {} (page {} of {}, total: {})", 
                 result.getItems().size(), patientId, result.getCurrentPage(), result.getTotalPages(), result.getTotalItems());
         return result;
@@ -305,220 +262,6 @@ public class ExamServiceImpl implements ExamService {
         }
 
         return examDao.isFileOwnedByMedicUsername(fileId, username);
-    }
-
-    @Transactional
-    @Override
-    public Exam create(final CreateExamCommand command, final AuthenticatedActor actor) {
-        if (command == null) {
-            throw new InvalidParameterException("Exam command is required");
-        }
-        requireRole(actor, AuthenticatedActor.Role.MEDIC);
-
-        final UUID actorMedicId = actor.getRoleId();
-        medicDao.findById(actorMedicId)
-                .orElseThrow(() -> new MedicNotFoundException("Medic not found with ID: " + actorMedicId));
-        if (command.getMedicId() != null && !actorMedicId.equals(command.getMedicId())) {
-            throw new ForbiddenOperationException("A medic cannot create an exam on behalf of another medic");
-        }
-        if (command.getDescription() == null || command.getDescription().trim().isEmpty()) {
-            throw new InvalidParameterException("Description is required");
-        }
-        if (command.getType() == null || command.getType().trim().isEmpty()) {
-            throw new InvalidParameterException("Exam type is required");
-        }
-
-        final UUID effectivePatientId;
-        if (command.getAppointmentId() != null) {
-            final ar.edu.itba.paw.model.Appointment appointment = appointmentService
-                    .findById(command.getAppointmentId())
-                    .orElseThrow(() -> new AppointmentNotFoundException(
-                            "Appointment not found with ID: " + command.getAppointmentId()));
-            if (appointment.getMedic() == null || !actorMedicId.equals(appointment.getMedic().getId())) {
-                throw new ForbiddenOperationException("The appointment does not belong to the authenticated medic");
-            }
-            if (appointment.getPatient() == null || appointment.getPatient().getId() == null) {
-                throw new DataInconsistencyException("Appointment has no patient");
-            }
-            effectivePatientId = appointment.getPatient().getId();
-            if (command.getPatientId() != null && !effectivePatientId.equals(command.getPatientId())) {
-                throw new ConflictException("Patient does not match appointment");
-            }
-        } else {
-            if (command.getPatientId() == null) {
-                throw new InvalidParameterException("Patient id is required");
-            }
-            effectivePatientId = patientDao.findById(command.getPatientId())
-                    .orElseThrow(() -> new PatientNotFoundException(
-                            "Patient not found with ID: " + command.getPatientId()))
-                    .getId();
-        }
-
-        final List<File> orderFiles = resolveCommandFiles(command.getOrderFileIds());
-        final Exam created = create(
-                effectivePatientId,
-                actorMedicId,
-                command.getDescription().trim(),
-                command.getType().trim(),
-                orderFiles,
-                command.getAppointmentId()
-        );
-        fileService.discardStagedFiles(command.getOrderFileIds());
-        return created;
-    }
-
-    @Transactional
-    @Override
-    public Exam update(final UpdateExamCommand command, final AuthenticatedActor actor) {
-        if (command == null || command.getExamId() == null) {
-            throw new InvalidParameterException("Exam id is required");
-        }
-        if (actor == null) {
-            throw new ForbiddenOperationException();
-        }
-        if (command.getRequestedStatus() == null
-                && command.getResultFileIds() == null
-                && command.getResultComment() == null) {
-            throw new InvalidParameterException("At least one update field is required");
-        }
-
-        final Exam existing = examDao.findById(command.getExamId())
-                .orElseThrow(() -> new ExamNotFoundException("Exam not found with id: " + command.getExamId()));
-
-        if (actor.getRole() == AuthenticatedActor.Role.PATIENT) {
-            requireOwner(existing.getPatient() == null ? null : existing.getPatient().getId(), actor.getRoleId());
-            if (command.getResultComment() != null || command.getRequestedStatus() != null) {
-                throw new ForbiddenOperationException("Patients may only update result files");
-            }
-            if (existing.getStatus() != ExamStatus.PENDING_PATIENT) {
-                throw new ConflictException("Result files can only be uploaded while the exam is pending patient action");
-            }
-            syncResultFiles(existing, command.getResultFileIds());
-        } else if (actor.getRole() == AuthenticatedActor.Role.MEDIC) {
-            requireOwner(existing.getMedic() == null ? null : existing.getMedic().getId(), actor.getRoleId());
-            if (command.getResultFileIds() != null) {
-                throw new ForbiddenOperationException("Medics may not update result files");
-            }
-            if (existing.getStatus() != ExamStatus.PENDING_DOCTOR
-                    && existing.getStatus() != ExamStatus.COMPLETED) {
-                throw new ConflictException("Comments can only be updated after result files are available");
-            }
-            updateResultComment(existing, command);
-        } else {
-            throw new ForbiddenOperationException();
-        }
-
-        return examDao.findById(command.getExamId())
-                .orElseThrow(() -> new ExamNotFoundException("Exam not found with id: " + command.getExamId()));
-    }
-
-    private List<File> resolveCommandFiles(final List<UUID> fileIds) {
-        final List<File> files = new ArrayList<>();
-        for (final UUID fileId : fileIds) {
-            if (fileId == null) {
-                throw new InvalidParameterException("Invalid file id");
-            }
-            final File file = fileService.findById(fileId)
-                    .orElseThrow(() -> new FileNotFoundException("File not found with id: " + fileId));
-            files.add(new File(file.getFilename(), file.getFile()));
-        }
-        return files;
-    }
-
-    private void syncResultFiles(final Exam exam, final List<UUID> desiredFileIds) {
-        if (desiredFileIds == null) {
-            return;
-        }
-        if (desiredFileIds.stream().anyMatch(java.util.Objects::isNull)) {
-            throw new InvalidParameterException("Invalid file id");
-        }
-
-        final Set<UUID> desiredIds = new LinkedHashSet<>(desiredFileIds);
-        final List<File> existingFiles = exam.getResultFiles() == null
-                ? Collections.emptyList()
-                : exam.getResultFiles();
-        final Set<UUID> existingIds = new LinkedHashSet<>();
-        for (final File existingFile : existingFiles) {
-            existingIds.add(existingFile.getId());
-            if (!desiredIds.contains(existingFile.getId())) {
-                fileService.delete(existingFile.getId());
-            }
-        }
-
-        final List<File> additions = new ArrayList<>();
-        final List<UUID> consumedStagedIds = new ArrayList<>();
-        for (final UUID desiredId : desiredIds) {
-            if (!existingIds.contains(desiredId)) {
-                final File staged = fileService.findById(desiredId)
-                        .orElseThrow(() -> new FileNotFoundException("File not found with id: " + desiredId));
-                additions.add(new File(staged.getFilename(), staged.getFile()));
-                consumedStagedIds.add(desiredId);
-            }
-        }
-
-        if (!additions.isEmpty()) {
-            if (exam.getResultFolderId() == null) {
-                throw new DataInconsistencyException("Exam has no result folder");
-            }
-            fileService.create(exam.getResultFolderId(), additions);
-            fileService.discardStagedFiles(consumedStagedIds);
-        }
-
-        examDao.updateStatus(exam.getId(), desiredIds.isEmpty()
-                ? ExamStatus.PENDING_PATIENT
-                : ExamStatus.PENDING_DOCTOR);
-
-        if (!additions.isEmpty()) {
-            final Exam updated = examDao.findById(exam.getId()).orElse(exam);
-            if (updated.getMedic() != null && updated.getMedic().getUser() != null
-                    && updated.getMedic().getEmail() != null) {
-                emailService.sendExamUploadedEmail(
-                        updated.getMedic().getEmail(), updated, updated.getMedic().getUser().getLocale());
-            }
-        }
-    }
-
-    private void updateResultComment(final Exam existing, final UpdateExamCommand command) {
-        final String comment = command.getResultComment() == null
-                ? existing.getResultResponse()
-                : command.getResultComment().trim();
-        final boolean hasFiles = existing.getResultFolderId() != null
-                && fileDao.existsAnyInFolder(existing.getResultFolderId());
-        if (!hasFiles) {
-            throw new DataInconsistencyException("Exam status indicates results but the result folder is empty");
-        }
-        final ExamStatus resultingStatus = comment == null || comment.isEmpty()
-                ? ExamStatus.PENDING_DOCTOR
-                : ExamStatus.COMPLETED;
-
-        if (command.getRequestedStatus() != null && command.getRequestedStatus() != resultingStatus) {
-            throw new ConflictException("Requested status is inconsistent with exam files and comment");
-        }
-        if (command.getResultComment() != null) {
-            examDao.update(existing.getId(), existing.getDescription(), existing.getType(), comment);
-        }
-        examDao.updateStatus(existing.getId(), resultingStatus);
-
-        if (command.getResultComment() != null && !comment.isEmpty()) {
-            final Exam updated = examDao.findById(existing.getId()).orElse(existing);
-            if (updated.getPatient() != null && updated.getPatient().getUser() != null
-                    && updated.getPatient().getEmail() != null) {
-                emailService.sendExamCommentAddedEmail(
-                        updated.getPatient().getEmail(), updated, updated.getPatient().getUser().getLocale());
-            }
-        }
-    }
-
-    private void requireRole(final AuthenticatedActor actor, final AuthenticatedActor.Role role) {
-        if (actor == null || actor.getRole() != role) {
-            throw new ForbiddenOperationException();
-        }
-    }
-
-    private void requireOwner(final UUID ownerId, final UUID actorId) {
-        if (ownerId == null || !ownerId.equals(actorId)) {
-            throw new ForbiddenOperationException("The exam does not belong to the authenticated actor");
-        }
     }
 
     @Transactional
@@ -652,9 +395,8 @@ public class ExamServiceImpl implements ExamService {
             }
         }
 
-        // Si se actualizó el resultResponse (a un valor no vacío), enviar email al paciente
-        final boolean commentAdded = resultResponse != null && !resultResponse.trim().isEmpty();
-        if (commentAdded && updatedExam != null && updatedExam.getPatient() != null
+        // Si se actualizó el resultResponse, enviar email al paciente
+        if (resultResponse != null && updatedExam != null && updatedExam.getPatient() != null
                 && updatedExam.getPatient().getUser() != null) {
             String patientEmail = updatedExam.getPatient().getEmail();
             String patientLocale = updatedExam.getPatient().getUser().getLocale();
@@ -664,11 +406,19 @@ public class ExamServiceImpl implements ExamService {
             } else {
                 LOGGER.warn("Could not send exam comment email - patient email not available for exam: {}", id);
             }
-        } else if (commentAdded) {
+        } else if (resultResponse != null) {
             LOGGER.warn("Could not send exam comment email - patient or user is null for exam: {}", id);
         }
 
         return updatedExam;
+    }
+
+    @Transactional
+    @Override
+    public void delete(final UUID id) {
+        LOGGER.info("Deleting exam with ID: {}", id);
+        examDao.delete(id);
+        LOGGER.info("Successfully deleted exam with ID: {}", id);
     }
 
     @Transactional

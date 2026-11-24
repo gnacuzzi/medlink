@@ -1,24 +1,16 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.interfaces.AppointmentDao;
-import ar.edu.itba.paw.interfaces.AuthenticatedActor;
-import ar.edu.itba.paw.interfaces.CancelAppointmentCommand;
-import ar.edu.itba.paw.interfaces.CreateAppointmentCommand;
-import ar.edu.itba.paw.interfaces.EmailService;
-import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.ScheduleService;
 import ar.edu.itba.paw.model.Appointment;
-import ar.edu.itba.paw.model.AppointmentAvailabilityDay;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.PaginatedResult;
-import ar.edu.itba.paw.model.Schedule;
 import ar.edu.itba.paw.model.TimeSlotDto;
 import ar.edu.itba.paw.model.exceptions.AppointmentConflictException;
 import ar.edu.itba.paw.model.exceptions.AppointmentNotFoundException;
 import ar.edu.itba.paw.model.exceptions.InvalidAppointmentTimeException;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
-import ar.edu.itba.paw.model.exceptions.ForbiddenOperationException;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.InjectMocks;
@@ -27,13 +19,12 @@ import org.mockito.junit.MockitoJUnitRunner;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.Assert.*;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.when;
 
 @RunWith(MockitoJUnitRunner.class)
 public class AppointmentServiceImplTest {
@@ -55,130 +46,6 @@ public class AppointmentServiceImplTest {
     
     @Mock
     private ScheduleService scheduleServiceMock;
-
-    @Mock
-    private MedicService medicServiceMock;
-
-    @Mock
-    private EmailService emailServiceMock;
-
-    @Test
-    public void testCreateFromCommandSuccess() {
-        // 1. Precondiciones
-        Appointment expected = new Appointment();
-        expected.setId(UUID.randomUUID());
-        expected.setMedic(new Medic(MEDIC_ID));
-        expected.setPatient(new Patient(PATIENT_ID));
-        expected.setAppointmentAt(FUTURE_APPOINTMENT);
-        expected.setReason(REASON);
-        when(scheduleServiceMock.isMedicAvailable(MEDIC_ID, FUTURE_APPOINTMENT.getDayOfWeek(), FUTURE_APPOINTMENT.toLocalTime()))
-                .thenReturn(true);
-        when(appointmentDaoMock.hasConflictingAppointment(MEDIC_ID, FUTURE_APPOINTMENT, null)).thenReturn(false);
-        when(appointmentDaoMock.create(MEDIC_ID, PATIENT_ID, FUTURE_APPOINTMENT, REASON)).thenReturn(expected);
-        CreateAppointmentCommand command = new CreateAppointmentCommand(MEDIC_ID, PATIENT_ID, FUTURE_APPOINTMENT, "  " + REASON + "  ");
-        AuthenticatedActor actor = new AuthenticatedActor(PATIENT_ID, AuthenticatedActor.Role.PATIENT);
-
-        // 2. Ejercitar la clase bajo prueba
-        Appointment result = appointmentService.create(command, actor);
-
-        // 3. Postcondiciones
-        assertSame(expected, result);
-        verify(appointmentDaoMock).create(MEDIC_ID, PATIENT_ID, FUTURE_APPOINTMENT, REASON);
-    }
-
-    @Test
-    public void testCreateFromCommandRejectsDifferentPatient() {
-        // 1. Precondiciones
-        CreateAppointmentCommand command = new CreateAppointmentCommand(MEDIC_ID, PATIENT_ID, FUTURE_APPOINTMENT, REASON);
-        AuthenticatedActor actor = new AuthenticatedActor(UUID.randomUUID(), AuthenticatedActor.Role.PATIENT);
-
-        // 2. Ejercitar la clase bajo prueba
-        ForbiddenOperationException exception = assertThrows(ForbiddenOperationException.class,
-                () -> appointmentService.create(command, actor));
-
-        // 3. Postcondiciones
-        assertEquals("Forbidden operation", exception.getMessage());
-        verifyZeroInteractions(appointmentDaoMock);
-    }
-
-    @Test
-    public void testCancelAppointmentSuccess() {
-        // 1. Precondiciones
-        UUID appointmentId = UUID.randomUUID();
-        Appointment existing = new Appointment();
-        existing.setId(appointmentId);
-        existing.setMedic(new Medic(MEDIC_ID));
-        existing.setPatient(new Patient(PATIENT_ID));
-        existing.setAppointmentAt(FUTURE_APPOINTMENT);
-        when(appointmentDaoMock.findById(appointmentId)).thenReturn(Optional.of(existing));
-        CancelAppointmentCommand command = new CancelAppointmentCommand(
-                appointmentId, CancelAppointmentCommand.Transition.CANCELLED);
-        AuthenticatedActor actor = new AuthenticatedActor(MEDIC_ID, AuthenticatedActor.Role.MEDIC);
-
-        // 2. Ejercitar la clase bajo prueba
-        appointmentService.cancel(command, actor);
-
-        // 3. Postcondiciones
-        verify(appointmentDaoMock).delete(appointmentId);
-    }
-
-    @Test
-    public void testCancelAppointmentRejectsDifferentMedic() {
-        // 1. Precondiciones
-        UUID appointmentId = UUID.randomUUID();
-        Appointment existing = new Appointment();
-        existing.setId(appointmentId);
-        existing.setMedic(new Medic(MEDIC_ID));
-        existing.setPatient(new Patient(PATIENT_ID));
-        existing.setAppointmentAt(FUTURE_APPOINTMENT);
-        when(appointmentDaoMock.findById(appointmentId)).thenReturn(Optional.of(existing));
-        CancelAppointmentCommand command = new CancelAppointmentCommand(
-                appointmentId, CancelAppointmentCommand.Transition.CANCELLED);
-        AuthenticatedActor actor = new AuthenticatedActor(UUID.randomUUID(), AuthenticatedActor.Role.MEDIC);
-
-        // 2. Ejercitar la clase bajo prueba
-        ForbiddenOperationException exception = assertThrows(ForbiddenOperationException.class,
-                () -> appointmentService.cancel(command, actor));
-
-        // 3. Postcondiciones
-        assertEquals("Forbidden operation", exception.getMessage());
-        verify(appointmentDaoMock, never()).delete(any());
-    }
-
-    @Test
-    public void testGetAvailabilityForRangeSuccessWithoutPerDayQueries() {
-        // 1. Precondiciones
-        LocalDate start = LocalDate.now().plusDays(2);
-        Schedule schedule = new Schedule(MEDIC_ID, start.getDayOfWeek(), LocalTime.of(9, 0), LocalTime.of(10, 0));
-        when(scheduleServiceMock.getMedicSchedules(MEDIC_ID)).thenReturn(List.of(schedule));
-        when(appointmentDaoMock.findInRange(eq(MEDIC_ID), isNull(), any(), any(), eq(false))).thenReturn(List.of());
-        when(appointmentDaoMock.findInRange(isNull(), eq(PATIENT_ID), any(), any(), eq(false))).thenReturn(List.of());
-        when(medicServiceMock.getAppointmentDuration(MEDIC_ID)).thenReturn(LocalTime.of(0, 30));
-        AuthenticatedActor actor = new AuthenticatedActor(PATIENT_ID, AuthenticatedActor.Role.PATIENT);
-
-        // 2. Ejercitar la clase bajo prueba
-        List<AppointmentAvailabilityDay> result = appointmentService.getAvailability(MEDIC_ID, PATIENT_ID, start, 2, actor);
-
-        // 3. Postcondiciones
-        assertEquals(2, result.size());
-        assertEquals(2, result.get(0).getSlots().size());
-        verify(scheduleServiceMock, times(1)).getMedicSchedules(MEDIC_ID);
-        verify(appointmentDaoMock, times(2)).findInRange(any(), any(), any(), any(), eq(false));
-    }
-
-    @Test
-    public void testGetAvailabilityRejectsMoreThanThirtyDays() {
-        // 1. Precondiciones
-        AuthenticatedActor actor = new AuthenticatedActor(PATIENT_ID, AuthenticatedActor.Role.PATIENT);
-
-        // 2. Ejercitar la clase bajo prueba
-        InvalidParameterException exception = assertThrows(InvalidParameterException.class,
-                () -> appointmentService.getAvailability(MEDIC_ID, PATIENT_ID, APPOINTMENT_DATE, 31, actor));
-
-        // 3. Postcondiciones
-        assertEquals("Medic, patient, start date and between 1 and 30 days are required", exception.getMessage());
-        verifyZeroInteractions(appointmentDaoMock);
-    }
     
     @Test
     public void testCreateAppointmentSuccess(){
@@ -265,6 +132,87 @@ public class AppointmentServiceImplTest {
     }
 
     @Test
+    public void testUpdateAppointmentSuccess(){
+        // 1. Precondiciones
+        UUID appointmentId = UUID.randomUUID();
+        LocalDateTime newAppointmentTime = FUTURE_APPOINTMENT.plusHours(1);
+        String updatedReason = "Updated reason";
+        
+        Appointment existingAppointment = new Appointment();
+        existingAppointment.setId(appointmentId);
+        existingAppointment.setMedic(new Medic(MEDIC_ID));
+        existingAppointment.setPatient(new Patient(PATIENT_ID));
+        existingAppointment.setAppointmentAt(FUTURE_APPOINTMENT);
+        existingAppointment.setReason(REASON);
+        
+        Appointment updatedAppointment = new Appointment();
+        updatedAppointment.setId(appointmentId);
+        updatedAppointment.setMedic(new Medic(MEDIC_ID));
+        updatedAppointment.setPatient(new Patient(PATIENT_ID));
+        updatedAppointment.setAppointmentAt(newAppointmentTime);
+        updatedAppointment.setReason(updatedReason);
+        
+        Appointment returnedAppointment = new Appointment();
+        returnedAppointment.setId(appointmentId);
+        returnedAppointment.setMedic(new Medic(MEDIC_ID));
+        returnedAppointment.setPatient(new Patient(PATIENT_ID));
+        returnedAppointment.setAppointmentAt(newAppointmentTime);
+        returnedAppointment.setReason(updatedReason);
+        
+        when(appointmentDaoMock.findById(appointmentId)).thenReturn(Optional.of(existingAppointment));
+        when(scheduleServiceMock.isMedicAvailable(MEDIC_ID, newAppointmentTime.getDayOfWeek(), newAppointmentTime.toLocalTime()))
+                .thenReturn(true);
+        when(appointmentDaoMock.hasConflictingAppointment(MEDIC_ID, newAppointmentTime, appointmentId))
+                .thenReturn(false);
+        when(appointmentDaoMock.update(
+                org.mockito.ArgumentMatchers.eq(appointmentId),
+                org.mockito.ArgumentMatchers.eq(MEDIC_ID),
+                org.mockito.ArgumentMatchers.eq(PATIENT_ID),
+                org.mockito.ArgumentMatchers.eq(newAppointmentTime),
+                org.mockito.ArgumentMatchers.eq(updatedReason)))
+                .thenReturn(returnedAppointment);
+        
+        // 2. Ejercitar la class under test
+        Appointment result = appointmentService.update(updatedAppointment);
+        
+        // 3. Postcondiciones
+        assertNotNull(result);
+        assertEquals(appointmentId, result.getId());
+        assertEquals(newAppointmentTime, result.getAppointmentAt());
+        assertEquals(updatedReason, result.getReason());
+    }
+    
+    @Test
+    public void testUpdateAppointmentNotFound(){
+        // 1. Precondiciones
+        UUID appointmentId = UUID.randomUUID();
+        
+        Appointment appointment = new Appointment();
+        appointment.setId(appointmentId);
+        appointment.setMedic(new Medic(MEDIC_ID));
+        appointment.setPatient(new Patient(PATIENT_ID));
+        appointment.setAppointmentAt(FUTURE_APPOINTMENT);
+        appointment.setReason(REASON);
+        
+        when(appointmentDaoMock.findById(appointmentId)).thenReturn(Optional.empty());
+        
+        // 2. Ejercitar la class under test y 3. Postcondiciones
+        AppointmentNotFoundException ex = assertThrows(AppointmentNotFoundException.class,
+                () -> appointmentService.update(appointment));
+        assertEquals("Appointment with ID " + appointmentId + " does not exist", ex.getMessage());
+    }
+    
+    @Test
+    public void testUpdateAppointmentNullAppointment(){
+        // 1. Precondiciones - appointment es null
+        
+        // 2. Ejercitar la class under test y 3. Postcondiciones
+        InvalidParameterException ex = assertThrows(InvalidParameterException.class,
+                () -> appointmentService.update(null));
+        assertEquals("Appointment and appointment ID cannot be null", ex.getMessage());
+    }
+
+    @Test
     public void testGetTimeSlotsAvailableByDateNoSchedule(){
         // 1. Precondiciones - Médico sin horarios
         when(scheduleServiceMock.getMedicSchedulesForDay(MEDIC_ID, APPOINTMENT_DATE.getDayOfWeek()))
@@ -306,6 +254,98 @@ public class AppointmentServiceImplTest {
         InvalidParameterException ex = assertThrows(InvalidParameterException.class,
                 () -> appointmentService.getTimeSlotsAvailableByDate(MEDIC_ID, PATIENT_ID, null));
         assertEquals("Date cannot be null", ex.getMessage());
+    }
+
+    @Test
+    public void testCanUserCancelAppointmentSuccess(){
+        // 1. Precondiciones
+        UUID appointmentId = UUID.randomUUID();
+        Appointment appointment = new Appointment();
+        appointment.setId(appointmentId);
+        appointment.setPatient(new Patient(USER_ID));
+        appointment.setMedic(new Medic(MEDIC_ID));
+        appointment.setAppointmentAt(FUTURE_APPOINTMENT);
+        
+        when(appointmentDaoMock.findById(appointmentId))
+                .thenReturn(Optional.of(appointment));
+        
+        // 2. Ejercitar la class under test
+        boolean result = appointmentService.canUserCancelAppointment(appointmentId, USER_ID, true);
+        
+        // 3. Postcondiciones
+        assertTrue(result);
+    }
+    
+    @Test
+    public void testCanUserCancelAppointmentNullAppointmentId(){
+        // 1. Precondiciones
+        
+        // 2. Ejercitar la class under test
+        boolean result = appointmentService.canUserCancelAppointment(null, USER_ID, true);
+        
+        // 3. Postcondiciones
+        assertFalse(result);
+    }
+    
+    @Test
+    public void testCanUserAccessAppointmentSuccess(){
+        // 1. Precondiciones
+        UUID appointmentId = UUID.randomUUID();
+        Appointment appointment = new Appointment();
+        appointment.setId(appointmentId);
+        appointment.setPatient(new Patient(PATIENT_ID));
+        appointment.setMedic(new Medic(USER_ID));
+        appointment.setAppointmentAt(FUTURE_APPOINTMENT);
+        
+        when(appointmentDaoMock.findById(appointmentId))
+                .thenReturn(Optional.of(appointment));
+        
+        // 2. Ejercitar la class under test
+        boolean result = appointmentService.canUserAccessAppointment(appointmentId, USER_ID, false);
+        
+        // 3. Postcondiciones
+        assertTrue(result);
+    }
+    
+    @Test
+    public void testCanUserAccessAppointmentNullUserId(){
+        // 1. Precondiciones
+        UUID appointmentId = UUID.randomUUID();
+        
+        // 2. Ejercitar la class under test
+        boolean result = appointmentService.canUserAccessAppointment(appointmentId, null, true);
+        
+        // 3. Postcondiciones
+        assertFalse(result);
+    }
+    
+    @Test
+    public void testIsAppointmentInPastSuccess(){
+        // 1. Precondiciones
+        UUID appointmentId = UUID.randomUUID();
+        Appointment appointment = new Appointment();
+        appointment.setId(appointmentId);
+        appointment.setAppointmentAt(PAST_APPOINTMENT);
+        
+        when(appointmentDaoMock.findById(appointmentId))
+                .thenReturn(Optional.of(appointment));
+        
+        // 2. Ejercitar la class under test
+        boolean result = appointmentService.isAppointmentInPast(appointmentId);
+        
+        // 3. Postcondiciones
+        assertTrue(result);
+    }
+    
+    @Test
+    public void testIsAppointmentInPastNullAppointmentId(){
+        // 1. Precondiciones
+        
+        // 2. Ejercitar la class under test
+        boolean result = appointmentService.isAppointmentInPast(null);
+        
+        // 3. Postcondiciones
+        assertFalse(result);
     }
 
     @Test

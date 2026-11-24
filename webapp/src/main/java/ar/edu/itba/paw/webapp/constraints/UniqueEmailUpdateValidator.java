@@ -6,13 +6,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Component;
 
 import javax.validation.ConstraintValidator;
 import javax.validation.ConstraintValidatorContext;
 import java.util.UUID;
 
-@Component
 public class UniqueEmailUpdateValidator implements ConstraintValidator<UniqueEmailUpdate, String> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UniqueEmailUpdateValidator.class);
@@ -40,8 +38,8 @@ public class UniqueEmailUpdateValidator implements ConstraintValidator<UniqueEma
                 LOGGER.debug("Current user: {}", pawUserDetails.getUsername());
                 
                 // Get the user ID from the username (email) since PawUserDetails doesn't have getUserId()
-                UUID currentUserId = userService.findByEmail(pawUserDetails.getUsername())
-                    .map(user -> user.getId()).orElse(null);
+                UUID currentUserId = userService.findAll(pawUserDetails.getUsername(), null, null)
+                    .stream().findFirst().map(user -> user.getId()).orElse(null);
                 
                 if (currentUserId != null) {
                     LOGGER.debug("Current user ID: {}", currentUserId);
@@ -53,11 +51,11 @@ public class UniqueEmailUpdateValidator implements ConstraintValidator<UniqueEma
         } catch (Exception e) {
             LOGGER.warn("Error getting current user context: {}", e.getMessage());
             // If we can't get the current user, fall back to checking if email exists at all
-            return !userService.isEmailInUse(email, null);
+            return userService.findAll(email, null, null).isEmpty();
         }
 
         // Fallback: check if email exists at all
         LOGGER.debug("Fallback: checking if email exists at all");
-        return !userService.isEmailInUse(email, null);
+        return userService.findAll(email, null, null).isEmpty();
     }
 }

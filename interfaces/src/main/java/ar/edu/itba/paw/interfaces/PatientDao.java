@@ -1,9 +1,9 @@
 package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.Patient;
-import ar.edu.itba.paw.model.PatientStats;
 import ar.edu.itba.paw.model.PaginatedResult;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -14,16 +14,14 @@ public interface PatientDao {
 
     Optional<Patient> findByEmail(String email);
 
-    Optional<Patient> findByAffiliateNumber(String affiliateNumber);
+    List<Patient> findAll(UUID userId, String affiliateNumber, String idNumber, String coverageName);
 
-    PaginatedResult<Patient> findAll(UUID userId, String name, String affiliateNumber, String idNumber, String coverageName,
+    PaginatedResult<Patient> findAllPaginated(UUID userId, String affiliateNumber, String idNumber, String coverageName,
             int page, int pageSize);
 
     Patient create(UUID userId, String coverageName, String coveragePlan, String affiliateNumber);
 
     Patient update(UUID id, String coverageName, String coveragePlan, String affiliateNumber);
 
-    boolean isAffiliateNumberTaken(String affiliateNumber, UUID excludePatientId);
-
-    Optional<PatientStats> getStats(UUID patientId);
+    void delete(UUID id);
 }

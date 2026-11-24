@@ -2,8 +2,6 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.interfaces.*;
 import ar.edu.itba.paw.model.*;
-import ar.edu.itba.paw.model.exceptions.ForbiddenOperationException;
-import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.InjectMocks;
@@ -17,7 +15,7 @@ import java.util.UUID;
 
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.when;
 
 @RunWith(MockitoJUnitRunner.class)
 public class PrescriptionServiceImplTest {
@@ -54,9 +52,6 @@ public class PrescriptionServiceImplTest {
 	@Mock
 	private AppointmentService appointmentServiceMock;
 
-	@Mock
-	private ExamDao examDaoMock;
-
 	@Test
 	public void testCreateSuccess() {
         // 1. Precondiciones
@@ -85,6 +80,8 @@ public class PrescriptionServiceImplTest {
 		when(prescriptionDaoMock.create(eq(patientId), eq(medicId), eq(null),
 		                               eq("Desc"), eq("2x/day"), eq(PRESC_FOLDER_ID)))
 				.thenReturn(created);
+		when(prescriptionDaoMock.findById(created.getId())).thenReturn(Optional.of(created));
+
         // 2. Ejercitar la class under test
 		Prescription result = prescriptionService.create(patientId, medicId, "Desc", "2x/day", files, null);
 
@@ -95,159 +92,29 @@ public class PrescriptionServiceImplTest {
 	}
 
 	@Test
-	public void testCreateUseCaseFromOwnedAppointmentSuccess() {
+	public void testUpdateSuccess() {
         // 1. Precondiciones
-		UUID patientId = UUID.randomUUID();
-		UUID medicId = UUID.randomUUID();
-		UUID appointmentId = UUID.randomUUID();
-		UUID stagedFileId = UUID.randomUUID();
-		Patient patient = new Patient(patientId);
-		Medic medic = new Medic(medicId);
-		Appointment appointment = new Appointment();
-		appointment.setPatient(patient);
-		appointment.setMedic(medic);
-		File staged = new File(stagedFileId, UUID.randomUUID(), "prescription.pdf",
-				"%PDF-1.7".getBytes(), null, null);
-		File persistedFile = new File(UUID.randomUUID(), PRESC_FOLDER_ID, "prescription.pdf",
-				staged.getFile(), null, null);
-		Prescription created = new Prescription();
-		created.setId(UUID.randomUUID());
-		created.setPatient(patient);
-		created.setMedic(medic);
-		when(medicDaoMock.findById(medicId)).thenReturn(Optional.of(medic));
-		when(appointmentServiceMock.findById(appointmentId)).thenReturn(Optional.of(appointment));
-		when(fileServiceMock.findById(stagedFileId)).thenReturn(Optional.of(staged));
-		when(fileServiceMock.createFolder()).thenReturn(PRESC_FOLDER_ID);
-		when(fileServiceMock.create(eq(PRESC_FOLDER_ID), anyList())).thenReturn(List.of(persistedFile));
-		when(prescriptionDaoMock.create(patientId, medicId, appointmentId,
-				"Take one tablet", "Once a day", PRESC_FOLDER_ID)).thenReturn(created);
-		CreatePrescriptionCommand command = new CreatePrescriptionCommand(
-				patientId, medicId, appointmentId, " Take one tablet ", " Once a day ", List.of(stagedFileId));
-		AuthenticatedActor actor = new AuthenticatedActor(medicId, AuthenticatedActor.Role.MEDIC);
+		UUID prescId = UUID.randomUUID();
+		Prescription existing = new Prescription();
+		existing.setId(prescId);
+		existing.setDescription("Old");
+		existing.setFrequency("1x/day");
+
+		Prescription updated = new Prescription();
+		updated.setId(prescId);
+		updated.setDescription("New");
+		updated.setFrequency("3x/day");
+
+		when(prescriptionDaoMock.findById(prescId)).thenReturn(Optional.of(existing));
+		when(prescriptionDaoMock.update(eq(prescId), eq("New"), eq("3x/day"))).thenReturn(updated);
 
         // 2. Ejercitar la class under test
-		Prescription result = prescriptionService.create(command, actor);
+		Prescription res = prescriptionService.update(prescId, "New", "3x/day");
 
         // 3. Postcondiciones
-		assertSame(created, result);
-		assertEquals(List.of(persistedFile), result.getPrescriptionFiles());
-		verify(fileServiceMock).discardStagedFiles(List.of(stagedFileId));
-		verify(prescriptionDaoMock, never()).findById(created.getId());
-	}
-
-	@Test
-	public void testCreateUseCaseRejectsAppointmentOwnedByAnotherMedic() {
-        // 1. Precondiciones
-		UUID medicId = UUID.randomUUID();
-		UUID appointmentId = UUID.randomUUID();
-		Medic medic = new Medic(medicId);
-		Appointment appointment = new Appointment();
-		appointment.setMedic(new Medic(UUID.randomUUID()));
-		appointment.setPatient(new Patient(UUID.randomUUID()));
-		when(medicDaoMock.findById(medicId)).thenReturn(Optional.of(medic));
-		when(appointmentServiceMock.findById(appointmentId)).thenReturn(Optional.of(appointment));
-		CreatePrescriptionCommand command = new CreatePrescriptionCommand(
-				null, medicId, appointmentId, "Description", "Daily", List.of());
-		AuthenticatedActor actor = new AuthenticatedActor(medicId, AuthenticatedActor.Role.MEDIC);
-
-        // 2. Ejercitar la class under test
-		assertThrows(ForbiddenOperationException.class, () -> prescriptionService.create(command, actor));
-
-        // 3. Postcondiciones
-		verify(fileServiceMock, never()).createFolder();
-		verify(prescriptionDaoMock, never()).create(any(), any(), any(), anyString(), anyString(), any());
-	}
-
-	@Test
-	public void testCreateUseCaseRejectsPatientWithoutCareRelationship() {
-        // 1. Precondiciones
-		UUID patientId = UUID.randomUUID();
-		UUID medicId = UUID.randomUUID();
-		Medic medic = new Medic(medicId);
-		User medicUser = new User();
-		medicUser.setEmail("medic@example.com");
-		medic.setUser(medicUser);
-		when(medicDaoMock.findById(medicId)).thenReturn(Optional.of(medic));
-		when(patientDaoMock.findById(patientId)).thenReturn(Optional.of(new Patient(patientId)));
-		CreatePrescriptionCommand command = new CreatePrescriptionCommand(
-				patientId, null, null, "Description", "Daily", List.of());
-		AuthenticatedActor actor = new AuthenticatedActor(medicId, AuthenticatedActor.Role.MEDIC);
-
-        // 2. Ejercitar la class under test
-		assertThrows(ForbiddenOperationException.class, () -> prescriptionService.create(command, actor));
-
-        // 3. Postcondiciones
-		verify(fileServiceMock, never()).createFolder();
-	}
-
-	@Test
-	public void testCreateUseCaseForPatientWithAppointmentHistorySuccess() {
-        // 1. Precondiciones
-		UUID patientId = UUID.randomUUID();
-		UUID medicId = UUID.randomUUID();
-		Patient patient = new Patient(patientId);
-		Medic medic = new Medic(medicId);
-		User medicUser = new User();
-		medicUser.setEmail("medic@example.com");
-		medic.setUser(medicUser);
-		Prescription created = new Prescription();
-		created.setId(UUID.randomUUID());
-		created.setPatient(patient);
-		created.setMedic(medic);
-		when(medicDaoMock.findById(medicId)).thenReturn(Optional.of(medic));
-		when(patientDaoMock.findById(patientId)).thenReturn(Optional.of(patient));
-		when(appointmentServiceMock.hasAppointmentWithMedic(patientId, "medic@example.com")).thenReturn(true);
-		when(fileServiceMock.createFolder()).thenReturn(PRESC_FOLDER_ID);
-		when(prescriptionDaoMock.create(patientId, medicId, null,
-				"Description", "Daily", PRESC_FOLDER_ID)).thenReturn(created);
-		CreatePrescriptionCommand command = new CreatePrescriptionCommand(
-				patientId, null, null, "Description", "Daily", List.of());
-		AuthenticatedActor actor = new AuthenticatedActor(medicId, AuthenticatedActor.Role.MEDIC);
-
-        // 2. Ejercitar la class under test
-		Prescription result = prescriptionService.create(command, actor);
-
-        // 3. Postcondiciones
-		assertSame(created, result);
-		verify(prescriptionDaoMock).create(
-				patientId, medicId, null, "Description", "Daily", PRESC_FOLDER_ID);
-	}
-
-	@Test
-	public void testCreateRejectsFolderCreationFailure() {
-        // 1. Precondiciones
-		UUID patientId = UUID.randomUUID();
-		UUID medicId = UUID.randomUUID();
-		when(patientDaoMock.findById(patientId)).thenReturn(Optional.of(new Patient(patientId)));
-		when(medicDaoMock.findById(medicId)).thenReturn(Optional.of(new Medic(medicId)));
-		when(fileServiceMock.createFolder()).thenReturn(null);
-
-        // 2. Ejercitar la class under test
-		assertThrows(InvalidParameterException.class,
-				() -> prescriptionService.create(patientId, medicId, "Desc", "Daily", List.of(), null));
-
-        // 3. Postcondiciones
-		verify(prescriptionDaoMock, never()).create(any(), any(), any(), anyString(), anyString(), any());
-	}
-
-	@Test
-	public void testCreateDoesNotPersistPrescriptionWhenFileCreationFails() {
-        // 1. Precondiciones
-		UUID patientId = UUID.randomUUID();
-		UUID medicId = UUID.randomUUID();
-		File file = new File("prescription.pdf", "%PDF-1.7".getBytes());
-		when(patientDaoMock.findById(patientId)).thenReturn(Optional.of(new Patient(patientId)));
-		when(medicDaoMock.findById(medicId)).thenReturn(Optional.of(new Medic(medicId)));
-		when(fileServiceMock.createFolder()).thenReturn(PRESC_FOLDER_ID);
-		when(fileServiceMock.create(PRESC_FOLDER_ID, List.of(file)))
-				.thenReturn(java.util.Collections.singletonList(null));
-
-        // 2. Ejercitar la class under test
-		assertThrows(InvalidParameterException.class,
-				() -> prescriptionService.create(patientId, medicId, "Desc", "Daily", List.of(file), null));
-
-        // 3. Postcondiciones
-		verify(prescriptionDaoMock, never()).create(any(), any(), any(), anyString(), anyString(), any());
+		assertNotNull(res);
+		assertEquals("New", res.getDescription());
+		assertEquals("3x/day", res.getFrequency());
 	}
 
 }

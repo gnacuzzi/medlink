@@ -17,8 +17,8 @@ VALUES ('DNI2345678', 'Marie', 'Curie', '1985-11-07', 'marie@example.com', '+54-
 INSERT INTO users (id_number, first_name, last_name, date_of_birth, email, mobile, password_hash, locale, created_at, updated_at)
 VALUES ('DNI3456789', 'Albert', 'Einstein', '1979-03-14', 'albert@example.com', '+54-11-5555-0003', '$2a$10$hashDeEjemplo', 'es_AR', NOW(), NOW());
 
-INSERT INTO medics (id, user_id, license_number, specialty, appointment_duration, appointment_price, created_at, updated_at)
-SELECT uuid_generate_v4(), id, 'MED123456', 'Cardiology', TIME '00:30:00', 30000.00, NOW(), NOW()
+INSERT INTO medics (id, user_id, license_number, specialty, appointment_duration, created_at, updated_at)
+SELECT uuid_generate_v4(), id, 'MED123456', 'Cardiology', TIME '00:30:00', NOW(), NOW()
 FROM users WHERE email = 'albert@example.com';
 
 INSERT INTO patients (id, user_id, coverage_name, coverage_plan, affiliate_number, created_at, updated_at)
@@ -37,12 +37,12 @@ VALUES ('DNI6789012', 'Carlos', 'Santana', '1980-02-20', 'carlos@example.com', '
 INSERT INTO users (id_number, first_name, last_name, date_of_birth, email, mobile, password_hash, locale, created_at, updated_at)
 VALUES ('DNI7890123', 'Lucia', 'Ramos', '1988-07-09', 'lucia@example.com', '+54-11-5555-0006', '$2a$10$hashDeEjemplo', 'es_AR', NOW(), NOW());
 
-INSERT INTO medics (id, user_id, license_number, specialty, appointment_duration, appointment_price, created_at, updated_at)
-SELECT uuid_generate_v4(), id, 'MED654321', 'Cardiology', TIME '00:30:00', 30000.00, NOW(), NOW()
+INSERT INTO medics (id, user_id, license_number, specialty, appointment_duration, created_at, updated_at)
+SELECT uuid_generate_v4(), id, 'MED654321', 'Cardiology', TIME '00:30:00', NOW(), NOW()
 FROM users WHERE email = 'carlos@example.com';
 
-INSERT INTO medics (id, user_id, license_number, specialty, appointment_duration, appointment_price, created_at, updated_at)
-SELECT uuid_generate_v4(), id, 'MED987654', 'Pediatrics', TIME '00:30:00', 30000.00, NOW(), NOW()
+INSERT INTO medics (id, user_id, license_number, specialty, appointment_duration, created_at, updated_at)
+SELECT uuid_generate_v4(), id, 'MED987654', 'Pediatrics', TIME '00:30:00', NOW(), NOW()
 FROM users WHERE email = 'lucia@example.com';
 
 INSERT INTO patients (id, user_id, coverage_name, coverage_plan, affiliate_number, created_at, updated_at)
@@ -163,3 +163,4 @@ JOIN users mu ON m.user_id = mu.id
 JOIN prescriptions newpr ON newpr.patient_id = p.id AND newpr.description <> oldpr.description
 WHERE mu.email = 'albert@example.com' AND pu.email = 'marie@example.com'
 LIMIT 1;
+

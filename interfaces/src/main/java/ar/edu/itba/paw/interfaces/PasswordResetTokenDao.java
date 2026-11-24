@@ -11,4 +11,6 @@ public interface PasswordResetTokenDao {
     Optional<PasswordResetToken> findValidByToken(String token, LocalDateTime now);
     void markUsed(String token, LocalDateTime usedAt);
     void deleteExpired(LocalDateTime now);
+    UUID lastRequestUserIdByEmail(String email);
 }
+

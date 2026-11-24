@@ -21,8 +21,6 @@ public interface ScheduleDao {
     Schedule update(UUID id, DayOfWeek weekday, LocalTime startTime, LocalTime endTime);
     
     void delete(UUID id);
-
-    void removeInterval(UUID id, LocalTime startTime, LocalTime endTime);
     
     void deleteByMedicId(UUID medicId);
 

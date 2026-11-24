@@ -13,19 +13,12 @@
   <version>1.0-SNAPSHOT</version>
   <packaging>war</packaging>
 
-  <properties>
-    <!-- Context path con el que se deploya el WAR (paw2025b-09.war) -->
-    <medlink.spa.basePath>/paw2025b-09</medlink.spa.basePath>
-  </properties>
-
   <name>webapp</name>
   <!-- FIXME change it to the project's website -->
   <url>http://www.example.com</url>
 
   <dependencies>
       <dependency>
-          <!-- spring-web (filtros, DelegatingFilterProxy) llega transitivo; se declara el
-               artifact webmvc porque es el version-managed en el parent. No queda código MVC. -->
           <groupId>org.springframework</groupId>
           <artifactId>spring-webmvc</artifactId>
       </dependency>
@@ -43,7 +36,11 @@
       </dependency>
       <dependency>
           <groupId>javax.servlet</groupId>
-          <artifactId>javax.servlet-api</artifactId>
+          <artifactId>servlet-api</artifactId>
+      </dependency>
+      <dependency>
+          <groupId>javax.servlet</groupId>
+          <artifactId>jstl</artifactId>
       </dependency>
       <dependency>
           <groupId>${project.groupId}</groupId>
@@ -55,7 +52,7 @@
           <groupId>${project.groupId}</groupId>
           <artifactId>services</artifactId>
           <version>${project.version}</version>
-          <scope>runtime</scope>
+          <scope>compile</scope>
       </dependency>
       <dependency>
           <groupId>${project.groupId}</groupId>
@@ -113,98 +110,19 @@
           <groupId>org.springframework.security</groupId>
           <artifactId>spring-security-config</artifactId>
       </dependency>
+      <dependency>
+          <groupId>org.springframework.security</groupId>
+          <artifactId>spring-security-taglibs</artifactId>
+      </dependency>
 
       <dependency>
           <groupId>org.springframework</groupId>
           <artifactId>spring-orm</artifactId>
       </dependency>
-      <dependency>
-          <groupId>org.springframework</groupId>
-          <artifactId>spring-context-support</artifactId>
-      </dependency>
-      <dependency>
-          <groupId>javax.mail</groupId>
-          <artifactId>mail</artifactId>
-      </dependency>
-      <dependency>
-          <groupId>org.thymeleaf</groupId>
-          <artifactId>thymeleaf-spring4</artifactId>
-      </dependency>
-
-      <dependency>
-          <groupId>org.glassfish.jersey.containers</groupId>
-          <artifactId>jersey-container-servlet-core</artifactId>
-      </dependency>
-      <dependency>
-          <groupId>org.glassfish.jersey.ext</groupId>
-          <artifactId>jersey-spring5</artifactId>
-      </dependency>
-      <dependency>
-          <groupId>org.glassfish.jersey.core</groupId>
-          <artifactId>jersey-server</artifactId>
-      </dependency>
-      <dependency>
-          <groupId>org.glassfish.jersey.media</groupId>
-          <artifactId>jersey-media-moxy</artifactId>
-      </dependency>
-      <dependency>
-          <groupId>org.glassfish.jersey.media</groupId>
-          <artifactId>jersey-media-jaxb</artifactId>
-      </dependency>
-      <dependency>
-          <groupId>org.glassfish.jersey.media</groupId>
-          <artifactId>jersey-media-multipart</artifactId>
-      </dependency>
-      <dependency>
-          <groupId>org.glassfish.jersey.ext</groupId>
-          <artifactId>jersey-bean-validation</artifactId>
-      </dependency>
-      <dependency>
-          <groupId>junit</groupId>
-          <artifactId>junit</artifactId>
-          <scope>test</scope>
-      </dependency>
-      <dependency>
-          <groupId>org.mockito</groupId>
-          <artifactId>mockito-core</artifactId>
-          <scope>test</scope>
-      </dependency>
-      <dependency>
-          <groupId>org.springframework</groupId>
-          <artifactId>spring-test</artifactId>
-      </dependency>
   </dependencies>
 
   <build>
     <finalName>webapp</finalName>
-    <plugins>
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-enforcer-plugin</artifactId>
-        <version>3.6.2</version>
-        <executions>
-          <execution>
-            <id>enforce-module-isolation</id>
-            <goals><goal>enforce</goal></goals>
-            <configuration>
-              <rules>
-                <bannedDependencies>
-                  <message>Webapp must compile against contracts and models; implementations belong in runtime.</message>
-                  <excludes>
-                    <exclude>${project.groupId}:services</exclude>
-                    <exclude>${project.groupId}:persistence</exclude>
-                  </excludes>
-                  <includes>
-                    <include>${project.groupId}:services:*:*:runtime</include>
-                    <include>${project.groupId}:persistence:*:*:runtime</include>
-                  </includes>
-                </bannedDependencies>
-              </rules>
-            </configuration>
-          </execution>
-        </executions>
-      </plugin>
-    </plugins>
     <pluginManagement><!-- lock down plugins versions to avoid using Maven defaults (may be moved to parent pom) -->
       <plugins>
           <plugin>
@@ -243,12 +161,6 @@
           <version>3.4.0</version>
             <configuration>
                 <packagingExcludes>**/logback-test.xml</packagingExcludes>
-                <webResources>
-                    <resource>
-                        <!-- SPA exportado a estático (perfil bundle-spa) -->
-                        <directory>../medlink-web/out</directory>
-                    </resource>
-                </webResources>
             </configuration>
         </plugin>
         <plugin>
@@ -262,60 +174,4 @@
       </plugins>
     </pluginManagement>
   </build>
-
-  <profiles>
-    <!-- Empaqueta el SPA (export estático de Next) dentro del WAR. Activo por defecto
-         al hacer package; desactivable con -P !bundle-spa para builds solo-backend. -->
-    <profile>
-      <id>bundle-spa</id>
-      <activation>
-        <activeByDefault>true</activeByDefault>
-      </activation>
-      <build>
-        <plugins>
-          <plugin>
-            <groupId>com.github.eirslett</groupId>
-            <artifactId>frontend-maven-plugin</artifactId>
-            <version>1.15.1</version>
-            <configuration>
-              <workingDirectory>../medlink-web</workingDirectory>
-              <installDirectory>target</installDirectory>
-            </configuration>
-            <executions>
-              <execution>
-                <id>install-node-and-npm</id>
-                <goals><goal>install-node-and-npm</goal></goals>
-                <phase>prepare-package</phase>
-                <configuration>
-                  <nodeVersion>v22.14.0</nodeVersion>
-                </configuration>
-              </execution>
-              <execution>
-                <id>npm-ci</id>
-                <goals><goal>npm</goal></goals>
-                <phase>prepare-package</phase>
-                <configuration>
-                  <!-- install (no ci): medlink-web está montado desde el host; ci borraría node_modules -->
-                  <arguments>install --no-audit --no-fund</arguments>
-                </configuration>
-              </execution>
-              <execution>
-                <id>npm-build-static</id>
-                <goals><goal>npm</goal></goals>
-                <phase>prepare-package</phase>
-                <configuration>
-                  <arguments>run build</arguments>
-                  <environmentVariables>
-                    <MEDLINK_STATIC_EXPORT>1</MEDLINK_STATIC_EXPORT>
-                    <MEDLINK_BASE_PATH>${medlink.spa.basePath}</MEDLINK_BASE_PATH>
-                    <NEXT_PUBLIC_API_BASE_URL>${medlink.spa.basePath}/api</NEXT_PUBLIC_API_BASE_URL>
-                  </environmentVariables>
-                </configuration>
-              </execution>
-            </executions>
-          </plugin>
-        </plugins>
-      </build>
-    </profile>
-  </profiles>
 </project>

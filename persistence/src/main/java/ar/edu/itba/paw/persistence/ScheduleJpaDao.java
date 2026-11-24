@@ -92,39 +92,6 @@ public class ScheduleJpaDao implements ScheduleDao {
     }
 
     @Override
-    public void removeInterval(final UUID id, final LocalTime startTime, final LocalTime endTime) {
-        if (id == null || startTime == null || endTime == null) {
-            throw new IllegalArgumentException("Schedule ID and interval are required");
-        }
-
-        final Schedule schedule = em.find(Schedule.class, id);
-        if (schedule == null) {
-            throw new IllegalArgumentException("Schedule not found with ID: " + id);
-        }
-
-        final LocalTime originalStart = schedule.getStartTime();
-        final LocalTime originalEnd = schedule.getEndTime();
-
-        if (startTime.equals(originalStart) && endTime.equals(originalEnd)) {
-            em.remove(schedule);
-            return;
-        }
-
-        if (startTime.equals(originalStart)) {
-            schedule.setStartTime(endTime);
-            return;
-        }
-
-        if (endTime.equals(originalEnd)) {
-            schedule.setEndTime(startTime);
-            return;
-        }
-
-        schedule.setEndTime(startTime);
-        em.persist(new Schedule(schedule.getMedicId(), schedule.getWeekday(), endTime, originalEnd));
-    }
-
-    @Override
     public void deleteByMedicId(UUID medicId) {
         if (medicId == null) {
             return;

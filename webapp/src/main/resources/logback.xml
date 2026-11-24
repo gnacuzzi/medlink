@@ -22,7 +22,7 @@
     <root level="WARN">
         <appender-ref ref="root-appender" />
     </root>
-    <logger name="ar.edu.itba.paw" level="WARN" additivity="false">
+    <logger name="ar.edu.itba.paw" level="INFO" additivity="false">
         <appender-ref ref="paw-appender"/>
     </logger>
 </configuration>

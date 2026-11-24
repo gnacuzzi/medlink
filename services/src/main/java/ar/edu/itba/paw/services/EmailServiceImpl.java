@@ -39,7 +39,8 @@ public class EmailServiceImpl implements EmailService {
     @Autowired
     private SpringTemplateEngine templateEngine;
 
-    private final ApplicationUrlBuilder applicationUrls;
+    @Value("${app.base.url}")
+    private String baseURL;
 
     @Value("${app.email.from}")
     private String fromEmail;
@@ -48,9 +49,8 @@ public class EmailServiceImpl implements EmailService {
     private final FileService fileService;
 
     @Autowired
-    public EmailServiceImpl(final FileService fileService, final ApplicationUrlBuilder applicationUrls) {
+    public EmailServiceImpl(final FileService fileService) {
         this.fileService = fileService;
-        this.applicationUrls = applicationUrls;
     }
 
     @Async
@@ -76,7 +76,7 @@ public class EmailServiceImpl implements EmailService {
             examVm.put("patientNote", null);
             examVm.put("status", null);
             // Optional deeplink to the exam in the app (relative URL)
-            examVm.put("actionUrl", applicationUrls.examDetail(exam.getId()));
+            examVm.put("actionUrl", baseURL + "/exams/" + exam.getId());
             LocalDateTime updatedAt = exam.getUpdatedAt();
             if (updatedAt != null) {
                 LocalDateTime adjustedTime = updatedAt.minusHours(3);
@@ -85,7 +85,6 @@ public class EmailServiceImpl implements EmailService {
             }
 
             Context ctx = new Context(locale);
-            ctx.setVariable("appUrl", applicationUrls.applicationHome());
             ctx.setVariable("exam", examVm);
 
             LOGGER.info("Processing exam uploaded email template for patient: {} {}, medic: {} {}",
@@ -117,7 +116,7 @@ public class EmailServiceImpl implements EmailService {
         examVm.put("requestingDoctor", medicVm);
         examVm.put("examId", exam.getId());
         // Optional deeplink to the exam in the app (relative URL)
-        examVm.put("actionUrl", applicationUrls.examUpload(exam.getId()));
+        examVm.put("actionUrl", baseURL + "/exams/upload-result/" + exam.getId());
         LocalDateTime createdAt = exam.getCreatedAt();
         if (createdAt != null) {
             // Adjust for Argentina timezone (GMT-3) - subtract 3 hours
@@ -127,7 +126,7 @@ public class EmailServiceImpl implements EmailService {
         }
 
         Context ctx = new Context(locale);
-        ctx.setVariable("appUrl", applicationUrls.applicationHome());
+        ctx.setVariable("appUrl", baseURL);
         ctx.setVariable("exam", examVm);
 
         String html = templateEngine.process("mail/examRequestEmailTemplate", ctx);
@@ -182,7 +181,7 @@ public class EmailServiceImpl implements EmailService {
         examVm.put("examId", exam.getId());
         examVm.put("observations", exam.getResultResponse());
         // Optional deeplink to the exam in the app (relative URL)
-        examVm.put("actionUrl", applicationUrls.examDetail(exam.getId()));
+        examVm.put("actionUrl", baseURL + "/exams/" + exam.getId());
         LocalDateTime updatedAt = exam.getUpdatedAt();
         if (updatedAt != null) {
             // Adjust for Argentina timezone (GMT-3) - subtract 3 hours
@@ -192,7 +191,7 @@ public class EmailServiceImpl implements EmailService {
         }
 
         Context ctx = new Context(locale);
-        ctx.setVariable("appUrl", applicationUrls.applicationHome());
+        ctx.setVariable("appUrl", baseURL);
         ctx.setVariable("exam", examVm);
 
         LOGGER.info("Processing exam comment email template with observations for exam ID: {}", exam.getId());
@@ -258,7 +257,7 @@ public class EmailServiceImpl implements EmailService {
 
         Context ctx = new Context(locale);
         ctx.setVariable("resetUrl", resetUrl);
-        ctx.setVariable("appUrl", applicationUrls.applicationHome());
+        ctx.setVariable("appUrl", baseURL);
 
         LOGGER.info("Processing password reset email template for: {}", toEmail);
         String html = templateEngine.process("mail/passwordResetEmailTemplate", ctx);
@@ -303,10 +302,10 @@ public class EmailServiceImpl implements EmailService {
         appointmentVm.put("reason", appointment.getReason());
         appointmentVm.put("duration", appointment.getDuration());
         
-        appointmentVm.put("actionUrl", applicationUrls.appointmentDetail(appointment.getId()));
+        appointmentVm.put("actionUrl", baseURL + "/appointments/" + appointment.getId());
 
         Context ctx = new Context(locale);
-        ctx.setVariable("appUrl", applicationUrls.applicationHome());
+        ctx.setVariable("appUrl", baseURL);
         ctx.setVariable("appointment", appointmentVm);
 
         LOGGER.info("Processing appointment created email template for appointment ID: {}", appointment.getId());
@@ -357,10 +356,10 @@ public class EmailServiceImpl implements EmailService {
         appointmentVm.put("duration", appointment.getDuration());
         
         // Add action URL to view appointment details
-        appointmentVm.put("actionUrl", applicationUrls.appointmentDetail(appointment.getId()));
+        appointmentVm.put("actionUrl", baseURL + "/appointments/" + appointment.getId());
 
         Context ctx = new Context(locale);
-        ctx.setVariable("appUrl", applicationUrls.applicationHome());
+        ctx.setVariable("appUrl", baseURL);
         ctx.setVariable("appointment", appointmentVm);
 
         LOGGER.info("Processing appointment created email template for medic - appointment ID: {}", appointment.getId());
@@ -382,7 +381,7 @@ public class EmailServiceImpl implements EmailService {
         String subject = messageSource.getMessage("email.welcome.patient.title", null, locale);
         
         Context ctx = new Context(locale);
-        ctx.setVariable("appUrl", applicationUrls.applicationHome());
+        ctx.setVariable("appUrl", baseURL);
         
         String html = templateEngine.process("mail/welcomePatientEmailTemplate", ctx);
         sendHtmlEmail(to, subject, html);
@@ -398,7 +397,7 @@ public class EmailServiceImpl implements EmailService {
         String subject = messageSource.getMessage("email.welcome.medic.title", null, locale);
         
         Context ctx = new Context(locale);
-        ctx.setVariable("appUrl", applicationUrls.applicationHome());
+        ctx.setVariable("appUrl", baseURL);
         
         String html = templateEngine.process("mail/welcomeMedicEmailTemplate", ctx);
         sendHtmlEmail(to, subject, html);
@@ -425,7 +424,7 @@ public class EmailServiceImpl implements EmailService {
         medicVm.put("lastName", prescription.getMedic().getLastName());
         prescriptionVm.put("requestingDoctor", medicVm);
         prescriptionVm.put("prescriptionId", prescription.getId());
-        prescriptionVm.put("actionUrl", applicationUrls.prescriptionDetail(prescription.getId()));
+        prescriptionVm.put("actionUrl", baseURL + "/prescription/" + prescription.getId());
         LocalDateTime createdAt = prescription.getCreatedAt();
         if (createdAt != null) {
             LocalDateTime adjustedTime = createdAt.minusHours(3);
@@ -434,7 +433,7 @@ public class EmailServiceImpl implements EmailService {
         }
 
         Context ctx = new Context(locale);
-        ctx.setVariable("appUrl", applicationUrls.applicationHome());
+        ctx.setVariable("appUrl", baseURL);
         ctx.setVariable("prescription", prescriptionVm);
 
         String html = templateEngine.process("mail/prescriptionRequestEmailTemplate", ctx);
