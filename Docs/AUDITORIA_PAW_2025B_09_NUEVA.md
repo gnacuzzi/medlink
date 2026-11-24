@@ -112,6 +112,8 @@ En la misma suite, los tests de creación exitosa comprueban que se guarda un so
 
 Los tests de disponibilidad comprueban las franjas exactas de dos días, la exclusión del turno ocupado en su fecha y el error para un rango de 31 días. `AppointmentServiceImplTest` quedó sin verificaciones de interacciones y volvieron a pasar los 441 tests. El conteo de consultas queda pendiente de una prueba de integración si se define como garantía de rendimiento.
 
+`ScheduleServiceImplTest` comprueba el estado de los horarios tras el borrado, el recorte y la división de bloques. También comprueba que se conserven los horarios si falla la autorización, si la franja es inválida o si hay un solapamiento. La suite quedó sin verificaciones de interacciones y aprobó sus 41 tests. `mvn -pl services -am test` aprobó 443 tests Java en total.
+
 ### P1 — Remodelar password reset como recursos REST explícitos
 
 `PasswordResetResource` expone dos operaciones distintas sobre `PATCH /api/users` y las selecciona exclusivamente mediante `Content-Type`: una solicita el email y otra consume el token, cambia la contraseña y emite una sesión. Esto no modifica una representación identificada de un usuario y convierte el media type en selector de casos de uso inconexos.
