@@ -2,6 +2,7 @@ package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.PatientDao;
 import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.PatientStats;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.persistence.config.TestConfig;
@@ -14,7 +15,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
-import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.EntityManager;
@@ -28,6 +28,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertFalse;
+import static ar.edu.itba.paw.persistence.TestUtils.countStatements;
 
 @RunWith(SpringJUnit4ClassRunner.class)
 @ContextConfiguration(classes = {TestConfig.class})
@@ -128,42 +129,16 @@ public class PatientJpaDaoTest {
 
         //3. Postcondiciones
         assertNotNull(patient);
-        assertEquals(4, JdbcTestUtils.countRowsInTable(jdbcTemplate, "patients"));
-        int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "patients", "id = '" + patient.getId().toString() + "'");
-        assertEquals(1, createdCount);
+        TestUtils.assertRowCount(jdbcTemplate, 4, "patients");
+        TestUtils.assertRowCount(jdbcTemplate, 1, "patients", "id = ?", patient.getId());
         assertEquals(user.getId(), patient.getUser().getId());
         assertEquals("AFF999999", patient.getAffiliateNumber());
         assertEquals(COVERAGE_NAME, patient.getCoverageName());
         assertEquals(COVERAGE_PLAN, patient.getCoveragePlan());
-        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
-            "SELECT user_id, affiliate_number, coverage_name, coverage_plan FROM patients WHERE id = ?",
-            patient.getId().toString()
-        );
-        assertNotNull(dbRow);
-        assertEquals(patient.getUser().getId(), dbRow.get("user_id"));
-        assertEquals("AFF999999", dbRow.get("affiliate_number"));
-        assertEquals(COVERAGE_NAME, dbRow.get("coverage_name"));
-        assertEquals(COVERAGE_PLAN, dbRow.get("coverage_plan"));
-    }
 
-    @Rollback
-    @Test
-    public void testDelete(){
-        // 1. Precondiciones
-        UUID patientId = getPatientId1();
-        jdbcTemplate.update("DELETE FROM appointments WHERE patient_id = ?", patientId);
-        jdbcTemplate.update("DELETE FROM exams WHERE patient_id = ?", patientId);
-        jdbcTemplate.update("DELETE FROM request_prescriptions WHERE patient_id = ?", patientId);
-        jdbcTemplate.update("DELETE FROM prescriptions WHERE patient_id = ?", patientId);
-
-        // 2. Ejercitar la class under test
-        patientDao.delete(patientId);
-        em.flush();
-
-        //3. Postcondiciones
-        assertEquals(2, JdbcTestUtils.countRowsInTable(jdbcTemplate, "patients"));
-        int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "patients", "id = '" + patientId.toString() + "'");
-        assertEquals(0, deletedCount);
+        TestUtils.assertRowCount(jdbcTemplate, 1, "patients",
+                "id = ? AND user_id = ? AND affiliate_number = ? AND coverage_name = ? AND coverage_plan = ?",
+                patient.getId(), patient.getUser().getId(), "AFF999999", COVERAGE_NAME, COVERAGE_PLAN);
     }
 
     @Rollback
@@ -172,7 +147,7 @@ public class PatientJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.findAll(null, AFFILIATE_NUMBER, null, null).stream().findFirst().orElse(null);
+        Patient patient = patientDao.findByAffiliateNumber(AFFILIATE_NUMBER).orElse(null);
 
         //3. Postcondiciones
         assertNotNull(patient);
@@ -185,7 +160,7 @@ public class PatientJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.findAll(null, AFFILIATE_NUMBER+INVALID_SUFFIX, null, null).stream().findFirst().orElse(null);
+        Patient patient = patientDao.findByAffiliateNumber(AFFILIATE_NUMBER + INVALID_SUFFIX).orElse(null);
 
         //3. Postcondiciones
         Assert.assertNull(patient);
@@ -197,7 +172,7 @@ public class PatientJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.findAll(null, null, ID_NUMBER, null).stream().findFirst().orElse(null);
+        Patient patient = patientDao.findAll(null, null, null, ID_NUMBER, null, 1, 10).getItems().stream().findFirst().orElse(null);
 
         //3. Postcondiciones
         assertNotNull(patient);
@@ -210,7 +185,7 @@ public class PatientJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.findAll(null, null, ID_NUMBER+INVALID_SUFFIX, null).stream().findFirst().orElse(null);
+        Patient patient = patientDao.findAll(null, null, null, ID_NUMBER + INVALID_SUFFIX, null, 1, 10).getItems().stream().findFirst().orElse(null);
 
         //3. Postcondiciones
         Assert.assertNull(patient);
@@ -222,7 +197,7 @@ public class PatientJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.findAll(null, null, null, COVERAGE_NAME).stream().findFirst().orElse(null);
+        Patient patient = patientDao.findAll(null, null, null, null, COVERAGE_NAME, 1, 10).getItems().stream().findFirst().orElse(null);
 
         //3. Postcondiciones
         assertNotNull(patient);
@@ -235,7 +210,7 @@ public class PatientJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        Patient patient = patientDao.findAll(null, null, null, COVERAGE_NAME+INVALID_SUFFIX).stream().findFirst().orElse(null);
+        Patient patient = patientDao.findAll(null, null, null, null, COVERAGE_NAME + INVALID_SUFFIX, 1, 10).getItems().stream().findFirst().orElse(null);
 
         //3. Postcondiciones
         Assert.assertNull(patient);
@@ -346,20 +321,10 @@ public class PatientJpaDaoTest {
         assertEquals(NEW_COVERAGE_NAME, updatedPatient.getCoverageName());
         assertEquals(NEW_COVERAGE_PLAN, updatedPatient.getCoveragePlan());
         assertEquals(NEW_AFFILIATE_NUMBER, updatedPatient.getAffiliateNumber());
-        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
-            "SELECT coverage_name, coverage_plan, affiliate_number FROM patients WHERE id = ?",
-            patient.getId().toString()
-        );
-        assertNotNull(dbRow);
-        assertEquals(NEW_COVERAGE_NAME, dbRow.get("coverage_name"));
-        assertEquals(NEW_COVERAGE_PLAN, dbRow.get("coverage_plan"));
-        assertEquals(NEW_AFFILIATE_NUMBER, dbRow.get("affiliate_number"));
-        int updatedCount = JdbcTestUtils.countRowsInTableWhere(
-            jdbcTemplate,
-            "patients",
-            "id = '" + patient.getId().toString() + "' AND coverage_name = '" + NEW_COVERAGE_NAME.replace("'", "''") + "' AND coverage_plan = '" + NEW_COVERAGE_PLAN.replace("'", "''") + "' AND affiliate_number = '" + NEW_AFFILIATE_NUMBER.replace("'", "''") + "'"
-        );
-        assertEquals(1, updatedCount);
+
+        TestUtils.assertRowCount(jdbcTemplate, 1, "patients",
+                "id = ? AND coverage_name = ? AND coverage_plan = ? AND affiliate_number = ?",
+                patient.getId(), NEW_COVERAGE_NAME, NEW_COVERAGE_PLAN, NEW_AFFILIATE_NUMBER);
     }
 
     @Rollback
@@ -370,7 +335,7 @@ public class PatientJpaDaoTest {
         UUID patientId1 = getPatientId1();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Patient> result = patientDao.findAllPaginated(userId1, "AFF123456", "DNI2345678", "HealthPlus", 1, 10);
+        PaginatedResult<Patient> result = patientDao.findAll(userId1, null, "AFF123456", "DNI2345678", "HealthPlus", 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(result);
@@ -387,7 +352,7 @@ public class PatientJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Patient> page1 = patientDao.findAllPaginated(null, null, null, null, 1, 2);
+        PaginatedResult<Patient> page1 = patientDao.findAll(null, null, null, null, null, 1, 2);
 
         // 3. Postcondiciones
         assertNotNull(page1);
@@ -403,7 +368,7 @@ public class PatientJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Patient> page2 = patientDao.findAllPaginated(null, null, null, null, 2, 2);
+        PaginatedResult<Patient> page2 = patientDao.findAll(null, null, null, null, null, 2, 2);
 
         // 3. Postcondiciones
         assertNotNull(page2);
@@ -419,7 +384,7 @@ public class PatientJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Patient> page1 = patientDao.findAllPaginated(null, null, null, "HealthPlus", 1, 1);
+        PaginatedResult<Patient> page1 = patientDao.findAll(null, null, null, null, "HealthPlus", 1, 1);
 
         // 3. Postcondiciones
         assertNotNull(page1);
@@ -436,7 +401,7 @@ public class PatientJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Patient> page2 = patientDao.findAllPaginated(null, null, null, "HealthPlus", 2, 1);
+        PaginatedResult<Patient> page2 = patientDao.findAll(null, null, null, null, "HealthPlus", 2, 1);
 
         // 3. Postcondiciones
         assertNotNull(page2);
@@ -448,4 +413,77 @@ public class PatientJpaDaoTest {
     }
 
 
+    @Rollback
+    @Test
+    public void testGetStats() {
+        // 1. Precondiciones
+        UUID patientId = getPatientId1();
+
+        // 2. Ejercitar la clase bajo prueba
+        Optional<PatientStats> result = patientDao.getStats(patientId);
+
+        // 3. Postcondiciones
+        assertTrue(result.isPresent());
+        PatientStats stats = result.get();
+        assertEquals(jdbcTemplate.queryForObject(
+                "SELECT COUNT(DISTINCT medic_id) FROM appointments WHERE patient_id = ?", Long.class, patientId.toString()).longValue(),
+                stats.getUniqueMedicsCount());
+        assertEquals(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM appointments WHERE patient_id = ? AND appointment_at > CURRENT_TIMESTAMP", Long.class, patientId.toString()).longValue(),
+                stats.getUpcomingAppointmentsCount());
+        assertEquals(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM exams WHERE patient_id = ? AND result_response IS NULL", Long.class, patientId.toString()).longValue(),
+                stats.getPendingExamsCount());
+        assertEquals(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM prescriptions WHERE patient_id = ? AND is_bought = FALSE", Long.class, patientId.toString()).longValue(),
+                stats.getActivePrescriptionsCount());
+    }
+
+    @Rollback
+    @Test
+    public void testGetStatsMissingPatient() {
+        // 1. Precondiciones
+        UUID missingId = UUID.randomUUID();
+
+        // 2. Ejercitar la clase bajo prueba
+        Optional<PatientStats> result = patientDao.getStats(missingId);
+
+        // 3. Postcondiciones
+        assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testFindAllLoadsUserNamesInBoundedQueries() {
+        long singleItemQueries = countStatements(em, () -> patientDao.findAll(null, null, null, null, null, 1, 1).getItems()
+                .stream().map(p -> p.getFirstName() + " " + p.getLastName()).toList());
+        long fullPageQueries = countStatements(em, () -> patientDao.findAll(null, null, null, null, null, 1, 10).getItems()
+                .stream().map(p -> p.getFirstName() + " " + p.getLastName()).toList());
+
+        assertTrue(patientDao.findAll(null, null, null, null, null, 1, 10).getItems().size() > 1);
+        assertEquals(singleItemQueries, fullPageQueries);
+    }
+
+    @Test
+    public void testFindAllFiltersByFullNameIgnoringCase() {
+        PaginatedResult<Patient> result = patientDao.findAll(null, "mARIE cur", null, null, null, 1, 10);
+
+        assertEquals(1, result.getItems().size());
+        assertEquals("Marie", result.getItems().get(0).getFirstName());
+    }
+
+    @Test
+    public void testFindAllFiltersByPartialLastName() {
+        PaginatedResult<Patient> result = patientDao.findAll(null, "gome", null, null, null, 1, 10);
+
+        assertEquals(1, result.getItems().size());
+        assertEquals("Luis", result.getItems().get(0).getFirstName());
+    }
+
+    @Test
+    public void testFindAllWithUnknownNameReturnsEmptyPage() {
+        PaginatedResult<Patient> result = patientDao.findAll(null, "nobody", null, null, null, 1, 10);
+
+        assertEquals(0, result.getTotalItems());
+        assertTrue(result.getItems().isEmpty());
+    }
 }

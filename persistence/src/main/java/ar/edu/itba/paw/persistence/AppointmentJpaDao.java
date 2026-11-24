@@ -72,9 +72,13 @@ public class AppointmentJpaDao implements AppointmentDao {
             return new PaginatedResult<>(Collections.emptyList(), 0, safeSize, safePage, 0);
         }
         int totalPages = (int) Math.ceil((double) totalItems / safeSize);
+        if (safePage > totalPages) {
+            return new PaginatedResult<>(Collections.emptyList(), totalItems, safeSize, safePage, totalPages);
+        }
 
         String orderDir = isDescending ? "DESC" : "ASC";
-        String idSql = "SELECT CAST(a.id AS VARCHAR(36)) AS id FROM appointments a" + where + " ORDER BY a.appointment_at " + orderDir;
+        String idSql = "SELECT CAST(a.id AS VARCHAR(36)) AS id FROM appointments a" + where +
+                " ORDER BY a.appointment_at " + orderDir + ", a.id " + orderDir;
 
         Query idQuery = em.createNativeQuery(idSql);
         applyParameters(idQuery, params);
@@ -91,19 +95,32 @@ public class AppointmentJpaDao implements AppointmentDao {
 
         TypedQuery<Appointment> dataQuery = em.createQuery(
                 "SELECT a FROM Appointment a " +
-                        "WHERE a.id IN :ids " +
-                        "ORDER BY a.appointmentAt " + orderDir,
+                        "JOIN FETCH a.medic m " +
+                        "JOIN FETCH m.user " +
+                        "JOIN FETCH a.patient p " +
+                        "JOIN FETCH p.user " +
+                        "WHERE a.id IN :ids",
                 Appointment.class
         );
         dataQuery.setParameter("ids", ids);
-        List<Appointment> appointments = dataQuery.getResultList();
+        List<Appointment> fetched = dataQuery.getResultList();
+
+        Map<UUID, Appointment> byId = fetched.stream()
+                .collect(java.util.stream.Collectors.toMap(Appointment::getId, a -> a));
+        List<Appointment> appointments = new ArrayList<>(ids.size());
+        for (UUID id : ids) {
+            Appointment appointment = byId.get(id);
+            if (appointment != null) {
+                appointments.add(appointment);
+            }
+        }
 
         return new PaginatedResult<>(appointments, totalItems, safeSize, safePage, totalPages);
 
     }
 
     @Override
-    public List<Appointment> findAll(
+    public List<Appointment> findInRange(
             UUID medicId,
             UUID patientId,
             LocalDateTime startDate,
@@ -167,24 +184,6 @@ public class AppointmentJpaDao implements AppointmentDao {
     }
 
     @Override
-    public Appointment update(UUID id, UUID medicId, UUID patientId, LocalDateTime appointmentAt, String reason) {
-        if (id == null) {
-            throw new IllegalArgumentException("Appointment ID cannot be null");
-        }
-        Appointment appointment = em.find(Appointment.class, id);
-        if (appointment == null) {
-            throw new IllegalArgumentException("Appointment not found with ID: " + id);
-        }
-        Medic medic = em.getReference(Medic.class, medicId);
-        Patient patient = em.getReference(Patient.class, patientId);
-        appointment.setMedic(medic);
-        appointment.setPatient(patient);
-        appointment.setAppointmentAt(appointmentAt);
-        appointment.setReason(reason);
-        return em.merge(appointment);
-    }
-
-    @Override
     public void delete(UUID id) {
         if (id == null) {
             return;
@@ -211,7 +210,6 @@ public class AppointmentJpaDao implements AppointmentDao {
         TypedQuery<Long> query = em.createQuery(jpql.toString(), Long.class);
         query.setParameter("medicId", medicId);
         query.setParameter("appointmentAt", appointmentAt);
-
         if (excludeAppointmentId != null) {
             query.setParameter("excludeAppointmentId", excludeAppointmentId);
         }
@@ -257,6 +255,9 @@ public class AppointmentJpaDao implements AppointmentDao {
         }
 
         int totalPages = (int) Math.ceil((double) totalItems / safeSize);
+        if (safePage > totalPages) {
+            return new PaginatedResult<>(Collections.emptyList(), totalItems, safeSize, safePage, totalPages);
+        }
 
         String idSql = "SELECT CAST(m.id AS VARCHAR(36)) AS id " +
                 "FROM appointments a " +
@@ -264,7 +265,7 @@ public class AppointmentJpaDao implements AppointmentDao {
                 "INNER JOIN users mu ON m.user_id = mu.id " +
                 where +
                 " GROUP BY m.id, mu.last_name, mu.first_name " +
-                " ORDER BY mu.last_name ASC, mu.first_name ASC";
+                " ORDER BY mu.last_name ASC, mu.first_name ASC, m.id ASC";
 
         Query idQuery = em.createNativeQuery(idSql);
         applyParameters(idQuery, params);
@@ -280,12 +281,21 @@ public class AppointmentJpaDao implements AppointmentDao {
         }
 
         TypedQuery<Medic> dataQuery = em.createQuery(
-                "SELECT m FROM Medic m WHERE m.id IN :ids ORDER BY m.name ASC",
+                "SELECT m FROM Medic m JOIN FETCH m.user WHERE m.id IN :ids",
                 Medic.class
         );
         dataQuery.setParameter("ids", ids);
 
-        List<Medic> medics = dataQuery.getResultList();
+        List<Medic> fetched = dataQuery.getResultList();
+        Map<UUID, Medic> byId = fetched.stream()
+                .collect(java.util.stream.Collectors.toMap(Medic::getId, m -> m));
+        List<Medic> medics = new ArrayList<>(ids.size());
+        for (UUID id : ids) {
+            Medic medic = byId.get(id);
+            if (medic != null) {
+                medics.add(medic);
+            }
+        }
 
         return new PaginatedResult<>(medics, totalItems, safeSize, safePage, totalPages);
     }
@@ -294,6 +304,7 @@ public class AppointmentJpaDao implements AppointmentDao {
     @Override
     public PaginatedResult<Patient> findPatientsByMedic(
             UUID medicId,
+            String name,
             String affiliateNumber,
             String idNumber,
             String coverageName,
@@ -309,6 +320,10 @@ public class AppointmentJpaDao implements AppointmentDao {
         Map<String, Object> params = new HashMap<>();
         params.put("medicId", medicId);
 
+        if (name != null && !name.trim().isEmpty()) {
+            where.append(" AND LOWER(pu.first_name || ' ' || pu.last_name) LIKE LOWER(:name) ESCAPE '\\'");
+            params.put("name", SqlLikeUtils.escapeLikePattern(name));
+        }
         if (affiliateNumber != null && !affiliateNumber.trim().isEmpty()) {
             where.append(" AND LOWER(p.affiliate_number) LIKE LOWER(:affiliateNumber) ESCAPE '\\'");
             params.put("affiliateNumber", SqlLikeUtils.escapeLikePattern(affiliateNumber));
@@ -344,6 +359,9 @@ public class AppointmentJpaDao implements AppointmentDao {
             return new PaginatedResult<>(Collections.emptyList(), 0, safeSize, safePage, 0);
         }
         int totalPages = (int) Math.ceil((double) totalItems / safeSize);
+        if (safePage > totalPages) {
+            return new PaginatedResult<>(Collections.emptyList(), totalItems, safeSize, safePage, totalPages);
+        }
 
         String idSql =
                 "SELECT CAST(p.id AS VARCHAR(36)) AS id " +
@@ -352,7 +370,7 @@ public class AppointmentJpaDao implements AppointmentDao {
                         "INNER JOIN users pu ON p.user_id = pu.id " +
                         where +
                         " GROUP BY p.id, pu.last_name, pu.first_name " +
-                        " ORDER BY pu.last_name ASC, pu.first_name ASC";
+                        " ORDER BY pu.last_name ASC, pu.first_name ASC, p.id ASC";
 
         Query idQuery = em.createNativeQuery(idSql);
         applyParameters(idQuery, params);
@@ -370,12 +388,21 @@ public class AppointmentJpaDao implements AppointmentDao {
         TypedQuery<Patient> dataQuery = em.createQuery(
                 "SELECT p FROM Patient p " +
                         "JOIN FETCH p.user " +
-                        "WHERE p.id IN :ids " +
-                        "ORDER BY p.user.lastName ASC, p.user.firstName ASC",
+                        "WHERE p.id IN :ids",
                 Patient.class
         );
         dataQuery.setParameter("ids", ids);
-        List<Patient> patients = dataQuery.getResultList();
+        List<Patient> fetched = dataQuery.getResultList();
+
+        Map<UUID, Patient> byId = fetched.stream()
+                .collect(java.util.stream.Collectors.toMap(Patient::getId, p -> p));
+        List<Patient> patients = new ArrayList<>(ids.size());
+        for (UUID id : ids) {
+            Patient patient = byId.get(id);
+            if (patient != null) {
+                patients.add(patient);
+            }
+        }
 
         return new PaginatedResult<>(patients, totalItems, safeSize, safePage, totalPages);
     }

@@ -10,7 +10,7 @@
       <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
       <maven.compiler.release>21</maven.compiler.release>
       <org.springframework.version>5.3.33</org.springframework.version>
-      <servlet-api.version>2.5</servlet-api.version>
+      <servlet-api.version>3.1.0</servlet-api.version>
       <jstl.version>1.2</jstl.version>
       <org.postgresql.version>42.2.5</org.postgresql.version>
       <jetty.version>9.4.57.v20241219</jetty.version>
@@ -23,6 +23,7 @@
       <mockito.version>2.25.1</mockito.version>
       <org.hsqldb.version>2.5.1</org.hsqldb.version>
       <junit.version>4.13.2</junit.version>
+      <jacoco.version>0.8.13</jacoco.version>
       <org.slf4j.version>1.7.5</org.slf4j.version>
       <logback.version>1.1.2</logback.version>
       <logback-ext-spring.version>0.1.1</logback-ext-spring.version>
@@ -30,6 +31,8 @@
 
       <org.hibernate.version>5.6.15.Final</org.hibernate.version>
       <org.hibernate.jpa.version>1.0.0.Final</org.hibernate.jpa.version>
+
+      <jersey.version>2.43</jersey.version>
   </properties>
 
   <dependencyManagement>
@@ -46,7 +49,7 @@
         </dependency>
         <dependency>
             <groupId>javax.servlet</groupId>
-            <artifactId>servlet-api</artifactId>
+            <artifactId>javax.servlet-api</artifactId>
             <version>${servlet-api.version}</version>
             <scope>provided</scope>
         </dependency>
@@ -201,6 +204,50 @@
             <artifactId>hibernate-jpa-2.1-api</artifactId>
             <version>${org.hibernate.jpa.version}</version>
         </dependency>
+
+        <!-- JERSEY -->
+        <dependency>
+            <groupId>org.glassfish.jersey.containers</groupId>
+            <artifactId>jersey-container-servlet-core</artifactId>
+            <version>${jersey.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.glassfish.jersey.ext</groupId>
+            <artifactId>jersey-spring5</artifactId>
+            <version>${jersey.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.glassfish.jersey.core</groupId>
+            <artifactId>jersey-server</artifactId>
+            <version>${jersey.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>javax.validation</groupId>
+                    <artifactId>validation-api</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <!-- JERSEY JSON -->
+        <dependency>
+            <groupId>org.glassfish.jersey.media</groupId>
+            <artifactId>jersey-media-moxy</artifactId>
+            <version>${jersey.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.glassfish.jersey.media</groupId>
+            <artifactId>jersey-media-jaxb</artifactId>
+            <version>${jersey.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.glassfish.jersey.media</groupId>
+            <artifactId>jersey-media-multipart</artifactId>
+            <version>${jersey.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.glassfish.jersey.ext</groupId>
+            <artifactId>jersey-bean-validation</artifactId>
+            <version>${jersey.version}</version>
+        </dependency>
     </dependencies>
   </dependencyManagement>
 
@@ -214,6 +261,25 @@
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco.version}</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.eclipse.jetty</groupId>
                 <artifactId>jetty-maven-plugin</artifactId>

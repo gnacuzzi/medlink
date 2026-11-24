@@ -1,8 +1,12 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.interfaces.CreateSchedulesCommand;
+import ar.edu.itba.paw.interfaces.MedicDao;
 import ar.edu.itba.paw.interfaces.ScheduleDao;
 import ar.edu.itba.paw.interfaces.ScheduleService;
+import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Schedule;
+import ar.edu.itba.paw.model.exceptions.ForbiddenOperationException;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.model.exceptions.ScheduleConflictException;
 import ar.edu.itba.paw.model.exceptions.ScheduleNotFoundException;
@@ -13,21 +17,29 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
+import java.time.Duration;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 @Service
 public class ScheduleServiceImpl implements ScheduleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ScheduleServiceImpl.class);
+    private static final Duration MINIMUM_SCHEDULE_DURATION = Duration.ofMinutes(30);
 
     private final ScheduleDao scheduleDao;
+    private final MedicDao medicDao;
 
     @Autowired
-    public ScheduleServiceImpl(final ScheduleDao scheduleDao) {
+    public ScheduleServiceImpl(final ScheduleDao scheduleDao, final MedicDao medicDao) {
         this.scheduleDao = scheduleDao;
+        this.medicDao = medicDao;
     }
 
     @Transactional
@@ -81,27 +93,18 @@ public class ScheduleServiceImpl implements ScheduleService {
 
     @Transactional
     @Override
-    public Schedule createSchedule(UUID medicId, DayOfWeek weekday, LocalTime startTime, LocalTime endTime) {
-        LOGGER.info("Creating schedule for medic: {} on {} from {} to {}", medicId, weekday, startTime, endTime);
-        validateScheduleParameters(medicId, weekday, startTime, endTime);
-
-        validateTimeLogic(startTime, endTime);
-
-        if (scheduleDao.hasTimeConflict(medicId, weekday, startTime, endTime, null)) {
-            LOGGER.warn("Schedule conflict detected for medic: {} on {} from {} to {}", medicId, weekday, startTime,
-                    endTime);
-            throw new ScheduleConflictException("Schedule conflicts with existing schedule for " + weekday);
+    public List<Schedule> createSchedules(final CreateSchedulesCommand command, final String actorUsername) {
+        if (command == null) {
+            throw new InvalidParameterException("Schedule data cannot be null");
+        }
+        if (actorUsername == null || actorUsername.trim().isEmpty()) {
+            throw new ForbiddenOperationException();
         }
 
-        Schedule createdSchedule = scheduleDao.create(medicId, weekday, startTime, endTime);
-        LOGGER.info("Successfully created schedule with ID: {} for medic: {}", createdSchedule.getId(), medicId);
-        return createdSchedule;
-    }
-
-    @Transactional
-    @Override
-    public List<Schedule> createSchedules(UUID medicId, List<DayOfWeek> weekdays, LocalTime startTime,
-            LocalTime endTime) {
+        final UUID medicId = command.getMedicId();
+        final List<DayOfWeek> weekdays = command.getWeekdays();
+        final LocalTime startTime = command.getStartTime();
+        final LocalTime endTime = command.getEndTime();
         LOGGER.info("Creating {} schedules for medic: {} from {} to {}", weekdays != null ? weekdays.size() : 0,
                 medicId, startTime, endTime);
 
@@ -127,6 +130,12 @@ public class ScheduleServiceImpl implements ScheduleService {
 
         validateTimeLogic(startTime, endTime);
 
+        final Medic actor = medicDao.findByEmail(actorUsername)
+                .orElseThrow(ForbiddenOperationException::new);
+        if (!actor.getId().equals(medicId)) {
+            throw new ForbiddenOperationException("A medic cannot create schedules for another medic");
+        }
+
         // Check for conflicts with existing schedules
         for (DayOfWeek weekday : weekdays) {
             if (scheduleDao.hasTimeConflict(medicId, weekday, startTime, endTime, null)) {
@@ -139,14 +148,75 @@ public class ScheduleServiceImpl implements ScheduleService {
         // Create all schedules in a single transaction
         List<Schedule> createdSchedules = new java.util.ArrayList<>();
         for (DayOfWeek weekday : weekdays) {
-            Schedule createdSchedule = scheduleDao.create(medicId, weekday, startTime, endTime);
+            Schedule createdSchedule = createMergingAdjacent(medicId, weekday, startTime, endTime);
             createdSchedules.add(createdSchedule);
             LOGGER.info("Created schedule with ID: {} for medic: {} on {} from {} to {}",
-                    createdSchedule.getId(), medicId, weekday, startTime, endTime);
+                    createdSchedule.getId(), medicId, weekday,
+                    createdSchedule.getStartTime(), createdSchedule.getEndTime());
         }
 
         LOGGER.info("Successfully created {} schedules for medic: {}", createdSchedules.size(), medicId);
         return createdSchedules;
+    }
+
+    private Schedule createMergingAdjacent(final UUID medicId,
+                                           final DayOfWeek weekday,
+                                           final LocalTime startTime,
+                                           final LocalTime endTime) {
+        final List<Schedule> daySchedules = new ArrayList<>(scheduleDao.findByMedicIdAndWeekday(medicId, weekday));
+        final List<Schedule> adjacentSchedules = new ArrayList<>();
+        LocalTime mergedStart = startTime;
+        LocalTime mergedEnd = endTime;
+
+        Optional<Schedule> previous = takeScheduleEndingAt(daySchedules, mergedStart);
+        while (previous.isPresent()) {
+            adjacentSchedules.add(previous.get());
+            mergedStart = previous.get().getStartTime();
+            previous = takeScheduleEndingAt(daySchedules, mergedStart);
+        }
+
+        Optional<Schedule> next = takeScheduleStartingAt(daySchedules, mergedEnd);
+        while (next.isPresent()) {
+            adjacentSchedules.add(next.get());
+            mergedEnd = next.get().getEndTime();
+            next = takeScheduleStartingAt(daySchedules, mergedEnd);
+        }
+
+        if (adjacentSchedules.isEmpty()) {
+            return scheduleDao.create(medicId, weekday, startTime, endTime);
+        }
+
+        final Schedule kept = adjacentSchedules.stream()
+                .min(Comparator.comparing(Schedule::getStartTime))
+                .orElseThrow(IllegalStateException::new);
+        for (Schedule absorbed : adjacentSchedules) {
+            if (!absorbed.getId().equals(kept.getId())) {
+                scheduleDao.delete(absorbed.getId());
+            }
+        }
+        LOGGER.info("Merging new interval {}-{} on {} with {} adjacent schedules into {}-{}",
+                startTime, endTime, weekday, adjacentSchedules.size(), mergedStart, mergedEnd);
+        return scheduleDao.update(kept.getId(), weekday, mergedStart, mergedEnd);
+    }
+
+    private Optional<Schedule> takeScheduleEndingAt(final List<Schedule> schedules, final LocalTime time) {
+        return takeFirstMatching(schedules, schedule -> schedule.getEndTime().equals(time));
+    }
+
+    private Optional<Schedule> takeScheduleStartingAt(final List<Schedule> schedules, final LocalTime time) {
+        return takeFirstMatching(schedules, schedule -> schedule.getStartTime().equals(time));
+    }
+
+    private Optional<Schedule> takeFirstMatching(final List<Schedule> schedules, final Predicate<Schedule> condition) {
+        final Iterator<Schedule> iterator = schedules.iterator();
+        while (iterator.hasNext()) {
+            final Schedule schedule = iterator.next();
+            if (condition.test(schedule)) {
+                iterator.remove();
+                return Optional.of(schedule);
+            }
+        }
+        return Optional.empty();
     }
 
     @Transactional
@@ -183,21 +253,99 @@ public class ScheduleServiceImpl implements ScheduleService {
 
     @Transactional
     @Override
-    public void deleteSchedule(UUID scheduleId) {
+    public void deleteSchedule(final UUID scheduleId, final String actorUsername) {
         LOGGER.info("Deleting schedule with ID: {}", scheduleId);
         if (scheduleId == null) {
             LOGGER.error("Attempted to delete schedule with null ID");
             throw new InvalidParameterException("Schedule ID cannot be null");
         }
+        if (actorUsername == null || actorUsername.trim().isEmpty()) {
+            throw new ForbiddenOperationException();
+        }
 
-        Optional<Schedule> existingSchedule = findById(scheduleId);
-        if (!existingSchedule.isPresent()) {
+        final Schedule existingSchedule = scheduleDao.findById(scheduleId).orElse(null);
+        if (existingSchedule == null) {
             LOGGER.warn("Schedule not found with ID: {}", scheduleId);
             throw new ScheduleNotFoundException("Schedule with ID " + scheduleId + " not found");
+        }
+        final Medic actor = medicDao.findByEmail(actorUsername)
+                .orElseThrow(ForbiddenOperationException::new);
+        if (!actor.getId().equals(existingSchedule.getMedicId())) {
+            throw new ForbiddenOperationException("The schedule does not belong to the authenticated medic");
         }
 
         scheduleDao.delete(scheduleId);
         LOGGER.info("Successfully deleted schedule with ID: {}", scheduleId);
+    }
+
+    @Transactional
+    @Override
+    public void deleteScheduleSlot(final UUID scheduleId,
+                                   final LocalTime slotStartTime,
+                                   final String actorUsername) {
+        LOGGER.info("Removing appointment slot starting at {} from schedule {}", slotStartTime, scheduleId);
+        if (scheduleId == null) {
+            throw new InvalidParameterException("Schedule ID cannot be null");
+        }
+        if (slotStartTime == null) {
+            throw new InvalidParameterException("Slot start time is required");
+        }
+        if (actorUsername == null || actorUsername.trim().isEmpty()) {
+            throw new ForbiddenOperationException();
+        }
+
+        final Schedule existingSchedule = scheduleDao.findById(scheduleId)
+                .orElseThrow(() -> new ScheduleNotFoundException("Schedule with ID " + scheduleId + " not found"));
+        final Medic actor = medicDao.findByEmail(actorUsername)
+                .orElseThrow(ForbiddenOperationException::new);
+        if (!actor.getId().equals(existingSchedule.getMedicId())) {
+            throw new ForbiddenOperationException("The schedule does not belong to the authenticated medic");
+        }
+
+        final LocalTime originalStart = existingSchedule.getStartTime();
+        final LocalTime originalEnd = existingSchedule.getEndTime();
+        if (actor.getAppointmentDuration() == null) {
+            throw new InvalidParameterException("Appointment duration is required");
+        }
+        final Duration appointmentDuration = Duration.between(LocalTime.MIDNIGHT, actor.getAppointmentDuration());
+        if (appointmentDuration.isZero() || appointmentDuration.isNegative()) {
+            throw new InvalidParameterException("Appointment duration must be positive");
+        }
+
+        final Duration offset = Duration.between(originalStart, slotStartTime);
+        if (offset.isNegative() || offset.toNanos() % appointmentDuration.toNanos() != 0) {
+            throw new InvalidParameterException("Slot start time must match the medic appointment grid");
+        }
+
+        LocalTime slotEndTime = slotStartTime.plus(appointmentDuration);
+        if (slotEndTime.isAfter(originalEnd)) {
+            throw new InvalidParameterException("The appointment slot must be contained in the schedule");
+        }
+
+        // A trailing remainder shorter than one appointment can never be booked, so remove it with the last slot.
+        if (!slotEndTime.equals(originalEnd)
+                && Duration.between(slotEndTime, originalEnd).compareTo(appointmentDuration) < 0) {
+            slotEndTime = originalEnd;
+        }
+
+        validateReplacementOverlap(existingSchedule, originalStart, slotStartTime);
+        validateReplacementOverlap(existingSchedule, slotEndTime, originalEnd);
+
+        scheduleDao.removeInterval(scheduleId, slotStartTime, slotEndTime);
+        LOGGER.info("Successfully removed appointment slot {}-{} from schedule {}",
+                slotStartTime, slotEndTime, scheduleId);
+    }
+
+    private void validateReplacementOverlap(final Schedule existingSchedule,
+                                            final LocalTime startTime,
+                                            final LocalTime endTime) {
+        if (startTime.equals(endTime)) {
+            return;
+        }
+        if (scheduleDao.hasTimeConflict(existingSchedule.getMedicId(), existingSchedule.getWeekday(),
+                startTime, endTime, existingSchedule.getId())) {
+            throw new ScheduleConflictException("The resulting schedule conflicts with another interval");
+        }
     }
 
     @Transactional
@@ -309,6 +457,16 @@ public class ScheduleServiceImpl implements ScheduleService {
         if (startTime.isAfter(endTime) || startTime.equals(endTime)) {
             LOGGER.error("Invalid time logic: start time {} must be before end time {}", startTime, endTime);
             throw new InvalidParameterException("Start time must be before end time");
+        }
+        if (startTime.isBefore(LocalTime.of(6, 0)) || endTime.isAfter(LocalTime.of(22, 0))) {
+            throw new InvalidParameterException("Schedule must be between 06:00 and 22:00");
+        }
+        final Duration duration = Duration.between(startTime, endTime);
+        if (duration.compareTo(MINIMUM_SCHEDULE_DURATION) < 0) {
+            throw new InvalidParameterException("Schedule duration must be at least 30 minutes");
+        }
+        if (duration.compareTo(Duration.ofHours(12)) > 0) {
+            throw new InvalidParameterException("Schedule duration cannot exceed 12 hours");
         }
     }
 

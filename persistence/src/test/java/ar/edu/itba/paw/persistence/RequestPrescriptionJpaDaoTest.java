@@ -7,7 +7,6 @@ import ar.edu.itba.paw.model.RequestPrescription;
 import ar.edu.itba.paw.model.RequestPrescriptionStatus;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Patient;
-import org.springframework.test.jdbc.JdbcTestUtils;
 
 import java.util.Map;
 import ar.edu.itba.paw.persistence.config.TestConfig;
@@ -111,17 +110,13 @@ public class RequestPrescriptionJpaDaoTest {
         // 3. Postcondiciones
         assertNotNull(created);
         assertNotNull(created.getId());
-        assertEquals(3, JdbcTestUtils.countRowsInTable(jdbcTemplate, "request_prescriptions"));
-        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
-                "SELECT old_prescription_id, medic_id, patient_id, patient_reason, status FROM request_prescriptions WHERE id = ?",
-                created.getId().toString()
-        );
-        assertNotNull(dbRow);
-        assertEquals(oldPrescriptionId, dbRow.get("old_prescription_id"));
-        assertEquals(medicId, dbRow.get("medic_id"));
-        assertEquals(patientId, dbRow.get("patient_id"));
-        assertEquals("Need refill", dbRow.get("patient_reason"));
-        assertEquals(RequestPrescriptionStatus.PENDING.name(), dbRow.get("status"));
+        TestUtils.assertRowCount(jdbcTemplate, 3, "request_prescriptions");
+
+        TestUtils.assertRowCount(jdbcTemplate, 1, "request_prescriptions",
+                "id = ? AND old_prescription_id = ? AND medic_id = ? AND patient_id = ?"
+                        + " AND patient_reason = ? AND status = ?",
+                created.getId(), oldPrescriptionId, medicId, patientId,
+                "Need refill", RequestPrescriptionStatus.PENDING.name());
     }
 
     @Rollback
@@ -145,7 +140,7 @@ public class RequestPrescriptionJpaDaoTest {
         UUID patientId = getPatientId1();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<RequestPrescription> page = requestPrescriptionDao.findAllPaginated(patientId, null, null, null, 1, 10);
+        PaginatedResult<RequestPrescription> page = requestPrescriptionDao.findAll(patientId, null, null, null, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(page);
@@ -160,7 +155,7 @@ public class RequestPrescriptionJpaDaoTest {
         UUID medicId = getMedicId1();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<RequestPrescription> page = requestPrescriptionDao.findAllPaginated(null, medicId, null, null, 1, 10);
+        PaginatedResult<RequestPrescription> page = requestPrescriptionDao.findAll(null, medicId, null, null, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(page);
@@ -175,7 +170,7 @@ public class RequestPrescriptionJpaDaoTest {
         UUID oldPrescriptionId = getPrescriptionId();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<RequestPrescription> page = requestPrescriptionDao.findAllPaginated(null, null, oldPrescriptionId, null, 1, 10);
+        PaginatedResult<RequestPrescription> page = requestPrescriptionDao.findAll(null, null, oldPrescriptionId, null, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(page);
@@ -189,7 +184,7 @@ public class RequestPrescriptionJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar la class under test
-        PaginatedResult<RequestPrescription> approved = requestPrescriptionDao.findAllPaginated(null, null, null, RequestPrescriptionStatus.APPROVED, 1, 10);
+        PaginatedResult<RequestPrescription> approved = requestPrescriptionDao.findAll(null, null, null, RequestPrescriptionStatus.APPROVED, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(approved);
@@ -217,7 +212,7 @@ public class RequestPrescriptionJpaDaoTest {
         UUID invalid = UUID.randomUUID();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<RequestPrescription> page = requestPrescriptionDao.findAllPaginated(invalid, null, null, null, 1, 10);
+        PaginatedResult<RequestPrescription> page = requestPrescriptionDao.findAll(invalid, null, null, null, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(page);
@@ -231,7 +226,7 @@ public class RequestPrescriptionJpaDaoTest {
         UUID invalid = UUID.randomUUID();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<RequestPrescription> page = requestPrescriptionDao.findAllPaginated(null, invalid, null, null, 1, 10);
+        PaginatedResult<RequestPrescription> page = requestPrescriptionDao.findAll(null, invalid, null, null, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(page);
@@ -245,7 +240,7 @@ public class RequestPrescriptionJpaDaoTest {
         UUID invalid = UUID.randomUUID();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<RequestPrescription> page = requestPrescriptionDao.findAllPaginated(null, null, invalid, null, 1, 10);
+        PaginatedResult<RequestPrescription> page = requestPrescriptionDao.findAll(null, null, invalid, null, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(page);
@@ -258,7 +253,7 @@ public class RequestPrescriptionJpaDaoTest {
         // 1. Precondiciones
 
         // 2. Ejercitar the class under test
-        PaginatedResult<RequestPrescription> page = requestPrescriptionDao.findAllPaginated(null, null, null, null, 999, 10);
+        PaginatedResult<RequestPrescription> page = requestPrescriptionDao.findAll(null, null, null, null, 999, 10);
 
         // 3. Postcondiciones
         assertNotNull(page);
@@ -316,24 +311,6 @@ public class RequestPrescriptionJpaDaoTest {
 
     @Rollback
     @Test
-    public void testUpdateStatus(){
-        // 1. Precondiciones
-        UUID requestId = getPendingRequestId();
-
-        // 2. Ejercitar la class under test
-        requestPrescriptionDao.updateStatus(requestId, RequestPrescriptionStatus.REJECTED);
-        em.flush();
-
-        // 3. Postcondiciones
-        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
-                "SELECT status FROM request_prescriptions WHERE id = ?",
-                requestId.toString()
-        );
-        assertEquals(RequestPrescriptionStatus.REJECTED.name(), dbRow.get("status"));
-    }
-
-    @Rollback
-    @Test
     public void testApproveRequest(){
         // 1. Precondiciones
         UUID requestId = getPendingRequestId();
@@ -346,17 +323,31 @@ public class RequestPrescriptionJpaDaoTest {
                             ));
 
         // 2. Ejercitar la class under test
-        requestPrescriptionDao.approveRequest(requestId, newPrescId, "Approved note");
+        RequestPrescription updated = requestPrescriptionDao.approveRequest(requestId, newPrescId, "Approved note");
         em.flush();
 
         // 3. Postcondiciones
-        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
-            "SELECT status, new_prescription_id, doctor_notes FROM request_prescriptions WHERE id = ?",
-            requestId.toString()
-        );
-        assertEquals(RequestPrescriptionStatus.APPROVED.name(), dbRow.get("status"));
-        assertEquals(newPrescId, dbRow.get("new_prescription_id"));
-        assertEquals("Approved note", dbRow.get("doctor_notes"));
+        assertNotNull(updated);
+        assertEquals(RequestPrescriptionStatus.APPROVED, updated.getStatus());
+        assertEquals(newPrescId, updated.getNewPrescription().getId());
+        TestUtils.assertRowCount(jdbcTemplate, 1, "request_prescriptions",
+                "id = ? AND status = ? AND new_prescription_id = ?",
+                requestId, RequestPrescriptionStatus.APPROVED.name(), newPrescId);
+    }
+
+    @Rollback
+    @Test
+    public void testApproveRequestReturnsNullForUnknownRequest() {
+        // 1. Precondiciones
+        UUID requestId = UUID.randomUUID();
+        UUID prescriptionId = getPrescriptionId();
+
+        // 2. Ejercitar la class under test
+        RequestPrescription result = requestPrescriptionDao.approveRequest(
+                requestId, prescriptionId, "Approved note");
+
+        // 3. Postcondiciones
+        assertNull(result);
     }
 
     @Rollback
@@ -366,16 +357,29 @@ public class RequestPrescriptionJpaDaoTest {
         UUID requestId = getPendingRequestId();
 
         // 2. Ejercitar the class under test
-        requestPrescriptionDao.rejectRequest(requestId, "Rejected because");
+        RequestPrescription updated = requestPrescriptionDao.rejectRequest(requestId, "Rejected because");
         em.flush();
 
         // 3. Postcondiciones
-        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
-                "SELECT status, doctor_notes FROM request_prescriptions WHERE id = ?",
-                requestId.toString()
-        );
-        assertEquals(RequestPrescriptionStatus.REJECTED.name(), dbRow.get("status"));
-        assertEquals("Rejected because", dbRow.get("doctor_notes"));
+        assertNotNull(updated);
+        assertEquals(RequestPrescriptionStatus.REJECTED, updated.getStatus());
+        assertEquals("Rejected because", updated.getDoctorNotes());
+        TestUtils.assertRowCount(jdbcTemplate, 1, "request_prescriptions",
+                "id = ? AND status = ? AND doctor_notes = ?",
+                requestId, RequestPrescriptionStatus.REJECTED.name(), "Rejected because");
+    }
+
+    @Rollback
+    @Test
+    public void testRejectRequestReturnsNullForUnknownRequest() {
+        // 1. Precondiciones
+        UUID requestId = UUID.randomUUID();
+
+        // 2. Ejercitar la class under test
+        RequestPrescription result = requestPrescriptionDao.rejectRequest(requestId, "Rejected because");
+
+        // 3. Postcondiciones
+        assertNull(result);
     }
 
     @Rollback
@@ -411,7 +415,7 @@ public class RequestPrescriptionJpaDaoTest {
         UUID patientId = getPatientId1();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<RequestPrescription> page1 = requestPrescriptionDao.findAllPaginated(patientId, null, null, null, 1, 1);
+        PaginatedResult<RequestPrescription> page1 = requestPrescriptionDao.findAll(patientId, null, null, null, 1, 1);
 
         // 3. Postcondiciones
         assertNotNull(page1);
@@ -428,7 +432,7 @@ public class RequestPrescriptionJpaDaoTest {
         UUID patientId = getPatientId1();
 
         // 2. Ejercitar the class under test
-        PaginatedResult<RequestPrescription> page2 = requestPrescriptionDao.findAllPaginated(patientId, null, null, null, 2, 1);
+        PaginatedResult<RequestPrescription> page2 = requestPrescriptionDao.findAll(patientId, null, null, null, 2, 1);
 
         // 3. Postcondiciones
         assertNotNull(page2);
@@ -446,7 +450,7 @@ public class RequestPrescriptionJpaDaoTest {
         UUID medicId = getMedicId1();
 
         // 2. Ejercitar the class under test
-        PaginatedResult<RequestPrescription> result = requestPrescriptionDao.findAllPaginated(patientId, medicId, null, null, 1, 10);
+        PaginatedResult<RequestPrescription> result = requestPrescriptionDao.findAll(patientId, medicId, null, null, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(result);

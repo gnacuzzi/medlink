@@ -2,6 +2,8 @@ package ar.edu.itba.paw.interfaces;
 
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Medic;
+import ar.edu.itba.paw.model.MedicFilter;
+import ar.edu.itba.paw.model.MedicStats;
 import ar.edu.itba.paw.model.Schedule;
 
 import java.time.LocalDate;
@@ -17,12 +19,12 @@ public interface MedicService {
 
         Optional<Medic> findByEmail(String email);
 
-        List<Medic> findAll(UUID userId, String specialty, String licenseNumber);
+        Optional<Medic> findByLicenseNumber(String licenseNumber);
 
-        PaginatedResult<Medic> findAllPaginated(UUID userId, String specialty, String licenseNumber, int page,
+        PaginatedResult<Medic> findAll(MedicFilter filter);
+
+        PaginatedResult<Medic> findAll(UUID userId, String specialty, String licenseNumber, int page,
                         int pageSize);
-
-        Medic create(UUID userId, String licenseNumber, String specialty);
 
         Medic update(UUID id, String licenseNumber, String specialty, String address, String city, String postalCode,
                         String country);
@@ -30,8 +32,6 @@ public interface MedicService {
         Medic updateAppointmentDuration(UUID id, LocalTime appointmentDuration);
 
         LocalTime getAppointmentDuration(UUID id);
-
-        void delete(UUID id);
 
         Medic createOrUpdateMedic(String idNumber, String firstName, String lastName, LocalDate dateOfBirth,
                         String email, String mobile, String licenseNumber, String specialty, String password,
@@ -43,5 +43,11 @@ public interface MedicService {
         List<Schedule> getMedicSchedules(UUID medicId);
 
         boolean isLicenseNumberInUse(String licenseNumber, UUID excludeMedicId);
+
+        Medic create(CreateMedicCommand command);
+
+        Medic update(UpdateMedicCommand command, AuthenticatedActor actor);
+
+        MedicStats getStats(UUID medicId);
 
 }

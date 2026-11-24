@@ -14,7 +14,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -48,11 +47,28 @@ public class UserServiceImpl implements UserService {
 
     @Transactional(readOnly = true)
     @Override
-    public List<User> findAll(String email, String idNumber, String mobile) {
-        LOGGER.info("Finding all users - email: {}, idNumber: {}, mobile: {}", email, idNumber, mobile);
-        List<User> users = userDao.findAll(email, idNumber, mobile);
-        LOGGER.info("Found {} users matching criteria", users.size());
-        return users;
+    public Optional<User> findByEmail(String email) {
+        LOGGER.info("Finding user by email: {}", email);
+        Optional<User> user = userDao.findByEmail(email);
+        if (user.isPresent()) {
+            LOGGER.info("Found user with email: {}", email);
+        } else {
+            LOGGER.warn("User not found with email: {}", email);
+        }
+        return user;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public Optional<User> findByIdNumber(String idNumber) {
+        LOGGER.info("Finding user by idNumber: {}", idNumber);
+        Optional<User> user = userDao.findByIdNumber(idNumber);
+        if (user.isPresent()) {
+            LOGGER.info("Found user with idNumber: {}", idNumber);
+        } else {
+            LOGGER.warn("User not found with idNumber: {}", idNumber);
+        }
+        return user;
     }
 
     @Transactional
@@ -100,14 +116,6 @@ public class UserServiceImpl implements UserService {
         User updatedUser = userDao.update(user);
         LOGGER.info("Successfully updated user with ID: {}", id);
         return updatedUser;
-    }
-
-    @Transactional
-    @Override
-    public void delete(UUID id) {
-        LOGGER.info("Deleting user with ID: {}", id);
-        userDao.delete(id);
-        LOGGER.info("Successfully deleted user with ID: {}", id);
     }
 
     @Transactional(readOnly = true)
@@ -158,6 +166,17 @@ public class UserServiceImpl implements UserService {
         }
 
         return userDao.isMobileTaken(mobile.trim(), excludeUserId);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public boolean isIdNumberInUse(String idNumber, UUID excludeUserId) {
+        if (idNumber == null || idNumber.trim().isEmpty()) {
+            LOGGER.info("ID number is null or empty, cannot be in use");
+            return false;
+        }
+
+        return userDao.isIdNumberTaken(idNumber.trim(), excludeUserId);
     }
 
 }

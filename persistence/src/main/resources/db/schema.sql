@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS medics (
     postal_code               varchar(10),
     country                   varchar(64),
     appointment_duration      time not null default time '00:30:00',
+    appointment_price         numeric(10, 2) not null default 0,
     created_at                timestamp default now(),
     updated_at                timestamp default now(),
     primary key (id),

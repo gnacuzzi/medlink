@@ -4,11 +4,13 @@ import ar.edu.itba.paw.interfaces.PatientService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Component;
 
 import javax.validation.ConstraintValidator;
 import javax.validation.ConstraintValidatorContext;
 import java.util.UUID;
 
+@Component
 public class UniqueAffiliateNumberUpdateValidator implements ConstraintValidator<UniqueAffiliateNumberUpdate, String> {
 
     @Autowired
@@ -30,20 +32,15 @@ public class UniqueAffiliateNumberUpdateValidator implements ConstraintValidator
                 ar.edu.itba.paw.webapp.auth.PawUserDetails pawUserDetails = (ar.edu.itba.paw.webapp.auth.PawUserDetails) auth
                         .getPrincipal();
                 UUID currentPatientId = pawUserDetails.getRoleId();
-
-                // PatientService doesn't have isAffiliateNumberInUse, so we need to check
-                // manually
-                var patients = patientService.findAll(affiliateNumber, null, null);
-                return patients.stream().noneMatch(patient -> patient.getAffiliateNumber().equals(affiliateNumber) &&
-                        !patient.getId().equals(currentPatientId));
+                return !patientService.isAffiliateNumberInUse(affiliateNumber, currentPatientId);
             }
         } catch (Exception e) {
             // If we can't get the current patient, fall back to checking if affiliate
             // number exists at all
-            return patientService.findAll(affiliateNumber, null, null).isEmpty();
+            return !patientService.isAffiliateNumberInUse(affiliateNumber, null);
         }
 
         // Fallback: check if affiliate number exists at all
-        return patientService.findAll(affiliateNumber, null, null).isEmpty();
+        return !patientService.isAffiliateNumberInUse(affiliateNumber, null);
     }
 }

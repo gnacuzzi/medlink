@@ -4,16 +4,13 @@ import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.ExamStatus;
 import ar.edu.itba.paw.model.PaginatedResult;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface ExamDao {
     Optional<Exam> findById(UUID id);
 
-    List<Exam> findAll(UUID appointmentId, UUID patientId, String type, ExamStatus status);
-
-    PaginatedResult<Exam> findAllPaginated(UUID appointmentId, UUID patientId, String type, UUID medicId,
+    PaginatedResult<Exam> findAll(UUID appointmentId, UUID patientId, String type, UUID medicId,
             ExamStatus status, int page, int pageSize);
     
     long countUniqueMedicsByPatient(UUID patientId);
@@ -41,6 +38,4 @@ public interface ExamDao {
     Exam update(UUID id, String description, String type, String resultResponse);
 
     void updateStatus(UUID id, ExamStatus status);
-
-    void delete(UUID id);
 }

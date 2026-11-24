@@ -5,10 +5,12 @@ import ar.edu.itba.paw.webapp.form.ScheduleForm;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
 import javax.validation.ConstraintValidator;
 import javax.validation.ConstraintValidatorContext;
 
+@Component
 public class NoScheduleOverlapValidator implements ConstraintValidator<NoScheduleOverlap, ScheduleForm> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NoScheduleOverlapValidator.class);

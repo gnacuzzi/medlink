@@ -14,18 +14,7 @@
     </style>
 </head>
 <body>
-<div class="header">
-    <h1>
-        <a
-                th:href="${appUrl}"
-                target="_blank"
-                rel="noopener noreferrer"
-                th:text="#{app.name}"
-                style="color:#ffffff !important; text-decoration:none !important; display:inline-block; line-height:1.2;"
-        >MedLink</a>
-    </h1>
-    <p th:text="#{email.exam.request.subtitle}">New Study Request</p>
-</div>
+<div th:replace="mail/fragments/header :: header(#{email.exam.request.subtitle})"></div>
 
 <div class="content">
     <p th:text="#{email.greeting}">Hola,</p>

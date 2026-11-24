@@ -76,6 +76,7 @@ public class TestConfig {
         final Properties jpaProperties = new Properties();
         jpaProperties.setProperty("hibernate.hbm2ddl.auto", "none");
         jpaProperties.setProperty("hibernate.dialect", "org.hibernate.dialect.HSQLDialect");
+        jpaProperties.setProperty("hibernate.generate_statistics", "true");
 
         emf.setJpaProperties(jpaProperties);
 

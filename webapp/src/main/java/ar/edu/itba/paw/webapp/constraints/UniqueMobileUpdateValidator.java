@@ -6,11 +6,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Component;
 
 import javax.validation.ConstraintValidator;
 import javax.validation.ConstraintValidatorContext;
 import java.util.UUID;
 
+@Component
 public class UniqueMobileUpdateValidator implements ConstraintValidator<UniqueMobileUpdate, String> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UniqueMobileUpdateValidator.class);
@@ -38,8 +40,8 @@ public class UniqueMobileUpdateValidator implements ConstraintValidator<UniqueMo
                 LOGGER.debug("Current user: {}", pawUserDetails.getUsername());
                 
                 // Get the user ID from the username (email) since PawUserDetails doesn't have getUserId()
-                UUID currentUserId = userService.findAll(pawUserDetails.getUsername(), null, null)
-                    .stream().findFirst().map(user -> user.getId()).orElse(null);
+                UUID currentUserId = userService.findByEmail(pawUserDetails.getUsername())
+                    .map(user -> user.getId()).orElse(null);
                 
                 if (currentUserId != null) {
                     LOGGER.debug("Current user ID: {}", currentUserId);
@@ -51,11 +53,11 @@ public class UniqueMobileUpdateValidator implements ConstraintValidator<UniqueMo
         } catch (Exception e) {
             LOGGER.warn("Error getting current user context: {}", e.getMessage());
             // If we can't get the current user, fall back to checking if mobile exists at all
-            return userService.findAll(null, null, mobile).isEmpty();
+            return !userService.isMobileInUse(mobile, null);
         }
 
         // Fallback: check if mobile exists at all
         LOGGER.debug("Fallback: checking if mobile exists at all");
-        return userService.findAll(null, null, mobile).isEmpty();
+        return !userService.isMobileInUse(mobile, null);
     }
 }
