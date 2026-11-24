@@ -137,15 +137,22 @@ Criterio de cierre: login y refresh tienen contratos inequívocos, descubribles 
 
 ### P1 — Restaurar el aislamiento de módulos Maven
 
-Se establece que `webapp` debe compilar contra `interfaces` y `model`, mientras las implementaciones de `services` y `persistence` deben entrar con scope `runtime`. En el repositorio, `webapp/pom.xml` declara `services` con scope `compile`, aunque no existen imports de `ar.edu.itba.paw.services` o `ar.edu.itba.paw.persistence` desde el código de `webapp`.
+Según **Modelo de Capas y Separación de Responsabilidades** de PAW-Wiki (`docs/wiki/modelo-capas.md`), `webapp` debe compilar contra `interfaces` y `model`, mientras las implementaciones de `services` y `persistence` deben entrar con scope `runtime`. Antes del cambio, `webapp/pom.xml` declaraba `services` con scope `compile`.
 
-- [ ] Cambiar la dependencia `webapp -> services` a scope `runtime`.
-- [ ] Confirmar que persistence siga llegando en runtime sin quedar disponible para compilar código web contra implementaciones concretas.
-- [ ] Ejecutar `mvn dependency:tree` y documentar el grafo efectivo entre módulos.
-- [ ] Agregar una comprobación arquitectónica o de build que falle si `webapp` importa implementaciones de services o persistence.
-- [ ] Volver a ejecutar tests, package e inspección del WAR después del cambio de scopes.
+- [x] Cambiar la dependencia `webapp -> services` a scope `runtime`.
+- [x] Confirmar que persistence siga llegando en runtime sin quedar disponible para compilar código web contra implementaciones concretas.
+- [x] Ejecutar `mvn dependency:tree` y documentar el grafo efectivo entre módulos.
+- [x] Agregar una comprobación arquitectónica o de build que falle si `webapp` importa implementaciones de services o persistence.
+- [x] Volver a ejecutar tests, package e inspección del WAR después del cambio de scopes.
 
 Criterio de cierre: los errores de dependencia entre capas se convierten en errores de compilación y el WAR conserva todas las implementaciones necesarias en runtime.
+
+Evidencia del 24 de noviembre de 2026:
+
+- `mvn -pl webapp -am org.apache.maven.plugins:maven-dependency-plugin:3.7.0:tree '-Dincludes=ar.edu.itba.paw:*'` confirma que `webapp`, `services` y `persistence` consumen `interfaces` y `model` en `compile`. `interfaces` consume `model` en `compile`. La cadena `webapp -> services -> persistence` queda en `runtime`.
+- El compilador de producción deja fuera las implementaciones del classpath. Maven Enforcer protege ese límite durante `validate`. Al cambiar temporalmente `services` a `compile`, `mvn -pl webapp validate` falla por la regla `enforce-module-isolation`.
+- `mvn clean test` con Java 21 aprobó 543 tests Java (246 de persistence, 195 de services y 102 de webapp).
+- `mvn clean package` con Java 21 terminó correctamente fuera del sandbox porque Turbopack abre un puerto local. `unzip -tq` confirmó la integridad del WAR y el listado del archivo confirmó `index.html` y los JAR de `interfaces`, `model`, `services` y `persistence`.
 
 ### P1 — Incorporar concurrencia condicional en actualizaciones REST
 
@@ -386,7 +393,7 @@ Nota de esta auditoría: `npm run lint` ya no reporta los seis warnings históri
 2. ~~Medir y corregir N+1 en colecciones y DTOs.~~ Hecho en el PR #71, salvo la revisión de `OpenEntityManagerInViewFilter`.
 3. Reescribir los tests acoplados a implementación según las reglas.
 4. Remodelar password reset y autenticación/refresh como recursos REST inequívocos.
-5. Restaurar scopes Maven entre capas.
+5. ~~Restaurar scopes Maven entre capas.~~ Ver la evidencia del cambio en **“P1 — Restaurar el aislamiento de módulos Maven”**.
 6. Completar precio de consulta y obras sociales.
 7. Integrar tests, lint y build frontend al reactor reproducible.
 8. Completar cache, refresh, HATEOAS y control de concurrencia con ETags.
