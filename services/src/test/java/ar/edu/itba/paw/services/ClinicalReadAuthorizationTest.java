@@ -199,7 +199,7 @@ public class ClinicalReadAuthorizationTest {
     @Test
     public void patientCannotOpenAnotherPatientsAppointment() {
         final UUID id = UUID.randomUUID();
-        when(appointmentDao.findById(id)).thenReturn(Optional.of(appointment(id)));
+        when(appointmentDao.findDetailById(id)).thenReturn(Optional.of(appointment(id)));
 
         assertThrows(ForbiddenOperationException.class,
                 () -> appointmentService.findById(id, PATIENT_ACTOR));

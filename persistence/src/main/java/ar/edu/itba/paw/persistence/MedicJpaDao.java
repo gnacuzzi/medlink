@@ -40,6 +40,18 @@ public class MedicJpaDao implements MedicDao {
     }
 
     @Override
+    public Optional<Medic> findDetailById(final UUID id) {
+        return em.createQuery("""
+                SELECT DISTINCT m FROM Medic m
+                JOIN FETCH m.user
+                LEFT JOIN FETCH m.acceptedCoverageNames
+                WHERE m.id = :id
+                """, Medic.class)
+                .setParameter("id", id)
+                .getResultList().stream().findFirst();
+    }
+
+    @Override
     public Optional<Medic> findByEmail(String email) {
         final List<Medic> medics = em.createQuery(
                 "SELECT m FROM Medic m WHERE m.user.email = :email", Medic.class)

@@ -18,6 +18,9 @@ public interface MedicDao {
 
         Optional<Medic> findById(UUID id);
 
+        /** Loads the user and accepted coverages needed by the detail representation. */
+        Optional<Medic> findDetailById(UUID id);
+
         Optional<Medic> findByEmail(String email);
 
         Optional<Medic> findByLicenseNumber(String licenseNumber);
