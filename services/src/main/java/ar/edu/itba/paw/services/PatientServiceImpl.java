@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.services;
 
 import java.util.function.Predicate;
-import java.time.LocalDateTime;
 import ar.edu.itba.paw.model.exceptions.StaleResourceException;
 import ar.edu.itba.paw.model.ResourceRevision;
 
@@ -290,7 +289,7 @@ public class PatientServiceImpl implements PatientService {
         @Transactional
         @Override
         public Patient update(final UpdatePatientCommand command, final AuthenticatedActor actor,
-                final Predicate<LocalDateTime> versionMatches) {
+                final Predicate<Patient> versionMatches) {
                 if (command == null || command.getPatientId() == null) {
                         throw new InvalidParameterException("Patient ID cannot be null");
                 }
@@ -300,7 +299,7 @@ public class PatientServiceImpl implements PatientService {
                 }
                 final Patient existing = patientDao.findByIdForUpdate(command.getPatientId())
                         .orElseThrow(PatientNotFoundException::new);
-                if (!versionMatches.test(existing.getUpdatedAt())) {
+                if (!versionMatches.test(existing)) {
                         throw new StaleResourceException();
                 }
                 final User user = existing.getUser();

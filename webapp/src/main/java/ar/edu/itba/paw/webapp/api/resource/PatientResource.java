@@ -111,17 +111,17 @@ public class PatientResource {
             return ApiProblemResponses.response(404, "Patient not found.", uriInfo);
         }
 
-        final boolean canViewSensitiveData = canViewSensitiveData(patientOpt.get().getId());
-        final EntityTag eTag = ApiCacheSupport.eTagOf(patientOpt.get().getId(), patientOpt.get().getUpdatedAt(),
-                canViewSensitiveData ? "detail" : "summary");
+        final Patient patient = patientOpt.get();
+        final PatientDto detail = canViewSensitiveData(patient.getId()) ? PatientDto.fromPatient(patient, uriInfo) : null;
+        final EntityTag eTag = detail == null
+                ? ApiCacheSupport.eTagOf(patient.getId(), patient.getUpdatedAt(), "summary")
+                : detail.entityTag(patient.getUpdatedAt());
         final Response.ResponseBuilder notModified = ApiCacheSupport.preconditions(request, eTag);
         if (notModified != null) {
             return notModified.build();
         }
 
-        final Object body = canViewSensitiveData
-                ? PatientDto.fromPatient(patientOpt.get(), uriInfo)
-                : PatientSummaryDto.fromPatient(patientOpt.get(), uriInfo);
+        final Object body = detail == null ? PatientSummaryDto.fromPatient(patient, uriInfo) : detail;
 
         return Response.ok(body)
                 .tag(eTag)
@@ -150,9 +150,10 @@ public class PatientResource {
                                   @HeaderParam("If-Match") final String ifMatch) {
         final UUID patientId = ApiParameters.requiredUuid(id, "Invalid patient id");
         final Patient updated = patientService.update(toUpdateCommand(patientId, requestDto), ApiSecurityContext.patientActor(),
-                ApiCacheSupport.requireIfMatch(ifMatch, updatedAt -> ApiCacheSupport.eTagOf(patientId, updatedAt, "detail")));
-        return Response.ok(PatientDto.fromPatient(updated, uriInfo))
-                .tag(ApiCacheSupport.eTagOf(updated.getId(), updated.getUpdatedAt(), "detail")).build();
+                ApiCacheSupport.requireIfMatch(ifMatch,
+                        patient -> PatientDto.fromPatient(patient, uriInfo).entityTag(patient.getUpdatedAt())));
+        final PatientDto detail = PatientDto.fromPatient(updated, uriInfo);
+        return Response.ok(detail).tag(detail.entityTag(updated.getUpdatedAt())).build();
     }
 
     @GET

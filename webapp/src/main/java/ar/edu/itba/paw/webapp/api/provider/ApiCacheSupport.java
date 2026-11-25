@@ -12,9 +12,11 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * Cache condicional (ETag + 304) para los GET de detalle y contenido de archivos.
@@ -48,13 +50,16 @@ public final class ApiCacheSupport {
         return new EntityTag(sha256Hex(content == null ? new byte[0] : content));
     }
 
-    public static EntityTag eTagOfLinkedDetail(final UUID id, final LocalDateTime updatedAt) {
-        // Clients may still cache the representation that included relationship IDs.
-        return eTagOf(id, updatedAt, "relationship-links");
+    public static EntityTag eTagOfRepresentation(final Object... fields) {
+        final String representation = Arrays.stream(fields)
+                .map(value -> Objects.toString(value, null))
+                // Length prefixes distinguish adjacent values even when text contains delimiters.
+                .map(value -> value == null ? "-1:" : value.length() + ":" + value)
+                .collect(Collectors.joining());
+        return eTagOf(representation.getBytes(StandardCharsets.UTF_8));
     }
 
-    public static Predicate<LocalDateTime> requireIfMatch(final String ifMatch,
-                                                         final Function<LocalDateTime, EntityTag> currentTag) {
+    public static <T> Predicate<T> requireIfMatch(final String ifMatch, final Function<T, EntityTag> currentTag) {
         if (ifMatch == null || ifMatch.isBlank()) {
             throw new WebApplicationException(428);
         }
@@ -62,8 +67,8 @@ public final class ApiCacheSupport {
             throw new InvalidParameterException("If-Match requires the ETag from a detail response");
         }
         final String[] tags = ifMatch.split(",");
-        return updatedAt -> {
-            final String current = currentTag.apply(updatedAt).toString();
+        return version -> {
+            final String current = currentTag.apply(version).toString();
             return Arrays.stream(tags).map(String::trim).anyMatch(current::equals);
         };
     }

@@ -257,7 +257,7 @@ Evidencia del 23 de noviembre de 2026 (PR #74):
 
 Criterio de cierre: el chequeo de tipos termina sin errores y se ejecuta en el build. Ver **“10. Integrar formalmente el frontend al reactor Maven”**.
 
-### P2 — Actualizar documentación ejecutable y de despliegue
+### P2 — Actualizar documentación ejecutable y de despliegue -- NOTA DE GIANNA: no se a que se refiere con esto
 
 El `README.md` raíz sólo contiene credenciales de prueba. `medlink-web/README.md` todavía presenta como “próximo paso” implementar login contra `POST /api/token` y reconstruir sesión con `GET /api/me`, aunque el login ya existe y no hay un endpoint `/api/me` en el API actual.
 
@@ -330,13 +330,28 @@ Evidencia del 24 de noviembre de 2026:
 
 ### 11. Completar cache y optimización
 
-- [ ] Mantener ETag/304 para representaciones dinámicas donde corresponda.
-- [ ] Agregar cache largo e `immutable` para assets con hash.
-- [ ] Evitar cache inmutable de `index.html` y `404.html`.
-- [ ] Verificar que imágenes o archivos modificables no tengan URI inmutable sin versionado.
+- [x] Mantener ETag/304 para representaciones dinámicas donde corresponda.
+- [x] Aplicar caché larga e `immutable` a los assets con huella identificada en el WAR.
+- [x] Servir el HTML de la SPA, `index.html` y `404.html` con revalidación.
+- [x] Mantener el logo y otros recursos estáticos de URL estable con revalidación. Los archivos del API conservan caché privada.
+NOTA GIANNA: NO SE SI ES NECESARIO ESTO
 - [ ] Agregar cache por URI/identity map en el cliente.
 - [ ] Deduplicar requests en vuelo, no sólo UUIDs dentro de un único batch.
 - [ ] Ejecutar Lighthouse o una verificación equivalente.
+
+La política estática se aplica antes de Spring Security a recursos públicos existentes que el WAR sirve por `GET` o `HEAD`. El build empaquetó 41 assets de Next que reúnen la condición para `immutable`. El HTML, los manifiestos excluidos y el logo se revalidan. Las pruebas de Jersey cubren `304` para el detalle médico sin cambios y `200` con un ETag nuevo ante una revisión distinta.
+
+La verificación HTTP del WAR en Jetty local confirmó `no-cache` para `/`, `/login/`, `/index.html`, `/404.html`, el logo de URL estable y el logo generado. Un JS y un CSS con huella devolvieron `public, max-age=31536000, immutable`. El mismo JS conservó esa política en `HEAD`. Un asset inexistente devolvió `404` con `no-store` y el índice del API también devolvió `no-store`.
+
+El ETag del detalle de turno ahora contempla los nombres de los participantes y el estado derivado de la fecha. Las pruebas de Jersey cubren `304` sin cambios, `200` con un ETag nuevo tras cambiar el nombre del paciente y `412` al intentar cancelar con el ETag anterior. La cancelación con el ETag vigente devuelve `204`.
+
+El ETag del detalle completo de paciente ahora incluye la edad calculada. Las pruebas de Jersey cubren `304` si la edad sigue igual, `200` con un ETag nuevo tras un cumpleaños y la validación de ambos valores en `PATCH`.
+
+En una base PostgreSQL temporal, al eliminar el turno se quitó el vínculo en estudios y recetas. Con el esquema base, el `updated_at` de ambos quedó igual. Al cargar además `after_schema.sql`, el `updated_at` cambió. Los ETags de estudios y recetas ahora incluyen el vínculo al turno y el de solicitudes de receta incluye el vínculo a la receta nueva. Las pruebas de Jersey cubren `200` con un ETag nuevo cuando desaparece un vínculo con la misma revisión de la fila y la validación con `If-Match` en estudios y solicitudes.
+
+Con el WAR actualizado en Jetty y una cuenta de prueba en PostgreSQL aislado, `curl` confirmó `200` con ETag y caché privada, seguido de `304` sin cuerpo con `If-None-Match`, en los detalles de médico, paciente, turno, estudio, receta y solicitud de receta. Cambiar el nombre del paciente devolvió `200` con un ETag nuevo para el turno. La cancelación con el ETag vigente devolvió `204`. Los detalles de estudio, receta y solicitud devolvieron `200` con ETags nuevos tras quitar sus vínculos, usando solo el esquema base.
+
+Queda repetir la verificación en Tomcat.
 
 ### 12. Mejorar el cliente HTTP y el refresh
 

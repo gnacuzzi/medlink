@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.webapp.api.dto;
 
 import ar.edu.itba.paw.model.Prescription;
+import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
+import javax.ws.rs.core.EntityTag;
 import javax.ws.rs.core.UriInfo;
 import javax.xml.bind.annotation.XmlAccessType;
 import javax.xml.bind.annotation.XmlAccessorType;
@@ -53,6 +55,11 @@ public class PrescriptionDto {
         dto.links = links;
 
         return dto;
+    }
+
+    public EntityTag entityTag() {
+        return ApiCacheSupport.eTagOfRepresentation("prescription-detail-v1", id, frequency, description, bought,
+                createdAt, updatedAt, links.self, links.appointment, links.patient, links.medic, links.files, links.requests);
     }
 
     @XmlAccessorType(XmlAccessType.FIELD)

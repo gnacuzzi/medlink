@@ -78,29 +78,27 @@ Ejemplo de validación:
 Cache-Control: public, max-age=31536000, immutable
 ```
 
+- En el WAR esta política se aplica a archivos existentes bajo `/_next/static/chunks/` y `/_next/static/media/` cuyo nombre contiene una huella hexadecimal de al menos 16 dígitos. El HTML de la SPA, el logo y los recursos públicos con URL estable se sirven con `Cache-Control: no-cache` para que el navegador revalide antes de reutilizarlos.
+
 - Las respuestas JSON de recursos de dominio usan cache condicional cuando sea posible:
 
 ```http
-Cache-Control: private, no-cache
-ETag: "patient-b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc-v7"
-Last-Modified: Sat, 08 Mar 2025 09:00:00 GMT
-Vary: Accept, Authorization
+Cache-Control: private, max-age=0, must-revalidate
+ETag: "{etag}"
 ```
 
 - El cliente puede revalidar con:
 
 ```http
-If-None-Match: "patient-b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc-v7"
-If-Modified-Since: Sat, 08 Mar 2025 09:00:00 GMT
+If-None-Match: "{etag}"
 ```
 
 - Si el recurso no cambió, el servidor responde:
 
 ```http
 304 Not Modified
-ETag: "patient-b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc-v7"
-Cache-Control: private, no-cache
-Vary: Accept, Authorization
+ETag: "{etag}"
+Cache-Control: private, max-age=0, must-revalidate
 ```
 
 - Las respuestas con información muy sensible o tokens usan:
@@ -109,10 +107,12 @@ Vary: Accept, Authorization
 Cache-Control: no-store
 ```
 
-- Los binarios privados servidos desde `/files/{fileId}/content` también usan cache condicional (`ETag` / `Last-Modified`) y `Cache-Control: private, no-cache`. Si un archivo es público e inmutable, puede usar `public, max-age=31536000, immutable`.
+- Los binarios privados servidos desde `/files/{fileId}/content` revalidan con un `ETag` calculado a partir de los bytes y devuelven `Cache-Control: private, max-age=0, must-revalidate`.
 - `Vary` solo debe incluir headers que cambian la representación (`Accept`, `Accept-Language` si se localiza contenido, `Authorization` cuando la respuesta depende del usuario). No debe incluir headers de CORS como `Access-Control-Request-Method` o `Access-Control-Request-Headers` salvo en respuestas preflight.
 
 **Actualizaciones condicionales.** Los `PATCH` de médicos, pacientes, turnos, estudios y solicitudes de recetas requieren `If-Match` con el ETag fuerte de un `GET` de detalle. Para pacientes se usa el ETag del detalle completo. El servidor responde `428` si falta el header, `400` ante el comodín `*` y `412` si el ETag no coincide. Ante un `412`, el cliente debe recargar el detalle y revisar los cambios antes de guardar de nuevo. Los `PATCH` que devuelven una representación incluyen su ETag actualizado.
+
+El ETag del detalle completo de paciente incluye la edad calculada. El del detalle de turno incluye los nombres de los participantes y el estado derivado de la fecha del turno. Los ETags de estudios, recetas y solicitudes de receta también cambian cuando se elimina un vínculo de su representación. Cuando el recurso admite `PATCH`, la comparación usa el mismo ETag dentro de la transacción, con el registro bloqueado.
 
 - **Paginación**
   - Parámetros estándar: `page` (1‑based), `pageSize`.

@@ -12,6 +12,8 @@ public interface ExamDao {
 
     Optional<Exam> findByIdForUpdate(UUID id);
 
+    void refreshAfterUpdate(Exam exam);
+
     PaginatedResult<Exam> findAll(UUID appointmentId, UUID patientId, String type, UUID medicId,
             ExamStatus status, int page, int pageSize);
     

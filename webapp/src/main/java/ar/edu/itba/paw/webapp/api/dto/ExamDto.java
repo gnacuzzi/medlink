@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.webapp.api.dto;
 
 import ar.edu.itba.paw.model.Exam;
+import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
+import javax.ws.rs.core.EntityTag;
 import javax.ws.rs.core.UriInfo;
 import javax.xml.bind.annotation.XmlAccessType;
 import javax.xml.bind.annotation.XmlAccessorType;
@@ -54,6 +56,12 @@ public class ExamDto {
         dto.links = links;
 
         return dto;
+    }
+
+    public EntityTag entityTag() {
+        return ApiCacheSupport.eTagOfRepresentation("exam-detail-v1", id, description, type, resultResponse, status,
+                createdAt, updatedAt, links.self, links.appointment, links.patient, links.medic, links.orderFiles,
+                links.resultFiles);
     }
 
     @XmlAccessorType(XmlAccessType.FIELD)

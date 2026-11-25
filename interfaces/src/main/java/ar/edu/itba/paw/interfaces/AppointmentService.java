@@ -40,7 +40,7 @@ public interface AppointmentService {
 
     void delete(UUID id);
 
-    void cancel(CancelAppointmentCommand command, AuthenticatedActor actor, Predicate<LocalDateTime> versionMatches);
+    void cancel(CancelAppointmentCommand command, AuthenticatedActor actor, Predicate<Appointment> versionMatches);
 
     List<TimeSlotDto> getTimeSlotsAvailableByDate(UUID medicId, UUID patientId, LocalDate date);
 

@@ -27,6 +27,13 @@ public class ExamJpaDao implements ExamDao {
     }
 
     @Override
+    public void refreshAfterUpdate(final Exam exam) {
+        // The database may set updated_at through a trigger.
+        em.flush();
+        em.refresh(exam);
+    }
+
+    @Override
     public Optional<Exam> findById(UUID id) {
         if (id == null) {
             return Optional.empty();
