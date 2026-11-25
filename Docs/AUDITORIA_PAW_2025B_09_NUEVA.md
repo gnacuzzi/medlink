@@ -95,16 +95,40 @@ Estado al 23 de noviembre de 2026: la primera mitad del criterio se cumple para 
 
 Se indica expresamente que `verify()`, `never()`, `ArgumentCaptor`, `InOrder` y equivalentes encubiertos no deben usarse para demostrar el comportamiento de services o persistence, porque validan colaboración interna en lugar del estado o resultado observable.
 
-La revisión encontró 138 llamadas a `verify`, 50 usos de `never` y referencias a `ArgumentCaptor`/`InOrder` distribuidas en 25 archivos de test. Hay usos tanto en tests de resources como en services. Esto contradice el punto previo de la auditoría que daba por cerrada la adecuación de Mockito a las reglas de la cátedra.
+La revisión encontró 138 llamadas a `verify`, 50 usos de `never` y referencias a `ArgumentCaptor`/`InOrder` distribuidas en 25 archivos de test. El relevamiento inicial por módulo encontró 11 archivos en `services`, 14 en `webapp` y ninguno en `persistence`. En `webapp` hay coincidencias en resources REST y en tests de seguridad, configuración y providers. Esto contradice el punto previo de la auditoría que daba por cerrada la adecuación de Mockito a las reglas de la cátedra.
 
-- [ ] Inventariar los 25 archivos que usan `verify`, `never`, `ArgumentCaptor` o `InOrder` y clasificarlos por capa.
-- [ ] Reescribir los tests de service para afirmar resultados, excepciones y cambios de estado observables sin verificar llamadas internas.
-- [ ] Reemplazar capturas de argumentos por fakes o stubs con estado consultable cuando sea necesario comprobar una postcondición.
-- [ ] Mantener en los tests de persistence las precondiciones por SQL y las postcondiciones contra el estado real de la base.
-- [ ] Revisar los tests de resources por separado: deben comprobar adaptación HTTP, contrato del request y response, status y headers, sin acoplarse innecesariamente a la secuencia interna.
+- [x] Inventariar los 25 archivos que usan `verify`, `never`, `ArgumentCaptor` o `InOrder` y clasificarlos por capa.
+- [x] Reescribir los tests de service para afirmar resultados, excepciones y cambios de estado observables sin verificar llamadas internas.
+- [x] Reemplazar capturas de argumentos por fakes o stubs con estado consultable cuando sea necesario comprobar una postcondición.
+- [x] Mantener en los tests de persistence las precondiciones por SQL y las postcondiciones contra el estado real de la base.
+- [x] Revisar los tests de `webapp` por separado. En resources, comprobar adaptación y contrato HTTP, incluyendo status, body y headers. En seguridad, configuración y providers, evaluar el resultado observable de cada componente.
 - [ ] Agregar una comprobación reproducible que impida reintroducir los patrones de Mockito prohibidos por la guía de la materia.
 
 Criterio de cierre: los tests prueban contratos y estado observable, no el orden o la cantidad de invocaciones internas de la implementación.
+
+Avance del 24 de noviembre de 2026: los dos tests de cancelación de `AppointmentServiceImplTest` comprueban el estado del turno en un almacenamiento en memoria. Los 20 tests de la suite pasaron.
+
+En la misma suite, los tests de creación exitosa comprueban que se guarda un solo turno con los datos esperados, incluido el motivo normalizado. El caso de un paciente distinto comprueba el rechazo y que el almacenamiento quede vacío. `mvn -pl services -am test` aprobó 441 tests Java (246 de persistence y 195 de services).
+
+Los tests de disponibilidad comprueban las franjas exactas de dos días, la exclusión del turno ocupado en su fecha y el error para un rango de 31 días. `AppointmentServiceImplTest` quedó sin verificaciones de interacciones y volvieron a pasar los 441 tests. El conteo de consultas queda pendiente de una prueba de integración si se define como garantía de rendimiento.
+
+`ScheduleServiceImplTest` comprueba el estado de los horarios tras el borrado, el recorte y la división de bloques. También comprueba que se conserven los horarios si falla la autorización, si la franja es inválida o si hay un solapamiento. La suite quedó sin verificaciones de interacciones y aprobó sus 41 tests. `mvn -pl services -am test` aprobó 443 tests Java en total.
+
+`PatientServiceImplTest` comprueba el alta con los datos de cobertura esperados, el rechazo de un afiliado duplicado sin crear otro paciente y la actualización de nombre y cobertura con conservación de los campos omitidos. También comprueba que una actualización no autorizada deje el estado intacto. La suite quedó sin verificaciones de interacciones y pasaron sus 15 tests y los 443 tests de `mvn -pl services -am test`.
+
+`MedicServiceImplTest` comprueba el alta con los datos profesionales y de consultorio, la duración solicitada o el valor por defecto de 30 minutos, y que un DNI duplicado no cree otro médico. Los tests de edición comprueban los cambios guardados, los campos omitidos que se conservan y el estado intacto ante una edición no autorizada. La suite quedó sin verificaciones de interacciones. Pasaron sus 20 tests y los 443 tests de `mvn -pl services -am test`.
+
+`PrescriptionServiceImplTest` comprueba los datos de la receta guardada, el contenido del adjunto y la eliminación del archivo temporal tras una creación exitosa. También comprueba que los rechazos de autorización no creen recetas ni carpetas y que un fallo al crear la carpeta o el adjunto no deje una receta guardada. La suite quedó sin verificaciones de interacciones. Pasaron sus 7 tests y los 443 tests de `mvn -pl services -am test`.
+
+`RequestPrescriptionServiceImplTest` comprueba la solicitud guardada, la conservación del estado ante duplicados o transiciones inválidas, y los estados de aprobación y rechazo con sus notas. La aprobación comprueba además la receta vinculada, el contenido del adjunto y la eliminación del archivo temporal. El listado de solicitudes completadas comprueba los resultados y la paginación. La suite quedó sin verificaciones de interacciones. Pasaron sus 11 tests y los 443 tests de `mvn -pl services -am test`.
+
+Se completaron las cinco suites restantes de `services`: autenticación comprueba los tokens devueltos y los errores; autorización clínica comprueba los recursos devueltos dentro del alcance del actor y el rechazo de accesos ajenos; estudios comprueba los estados, comentarios y adjuntos guardados; archivos comprueba la paginación, el almacenamiento temporal y qué archivos se borran o conservan; recuperación de contraseña comprueba el enlace enviado, el vencimiento, el cambio de contraseña y el uso único del token. La búsqueda de verificaciones de interacciones y capturas de Mockito en `services/src/test` ya no devuelve coincidencias.
+
+Se revisaron los 14 archivos de `webapp` del inventario inicial: 10 de resources, 2 de providers, 1 de autorización y 1 de configuración de seguridad. Los tests comprueban respuestas, datos serializados, paginación, errores y permisos. Las operaciones de escritura de los casos revisados comprueban el estado resultante cuando corresponde. La búsqueda de `verify*`, `never`, `ArgumentCaptor`, `InOrder` e `inOrder` en los tests Java de `services`, `persistence` y `webapp` ya no devuelve coincidencias. Queda pendiente automatizar esa comprobación.
+
+`mvn clean test` con Java 21 aprobó los 545 tests del reactor (246 de `persistence`, 197 de `services` y 102 de `webapp`).
+
+En `persistence`, se quitaron las lecturas con `EntityManager` que preparaban casos en las suites de pacientes, médicos y horarios. Los tests de horarios verifican directamente por SQL los límites guardados tras crear, editar, recortar o dividir un bloque. Los tests de médicos verifican en la base los datos de consultorio y la duración de consulta. Volvieron a pasar los 545 tests del reactor.
 
 ### P1 — Remodelar password reset como recursos REST explícitos
 

@@ -14,8 +14,6 @@ import javax.ws.rs.core.HttpHeaders;
 import javax.ws.rs.core.Response;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @RunWith(MockitoJUnitRunner.class)
@@ -32,7 +30,7 @@ public class AuthApiResourceTest {
     }
 
     @Test
-    public void loginDelegatesToAuthenticationUseCase() {
+    public void loginReturnsTokenPairWithoutCaching() {
         // 1. Precondiciones
         final TokenRequestDto request = new TokenRequestDto();
         request.setEmail("medic@example.com");
@@ -44,13 +42,11 @@ public class AuthApiResourceTest {
 
         // 3. Postcondiciones
         assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
-        assertEquals("no-store", response.getHeaderString(HttpHeaders.CACHE_CONTROL));
-        assertTrue(response.getEntity() instanceof TokenResponseDto);
-        verify(authenticationService).authenticate("medic@example.com", "secret");
+        assertSession(response);
     }
 
     @Test
-    public void refreshDelegatesToRotationUseCase() {
+    public void refreshReturnsRotatedTokenPairWithoutCaching() {
         // 1. Precondiciones
         final TokenRequestDto request = new TokenRequestDto();
         request.setRefreshToken("old-refresh");
@@ -61,7 +57,16 @@ public class AuthApiResourceTest {
 
         // 3. Postcondiciones
         assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
-        verify(authenticationService).refresh("old-refresh");
+        assertSession(response);
+    }
+
+    private void assertSession(Response response) {
+        assertEquals("no-store", response.getHeaderString(HttpHeaders.CACHE_CONTROL));
+        TokenResponseDto body = (TokenResponseDto) response.getEntity();
+        assertEquals("access", body.getAccessToken());
+        assertEquals("new-refresh", body.getRefreshToken());
+        assertEquals("Bearer", body.getTokenType());
+        assertEquals(900, body.getExpiresIn());
     }
 
     private AuthenticationTokens tokens() {

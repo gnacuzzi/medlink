@@ -27,7 +27,7 @@ import java.util.UUID;
 
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertEquals;
-import static org.mockito.Mockito.verify;
+import static ar.edu.itba.paw.webapp.api.resource.ResourceResponses.json;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentMatchers.any;
@@ -55,7 +55,7 @@ public class MedicResourceTest {
         final Field uriInfoField = MedicResource.class.getDeclaredField("uriInfo");
         uriInfoField.setAccessible(true);
         uriInfoField.set(resource, uriInfo);
-        when(uriInfo.getBaseUriBuilder()).thenReturn(UriBuilder.fromUri("http://localhost/api/"));
+        when(uriInfo.getBaseUriBuilder()).thenAnswer(invocation -> UriBuilder.fromUri("http://localhost/api/"));
         lenient().when(uriInfo.getRequestUriBuilder()).thenAnswer(invocation ->
                 UriBuilder.fromUri("http://localhost/api/medics"));
     }
@@ -71,7 +71,7 @@ public class MedicResourceTest {
 
         assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
         assertTrue(response.getEntity() instanceof MedicDto);
-        verify(medicService).findById(MEDIC_ID);
+        assertTrue(json(response.getEntity()).contains("\"id\":\"" + MEDIC_ID + "\""));
     }
 
     @Test
@@ -99,14 +99,17 @@ public class MedicResourceTest {
     }
 
     @Test
-    public void getMedicStatsDelegatesToSingleServiceOperation() {
+    public void getMedicStatsReturnsCountsAndSelfLink() {
         when(medicService.getStats(MEDIC_ID)).thenReturn(new MedicStats(4, 3, 2, 1));
 
         final Response response = resource.getMedicStats(MEDIC_ID.toString());
 
         assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
         assertTrue(response.getEntity() instanceof MedicStatsDto);
-        verify(medicService).getStats(MEDIC_ID);
+        final String body = json(response.getEntity());
+        assertTrue(body.contains("\"uniquePatientsCount\":4"));
+        assertTrue(body.contains("\"upcomingAppointmentsCount\":3"));
+        assertTrue(body.contains("http://localhost/api/medics/" + MEDIC_ID + "/stats"));
     }
 
     @Test

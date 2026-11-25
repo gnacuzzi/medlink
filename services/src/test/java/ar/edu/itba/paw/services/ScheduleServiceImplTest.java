@@ -482,25 +482,26 @@ public class ScheduleServiceImplTest {
     }
 
     @Test
-    public void testCreateSchedulesValidatesEveryDayBeforeWriting() {
+    public void testCreateSchedulesLeavesStoreUnchangedWhenLaterDayConflicts() {
         // 1. Precondiciones
         List<DayOfWeek> weekdays = List.of(MONDAY, DayOfWeek.TUESDAY);
-        when(medicDaoMock.findByEmail(MEDIC_EMAIL)).thenReturn(Optional.of(new Medic(MEDIC_ID)));
-        when(scheduleDaoMock.hasTimeConflict(MEDIC_ID, MONDAY, START_TIME, END_TIME, null)).thenReturn(false);
-        when(scheduleDaoMock.hasTimeConflict(MEDIC_ID, DayOfWeek.TUESDAY, START_TIME, END_TIME, null)).thenReturn(true);
+        Schedule existing = schedule(UUID.randomUUID(), CONFLICT_START, CONFLICT_END);
+        existing.setWeekday(DayOfWeek.TUESDAY);
+        List<Schedule> store = givenStoredSchedules(existing);
 
         // 2. Ejercitar la class under test
         assertThrows(ScheduleConflictException.class, () -> scheduleService.createSchedules(
                 command(MEDIC_ID, weekdays, START_TIME, END_TIME), MEDIC_EMAIL));
 
         // 3. Postcondiciones
-        verify(scheduleDaoMock, never()).create(any(), any(), any(), any());
+        assertEquals(1, store.size());
+        assertBlocks(store, DayOfWeek.TUESDAY, "16:00-18:00");
     }
 
     @Test
     public void testCreateSchedulesRejectsDifferentMedic() {
         // 1. Precondiciones
-        when(medicDaoMock.findByEmail(MEDIC_EMAIL)).thenReturn(Optional.of(new Medic(UUID.randomUUID())));
+        List<Schedule> store = givenStoredSchedules(new Medic(UUID.randomUUID()));
 
         // 2. Ejercitar la class under test
         ForbiddenOperationException exception = assertThrows(ForbiddenOperationException.class, () ->
@@ -509,100 +510,107 @@ public class ScheduleServiceImplTest {
 
         // 3. Postcondiciones
         assertEquals("A medic cannot create schedules for another medic", exception.getMessage());
-        verifyNoMoreInteractions(scheduleDaoMock);
+        assertTrue(store.isEmpty());
     }
 
     @Test
     public void testDeleteScheduleSuccess() {
         // 1. Precondiciones
         UUID scheduleId = UUID.randomUUID();
-        Schedule schedule = new Schedule();
-        schedule.setId(scheduleId);
-        schedule.setMedicId(MEDIC_ID);
-        when(scheduleDaoMock.findById(scheduleId)).thenReturn(Optional.of(schedule));
-        when(medicDaoMock.findByEmail(MEDIC_EMAIL)).thenReturn(Optional.of(new Medic(MEDIC_ID)));
+        List<Schedule> store = givenStoredSchedules(schedule(scheduleId, START_TIME, END_TIME));
 
         // 2. Ejercitar la class under test
         scheduleService.deleteSchedule(scheduleId, MEDIC_EMAIL);
 
         // 3. Postcondiciones
-        verify(scheduleDaoMock).delete(scheduleId);
+        assertTrue(store.isEmpty());
     }
 
     @Test
     public void testDeleteScheduleRejectsNonOwner() {
         // 1. Precondiciones
         UUID scheduleId = UUID.randomUUID();
-        Schedule schedule = new Schedule();
-        schedule.setId(scheduleId);
-        schedule.setMedicId(MEDIC_ID);
-        when(scheduleDaoMock.findById(scheduleId)).thenReturn(Optional.of(schedule));
-        when(medicDaoMock.findByEmail(MEDIC_EMAIL)).thenReturn(Optional.of(new Medic(UUID.randomUUID())));
+        List<Schedule> store = givenStoredSchedules(new Medic(UUID.randomUUID()),
+                schedule(scheduleId, START_TIME, END_TIME));
 
         // 2. Ejercitar la class under test
         assertThrows(ForbiddenOperationException.class,
                 () -> scheduleService.deleteSchedule(scheduleId, MEDIC_EMAIL));
 
         // 3. Postcondiciones
-        verify(scheduleDaoMock, never()).delete(any());
+        assertBlocks(store, MONDAY, "09:00-17:00");
     }
 
     @Test
     public void testDeleteScheduleSlotTrimsBeginning() {
         UUID scheduleId = UUID.randomUUID();
-        Schedule schedule = schedule(scheduleId, START_TIME, END_TIME);
-        when(scheduleDaoMock.findById(scheduleId)).thenReturn(Optional.of(schedule));
-        when(medicDaoMock.findByEmail(MEDIC_EMAIL)).thenReturn(Optional.of(medicWithDuration(30)));
+        List<Schedule> store = givenStoredSchedules(medicWithDuration(30),
+                schedule(scheduleId, START_TIME, END_TIME));
 
         scheduleService.deleteScheduleSlot(scheduleId, START_TIME, MEDIC_EMAIL);
 
-        verify(scheduleDaoMock).hasTimeConflict(
-                MEDIC_ID, MONDAY, LocalTime.of(9, 30), END_TIME, scheduleId);
-        verify(scheduleDaoMock).removeInterval(scheduleId, START_TIME, LocalTime.of(9, 30));
+        assertBlocks(store, MONDAY, "09:30-17:00");
     }
 
     @Test
     public void testDeleteScheduleSlotTrimsEnd() {
         UUID scheduleId = UUID.randomUUID();
-        Schedule schedule = schedule(scheduleId, START_TIME, END_TIME);
-        when(scheduleDaoMock.findById(scheduleId)).thenReturn(Optional.of(schedule));
-        when(medicDaoMock.findByEmail(MEDIC_EMAIL)).thenReturn(Optional.of(medicWithDuration(30)));
+        List<Schedule> store = givenStoredSchedules(medicWithDuration(30),
+                schedule(scheduleId, START_TIME, END_TIME));
 
         scheduleService.deleteScheduleSlot(scheduleId, LocalTime.of(16, 30), MEDIC_EMAIL);
 
-        verify(scheduleDaoMock).hasTimeConflict(
-                MEDIC_ID, MONDAY, START_TIME, LocalTime.of(16, 30), scheduleId);
-        verify(scheduleDaoMock).removeInterval(scheduleId, LocalTime.of(16, 30), END_TIME);
+        assertBlocks(store, MONDAY, "09:00-16:30");
     }
 
     @Test
     public void testDeleteScheduleSlotSplitsMiddle() {
         UUID scheduleId = UUID.randomUUID();
-        Schedule schedule = schedule(scheduleId, START_TIME, END_TIME);
-        when(scheduleDaoMock.findById(scheduleId)).thenReturn(Optional.of(schedule));
-        when(medicDaoMock.findByEmail(MEDIC_EMAIL)).thenReturn(Optional.of(medicWithDuration(45)));
+        List<Schedule> store = givenStoredSchedules(medicWithDuration(45),
+                schedule(scheduleId, START_TIME, END_TIME));
 
         scheduleService.deleteScheduleSlot(scheduleId, LocalTime.of(12, 0), MEDIC_EMAIL);
 
-        verify(scheduleDaoMock).hasTimeConflict(
-                MEDIC_ID, MONDAY, START_TIME, LocalTime.of(12, 0), scheduleId);
-        verify(scheduleDaoMock).hasTimeConflict(
-                MEDIC_ID, MONDAY, LocalTime.of(12, 45), END_TIME, scheduleId);
-        verify(scheduleDaoMock).removeInterval(scheduleId, LocalTime.of(12, 0), LocalTime.of(12, 45));
+        assertBlocks(store, MONDAY, "09:00-12:00", "12:45-17:00");
     }
 
     @Test
     public void testDeleteScheduleSlotRejectsStartOutsideAppointmentGrid() {
         UUID scheduleId = UUID.randomUUID();
-        Schedule schedule = schedule(scheduleId, START_TIME, END_TIME);
-        when(scheduleDaoMock.findById(scheduleId)).thenReturn(Optional.of(schedule));
-        when(medicDaoMock.findByEmail(MEDIC_EMAIL)).thenReturn(Optional.of(medicWithDuration(30)));
+        List<Schedule> store = givenStoredSchedules(medicWithDuration(30),
+                schedule(scheduleId, START_TIME, END_TIME));
 
         InvalidParameterException exception = assertThrows(InvalidParameterException.class, () ->
                 scheduleService.deleteScheduleSlot(scheduleId, LocalTime.of(9, 15), MEDIC_EMAIL));
 
         assertEquals("Slot start time must match the medic appointment grid", exception.getMessage());
-        verify(scheduleDaoMock, never()).removeInterval(any(), any(), any());
+        assertBlocks(store, MONDAY, "09:00-17:00");
+    }
+
+    @Test
+    public void testDeleteScheduleSlotRejectsOverlappingRightReplacement() {
+        UUID scheduleId = UUID.randomUUID();
+        List<Schedule> store = givenStoredSchedules(medicWithDuration(45),
+                schedule(scheduleId, START_TIME, END_TIME),
+                schedule(UUID.randomUUID(), LocalTime.of(13, 0), LocalTime.of(14, 0)));
+
+        assertThrows(ScheduleConflictException.class,
+                () -> scheduleService.deleteScheduleSlot(scheduleId, LocalTime.NOON, MEDIC_EMAIL));
+
+        assertBlocks(store, MONDAY, "09:00-17:00", "13:00-14:00");
+    }
+
+    @Test
+    public void testDeleteScheduleSlotRejectsOverlappingLeftReplacement() {
+        UUID scheduleId = UUID.randomUUID();
+        List<Schedule> store = givenStoredSchedules(medicWithDuration(45),
+                schedule(scheduleId, START_TIME, END_TIME),
+                schedule(UUID.randomUUID(), LocalTime.of(10, 0), LocalTime.of(11, 0)));
+
+        assertThrows(ScheduleConflictException.class,
+                () -> scheduleService.deleteScheduleSlot(scheduleId, LocalTime.NOON, MEDIC_EMAIL));
+
+        assertBlocks(store, MONDAY, "09:00-17:00", "10:00-11:00");
     }
 
     @Test
@@ -682,8 +690,24 @@ public class ScheduleServiceImplTest {
     }
 
     private List<Schedule> givenStoredSchedules(final Schedule... schedules) {
+        return givenStoredSchedules(new Medic(MEDIC_ID), schedules);
+    }
+
+    private List<Schedule> givenStoredSchedules(final Medic actor, final Schedule... schedules) {
         final List<Schedule> store = new ArrayList<>(List.of(schedules));
-        when(medicDaoMock.findByEmail(MEDIC_EMAIL)).thenReturn(Optional.of(new Medic(MEDIC_ID)));
+        when(medicDaoMock.findByEmail(MEDIC_EMAIL)).thenReturn(Optional.of(actor));
+        lenient().when(scheduleDaoMock.findById(any(UUID.class))).thenAnswer(invocation ->
+                store.stream().filter(s -> s.getId().equals(invocation.getArgument(0))).findFirst());
+        lenient().when(scheduleDaoMock.hasTimeConflict(eq(MEDIC_ID), any(), any(), any(), nullable(UUID.class)))
+                .thenAnswer(invocation -> {
+                    DayOfWeek weekday = invocation.getArgument(1);
+                    LocalTime start = invocation.getArgument(2);
+                    LocalTime end = invocation.getArgument(3);
+                    UUID excludedId = invocation.getArgument(4);
+                    return store.stream().anyMatch(s -> s.getWeekday() == weekday
+                            && !s.getId().equals(excludedId)
+                            && s.getStartTime().isBefore(end) && start.isBefore(s.getEndTime()));
+                });
         lenient().when(scheduleDaoMock.findByMedicIdAndWeekday(eq(MEDIC_ID), any())).thenAnswer(invocation ->
                 store.stream()
                         .filter(s -> s.getWeekday() == (DayOfWeek) invocation.getArgument(1))
@@ -706,7 +730,29 @@ public class ScheduleServiceImplTest {
         });
         lenient().doAnswer(invocation -> store.removeIf(s -> s.getId().equals(invocation.getArgument(0))))
                 .when(scheduleDaoMock).delete(any());
+        lenient().doAnswer(invocation -> {
+            UUID id = invocation.getArgument(0);
+            Schedule original = store.stream().filter(s -> s.getId().equals(id)).findFirst()
+                    .orElseThrow(IllegalStateException::new);
+            LocalTime removedStart = invocation.getArgument(1);
+            LocalTime removedEnd = invocation.getArgument(2);
+            store.remove(original);
+            if (original.getStartTime().isBefore(removedStart)) {
+                addStoredBlock(store, original, original.getStartTime(), removedStart);
+            }
+            if (removedEnd.isBefore(original.getEndTime())) {
+                addStoredBlock(store, original, removedEnd, original.getEndTime());
+            }
+            return null;
+        }).when(scheduleDaoMock).removeInterval(any(UUID.class), any(LocalTime.class), any(LocalTime.class));
         return store;
+    }
+
+    private static void addStoredBlock(final List<Schedule> store, final Schedule original,
+                                       final LocalTime start, final LocalTime end) {
+        Schedule block = new Schedule(original.getMedicId(), original.getWeekday(), start, end);
+        block.setId(UUID.randomUUID());
+        store.add(block);
     }
 
     private void assertBlocks(final List<Schedule> store, final DayOfWeek weekday, final String... expected) {
