@@ -62,6 +62,21 @@ public class MedicServiceImplTest {
     private EmailService emailServiceMock;
 
     @Test
+    public void findByIdReturnsTheMedicDetailWithUserAndCoverages() {
+        UUID id = UUID.randomUUID();
+        Medic medic = new Medic(medicUser(), LICENSE_NUMBER, SPECIALTY);
+        medic.setId(id);
+        medic.replaceAcceptedCoverageNames(Set.of("OSDE"));
+        when(medicDaoMock.findDetailById(id)).thenReturn(Optional.of(medic));
+
+        Medic detail = medicService.findById(id).orElseThrow();
+
+        assertEquals(id, detail.getId());
+        assertEquals(EMAIL, detail.getEmail());
+        assertEquals(Set.of("OSDE"), detail.getAcceptedCoverageNames());
+    }
+
+    @Test
     public void testCreateMedicFromCommandSuccess() {
         // 1. Precondiciones
         User user = medicUser();

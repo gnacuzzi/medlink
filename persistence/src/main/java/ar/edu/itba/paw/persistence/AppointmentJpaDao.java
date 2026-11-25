@@ -19,6 +19,14 @@ import java.util.*;
 @Repository
 public class AppointmentJpaDao implements AppointmentDao {
 
+    private static final String APPOINTMENT_WITH_PARTICIPANTS = """
+            SELECT a FROM Appointment a
+            JOIN FETCH a.medic m
+            JOIN FETCH m.user
+            JOIN FETCH a.patient p
+            JOIN FETCH p.user
+            """;
+
     @PersistenceContext
     private EntityManager em;
 
@@ -28,6 +36,13 @@ public class AppointmentJpaDao implements AppointmentDao {
             return Optional.empty();
         }
         return Optional.ofNullable(em.find(Appointment.class, id));
+    }
+
+    @Override
+    public Optional<Appointment> findDetailById(final UUID id) {
+        return em.createQuery(APPOINTMENT_WITH_PARTICIPANTS + "WHERE a.id = :id", Appointment.class)
+                .setParameter("id", id)
+                .getResultList().stream().findFirst();
     }
 
     @Override
@@ -94,14 +109,7 @@ public class AppointmentJpaDao implements AppointmentDao {
         }
 
         TypedQuery<Appointment> dataQuery = em.createQuery(
-                "SELECT a FROM Appointment a " +
-                        "JOIN FETCH a.medic m " +
-                        "JOIN FETCH m.user " +
-                        "JOIN FETCH a.patient p " +
-                        "JOIN FETCH p.user " +
-                        "WHERE a.id IN :ids",
-                Appointment.class
-        );
+                APPOINTMENT_WITH_PARTICIPANTS + "WHERE a.id IN :ids", Appointment.class);
         dataQuery.setParameter("ids", ids);
         List<Appointment> fetched = dataQuery.getResultList();
 

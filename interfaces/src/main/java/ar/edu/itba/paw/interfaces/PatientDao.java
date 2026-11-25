@@ -12,6 +12,8 @@ public interface PatientDao {
 
     Optional<Patient> findById(UUID id);
 
+    Optional<Patient> findDetailById(UUID id);
+
     Optional<Patient> findByEmail(String email);
 
     Optional<Patient> findByAffiliateNumber(String affiliateNumber);

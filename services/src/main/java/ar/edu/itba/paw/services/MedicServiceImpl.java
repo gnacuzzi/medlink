@@ -68,8 +68,7 @@ public class MedicServiceImpl implements MedicService {
     @Override
     public Optional<Medic> findById(final UUID id) {
         LOGGER.info("Finding medic by ID: {}", id);
-        Optional<Medic> medicOpt = medicDao.findById(id);
-        medicOpt.ifPresent(Medic::getAcceptedCoverageNames);
+        Optional<Medic> medicOpt = medicDao.findDetailById(id);
         if (medicOpt.isPresent()) {
             LOGGER.info("Found medic with ID: {}, license: {}, specialty: {}", id, medicOpt.get().getLicenseNumber(), medicOpt.get().getSpecialty());
         } else {

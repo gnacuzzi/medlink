@@ -60,7 +60,7 @@ public class PatientServiceImpl implements PatientService {
         @Override
         public Optional<Patient> findById(final UUID id) {
                 LOGGER.info("Finding patient by ID: {}", id);
-                Optional<Patient> patient = patientDao.findById(id);
+                Optional<Patient> patient = patientDao.findDetailById(id);
                 if (patient.isPresent()) {
                         LOGGER.info("Found patient with ID: {}, affiliate: {}, coverage: {}", id,
                                         patient.get().getAffiliateNumber(), patient.get().getCoverageName());

@@ -82,7 +82,10 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Override
     public Optional<Appointment> findById(final UUID id, final AuthenticatedActor actor) {
         ClinicalDataAuthorization.requireActor(actor);
-        final Optional<Appointment> appointment = findById(id);
+        if (id == null) {
+            throw new InvalidParameterException("Appointment ID cannot be null");
+        }
+        final Optional<Appointment> appointment = appointmentDao.findDetailById(id);
         appointment.ifPresent(value -> ClinicalDataAuthorization.requireAccess(
                 value.getPatient().getId(), value.getMedic().getId(), actor));
         return appointment;

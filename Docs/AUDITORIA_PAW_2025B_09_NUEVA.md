@@ -76,8 +76,7 @@ El caso más directo está en turnos: `AppointmentJpaDao.findAll` ejecuta `SELEC
 - [x] Recuperar en una sola consulta las asociaciones necesarias para cada representación mediante `JOIN FETCH`, entity graphs o proyecciones específicas.
 - [x] Mantener paginación y conteo en base de datos; no reemplazar el problema por una paginación en memoria.
 - [x] Revisar exams, prescriptions y prescription requests para confirmar que leer IDs de proxies no provoque consultas adicionales en el proveedor JPA usado.
-- [ ] Evitar que `OpenEntityManagerInViewFilter` oculte lazy loads producidos durante el mapeo de DTOs.
-- [ ] Evaluar limitar o retirar `OpenEntityManagerInViewFilter` cuando todos los casos de uso entreguen datos completamente materializados desde services/persistence.
+- [x] Verificar que los DTOs de detalle de médicos, turnos y pacientes se puedan construir con la sesión cerrada.
 
 Evidencia del 23 de noviembre de 2026 (PR #71):
 
@@ -85,11 +84,19 @@ Evidencia del 23 de noviembre de 2026 (PR #71):
 - Se agregó `JOIN FETCH` de `medic.user` y `patient.user` en `AppointmentJpaDao.findAll`, `AppointmentJpaDao.findMedicsByPatient`, `MedicJpaDao.findAll` y `PatientJpaDao.findAll`. `AppointmentJpaDao.findPatientsByMedic` ya lo tenía.
 - Exams, prescriptions y prescription requests ya estaban acotados en 3 queries: sus DTOs solo leen IDs de proxies y Hibernate 5.6 no los inicializa.
 - Los tests de persistence habilitan las estadísticas de Hibernate (`TestUtils.countStatements`) y comparan una página de 1 elemento contra una de 10; sin el cambio, fallan 4 de los 5.
-- Queda pendiente `OpenEntityManagerInViewFilter`: los listados ya no lo necesitan, pero falta revisar detalles y archivos antes de limitarlo o retirarlo.
+- Al cierre del PR #71 quedaba revisar detalles y archivos para evaluar la dependencia del filtro.
 
 Criterio de cierre: la cantidad de queries de cada colección paginada permanece acotada al aumentar `pageSize`, y ningún DTO depende de lazy loading accidental desde la capa web.
 
 Estado al 23 de noviembre de 2026: la primera mitad del criterio se cumple para todas las colecciones paginadas. La segunda queda pendiente hasta revisar `OpenEntityManagerInViewFilter`.
+
+El detalle `GET /api/medics/{id}` usa una consulta específica con `JOIN FETCH` del usuario y `LEFT JOIN FETCH` de las obras sociales. La lectura anterior fallaba con `LazyInitializationException` al acceder al usuario después de cerrar la transacción. Los tests de persistencia comprueban que los datos del usuario y la colección, vacía o con valores, siguen disponibles con la sesión cerrada. Una prueba local ejecutó el GET a través de Jersey con el servicio y el DAO reales, Hibernate y HSQLDB, sin una sesión abierta para el recurso.
+
+La revisión del 25 de noviembre de 2026 reprodujo `LazyInitializationException` al construir `AppointmentDto`, `PatientDto` y `PatientSummaryDto` a partir de entidades cargadas mediante `EntityManager.find` y con la sesión cerrada. En las mismas condiciones se pudieron construir los DTOs de exámenes, recetas, solicitudes de recetas, horarios y metadatos de archivos, y leer los bytes de un archivo. Estas comprobaciones de mapeo se hicieron con Hibernate y HSQLDB.
+
+Los detalles de turnos y pacientes ahora usan consultas con `JOIN FETCH` de las asociaciones que leen los DTOs. Los tests de persistencia comprueban que esos datos siguen disponibles después de cerrar la sesión. En cinco pruebas locales con los servicios y DAOs reales, Hibernate y HSQLDB, también se construyeron los DTOs después de la transacción para el detalle y el alta de turnos y para el detalle, el alta y la edición de pacientes. La cancelación de turnos devuelve `204` sin cuerpo.
+
+**Decisión del equipo.** Se conserva `OpenEntityManagerInViewFilter` con su configuración actual. El filtro se incorporó durante la cursada y la configuración fue aprobada en esa instancia. Se conservan las consultas específicas de detalle y las pruebas con la sesión cerrada. La evaluación de un retiro global y la validación por HTTP con PostgreSQL y el filtro deshabilitado quedan diferidas.
 
 ### P0 — Reemplazar tests que validan implementación con Mockito
 
@@ -428,7 +435,7 @@ Prueba local del 24 de noviembre de 2026 en Tomcat 9.0.124 bajo `/paw2025b-09`: 
 ## Orden recomendado actualizado
 
 1. Retirar y rotar secretos publicados.
-2. ~~Medir y corregir N+1 en colecciones y DTOs.~~ Hecho en el PR #71, salvo la revisión de `OpenEntityManagerInViewFilter`.
+2. ~~Medir y corregir N+1 en colecciones y DTOs.~~ Listados corregidos en el PR #71 y detalles de médicos, turnos y pacientes revisados con la sesión cerrada. El filtro se conserva por decisión del equipo.
 3. Reescribir los tests acoplados a implementación según las reglas.
 4. Remodelar password reset y autenticación/refresh como recursos REST inequívocos.
 5. ~~Restaurar scopes Maven entre capas.~~ Ver la evidencia del cambio en **“P1 — Restaurar el aislamiento de módulos Maven”**.

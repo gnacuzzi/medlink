@@ -15,12 +15,14 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.transaction.TestTransaction;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 import java.util.Map;
 
@@ -259,6 +261,17 @@ public class PatientJpaDaoTest {
         Patient patient = patientOpt.get();
         assertEquals(patientId, patient.getId());
         assertEquals(AFFILIATE_NUMBER, patient.getAffiliateNumber());
+        assertEquals(COVERAGE_NAME, patient.getCoverageName());
+    }
+
+    @Rollback
+    @Test
+    public void detailLoadsUserWithoutAnOpenSession() {
+        Patient patient = patientDao.findDetailById(getPatientId1()).orElseThrow();
+        TestTransaction.end();
+
+        assertEquals(List.of("Marie", "Curie"), List.of(patient.getFirstName(), patient.getLastName()));
+        assertEquals(EMAIL, patient.getEmail());
         assertEquals(COVERAGE_NAME, patient.getCoverageName());
     }
 
