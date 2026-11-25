@@ -87,7 +87,7 @@ export function UploadExamResultsPage({ examId }: { examId: string }) {
 
     try {
       const uploadedFiles = await Promise.all(selectedFiles.map((file) => uploadPrescriptionFile(file)));
-      await updateExam(exam.id, {
+      await updateExam(exam.links.self, {
         resultFileIds: uploadedFiles.map((file) => file.id),
       });
       router.push(`/exams/detail?id=${exam.id}`);

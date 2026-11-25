@@ -85,8 +85,8 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
         const nextOldPrescription = oldPrescriptionResult.status === "fulfilled" ? oldPrescriptionResult.value : null;
         const nextNewPrescription = newPrescriptionResult.status === "fulfilled" ? newPrescriptionResult.value : null;
         const [oldFilesResult, newFilesResult] = await Promise.allSettled([
-          nextOldPrescription ? listPrescriptionFiles(nextOldPrescription.id) : Promise.resolve([]),
-          nextNewPrescription ? listPrescriptionFiles(nextNewPrescription.id) : Promise.resolve([]),
+          nextOldPrescription ? listPrescriptionFiles(nextOldPrescription.id, nextOldPrescription.links.files) : Promise.resolve([]),
+          nextNewPrescription ? listPrescriptionFiles(nextNewPrescription.id, nextNewPrescription.links.files) : Promise.resolve([]),
         ]);
 
         if (cancelled) {
@@ -164,7 +164,7 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
         ? await Promise.all(selectedFiles.map((file) => uploadPrescriptionFile(file)))
         : [];
 
-      await updatePrescriptionRequest(request.id, {
+      await updatePrescriptionRequest(request.links.self, {
         description: mode === "approve" ? form.description.trim() : undefined,
         doctorNotes: form.doctorNotes.trim() || undefined,
         fileIds: uploadedFiles.map((file) => file.id),
@@ -180,7 +180,7 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
       if (refreshed.links.newPrescription) {
         const prescription = await getPrescription(refreshed.links.newPrescription);
         setNewPrescription(prescription);
-        setNewFiles(await listPrescriptionFiles(prescription.id));
+        setNewFiles(await listPrescriptionFiles(prescription.id, prescription.links.files));
       }
       setErrorMessage(null);
     } catch (error) {

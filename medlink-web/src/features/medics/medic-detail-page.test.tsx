@@ -74,7 +74,11 @@ const medic = {
   appointmentDurationMinutes: 30,
   appointmentPrice: "100",
   acceptedCoverageNames: ["OSDE", "Swiss Medical"],
-  links: { self: "/api/medics/medic-id" },
+  links: {
+    self: "/api/medics/medic-id",
+    appointments: "/api/appointments?medicId=medic-id",
+    exams: "/api/exams?medicId=medic-id",
+  },
 };
 
 const emptyPage = {
@@ -128,7 +132,7 @@ describe("doctor list to detail flow", () => {
         status: "SCHEDULED",
         page: 1,
         pageSize: 5,
-      });
+      }, medic.links.appointments);
     });
   });
 
@@ -150,7 +154,10 @@ describe("doctor list to detail flow", () => {
 
     expect(await screen.findByText("Ada Lovelace")).toBeInTheDocument();
     expect(mocks.getCurrentPatient).not.toHaveBeenCalled();
-    expect(mocks.listExams).toHaveBeenCalledWith({ medicId: "medic-id", patientId: undefined, page: 1, pageSize: 5 });
+    expect(mocks.listExams).toHaveBeenCalledWith(
+      { medicId: "medic-id", patientId: undefined, page: 1, pageSize: 5 },
+      medic.links.exams,
+    );
     expect(screen.queryByRole("link", { name: "medicDetail.newAppointment" })).not.toBeInTheDocument();
   });
 

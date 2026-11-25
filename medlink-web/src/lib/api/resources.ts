@@ -49,6 +49,20 @@ export function toApiPath(resourceHref: string): string {
   return pathname.startsWith("/") ? `${pathname}${search}` : `/${pathname}${search}`;
 }
 
+export function withCollectionQuery(path: string, query: string, href?: string): string {
+  if (!href) {
+    return `${path}${query}`;
+  }
+
+  const url = new URL(toApiPath(href), "http://localhost");
+  for (const [key, value] of new URLSearchParams(query)) {
+    if (!url.searchParams.has(key) || key === "page" || key === "pageSize") {
+      url.searchParams.set(key, value);
+    }
+  }
+  return `${url.pathname}${url.search}`;
+}
+
 export async function getResourceByHref<T>(resourceHref: string): Promise<T> {
   return apiFetch<T>(toApiPath(resourceHref));
 }

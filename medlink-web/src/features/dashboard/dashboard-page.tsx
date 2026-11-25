@@ -70,9 +70,9 @@ export function DashboardPage() {
           const medic = await getCurrentMedic(resourceHref);
           const [stats, appointmentsResult, examsResult, schedules] = await Promise.all([
             getMedicStats(medic.id),
-            listAppointments({ medicId: medic.id, page: 1, pageSize: 3, status: "SCHEDULED" }),
-            listExams({ medicId: medic.id, page: 1, pageSize: 3 }),
-            listSchedules(medic.id),
+            listAppointments({ medicId: medic.id, page: 1, pageSize: 3, status: "SCHEDULED" }, medic.links.appointments),
+            listExams({ medicId: medic.id, page: 1, pageSize: 3 }, medic.links.exams),
+            listSchedules(medic.id, medic.links.schedules),
           ]);
 
           const patientHrefs = examsResult.items.map((item) => item.links.patient).filter(Boolean) as string[];
@@ -90,8 +90,8 @@ export function DashboardPage() {
           const patient = await getCurrentPatient(resourceHref);
           const [stats, appointmentsResult, examsResult] = await Promise.all([
             getPatientStats(patient.id),
-            listAppointments({ patientId: patient.id, page: 1, pageSize: 3, status: "SCHEDULED" }),
-            listExams({ patientId: patient.id, page: 1, pageSize: 3 }),
+            listAppointments({ patientId: patient.id, page: 1, pageSize: 3, status: "SCHEDULED" }, patient.links.appointments),
+            listExams({ patientId: patient.id, page: 1, pageSize: 3 }, patient.links.exams),
           ]);
 
           const medicHrefs = examsResult.items.map((item) => item.links.medic).filter(Boolean) as string[];

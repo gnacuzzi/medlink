@@ -78,7 +78,7 @@ export function ExamsPage() {
           pageSize,
           patientId: context.patient?.id,
           medicId: context.medic?.id,
-        });
+        }, context.patient?.links.exams ?? context.medic?.links.exams);
 
         const hrefs =
           role === "PATIENT"

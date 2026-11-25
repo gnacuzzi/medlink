@@ -66,7 +66,7 @@ export function ExamCommentPage({ examId }: { examId: string }) {
 
     setIsSubmitting(true);
     try {
-      await updateExam(exam.id, {
+      await updateExam(exam.links.self, {
         resultComment: comment,
       });
       router.push(`/exams/detail?id=${exam.id}`);

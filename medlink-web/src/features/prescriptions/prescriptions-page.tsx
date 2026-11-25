@@ -55,7 +55,7 @@ export function PrescriptionsPage() {
           pageSize,
           patientId: context.patient?.id,
           medicId: context.medic?.id,
-        });
+        }, context.patient?.links.prescriptions ?? context.medic?.links.prescriptions);
 
         const hrefs =
           role === "PATIENT"

@@ -73,7 +73,7 @@ export function SchedulesPage() {
 
       try {
         const currentMedic = await getCurrentMedic(resourceHref);
-        const currentSchedules = await listSchedules(currentMedic.id);
+        const currentSchedules = await listSchedules(currentMedic.id, currentMedic.links.schedules);
 
         if (cancelled) {
           return;
@@ -137,8 +137,8 @@ export function SchedulesPage() {
     });
   }
 
-  async function refreshSchedules(currentMedicId: string) {
-    const currentSchedules = await listSchedules(currentMedicId);
+  async function refreshSchedules(currentMedic: Medic) {
+    const currentSchedules = await listSchedules(currentMedic.id, currentMedic.links.schedules);
     setSchedules(currentSchedules);
   }
 
@@ -184,7 +184,7 @@ export function SchedulesPage() {
         startTime: form.startTime,
         endTime: form.endTime,
       });
-      await refreshSchedules(medic.id);
+      await refreshSchedules(medic);
       setForm((current) => ({
         ...current,
         startTime: "",
@@ -214,18 +214,18 @@ export function SchedulesPage() {
     }
   }
 
-  async function handleDelete(scheduleId: string) {
+  async function handleDelete(schedule: Schedule) {
     if (!medic) {
       return;
     }
 
-    setDeletingId(scheduleId);
+    setDeletingId(schedule.id);
     setErrorMessage(null);
     setSuccessMessage(null);
 
     try {
-      await deleteSchedule(scheduleId);
-      await refreshSchedules(medic.id);
+      await deleteSchedule(schedule.id, schedule.links.self);
+      await refreshSchedules(medic);
       setSuccessMessage(t("schedulesPage.deleteSuccess"));
     } catch (error) {
       setErrorMessage(getApiFormMessage(error, t, "schedulesPage.deleteError"));
@@ -256,8 +256,8 @@ export function SchedulesPage() {
     setDeletingId(schedule.id);
     setIntervalErrors({});
     try {
-      await deleteScheduleSlot(schedule.id, slotStartTime);
-      await refreshSchedules(medic.id);
+      await deleteScheduleSlot(schedule.id, slotStartTime, schedule.links.self);
+      await refreshSchedules(medic);
       setIntervalRemoval(null);
       setSuccessMessage(t("schedulesPage.intervalDeleteSuccess"));
     } catch (error) {
@@ -397,7 +397,7 @@ export function SchedulesPage() {
                   </div>
                   <ScheduleActions
                     deleting={deletingId === schedule.id}
-                    onDelete={() => handleDelete(schedule.id)}
+                    onDelete={() => handleDelete(schedule)}
                     onPartialDelete={() => openIntervalRemoval(schedule)}
                     t={t}
                   />

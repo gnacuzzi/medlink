@@ -36,7 +36,11 @@ vi.mock("@/src/lib/api/schedules", () => ({
   deleteScheduleSlot: mocks.deleteScheduleSlot,
 }));
 
-const medic = { id: "medic-id", appointmentDurationMinutes: 30 };
+const medic = {
+  id: "medic-id",
+  appointmentDurationMinutes: 30,
+  links: { self: "/api/medics/medic-id", schedules: "/api/schedules?medicId=medic-id" },
+};
 const originalSchedule = {
   id: "schedule-id",
   medicId: "medic-id",
@@ -82,7 +86,7 @@ describe("SchedulesPage appointment slot removal", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Quitar un turno" }));
 
     await waitFor(() => {
-      expect(mocks.deleteScheduleSlot).toHaveBeenCalledWith("schedule-id", "12:00");
+      expect(mocks.deleteScheduleSlot).toHaveBeenCalledWith("schedule-id", "12:00", originalSchedule.links.self);
       expect(mocks.listSchedules).toHaveBeenCalledTimes(2);
     });
     expect(await screen.findByText("El turno disponible se quitó correctamente.")).toBeInTheDocument();

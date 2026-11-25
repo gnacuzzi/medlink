@@ -48,7 +48,7 @@ export function CreatePrescriptionRequestPage() {
         const nextPrescription = await getPrescription(oldPrescriptionId);
         const [nextMedic, nextFiles] = await Promise.all([
           nextPrescription.links.medic ? getMedic(nextPrescription.links.medic) : Promise.resolve(null),
-          listPrescriptionFiles(nextPrescription.id),
+          listPrescriptionFiles(nextPrescription.id, nextPrescription.links.files),
         ]);
 
         if (cancelled) {

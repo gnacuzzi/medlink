@@ -49,9 +49,9 @@ export function PatientDetailPage({ patientId }: { patientId: string }) {
         }
 
         const [examsResult, prescriptionsResult, appointmentsResult] = await Promise.all([
-          listExams({ patientId, page: 1, pageSize: 5 }),
-          listPrescriptions({ patientId, page: 1, pageSize: 5 }),
-          listAppointments({ patientId, page: 1, pageSize: 5 }),
+          listExams({ patientId, page: 1, pageSize: 5 }, nextPatient.links.exams),
+          listPrescriptions({ patientId, page: 1, pageSize: 5 }, nextPatient.links.prescriptions),
+          listAppointments({ patientId, page: 1, pageSize: 5 }, nextPatient.links.appointments),
         ]);
 
         if (cancelled) {

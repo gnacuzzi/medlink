@@ -161,8 +161,9 @@ export function CreateAppointmentPage() {
   }, [currentUser, initialMedicId, initialPatientId, isMedic, isPatient, t]);
 
   useEffect(() => {
-    const medicId = isPatient ? selectedMedic?.id : selectedMedic?.id;
-    const patientId = isPatient ? selectedPatient?.id : selectedPatient?.id;
+    const medicId = selectedMedic?.id;
+    const patientId = selectedPatient?.id;
+    const schedulesHref = selectedMedic?.links.schedules;
 
     if (!medicId || !patientId) {
       setSchedules([]);
@@ -182,7 +183,7 @@ export function CreateAppointmentPage() {
       try {
         const from = new Date().toISOString().slice(0, 10);
         const [nextSchedules, nextAvailability] = await Promise.all([
-          listSchedules(medicIdValue),
+          listSchedules(medicIdValue, schedulesHref),
           listAppointmentAvailability({ medicId: medicIdValue, patientId: patientIdValue, from, days: 15 }),
         ]);
 
@@ -216,7 +217,7 @@ export function CreateAppointmentPage() {
     return () => {
       cancelled = true;
     };
-  }, [selectedMedic, selectedPatient, t, isPatient]);
+  }, [selectedMedic, selectedPatient, t]);
 
   useEffect(() => {
     if ((isPatient && selectedMedic) || (isMedic && selectedPatient) || !currentUser) {

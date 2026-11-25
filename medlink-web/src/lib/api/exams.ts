@@ -1,5 +1,5 @@
 import { apiFetch, apiFetchResponse } from "@/src/lib/api/http";
-import { getCurrentMedic, getCurrentPatient, toApiPath } from "@/src/lib/api/resources";
+import { getCurrentMedic, getCurrentPatient, toApiPath, withCollectionQuery } from "@/src/lib/api/resources";
 import type { Exam } from "@/src/types/exam";
 import type { StoredFile } from "@/src/types/file";
 
@@ -99,7 +99,7 @@ function toPaginatedCollection<T>(
   };
 }
 
-export async function listExams(filters: ExamListFilters = {}): Promise<PaginatedCollection<Exam>> {
+export async function listExams(filters: ExamListFilters = {}, href?: string): Promise<PaginatedCollection<Exam>> {
   const page = filters.page ?? 1;
   const pageSize = filters.pageSize ?? 10;
   const query = buildQuery({
@@ -112,7 +112,7 @@ export async function listExams(filters: ExamListFilters = {}): Promise<Paginate
     pageSize,
   });
 
-  const response = await apiFetchResponse<Exam[]>(`/exams${query}`);
+  const response = await apiFetchResponse<Exam[]>(withCollectionQuery("/exams", query, href));
   return toPaginatedCollection(response.data, response.headers, page, pageSize);
 }
 
@@ -136,12 +136,12 @@ export function updateExam(idOrHref: string, payload: UpdateExamPayload): Promis
   });
 }
 
-export async function listExamFiles(examId: string, role: "order" | "result"): Promise<StoredFile[]> {
+export async function listExamFiles(examId: string, role: "order" | "result", href?: string): Promise<StoredFile[]> {
   const query = buildQuery({
     examId,
     role: role.toUpperCase(),
   });
-  const response = await apiFetchResponse<StoredFile[]>(`/files${query}`);
+  const response = await apiFetchResponse<StoredFile[]>(withCollectionQuery("/files", query, href));
   return response.data;
 }
 

@@ -1,4 +1,5 @@
 import { apiFetch, apiFetchResponse } from "@/src/lib/api/http";
+import { toApiPath } from "@/src/lib/api/resources";
 import type { RequestPrescription } from "@/src/types/request-prescription";
 
 export type PrescriptionRequestListFilters = {
@@ -124,8 +125,9 @@ export function createPrescriptionRequest(payload: CreatePrescriptionRequestPayl
   });
 }
 
-export function updatePrescriptionRequest(id: string, payload: UpdatePrescriptionRequestPayload) {
-  return apiFetch<RequestPrescription>(`/prescription-requests/${id}`, {
+export function updatePrescriptionRequest(idOrHref: string, payload: UpdatePrescriptionRequestPayload) {
+  const path = idOrHref.includes("/") ? toApiPath(idOrHref) : `/prescription-requests/${idOrHref}`;
+  return apiFetch<RequestPrescription>(path, {
     method: "PATCH",
     bodyJson: payload,
   });
