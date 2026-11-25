@@ -380,6 +380,8 @@ Nota de esta auditoría: `npm run lint` ya no reporta los seis warnings históri
 
 ## Validación final de entrega
 
+Prueba local del 24 de noviembre de 2026 en Tomcat 9.0.124 bajo `/paw2025b-09`: la ruta directa `/login/` devolvió `200` con HTML y `/api/` devolvió `200` con JSON. El logo estaba en el WAR, pero el navegador pedía `/logo.png` fuera del context path y recibía `404`. Se cambió a una importación estática en el inicio de sesión, las pantallas de recuperación de contraseña y el menú autenticado. El nuevo WAR contiene el logo generado y la exportación lo referencia bajo `/paw2025b-09/_next/static/media/`. Queda pendiente desplegar el WAR corregido y confirmar en el navegador el flujo autenticado completo.
+
 - [ ] Repositorio limpio y sin secretos.
 - [ ] `mvn clean test` en verde.
 - [x] Tests frontend en verde desde Maven.

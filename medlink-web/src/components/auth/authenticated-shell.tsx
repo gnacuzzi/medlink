@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
+import logo from "@/public/logo.png";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
@@ -223,7 +224,7 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
           <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
             <div className="border-b border-slate-200 px-6 py-6">
               <Link className="flex items-center gap-3" href="/dashboard">
-                <Image alt="Medlink logo" className="h-9 w-9" height={36} src="/logo.png" width={36} />
+                <Image alt="Medlink logo" className="h-9 w-9" height={36} src={logo} width={36} />
                 <span className="text-xl font-semibold text-slate-950">{t("common.appName")}</span>
               </Link>
             </div>
