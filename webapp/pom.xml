@@ -13,16 +13,18 @@
   <version>1.0-SNAPSHOT</version>
   <packaging>war</packaging>
 
-  <properties>
-    <!-- Context path con el que se deploya el WAR (paw2025b-09.war) -->
-    <medlink.spa.basePath>/paw2025b-09</medlink.spa.basePath>
-  </properties>
-
   <name>webapp</name>
   <!-- FIXME change it to the project's website -->
   <url>http://www.example.com</url>
 
   <dependencies>
+      <dependency>
+          <groupId>${project.groupId}</groupId>
+          <artifactId>medlink-web</artifactId>
+          <version>${project.version}</version>
+          <type>pom</type>
+          <scope>runtime</scope>
+      </dependency>
       <dependency>
           <!-- spring-web (filtros, DelegatingFilterProxy) llega transitivo; se declara el
                artifact webmvc porque es el version-managed en el parent. No queda código MVC. -->
@@ -245,8 +247,7 @@
                 <packagingExcludes>**/logback-test.xml</packagingExcludes>
                 <webResources>
                     <resource>
-                        <!-- SPA exportado a estático (perfil bundle-spa) -->
-                        <directory>../medlink-web/out</directory>
+                        <directory>${project.basedir}/../medlink-web/target/frontend/out</directory>
                     </resource>
                 </webResources>
             </configuration>
@@ -263,59 +264,4 @@
     </pluginManagement>
   </build>
 
-  <profiles>
-    <!-- Empaqueta el SPA (export estático de Next) dentro del WAR. Activo por defecto
-         al hacer package; desactivable con -P !bundle-spa para builds solo-backend. -->
-    <profile>
-      <id>bundle-spa</id>
-      <activation>
-        <activeByDefault>true</activeByDefault>
-      </activation>
-      <build>
-        <plugins>
-          <plugin>
-            <groupId>com.github.eirslett</groupId>
-            <artifactId>frontend-maven-plugin</artifactId>
-            <version>1.15.1</version>
-            <configuration>
-              <workingDirectory>../medlink-web</workingDirectory>
-              <installDirectory>target</installDirectory>
-            </configuration>
-            <executions>
-              <execution>
-                <id>install-node-and-npm</id>
-                <goals><goal>install-node-and-npm</goal></goals>
-                <phase>prepare-package</phase>
-                <configuration>
-                  <nodeVersion>v22.14.0</nodeVersion>
-                </configuration>
-              </execution>
-              <execution>
-                <id>npm-ci</id>
-                <goals><goal>npm</goal></goals>
-                <phase>prepare-package</phase>
-                <configuration>
-                  <!-- install (no ci): medlink-web está montado desde el host; ci borraría node_modules -->
-                  <arguments>install --no-audit --no-fund</arguments>
-                </configuration>
-              </execution>
-              <execution>
-                <id>npm-build-static</id>
-                <goals><goal>npm</goal></goals>
-                <phase>prepare-package</phase>
-                <configuration>
-                  <arguments>run build</arguments>
-                  <environmentVariables>
-                    <MEDLINK_STATIC_EXPORT>1</MEDLINK_STATIC_EXPORT>
-                    <MEDLINK_BASE_PATH>${medlink.spa.basePath}</MEDLINK_BASE_PATH>
-                    <NEXT_PUBLIC_API_BASE_URL>${medlink.spa.basePath}/api</NEXT_PUBLIC_API_BASE_URL>
-                  </environmentVariables>
-                </configuration>
-              </execution>
-            </executions>
-          </plugin>
-        </plugins>
-      </build>
-    </profile>
-  </profiles>
 </project>

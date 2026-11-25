@@ -10,6 +10,12 @@ npm run dev
 
 Abrí [http://localhost:3000](http://localhost:3000).
 
+## Build con Maven
+
+Desde la raíz del repositorio, `mvn clean test` instala las dependencias con `npm ci` y ejecuta Vitest, ESLint y TypeScript junto con los tests de Java. Para ejecutar solo los chequeos del frontend, usá `mvn -pl medlink-web test`.
+
+`mvn clean package` también exporta la SPA a `medlink-web/target/frontend/out` y la incluye en `webapp/target/webapp.war`. Para empaquetar seleccionando `webapp`, usá `mvn -pl webapp -am clean package` para incluir sus módulos requeridos. Maven trabaja en `medlink-web/target` y las instalaciones y salidas de desarrollo permanecen fuera de ese directorio.
+
 ## Configuración
 
 La SPA usa por defecto:
