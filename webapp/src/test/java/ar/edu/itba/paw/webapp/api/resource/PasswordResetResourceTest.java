@@ -88,8 +88,8 @@ public class PasswordResetResourceTest {
         assertEquals(200, response.getStatus());
         assertEquals("no-store", response.getHeaderString(HttpHeaders.CACHE_CONTROL));
         TokenResponseDto session = (TokenResponseDto) response.getEntity();
-        assertEquals("access", session.getAccessToken());
-        assertEquals("refresh", session.getRefreshToken());
+        assertEquals("access", response.getHeaderString("X-Access-Token"));
+        assertEquals("refresh", response.getHeaderString("X-Refresh-Token"));
         assertEquals("Bearer", session.getTokenType());
         assertEquals(900, session.getExpiresIn());
     }

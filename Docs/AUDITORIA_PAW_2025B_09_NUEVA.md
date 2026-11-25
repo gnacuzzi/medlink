@@ -158,17 +158,16 @@ Se conserva la mejora de consumo del token. Una actualización condicional lo ma
 
 ### P1 — Separar autenticación inicial y refresh en el contrato HTTP
 
-`POST /api/token` recibe un único DTO opcional y decide entre login o refresh según exista `refreshToken`. El endpoint es singular, mezcla dos contratos de entrada bajo `application/json` y devuelve access y refresh tokens en el cuerpo. Se proponen recursos predecibles, autenticación en metadata HTTP y una política explícita para no transportar el refresh token innecesariamente.
+`POST /api/token` recibía un DTO que seleccionaba login o refresh según el campo `refreshToken`. La emisión y la renovación ahora tienen contratos explícitos en la colección `POST /api/tokens`.
 
-- [ ] Definir si la autenticación inicial usará `Authorization: Basic` o una representación propia de credenciales, y documentar la decisión.
-- [ ] Separar claramente el contrato de emisión inicial del contrato de refresh, mediante recursos o media types con una única intención cada uno.
-- [ ] Revisar el nombre y cardinalidad de `/token` frente a la regla de recursos sustantivos en plural.
-- [ ] Definir si los tokens se devuelven en headers o body y mantener una única convención documentada y probada.
-- [ ] Garantizar `Cache-Control: no-store` en todas las respuestas que contengan credenciales.
-- [ ] Verificar que el refresh token sólo viaje cuando se crea o renueva la sesión y nunca en respuestas API ordinarias.
-- [ ] Actualizar el descriptor del API para publicar el recurso de autenticación; actualmente `ApiDescriptorDto` no lo enlaza.
+- [x] Usar `Authorization: Basic` para la emisión inicial, con contraseña y correo codificados en UTF-8 y enviados sobre HTTPS.
+- [x] Dar al refresh un media type propio y publicar la colección plural en el descriptor del API.
+- [x] Devolver el par en `X-Access-Token` y `X-Refresh-Token` con `Cache-Control: no-store` en el login, el refresh y la confirmación de recuperación que emite una sesión.
+- [x] Actualizar la SPA y los tests del contrato. Después del alta, la SPA intenta iniciar sesión con los datos recién ingresados. Si ese intento falla, muestra el login manual con el alta confirmada.
 
 Criterio de cierre: login y refresh tienen contratos inequívocos, descubribles y cubiertos por tests, sin un DTO opcional que cambie silenciosamente la operación.
+
+`mvn clean test` con Java 21 aprobó 565 tests de Java y 88 del frontend. Jersey comprobó ambas entradas de `POST /api/tokens`, los headers de respuesta y que enviar un refresh token con el media type de login no cambia la operación. La SPA probó el ingreso automático de ambos roles, el fallback al login manual y la renovación de descargas. La prueba del alta por navegador contra PostgreSQL queda para la pasada de despliegue.
 
 ### P1 — Restaurar el aislamiento de módulos Maven
 
@@ -386,7 +385,7 @@ Evidencia del 24 de noviembre de 2026:
 - [x] Revisar almacenamiento de access y refresh tokens frente a XSS.
 - [x] Usar los links HATEOAS de recursos relacionados que ya entrega el API en las pantallas revisadas.
 
-`apiFetchBlob` comparte el mecanismo de renovación de las peticiones JSON. Ante un `401`, si la renovación tiene éxito, reintenta la descarga una vez con el access token nuevo. Un `403` se propaga directamente. Cuando `POST /api/token` devuelve `401`, el cliente descarta ambos tokens y la pantalla protegida vuelve al login. Los errores de red o del servidor durante la renovación conservan los tokens para permitir otro intento. La petición original conserva su `401` si no pudo renovarse.
+`apiFetchBlob` comparte el mecanismo de renovación de las peticiones JSON. Ante un `401`, si la renovación tiene éxito, reintenta la descarga una vez con el access token nuevo. Un `403` se propaga directamente. Cuando el refresh en `POST /api/tokens` devuelve `401`, el cliente descarta ambos tokens y la pantalla protegida vuelve al login. Los errores de red o del servidor durante la renovación conservan los tokens para permitir otro intento. La petición original conserva su `401` si no pudo renovarse.
 
 La revisión de almacenamiento constató que ambos tokens quedan en `localStorage` y que JavaScript del mismo origen puede leerlos si se ejecuta código por XSS. Se conserva por ahora la persistencia de sesión al recargar. Migrar el refresh token a una cookie `HttpOnly` requiere revisar el contrato con el backend y las protecciones frente a CSRF. El riesgo de exposición sigue abierto.
 

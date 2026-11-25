@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-public class TokenRequestDtoValidationTest {
+public class RefreshTokenRequestDtoValidationTest {
 
     private static ValidatorFactory validatorFactory;
     private static Validator validator;
@@ -31,46 +31,38 @@ public class TokenRequestDtoValidationTest {
     }
 
     @Test
-    public void missingCredentialsReportsEmailAndPasswordTogether() {
-        // 1. Precondiciones
-        final TokenRequestDto request = new TokenRequestDto();
+    public void missingRefreshTokenReportsItsField() {
+        final RefreshTokenRequestDto request = new RefreshTokenRequestDto();
 
-        // 2. Una única invocación al objeto bajo prueba
-        final Set<ConstraintViolation<TokenRequestDto>> violations = validator.validate(request);
+        final Set<ConstraintViolation<RefreshTokenRequestDto>> violations = validator.validate(request);
 
-        // 3. Postcondiciones
-        assertEquals(Set.of("email", "password"), fields(violations));
+        assertEquals(Set.of("refreshToken"), fields(violations));
     }
 
     @Test
     public void refreshOnlyRequestIsValid() {
         // 1. Precondiciones
-        final TokenRequestDto request = new TokenRequestDto();
+        final RefreshTokenRequestDto request = new RefreshTokenRequestDto();
         request.setRefreshToken("refresh-token");
 
         // 2. Una única invocación al objeto bajo prueba
-        final Set<ConstraintViolation<TokenRequestDto>> violations = validator.validate(request);
+        final Set<ConstraintViolation<RefreshTokenRequestDto>> violations = validator.validate(request);
 
         // 3. Postcondiciones
         assertTrue(violations.isEmpty());
     }
 
     @Test
-    public void mixedLoginAndRefreshRequestIsRejectedAsAmbiguous() {
-        // 1. Precondiciones
-        final TokenRequestDto request = new TokenRequestDto();
-        request.setEmail("medic@example.com");
-        request.setPassword("secret");
-        request.setRefreshToken("refresh-token");
+    public void blankRefreshTokenIsInvalid() {
+        final RefreshTokenRequestDto request = new RefreshTokenRequestDto();
+        request.setRefreshToken(" ");
 
-        // 2. Una única invocación al objeto bajo prueba
-        final Set<ConstraintViolation<TokenRequestDto>> violations = validator.validate(request);
+        final Set<ConstraintViolation<RefreshTokenRequestDto>> violations = validator.validate(request);
 
-        // 3. Postcondiciones
-        assertEquals(Set.of("form"), fields(violations));
+        assertEquals(Set.of("refreshToken"), fields(violations));
     }
 
-    private Set<String> fields(final Set<ConstraintViolation<TokenRequestDto>> violations) {
+    private Set<String> fields(final Set<ConstraintViolation<RefreshTokenRequestDto>> violations) {
         return violations.stream()
                 .map(violation -> violation.getPropertyPath().toString())
                 .collect(Collectors.toSet());

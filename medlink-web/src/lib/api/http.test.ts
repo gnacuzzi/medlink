@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError, apiFetch, apiFetchBlob } from "@/src/lib/api/http";
 import { listAppointments } from "@/src/lib/api/appointments";
+import { login } from "@/src/lib/api/auth";
 import { getCurrentMedic, updateCurrentMedic, type UpdateMedicPayload } from "@/src/lib/api/resources";
 import { clearAccessToken, clearRefreshToken, getAccessToken, getRefreshToken, setAccessToken, setRefreshToken } from "@/src/lib/auth/access-token";
 import { logout, onLogout } from "@/src/lib/auth/logout";
@@ -11,6 +12,17 @@ function jsonResponse(status: number, body: unknown, contentType = "application/
     status,
     headers: { "Content-Type": contentType },
   });
+}
+
+function tokenResponse(accessToken: string, refreshToken?: string) {
+  const headers = new Headers({
+    "Content-Type": "application/json",
+    "X-Access-Token": accessToken,
+  });
+  if (refreshToken) {
+    headers.set("X-Refresh-Token", refreshToken);
+  }
+  return new Response(JSON.stringify({ tokenType: "Bearer", expiresIn: 900 }), { headers });
 }
 
 const fetchMock = vi.fn();
@@ -52,7 +64,7 @@ describe("apiFetchBlob", () => {
     const file = new Uint8Array([0, 128, 255]);
     fetchMock
       .mockResolvedValueOnce(jsonResponse(401, {}))
-      .mockResolvedValueOnce(jsonResponse(200, { accessToken: "token-nuevo", refreshToken: "refresh-nuevo" }))
+      .mockResolvedValueOnce(tokenResponse("token-nuevo", "refresh-nuevo"))
       .mockResolvedValueOnce(new Response(file, {
         headers: { "Content-Disposition": 'attachment; filename="receta.pdf"' },
       }));
@@ -64,7 +76,9 @@ describe("apiFetchBlob", () => {
     expect(new Uint8Array(await result.data.arrayBuffer())).toEqual(file);
     expect(fetchMock).toHaveBeenCalledTimes(3);
     const [refreshUrl, refreshInit] = fetchMock.mock.calls[1];
-    expect(String(refreshUrl)).toMatch(/\/token$/);
+    expect(String(refreshUrl)).toMatch(/\/tokens$/);
+    expect(new Headers(refreshInit.headers).get("Content-Type"))
+      .toBe("application/vnd.medlink.refresh-token-request.v1+json");
     expect(JSON.parse(refreshInit.body)).toEqual({ refreshToken: "refresh-valido" });
     const [retryUrl, retryInit] = fetchMock.mock.calls[2];
     expect(retryUrl).toBe(fetchMock.mock.calls[0][0]);
@@ -111,7 +125,7 @@ describe("apiFetchBlob", () => {
     setRefreshToken("refresh-valido");
     fetchMock
       .mockResolvedValueOnce(jsonResponse(401, {}))
-      .mockResolvedValueOnce(jsonResponse(200, { accessToken: "token-nuevo" }))
+      .mockResolvedValueOnce(tokenResponse("token-nuevo"))
       .mockResolvedValueOnce(jsonResponse(401, { detail: "Token rechazado" }));
 
     await expect(apiFetchBlob(path)).rejects.toMatchObject({
@@ -167,7 +181,7 @@ describe("apiFetch", () => {
 
     fetchMock
       .mockResolvedValueOnce(jsonResponse(401, {}))
-      .mockResolvedValueOnce(jsonResponse(200, { accessToken: "token-nuevo", refreshToken: "refresh-nuevo" }))
+      .mockResolvedValueOnce(tokenResponse("token-nuevo", "refresh-nuevo"))
       .mockResolvedValueOnce(jsonResponse(200, { id: "ok" }));
 
     const result = await apiFetch<{ id: string }>("/exams/123");
@@ -175,7 +189,7 @@ describe("apiFetch", () => {
     expect(result.id).toBe("ok");
     expect(fetchMock).toHaveBeenCalledTimes(3);
     const [refreshUrl, refreshInit] = fetchMock.mock.calls[1];
-    expect(String(refreshUrl)).toContain("/token");
+    expect(String(refreshUrl)).toMatch(/\/tokens$/);
     expect(JSON.parse(refreshInit.body)).toEqual({ refreshToken: "refresh-valido" });
     const [, retryInit] = fetchMock.mock.calls[2];
     expect(new Headers(retryInit.headers).get("Authorization")).toBe("Bearer token-nuevo");
@@ -215,7 +229,7 @@ describe("apiFetch", () => {
     setRefreshToken("refresh-valido");
     fetchMock.mockResolvedValueOnce(jsonResponse(401, {})).mockImplementationOnce(async () => {
       logout();
-      return jsonResponse(200, { accessToken: "token-nuevo", refreshToken: "refresh-nuevo" });
+      return tokenResponse("token-nuevo", "refresh-nuevo");
     });
 
     await expect(apiFetch("/exams/123")).rejects.toMatchObject({ status: 401 });
@@ -224,6 +238,20 @@ describe("apiFetch", () => {
     expect(getRefreshToken()).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+});
+
+it("inicia sesión con Basic y lee el par de tokens de los headers", async () => {
+  fetchMock.mockResolvedValueOnce(tokenResponse("access", "refresh"));
+
+  const session = await login({ email: "patient@example.com", password: "clave:señal" });
+
+  expect(session).toEqual({ accessToken: "access", refreshToken: "refresh", tokenType: "Bearer", expiresIn: 900 });
+  const [url, init] = fetchMock.mock.calls[0];
+  const authorization = new Headers(init.headers).get("Authorization");
+  const credentials = Uint8Array.from(atob(authorization!.slice(6)), (char) => char.charCodeAt(0));
+  expect(String(url)).toMatch(/\/tokens$/);
+  expect(init.body).toBeUndefined();
+  expect(new TextDecoder().decode(credentials)).toBe("patient@example.com:clave:señal");
 });
 
 it("sigue la URL del enlace de una colección y agrega los filtros de la pantalla", async () => {

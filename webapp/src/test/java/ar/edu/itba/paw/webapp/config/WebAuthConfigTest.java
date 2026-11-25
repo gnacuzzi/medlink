@@ -117,6 +117,14 @@ public class WebAuthConfigTest {
     }
 
     @Test
+    public void anonymousUserCanReachTokenIssuance() throws Exception {
+        final MockHttpServletResponse response = perform(HttpMethod.POST, "/api/tokens", null, endpoint());
+
+        assertEquals(204, response.getStatus());
+        assertEquals("reached", response.getHeader("X-Test-Endpoint"));
+    }
+
+    @Test
     public void anonymousUserCanReachPasswordResetEndpoint() throws Exception {
         final MockHttpServletResponse response = perform(HttpMethod.PATCH, "/api/users", null, endpoint());
 

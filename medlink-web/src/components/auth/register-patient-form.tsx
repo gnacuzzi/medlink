@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { useI18n } from "@/src/components/i18n/i18n-provider";
+import { loginAfterRegistration } from "@/src/lib/api/auth";
 import { ApiError } from "@/src/lib/api/http";
 import { registerPatient } from "@/src/lib/api/registration";
 import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
@@ -55,7 +56,8 @@ export function RegisterPatientForm() {
         repeatPassword: form.confirmPassword,
       });
 
-      router.push("/login?registered=patient");
+      const signedIn = await loginAfterRegistration({ email: form.email.trim(), password: form.password });
+      router.replace(signedIn ? "/dashboard" : "/login?registered=patient");
     } catch (error) {
       const nextFieldErrors = translateApiFieldErrors(getApiFieldErrors(error), t);
       if (nextFieldErrors.repeatPassword && !nextFieldErrors.confirmPassword) {

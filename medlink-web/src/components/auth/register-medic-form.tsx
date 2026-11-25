@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { AppointmentDurationField } from "@/src/components/forms/appointment-duration-field";
 import { ConsultationFields } from "@/src/components/forms/consultation-fields";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
+import { loginAfterRegistration } from "@/src/lib/api/auth";
 import { ApiError } from "@/src/lib/api/http";
 import { registerMedic } from "@/src/lib/api/registration";
 import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
@@ -77,7 +78,8 @@ export function RegisterMedicForm() {
         ...(details.names.length > 0 ? { acceptedCoverageNames: details.names } : {}),
       });
 
-      router.push("/login?registered=medic");
+      const signedIn = await loginAfterRegistration({ email: form.email.trim(), password: form.password });
+      router.replace(signedIn ? "/dashboard" : "/login?registered=medic");
     } catch (error) {
       const nextFieldErrors = translateApiFieldErrors(getApiFieldErrors(error), t);
       if (nextFieldErrors.repeatPassword && !nextFieldErrors.confirmPassword) {

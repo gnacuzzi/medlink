@@ -35,6 +35,10 @@ export type ApiResponse<T> = {
   status: number;
 };
 
+export const TOKEN_COLLECTION_PATH = "/tokens";
+export const ACCESS_TOKEN_HEADER = "X-Access-Token";
+export const REFRESH_TOKEN_HEADER = "X-Refresh-Token";
+
 export function buildApiUrl(path: string): string {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   return `${apiBaseUrl}${normalizedPath}`;
@@ -97,7 +101,7 @@ export function ifMatchHeaders(etag: string | null | undefined): HeadersInit {
 }
 
 // Renovación con refresh token: ante un 401 con access token vencido se pide un nuevo par
-// a POST /token {refreshToken} una sola vez y se reintenta el request original.
+// a POST /tokens una sola vez y se reintenta el request original.
 let pendingRefresh: { token: string; result: Promise<string | null> } | null = null;
 
 async function refreshAccessToken(): Promise<string | null> {
@@ -109,9 +113,12 @@ async function refreshAccessToken(): Promise<string | null> {
   if (pendingRefresh?.token !== refreshToken) {
     const result = (async () => {
       try {
-        const response = await fetch(buildApiUrl("/token"), {
+        const response = await fetch(buildApiUrl(TOKEN_COLLECTION_PATH), {
           method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          headers: {
+            "Content-Type": "application/vnd.medlink.refresh-token-request.v1+json",
+            Accept: "application/json",
+          },
           body: JSON.stringify({ refreshToken }),
         });
 
@@ -122,16 +129,17 @@ async function refreshAccessToken(): Promise<string | null> {
           return null;
         }
 
-        const payload = (await response.json()) as { accessToken?: string; refreshToken?: string };
-        if (!payload.accessToken || getRefreshToken() !== refreshToken) {
+        const accessToken = response.headers.get(ACCESS_TOKEN_HEADER);
+        if (!accessToken || getRefreshToken() !== refreshToken) {
           return null;
         }
 
-        setAccessToken(payload.accessToken);
-        if (payload.refreshToken) {
-          setRefreshToken(payload.refreshToken);
+        setAccessToken(accessToken);
+        const replacementRefreshToken = response.headers.get(REFRESH_TOKEN_HEADER);
+        if (replacementRefreshToken) {
+          setRefreshToken(replacementRefreshToken);
         }
-        return payload.accessToken;
+        return accessToken;
       } catch {
         return null;
       } finally {
@@ -187,7 +195,7 @@ async function fetchWithSession(
   let response = await doFetch(accessToken);
 
   // Access token vencido: renovar una vez con el refresh token y reintentar.
-  if (response.status === 401 && auth && !token && path !== "/token") {
+  if (response.status === 401 && auth && !token && path !== TOKEN_COLLECTION_PATH) {
     if (getRefreshToken()) {
       const renewed = await refreshAccessToken();
       if (renewed) {

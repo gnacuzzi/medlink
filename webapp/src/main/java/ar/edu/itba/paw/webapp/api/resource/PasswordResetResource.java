@@ -6,7 +6,7 @@ import ar.edu.itba.paw.interfaces.PasswordResetService;
 import ar.edu.itba.paw.webapp.api.VndMediaType;
 import ar.edu.itba.paw.webapp.api.dto.PasswordResetConfirmationDto;
 import ar.edu.itba.paw.webapp.api.dto.PasswordResetRequestDto;
-import ar.edu.itba.paw.webapp.api.dto.TokenResponseDto;
+import ar.edu.itba.paw.webapp.api.provider.TokenResponses;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Controller;
@@ -54,13 +54,7 @@ public class PasswordResetResource {
 
         try {
             final AuthenticationTokens tokens = authenticationService.authenticate(email, request.getPassword());
-            return Response.ok(new TokenResponseDto(
-                            tokens.getAccessToken(),
-                            tokens.getRefreshToken(),
-                            tokens.getTokenType(),
-                            tokens.getExpiresIn()))
-                    .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                    .build();
+            return TokenResponses.issued(tokens);
         } catch (RuntimeException exception) {
             // El reset ya fue confirmado y el token consumido. El cliente puede iniciar sesión
             // normalmente con la contraseña nueva aunque la emisión automática haya fallado.

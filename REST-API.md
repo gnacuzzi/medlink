@@ -6,7 +6,7 @@ API REST JSON para turnos médicos, exámenes y recetas, pensada para convivir c
 
 - **Base URL**: `/`
 - **Formato**: `application/json; charset=utf-8`
-- **Auth**: `POST /token` emite `accessToken` y las llamadas autenticadas usan `Authorization: Bearer {accessToken}`. La emisión y renovación de tokens es un concern transversal de seguridad, no un recurso de dominio de la API REST.
+- **Auth**: `POST /tokens` emite o renueva el par de tokens. Las llamadas autenticadas usan `Authorization: Bearer {accessToken}`.
 
 ---
 
@@ -146,21 +146,15 @@ La autenticación se resuelve a nivel de seguridad HTTP/Spring Security. No se m
 
 Para el MVP de la SPA se documentan endpoints técnicos mínimos de seguridad. Esta decisión es operativa y puede ajustarse más adelante sin cambiar los recursos del dominio (`/patients`, `/appointments`, `/files`, etc.).
 
-### 1. Emisión inicial de token - `POST /token`
+### 1. Emisión inicial de token - `POST /tokens`
 
-El cliente envía credenciales y recibe un token de acceso utilizable en requests posteriores.
+El cliente codifica `email:contraseña` en Base64 a partir de UTF-8 y lo envía por HTTPS en `Authorization: Basic`. El request lleva el header `Content-Type` que identifica el contrato de emisión inicial y tiene cuerpo vacío.
 
 ```http
-POST /token HTTP/1.1
+POST /tokens HTTP/1.1
 Content-Type: application/json
 Accept: application/json
-```
-
-```json
-{
-  "email": "paciente@gmail.com",
-  "password": "123"
-}
+Authorization: Basic {credencialesEnBase64}
 ```
 
 #### Response 200
@@ -168,11 +162,12 @@ Accept: application/json
 ```http
 Cache-Control: no-store
 Content-Type: application/json
+X-Access-Token: {jwtAccessToken}
+X-Refresh-Token: {jwtRefreshToken}
 ```
 
 ```json
 {
-  "accessToken": "{jwtAccessToken}",
   "tokenType": "Bearer",
   "expiresIn": 3600
 }
@@ -181,7 +176,7 @@ Content-Type: application/json
 Si las credenciales son inválidas:
 
 - `401 Unauthorized`
-- `WWW-Authenticate: Bearer`
+- `WWW-Authenticate: Basic realm="Medlink", charset="UTF-8"`
 - `Cache-Control: no-store`
 
 ### 2. Requests autenticados con Bearer
@@ -199,42 +194,27 @@ Las respuestas que emiten tokens deben incluir:
 Cache-Control: no-store
 ```
 
-### 3. Usuario autenticado actual - `GET /me`
+### 3. Usuario autenticado actual
 
-La SPA necesita un endpoint de bootstrap para conocer al usuario autenticado actual, su rol y su recurso canónico asociado.
-
-```http
-GET /me HTTP/1.1
-Accept: application/json
-Authorization: Bearer {jwtAccessToken}
-```
-
-#### Response 200
-
-```json
-{
-  "id": "b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
-  "role": "PATIENT",
-  "firstName": "Juan",
-  "lastName": "Pérez",
-  "email": "juan.perez@example.com",
-  "links": {
-    "self": "/me",
-    "resource": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc"
-  }
-}
-```
-
-Si no hay autenticación válida:
-
-- `401 Unauthorized`
+La SPA lee el rol y el identificador del perfil de los claims del access token y consulta el recurso canónico de médico o paciente con Bearer. Después de un alta exitosa, usa el contrato de emisión inicial con las credenciales recién ingresadas y abre el dashboard. Si falla el inicio automático, muestra el login manual con el alta ya confirmada.
 
 ### 4. Renovación y recuperación de credenciales
 
 La renovación de tokens y la recuperación de contraseña siguen siendo parte del mecanismo de seguridad, no del dominio.
 
-- La renovación usa `POST /token` con un refresh token.
-- La recuperación no requiere autenticación y nunca recibe un `userId`: el token opaco identifica al usuario.
+#### Renovar tokens – `POST /tokens`
+
+```http
+POST /tokens HTTP/1.1
+Content-Type: application/vnd.medlink.refresh-token-request.v1+json
+Accept: application/json
+
+{"refreshToken":"{jwtRefreshToken}"}
+```
+
+Devuelve `200 OK` con el par renovado en `X-Access-Token` y `X-Refresh-Token`, la misma metadata JSON de la emisión inicial y `Cache-Control: no-store`. Un token rechazado devuelve `401 Unauthorized`. Las respuestas ordinarias de recursos no devuelven tokens.
+
+En el WAR, la SPA y el API comparten origen. En desarrollo, los rewrites de Next redirigen las peticiones de la SPA al backend desde su mismo origen.
 
 #### Solicitar recuperación – `PATCH /users`
 
@@ -256,7 +236,7 @@ Content-Type: application/vnd.medlink.password-reset-confirmation.v1+json
 {"token":"opaque-token","password":"new-password","repeatPassword":"new-password"}
 ```
 
-Después de consumir el token y persistir la contraseña nueva, responde `200 OK` con el mismo `TokenResponseDto` que `POST /token`. El cliente queda autenticado sin reenviar el token de reset ni conocer un `userId`.
+Después de consumir el token y persistir la contraseña nueva, responde `200 OK` con los tokens en headers, la metadata JSON y `Cache-Control: no-store`, igual que `POST /tokens`.
 
 Si la contraseña se actualizó pero excepcionalmente falla la emisión de la sesión, responde `204 No Content`: el reset permanece confirmado y el usuario puede iniciar sesión normalmente con la contraseña nueva. Un token inválido, vencido o ya utilizado responde `400 Bad Request`; validaciones de campos responden `422 Unprocessable Content`.
 
@@ -286,6 +266,7 @@ Authorization: Bearer {token}   ; opcional, pero recomendado
     "prescriptions": "/prescriptions",
     "prescription_requests": "/prescription-requests",
     "schedules": "/schedules",
+    "tokens": "/tokens",
     "files": "/files"
   }
 }
@@ -1361,7 +1342,7 @@ Estas consultas devuelven arrays del recurso correspondiente con sus `links.self
 
 ### Escritura / actualización
 
-- `POST /token`
+- `POST /tokens`
 - `POST /patients`
 - `PATCH /patients/{patientId}`
 - `POST /medics`
@@ -1383,4 +1364,4 @@ Todas las operaciones respetan:
 - **URNs con solo sustantivos**.
 - **Autodescubrimiento** vía `links` en recursos y descriptor en `/`.
 - **Verbos HTTP estándar**, códigos de respuesta adecuados (`200`, `201`, `204`, `400`, `401`, `404`, etc.).
-- **Autenticación stateless** como concern transversal, con emisión/renovación en `/token` y recuperación como actualización parcial de `/users`.
+- **Autenticación stateless** con emisión y renovación en `/tokens` y recuperación en `PATCH /users`.

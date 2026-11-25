@@ -63,6 +63,8 @@ public class ApiEndpointContractTest {
                 .thenReturn("patient@example.com");
         when(authenticationService.authenticate("patient@example.com", "new-password"))
                 .thenReturn(new AuthenticationTokens("access", "refresh", "Bearer", 900));
+        when(authenticationService.refresh("old-refresh"))
+                .thenReturn(new AuthenticationTokens("new-access", "new-refresh", "Bearer", 900));
         final ResourceConfig config = new ResourceConfig()
                 .register(ApiRootResource.class)
                 .register(new AuthApiResource(authenticationService))
@@ -134,8 +136,45 @@ public class ApiEndpointContractTest {
 
     @Test
     public void unsupportedRequestMediaTypeReturnsAProblem415() throws Exception {
-        assertProblem(request("token", "POST", MediaType.APPLICATION_JSON,
+        assertProblem(request("tokens", "POST", MediaType.APPLICATION_JSON,
                 MediaType.TEXT_PLAIN, "{}"), 415);
+    }
+
+    @Test
+    public void tokenCollectionRoutesBasicLoginWithoutARequestBody() throws Exception {
+        final String basic = java.util.Base64.getEncoder().encodeToString(
+                "patient@example.com:new-password".getBytes(StandardCharsets.UTF_8));
+        final ContainerRequest request = new ContainerRequest(BASE_URI, BASE_URI.resolve("tokens"),
+                "POST", null, new MapPropertiesDelegate());
+        request.header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON);
+        request.header(HttpHeaders.AUTHORIZATION, "Basic " + basic);
+
+        final ContainerResponse response = application.apply(request).get(5, TimeUnit.SECONDS);
+
+        assertEquals(200, response.getStatus());
+        assertEquals("access", response.getHeaderString("X-Access-Token"));
+        assertEquals("refresh", response.getHeaderString("X-Refresh-Token"));
+        assertEquals("no-store", response.getHeaderString(HttpHeaders.CACHE_CONTROL));
+    }
+
+    @Test
+    public void tokenCollectionRoutesRefreshByItsMediaType() throws Exception {
+        final ContainerResponse response = request("tokens", "POST", MediaType.APPLICATION_JSON,
+                VndMediaType.REFRESH_TOKEN_REQUEST_V1, "{\"refreshToken\":\"old-refresh\"}");
+
+        assertEquals(200, response.getStatus());
+        assertEquals("new-access", response.getHeaderString("X-Access-Token"));
+        assertEquals("new-refresh", response.getHeaderString("X-Refresh-Token"));
+        assertEquals("no-store", response.getHeaderString(HttpHeaders.CACHE_CONTROL));
+    }
+
+    @Test
+    public void plainJsonWithRefreshTokenDoesNotSwitchTheLoginContract() throws Exception {
+        final ContainerResponse response = request("tokens", "POST", MediaType.APPLICATION_JSON,
+                MediaType.APPLICATION_JSON, "{\"refreshToken\":\"old-refresh\"}");
+
+        assertEquals(401, response.getStatus());
+        assertTrue(response.getHeaderString(HttpHeaders.WWW_AUTHENTICATE).startsWith("Basic "));
     }
 
     @Test

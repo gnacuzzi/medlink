@@ -35,6 +35,7 @@ public class ApiDescriptorDto {
         links.prescriptions = uriInfo.getBaseUriBuilder().path("prescriptions").build();
         links.prescriptionRequests = uriInfo.getBaseUriBuilder().path("prescription-requests").build();
         links.schedules = uriInfo.getBaseUriBuilder().path("schedules").build();
+        links.tokens = uriInfo.getBaseUriBuilder().path("tokens").build();
 
         dto.links = links;
         return dto;
@@ -67,6 +68,7 @@ public class ApiDescriptorDto {
         private URI prescriptions;
         private URI prescriptionRequests;
         private URI schedules;
+        private URI tokens;
 
         public URI getSelf() {
             return self;
@@ -102,6 +104,10 @@ public class ApiDescriptorDto {
 
         public URI getSchedules() {
             return schedules;
+        }
+
+        public URI getTokens() {
+            return tokens;
         }
     }
 }
