@@ -492,15 +492,14 @@ Entidad fuerte, identificada por `medicId`.
   "mobile": "+54-11-8765-4321",
   "licenseNumber": "MP12345",
   "specialty": "Cardiología",
-  "office": {
-    "name": "Consultorio Centro",
-    "address": "Av. Siempre Viva 123",
-    "city": "Buenos Aires",
-    "postalCode": "1000",
-    "country": "AR"
-  },
+  "name": "Consultorio Centro",
+  "address": "Av. Siempre Viva 123",
+  "city": "Buenos Aires",
+  "postalCode": "1000",
+  "country": "Argentina",
   "appointmentDurationMinutes": 30,
   "appointmentPrice": 15000.0,
+  "acceptedCoverageNames": ["OSDE", "Swiss Medical"],
   "createdAt": "2025-03-07T09:00:00Z",
   "updatedAt": "2025-03-07T09:00:00Z",
   "links": {
@@ -561,6 +560,8 @@ La colección usa una representación profesional reducida: identificador, nombr
 
 Devuelve el medic y, en `links`, caminos a sus recursos asociados.
 
+El detalle incluye el importe de consulta en pesos argentinos (`appointmentPrice`) y los nombres de obras sociales aceptadas (`acceptedCoverageNames`). Un precio de `0` indica que el importe no fue informado. Una lista vacía indica que no se informaron obras sociales. El precio es informativo y la lista no valida cobertura del paciente al reservar.
+
 - 200: médico
 - 304: médico no modificado si el request incluye una precondición de cache válida
 - 403: sin permisos para ver el médico
@@ -568,7 +569,7 @@ Devuelve el medic y, en `links`, caminos a sus recursos asociados.
 
 ### Actualizar medic – `PATCH /medics/{medicId}`
 
-Actualización parcial (ej: dirección o appointmentDuration).
+Actualización parcial del perfil por el propio médico. Los campos `appointmentPrice` y `acceptedCoverageNames` son opcionales. Si se omiten, conservan su valor anterior. Enviar `0` quita el precio publicado y enviar `[]` limpia la lista. El precio es un número decimal no negativo de hasta 8 dígitos enteros y 2 decimales. Se aceptan hasta 20 nombres de hasta 100 caracteres cada uno. Se recortan los espacios y se eliminan duplicados sin distinguir mayúsculas.
 
 ```http
 PATCH /medics/{medicId} HTTP/1.1
@@ -580,7 +581,9 @@ Authorization: Bearer {token}
 ```json
 {
   "name": "Test Name",
-  "address": "Av. Rivadavia 4602"
+  "address": "Av. Rivadavia 4602",
+  "appointmentPrice": 18500.50,
+  "acceptedCoverageNames": ["OSDE", "Swiss Medical"]
 }
 ```
 
@@ -589,19 +592,19 @@ Authorization: Bearer {token}
 - 403: sin permisos para modificar el médico
 - 404: no encontrado
 - 409: matrícula u otro atributo único en conflicto
-- 412: falló `If-Match` o `If-Unmodified-Since`
 - 422: errores de validación por campo
 
 ---
 
 ### Crear medic – `POST /medics`
 
-Creación de cuenta de médico (probablemente restringida a admin).
+Alta de una cuenta de médico.
+
+El alta también admite `appointmentPrice` y `acceptedCoverageNames` como campos opcionales, con los mismos límites del `PATCH`. Si se omiten, el perfil se crea sin precio ni obras sociales informadas.
 
 ```http
 POST /medics HTTP/1.1
 Content-Type: application/json
-Authorization: Basic base64(admin:password)
 ```
 
 ```json
@@ -614,15 +617,20 @@ Authorization: Basic base64(admin:password)
   "dateOfBirth": "1985-01-01",
   "licenseNumber": "MP12345",
   "specialty": "Cardiología",
+  "address": "Av. Siempre Viva 123",
+  "city": "Buenos Aires",
+  "postalCode": "1000",
+  "country": "Argentina",
   "appointmentDurationMinutes": 30,
   "appointmentPrice": 15000.0,
-  "password": "Secreta123!"
+  "acceptedCoverageNames": ["OSDE", "Swiss Medical"],
+  "password": "Secreta123!",
+  "repeatPassword": "Secreta123!"
 }
 ```
 
 - 201 Created con `Location` y cuerpo del médico.
 - 400 Bad Request: body mal formado.
-- 403 Forbidden: el usuario autenticado no puede crear médicos.
 - 409 Conflict: matrícula, documento u otro atributo único ya existe.
 - 422 Unprocessable Content: errores de validación por campo.
 

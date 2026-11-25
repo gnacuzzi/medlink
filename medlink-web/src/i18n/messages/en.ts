@@ -1,6 +1,19 @@
 import type { Messages } from "@/src/i18n/types";
 
 export const enMessages: Messages = {
+  consultation: {
+    price: "Consultation price",
+    priceInput: "Consultation price in ARS (optional)",
+    coverages: "Accepted health insurance",
+    coveragesInput: "Accepted health insurance (optional)",
+    coveragesHint: "Enter one name per line, up to 20.",
+    priceMissing: "Price not provided",
+    coveragesMissing: "Health insurance not provided",
+    coveragesLoading: "Loading health insurance…",
+    coveragesUnavailable: "Could not load health insurance",
+    invalidPrice: "Enter a non-negative amount with up to 8 whole digits and 2 decimal places.",
+    invalidCoverages: "Enter up to 20 names of up to 100 characters each.",
+  },
   home: {
     redirecting: "Redirecting...",
     redirectingDescription: "We are deciding whether to send you to the login or the authenticated dashboard.",

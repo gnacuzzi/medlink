@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
 import { AppointmentDurationField } from "@/src/components/forms/appointment-duration-field";
+import { ConsultationFields } from "@/src/components/forms/consultation-fields";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
 import {
   getCurrentMedic,
@@ -14,6 +15,7 @@ import {
   type UpdatePatientPayload,
 } from "@/src/lib/api/resources";
 import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
+import { parseConsultationForm, type ConsultationForm } from "@/src/lib/consultation-details";
 import type { Medic } from "@/src/types/medic";
 import type { Patient } from "@/src/types/patient";
 
@@ -43,7 +45,16 @@ const MEDIC_FIELD_ORDER: Array<keyof MedicFormState> = [
   "postalCode",
   "country",
   "appointmentDurationMinutes",
+  "appointmentPrice",
+  "acceptedCoverageNames",
 ];
+
+function consultationForm(medic: Medic): ConsultationForm {
+  return {
+    price: Number(medic.appointmentPrice) > 0 ? String(medic.appointmentPrice) : "",
+    coverages: medic.acceptedCoverageNames?.join("\n") ?? "",
+  };
+}
 
 export function ProfilePanel() {
   const { t } = useI18n();
@@ -52,6 +63,7 @@ export function ProfilePanel() {
   const [medic, setMedic] = useState<Medic | null>(null);
   const [patientForm, setPatientForm] = useState<PatientFormState | null>(null);
   const [medicForm, setMedicForm] = useState<MedicFormState | null>(null);
+  const [consultation, setConsultation] = useState<ConsultationForm>({ price: "", coverages: "" });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -93,6 +105,7 @@ export function ProfilePanel() {
             return;
           }
           setMedic(nextMedic);
+          setConsultation(consultationForm(nextMedic));
           setMedicForm({
             firstName: nextMedic.firstName,
             lastName: nextMedic.lastName,
@@ -141,7 +154,7 @@ export function ProfilePanel() {
       return;
     }
 
-    const input = document.querySelector<HTMLInputElement>(`input[name="${fieldName}"]`);
+    const input = document.querySelector<HTMLElement>(`[name="${fieldName}"]`);
     if (!input) {
       return;
     }
@@ -212,11 +225,24 @@ export function ProfilePanel() {
     }
 
     clearMessages();
+    const details = parseConsultationForm(consultation);
+    if (details.invalidPrice || details.invalidCoverages) {
+      applyValidationErrors({
+        ...(details.invalidPrice ? { appointmentPrice: t("consultation.invalidPrice") } : {}),
+        ...(details.invalidCoverages ? { acceptedCoverageNames: t("consultation.invalidCoverages") } : {}),
+      }, MEDIC_FIELD_ORDER);
+      return;
+    }
     setIsSubmitting(true);
 
     try {
-      const updated = await updateCurrentMedic(currentUser.links.resource, medicForm);
+      const updated = await updateCurrentMedic(currentUser.links.resource, {
+        ...medicForm,
+        appointmentPrice: details.price ?? 0,
+        acceptedCoverageNames: details.names,
+      });
       setMedic(updated);
+      setConsultation(consultationForm(updated));
       setMedicForm({
         firstName: updated.firstName,
         lastName: updated.lastName,
@@ -310,6 +336,7 @@ export function ProfilePanel() {
             <InputField fieldName="postalCode" label={t("profilePage.postalCode")} value={medicForm.postalCode} error={fieldErrors.postalCode} onChange={(value) => setMedicForm((current) => current ? { ...current, postalCode: value } : current)} />
             <InputField fieldName="country" label={t("profilePage.country")} value={medicForm.country} error={fieldErrors.country} onChange={(value) => setMedicForm((current) => current ? { ...current, country: value } : current)} />
             <AppointmentDurationField label={t("profilePage.appointmentDuration")} value={String(medicForm.appointmentDurationMinutes)} error={fieldErrors.appointmentDurationMinutes} onChange={(value) => setMedicForm((current) => current ? { ...current, appointmentDurationMinutes: Number.parseInt(value || "0", 10) } : current)} />
+            <ConsultationFields value={consultation} errors={fieldErrors} onChange={setConsultation} />
           </div>
         </ProfileCard>
         <FormActions isSubmitting={isSubmitting} label={t("common.save")} savingLabel={t("profilePage.saving")} />

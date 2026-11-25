@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
+import { formatConsultationPrice } from "@/src/lib/consultation-details";
 import { listAppointments } from "@/src/lib/api/appointments";
 import { listExams } from "@/src/lib/api/exams";
 import { ApiError } from "@/src/lib/api/http";
@@ -159,6 +160,8 @@ export function MedicDetailPage({ medicId }: { medicId: string }) {
           <InfoBlock label={t("medicDetail.city")} value={medic.city || "-"} />
           <InfoBlock label={t("medicDetail.postalCode")} value={medic.postalCode || "-"} />
           <InfoBlock label={t("medicDetail.country")} value={medic.country || "-"} />
+          <InfoBlock label={t("consultation.price")} value={formatConsultationPrice(medic.appointmentPrice, locale) ?? t("consultation.priceMissing")} />
+          <InfoBlock label={t("consultation.coverages")} value={medic.acceptedCoverageNames?.join(", ") || t("consultation.coveragesMissing")} />
           <InfoBlock
             label={t("medicDetail.appointmentDuration")}
             value={

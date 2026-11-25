@@ -16,10 +16,13 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.Assert.*;
@@ -64,13 +67,16 @@ public class MedicServiceImplTest {
         User user = medicUser();
         Map<UUID, Medic> medics = storeCreatedMedics(user);
         CreateMedicCommand command = new CreateMedicCommand(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE,
-                LICENSE_NUMBER, SPECIALTY, "password", null, "Address", "City", "1234", "Country", "es", 45);
+                LICENSE_NUMBER, SPECIALTY, "password", null, "Address", "City", "1234", "Country", "es", 45,
+                new BigDecimal("18500.50"), List.of(" OSDE ", "osde", "Swiss Medical"));
 
         // 2. Ejercitar la clase bajo prueba
         Medic result = medicService.create(command);
 
         // 3. Postcondiciones
         assertCreatedMedic(medics, result, user.getId(), LocalTime.of(0, 45));
+        assertEquals(new BigDecimal("18500.50"), medics.get(result.getId()).getAppointmentPrice());
+        assertEquals(Set.of("OSDE", "Swiss Medical"), result.getAcceptedCoverageNames());
     }
 
     @Test
@@ -130,6 +136,8 @@ public class MedicServiceImplTest {
     public void testUpdateMedicFromCommandSuccess() {
         // 1. Precondiciones
         Medic existing = givenEditableMedic();
+        existing.setAppointmentPrice(new BigDecimal("18500.50"));
+        existing.replaceAcceptedCoverageNames(Set.of("OSDE"));
         UUID medicId = existing.getId();
         UpdateMedicCommand command = profileUpdate(medicId);
         AuthenticatedActor actor = new AuthenticatedActor(medicId, AuthenticatedActor.Role.MEDIC);
@@ -142,6 +150,41 @@ public class MedicServiceImplTest {
         assertEquals(medicId, result.getId());
         assertMedicDetails(existing, "María Elena", "Neurology", "New address", LocalTime.of(0, 30));
         assertMedicDetails(result, "María Elena", "Neurology", "New address", LocalTime.of(0, 30));
+        assertEquals(new BigDecimal("18500.50"), result.getAppointmentPrice());
+        assertEquals(Set.of("OSDE"), result.getAcceptedCoverageNames());
+    }
+
+    @Test
+    public void updateConsultationDetailsReplacesCoveragesAndSupportsClearing() {
+        Medic existing = givenEditableMedic();
+        existing.replaceAcceptedCoverageNames(Set.of("Old coverage"));
+        AuthenticatedActor actor = new AuthenticatedActor(existing.getId(), AuthenticatedActor.Role.MEDIC);
+
+        Medic updated = medicService.update(consultationUpdate(existing.getId(), new BigDecimal("1234.50"),
+                List.of(" OSDE ", "osde")), actor);
+        assertEquals(new BigDecimal("1234.50"), updated.getAppointmentPrice());
+        assertEquals(Set.of("OSDE"), updated.getAcceptedCoverageNames());
+
+        Medic cleared = medicService.update(consultationUpdate(existing.getId(), null, List.of()), actor);
+        assertTrue(cleared.getAcceptedCoverageNames().isEmpty());
+        assertEquals(new BigDecimal("1234.50"), cleared.getAppointmentPrice());
+    }
+
+    @Test
+    public void rejectsInvalidConsultationFieldsWithoutChangingExistingDetails() {
+        Medic existing = givenEditableMedic();
+        existing.setAppointmentPrice(new BigDecimal("500.00"));
+        existing.replaceAcceptedCoverageNames(Set.of("OSDE"));
+        AuthenticatedActor actor = new AuthenticatedActor(existing.getId(), AuthenticatedActor.Role.MEDIC);
+
+        for (String invalid : List.of("-1", "100000000", "12.345")) {
+            assertThrows(InvalidParameterException.class, () -> medicService.update(
+                    consultationUpdate(existing.getId(), new BigDecimal(invalid), List.of()), actor));
+        }
+        assertThrows(InvalidParameterException.class, () -> medicService.update(
+                consultationUpdate(existing.getId(), null, List.of(" ")), actor));
+        assertEquals(new BigDecimal("500.00"), existing.getAppointmentPrice());
+        assertEquals(Set.of("OSDE"), existing.getAcceptedCoverageNames());
     }
 
     @Test
@@ -172,6 +215,7 @@ public class MedicServiceImplTest {
             return medic;
         });
         stubOfficeUpdates(medics);
+        stubConsultationUpdates(medics);
         return medics;
     }
 
@@ -209,7 +253,20 @@ public class MedicServiceImplTest {
             return user;
         });
         stubOfficeUpdates(Map.of(medic.getId(), medic));
+        stubConsultationUpdates(Map.of(medic.getId(), medic));
         return medic;
+    }
+
+    private void stubConsultationUpdates(Map<UUID, Medic> medics) {
+        lenient().when(medicDaoMock.updateConsultationDetails(any(UUID.class), nullable(BigDecimal.class), any()))
+                .thenAnswer(invocation -> {
+                    Medic medic = medics.get(invocation.getArgument(0));
+                    BigDecimal price = invocation.getArgument(1);
+                    Set<String> names = invocation.getArgument(2);
+                    if (price != null) medic.setAppointmentPrice(price);
+                    if (names != null) medic.replaceAcceptedCoverageNames(names);
+                    return medic;
+                });
     }
 
     private void stubOfficeUpdates(Map<UUID, Medic> medics) {
@@ -238,6 +295,11 @@ public class MedicServiceImplTest {
     private static UpdateMedicCommand profileUpdate(UUID medicId) {
         return new UpdateMedicCommand(medicId, "María Elena", null, null, null, null,
                 "Neurology", null, null, "New address", null, null, null, null);
+    }
+
+    private static UpdateMedicCommand consultationUpdate(UUID medicId, BigDecimal price, List<String> names) {
+        return new UpdateMedicCommand(medicId, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, price, names);
     }
 
     private static void assertCreatedMedic(Map<UUID, Medic> medics, Medic result, UUID userId, LocalTime duration) {

@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { AppointmentDurationField } from "@/src/components/forms/appointment-duration-field";
+import { ConsultationFields } from "@/src/components/forms/consultation-fields";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { ApiError } from "@/src/lib/api/http";
 import { registerMedic } from "@/src/lib/api/registration";
 import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
+import { parseConsultationForm, type ConsultationForm } from "@/src/lib/consultation-details";
 
 export function RegisterMedicForm() {
   const { t } = useI18n();
@@ -31,6 +33,7 @@ export function RegisterMedicForm() {
     appointmentDurationMinutes: "30",
   });
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [consultation, setConsultation] = useState<ConsultationForm>({ price: "", coverages: "" });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -43,6 +46,14 @@ export function RegisterMedicForm() {
     setErrorMessage(null);
     setFieldErrors({});
 
+    const details = parseConsultationForm(consultation);
+    if (details.invalidPrice || details.invalidCoverages) {
+      setFieldErrors({
+        ...(details.invalidPrice ? { appointmentPrice: t("consultation.invalidPrice") } : {}),
+        ...(details.invalidCoverages ? { acceptedCoverageNames: t("consultation.invalidCoverages") } : {}),
+      });
+      return;
+    }
     setIsSubmitting(true);
 
     try {
@@ -62,6 +73,8 @@ export function RegisterMedicForm() {
         postalCode: form.postalCode.trim(),
         country: form.country.trim(),
         appointmentDurationMinutes: Number.parseInt(form.appointmentDurationMinutes, 10),
+        ...(details.price !== undefined ? { appointmentPrice: details.price } : {}),
+        ...(details.names.length > 0 ? { acceptedCoverageNames: details.names } : {}),
       });
 
       router.push("/login?registered=medic");
@@ -128,6 +141,7 @@ export function RegisterMedicForm() {
             value={form.appointmentDurationMinutes}
             onChange={(value) => setField("appointmentDurationMinutes", value)}
           />
+          <ConsultationFields value={consultation} errors={fieldErrors} onChange={setConsultation} />
         </div>
       </section>
 

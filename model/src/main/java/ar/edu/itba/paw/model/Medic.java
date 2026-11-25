@@ -4,6 +4,8 @@ import javax.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity
@@ -46,6 +48,11 @@ public class Medic {
 
     @Column(name="appointment_price", precision = 10, scale = 2, nullable = false)
     private BigDecimal appointmentPrice;
+
+    @ElementCollection
+    @CollectionTable(name = "medic_accepted_coverages", joinColumns = @JoinColumn(name = "medic_id", nullable = false))
+    @Column(name = "coverage_name", nullable = false, length = 100)
+    private Set<String> acceptedCoverageNames = new HashSet<>();
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
@@ -227,5 +234,14 @@ public class Medic {
 
     public void setAppointmentPrice(BigDecimal appointmentPrice) {
         this.appointmentPrice = appointmentPrice;
+    }
+
+    public Set<String> getAcceptedCoverageNames() {
+        return Set.copyOf(acceptedCoverageNames);
+    }
+
+    public void replaceAcceptedCoverageNames(Set<String> names) {
+        acceptedCoverageNames.clear();
+        acceptedCoverageNames.addAll(names);
     }
 }
