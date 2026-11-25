@@ -7,6 +7,7 @@ export interface PatientLinks {
 
 export interface Patient {
   id: string;
+  etag?: string | null;
   firstName: string;
   lastName: string;
   email: string;

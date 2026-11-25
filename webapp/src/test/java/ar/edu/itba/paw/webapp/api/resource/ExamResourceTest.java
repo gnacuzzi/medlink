@@ -98,9 +98,9 @@ public class ExamResourceTest {
         updated.setStatus(ExamStatus.PENDING_DOCTOR);
         when(examService.update(argThat((UpdateExamCommand command) -> command != null
                         && examId.equals(command.getExamId()) && List.of(fileId).equals(command.getResultFileIds())),
-                actorIs(PATIENT_ID, AuthenticatedActor.Role.PATIENT))).thenReturn(updated);
+                actorIs(PATIENT_ID, AuthenticatedActor.Role.PATIENT), org.mockito.ArgumentMatchers.any())).thenReturn(updated);
 
-        final Response response = resource.updateExam(examId.toString(), dto);
+        final Response response = resource.updateExam(examId.toString(), dto, "\"old\"");
 
         assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
         final String body = json(response.getEntity());

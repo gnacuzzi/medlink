@@ -8,6 +8,7 @@ export interface MedicLinks {
 
 export interface Medic {
   id: string;
+  etag?: string | null;
   firstName: string;
   lastName: string;
   email: string;

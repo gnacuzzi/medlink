@@ -7,6 +7,7 @@ import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.persistence.utils.SqlLikeUtils;
+import ar.edu.itba.paw.persistence.utils.RowLocks;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
@@ -29,6 +30,11 @@ public class AppointmentJpaDao implements AppointmentDao {
 
     @PersistenceContext
     private EntityManager em;
+
+    @Override
+    public Optional<Appointment> findByIdForUpdate(final UUID id) {
+        return RowLocks.findByIdForUpdate(em, Appointment.class, id);
+    }
 
     @Override
     public Optional<Appointment> findById(UUID id) {

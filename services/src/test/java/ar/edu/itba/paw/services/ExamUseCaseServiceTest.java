@@ -142,7 +142,8 @@ public class ExamUseCaseServiceTest {
             return null;
         }).when(fileService).discardStagedFiles(anyList());
 
-        Exam result = examService.update(new UpdateExamCommand(examId, null, List.of(stagedFileId), null), PATIENT);
+        Exam result = examService.update(new UpdateExamCommand(examId, null, List.of(stagedFileId), null),
+                PATIENT, revision -> true);
 
         assertEquals(examId, result.getId());
         Exam stored = exams.get(examId);
@@ -156,7 +157,7 @@ public class ExamUseCaseServiceTest {
         assertArrayEquals(bytes, attachment.getFile());
         assertTrue(staging.isEmpty());
         assertNotNull(ExamServiceImpl.class
-                .getMethod("update", UpdateExamCommand.class, AuthenticatedActor.class)
+                .getMethod("update", UpdateExamCommand.class, AuthenticatedActor.class, java.util.function.Predicate.class)
                 .getAnnotation(Transactional.class));
     }
 
@@ -176,7 +177,7 @@ public class ExamUseCaseServiceTest {
         }).when(fileService).delete(any(UUID.class));
 
         assertThrows(ConflictException.class,
-                () -> examService.update(new UpdateExamCommand(examId, null, List.of(), null), PATIENT));
+                () -> examService.update(new UpdateExamCommand(examId, null, List.of(), null), PATIENT, revision -> true));
         assertEquals(List.of(attachment), exams.get(examId).getResultFiles());
         assertEquals(ExamStatus.PENDING_DOCTOR, exams.get(examId).getStatus());
     }
@@ -190,7 +191,7 @@ public class ExamUseCaseServiceTest {
         when(fileDao.existsAnyInFolder(resultFolderId)).thenReturn(true);
 
         final Exam result = examService.update(
-                new UpdateExamCommand(examId, ExamStatus.COMPLETED, null, " Everything is normal "), MEDIC);
+                new UpdateExamCommand(examId, ExamStatus.COMPLETED, null, " Everything is normal "), MEDIC, revision -> true);
 
         assertEquals(examId, result.getId());
         assertEquals(ExamStatus.COMPLETED, result.getStatus());
@@ -208,7 +209,7 @@ public class ExamUseCaseServiceTest {
         when(fileDao.existsAnyInFolder(resultFolderId)).thenReturn(true);
 
         assertThrows(ConflictException.class, () -> examService.update(
-                new UpdateExamCommand(examId, ExamStatus.PENDING_DOCTOR, null, "Normal results"), MEDIC));
+                new UpdateExamCommand(examId, ExamStatus.PENDING_DOCTOR, null, "Normal results"), MEDIC, revision -> true));
         assertEquals(ExamStatus.PENDING_DOCTOR, exams.get(examId).getStatus());
         assertNull(exams.get(examId).getResultResponse());
     }
@@ -229,6 +230,8 @@ public class ExamUseCaseServiceTest {
             exams.put(exam.getId(), exam);
         }
         lenient().when(examDao.findById(any(UUID.class))).thenAnswer(invocation ->
+                Optional.ofNullable(exams.get(invocation.getArgument(0))));
+        lenient().when(examDao.findByIdForUpdate(any(UUID.class))).thenAnswer(invocation ->
                 Optional.ofNullable(exams.get(invocation.getArgument(0))));
         lenient().when(examDao.create(any(UUID.class), any(UUID.class), nullable(UUID.class), anyString(), anyString(),
                         any(UUID.class), any(UUID.class))).thenAnswer(invocation -> {

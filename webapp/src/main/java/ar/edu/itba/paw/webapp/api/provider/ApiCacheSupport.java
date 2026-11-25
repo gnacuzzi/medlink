@@ -1,5 +1,8 @@
 package ar.edu.itba.paw.webapp.api.provider;
 
+import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
+
+import javax.ws.rs.WebApplicationException;
 import javax.ws.rs.core.CacheControl;
 import javax.ws.rs.core.EntityTag;
 import javax.ws.rs.core.Request;
@@ -8,7 +11,10 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Cache condicional (ETag + 304) para los GET de detalle y contenido de archivos.
@@ -40,6 +46,21 @@ public final class ApiCacheSupport {
 
     public static EntityTag eTagOf(final byte[] content) {
         return new EntityTag(sha256Hex(content == null ? new byte[0] : content));
+    }
+
+    public static Predicate<LocalDateTime> requireIfMatch(final String ifMatch,
+                                                         final Function<LocalDateTime, EntityTag> currentTag) {
+        if (ifMatch == null || ifMatch.isBlank()) {
+            throw new WebApplicationException(428);
+        }
+        if ("*".equals(ifMatch.trim())) {
+            throw new InvalidParameterException("If-Match requires the ETag from a detail response");
+        }
+        final String[] tags = ifMatch.split(",");
+        return updatedAt -> {
+            final String current = currentTag.apply(updatedAt).toString();
+            return Arrays.stream(tags).map(String::trim).anyMatch(current::equals);
+        };
     }
 
     /**

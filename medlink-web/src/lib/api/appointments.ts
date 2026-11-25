@@ -1,4 +1,4 @@
-import { apiFetch, apiFetchResponse } from "@/src/lib/api/http";
+import { apiFetch, apiFetchResponse, apiFetchVersioned, ifMatchHeaders } from "@/src/lib/api/http";
 import { toApiPath, withCollectionQuery } from "@/src/lib/api/resources";
 import type { AppointmentAvailabilityDay } from "@/src/types/appointment-availability";
 import type { Appointment } from "@/src/types/appointment";
@@ -131,13 +131,14 @@ export async function listAppointments(
 
 export function getAppointment(idOrHref: string): Promise<Appointment> {
   const path = idOrHref.includes("/") ? toApiPath(idOrHref) : `/appointments/${idOrHref}`;
-  return apiFetch<Appointment>(path);
+  return apiFetchVersioned<Appointment>(path);
 }
 
-export function cancelAppointment(idOrHref: string): Promise<Appointment> {
+export async function cancelAppointment(idOrHref: string, etag: Appointment["etag"]): Promise<void> {
   const path = idOrHref.includes("/") ? toApiPath(idOrHref) : `/appointments/${idOrHref}`;
-  return apiFetch<Appointment>(path, {
+  await apiFetch<unknown>(path, {
     method: "PATCH",
+    headers: ifMatchHeaders(etag),
     bodyJson: { status: "CANCELLED" },
   });
 }

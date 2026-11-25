@@ -109,7 +109,7 @@ public class AppointmentServiceImplTest {
         AuthenticatedActor actor = new AuthenticatedActor(MEDIC_ID, AuthenticatedActor.Role.MEDIC);
 
         // 2. Ejercitar la clase bajo prueba
-        appointmentService.cancel(command, actor);
+        appointmentService.cancel(command, actor, revision -> true);
 
         // 3. Postcondiciones
         assertFalse(appointments.containsKey(appointmentId));
@@ -126,7 +126,7 @@ public class AppointmentServiceImplTest {
 
         // 2. Ejercitar la clase bajo prueba
         ForbiddenOperationException exception = assertThrows(ForbiddenOperationException.class,
-                () -> appointmentService.cancel(command, actor));
+                () -> appointmentService.cancel(command, actor, revision -> true));
 
         // 3. Postcondiciones
         assertEquals("Forbidden operation", exception.getMessage());
@@ -142,7 +142,7 @@ public class AppointmentServiceImplTest {
 
         Map<UUID, Appointment> appointments = new HashMap<>();
         appointments.put(appointmentId, appointment);
-        when(appointmentDaoMock.findById(any(UUID.class)))
+        when(appointmentDaoMock.findByIdForUpdate(any(UUID.class)))
                 .thenAnswer(invocation -> Optional.ofNullable(appointments.get(invocation.getArgument(0))));
         // The rejected cancellation leaves the store unchanged, so this stub can go unused.
         lenient().doAnswer(invocation -> {

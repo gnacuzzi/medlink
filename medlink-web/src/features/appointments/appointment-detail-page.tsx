@@ -93,7 +93,7 @@ export function AppointmentDetailPage({ appointmentId }: { appointmentId: string
     setErrorMessage(null);
 
     try {
-      await cancelAppointment(appointment.links.self);
+      await cancelAppointment(appointment.links.self, appointment.etag);
       router.push("/appointments");
       router.refresh();
     } catch (error) {

@@ -89,7 +89,7 @@ export function UploadExamResultsPage({ examId }: { examId: string }) {
       const uploadedFiles = await Promise.all(selectedFiles.map((file) => uploadPrescriptionFile(file)));
       await updateExam(exam.links.self, {
         resultFileIds: uploadedFiles.map((file) => file.id),
-      });
+      }, exam.etag);
       router.push(`/exams/detail?id=${exam.id}`);
     } catch (error) {
       const { form, ...nextFieldErrors } = translateApiFieldErrors(getApiFieldErrors(error), t);

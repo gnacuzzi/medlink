@@ -109,9 +109,9 @@ public class AppointmentResourceTest {
             return null;
         }).when(appointmentService).cancel(argThat(command -> command != null
                         && command.getRequestedTransition() == CancelAppointmentCommand.Transition.CANCELLED),
-                actorIs(MEDIC_ID, AuthenticatedActor.Role.MEDIC));
+                actorIs(MEDIC_ID, AuthenticatedActor.Role.MEDIC), org.mockito.ArgumentMatchers.any());
 
-        final Response response = resource.updateAppointment(appointmentId.toString(), dto);
+        final Response response = resource.updateAppointment(appointmentId.toString(), dto, "\"old\"");
 
         assertEquals(204, response.getStatus());
         assertFalse(response.hasEntity());
@@ -123,7 +123,7 @@ public class AppointmentResourceTest {
         final UpdateAppointmentDto dto = new UpdateAppointmentDto();
         dto.setStatus("CANCELLED");
 
-        assertThrows(InvalidParameterException.class, () -> resource.updateAppointment("invalid", dto));
+        assertThrows(InvalidParameterException.class, () -> resource.updateAppointment("invalid", dto, "\"old\""));
 
     }
 

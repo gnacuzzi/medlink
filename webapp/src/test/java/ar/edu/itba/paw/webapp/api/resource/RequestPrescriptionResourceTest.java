@@ -100,10 +100,10 @@ public class RequestPrescriptionResourceTest {
                 argThat((UpdateRequestPrescriptionCommand command) -> command != null
                         && requestId.equals(command.getRequestId()) && command.getStatus() == RequestPrescriptionStatus.REJECTED
                         && "Insufficient information".equals(command.getDoctorNotes())),
-                actorIs(MEDIC_ID, AuthenticatedActor.Role.MEDIC))).thenReturn(updated);
+                actorIs(MEDIC_ID, AuthenticatedActor.Role.MEDIC), org.mockito.ArgumentMatchers.any())).thenReturn(updated);
 
         // 2. Ejercitar la class under test
-        final Response response = resource.updatePrescriptionRequest(requestId.toString(), dto);
+        final Response response = resource.updatePrescriptionRequest(requestId.toString(), dto, "\"old\"");
 
         // 3. Postcondiciones
         assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());

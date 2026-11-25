@@ -24,6 +24,7 @@ import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.springframework.stereotype.Controller;
 
 import javax.ws.rs.Consumes;
+import javax.ws.rs.HeaderParam;
 import javax.ws.rs.DefaultValue;
 import javax.ws.rs.GET;
 import javax.ws.rs.POST;
@@ -145,10 +146,13 @@ public class PatientResource {
     @Path("{id}")
     @Consumes({VndMediaType.PATIENT_V1, MediaType.APPLICATION_JSON})
     public Response updatePatient(@PathParam("id") final String id,
-                                  @NotNull @Valid final UpdatePatientDto requestDto) {
+                                  @NotNull @Valid final UpdatePatientDto requestDto,
+                                  @HeaderParam("If-Match") final String ifMatch) {
         final UUID patientId = ApiParameters.requiredUuid(id, "Invalid patient id");
-        final Patient updated = patientService.update(toUpdateCommand(patientId, requestDto), ApiSecurityContext.patientActor());
-        return Response.ok(PatientDto.fromPatient(updated, uriInfo)).build();
+        final Patient updated = patientService.update(toUpdateCommand(patientId, requestDto), ApiSecurityContext.patientActor(),
+                ApiCacheSupport.requireIfMatch(ifMatch, updatedAt -> ApiCacheSupport.eTagOf(patientId, updatedAt, "detail")));
+        return Response.ok(PatientDto.fromPatient(updated, uriInfo))
+                .tag(ApiCacheSupport.eTagOf(updated.getId(), updated.getUpdatedAt(), "detail")).build();
     }
 
     @GET

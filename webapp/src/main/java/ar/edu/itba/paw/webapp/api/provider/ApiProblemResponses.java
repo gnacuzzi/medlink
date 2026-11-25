@@ -39,6 +39,9 @@ public final class ApiProblemResponses {
     }
 
     public static String title(final int status) {
+        if (status == 428) {
+            return "Precondition Required";
+        }
         final Response.StatusType statusInfo = Response.Status.fromStatusCode(status);
         return statusInfo == null ? "HTTP Error" : statusInfo.getReasonPhrase();
     }
@@ -69,6 +72,8 @@ public final class ApiProblemResponses {
                 return "The request media type is not supported.";
             case 422:
                 return "Validation failed.";
+            case 428:
+                return "Send the detail ETag in If-Match before updating the resource.";
             default:
                 return "The request could not be completed.";
         }

@@ -81,6 +81,21 @@ export async function apiFetch<T>(
   return response.data;
 }
 
+export async function apiFetchVersioned<T extends object>(
+  path: string,
+  init?: ApiRequestInit,
+): Promise<T & { etag: string | null }> {
+  const response = await apiFetchResponse<T>(path, init);
+  return { ...response.data, etag: response.headers.get("ETag") };
+}
+
+export function ifMatchHeaders(etag: string | null | undefined): HeadersInit {
+  if (!etag) {
+    throw new ApiError("Missing detail ETag", 428, null);
+  }
+  return { "If-Match": etag };
+}
+
 // Renovación con refresh token: ante un 401 con access token vencido se pide un nuevo par
 // a POST /token {refreshToken} una sola vez y se reintenta el request original.
 let pendingRefresh: { token: string; result: Promise<string | null> } | null = null;

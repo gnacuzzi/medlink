@@ -33,6 +33,7 @@ vi.mock("@/src/lib/api/resources", async (importOriginal) => {
 
 const medic = {
   id: "medic-id",
+  etag: '"profile-version"',
   firstName: "Ada",
   lastName: "Lovelace",
   email: "ada@example.com",
@@ -73,6 +74,7 @@ describe("ProfilePanel appointment duration", () => {
       expect(mocks.updateCurrentMedic).toHaveBeenCalledWith(
         "/api/medics/medic-id",
         expect.objectContaining({ appointmentDurationMinutes: 60 }),
+        medic.etag,
       );
     });
   });
@@ -99,6 +101,7 @@ describe("ProfilePanel consultation details", () => {
     expect(mocks.updateCurrentMedic).toHaveBeenCalledWith(
       "/api/medics/medic-id",
       expect.objectContaining({ appointmentPrice: 18000.25, acceptedCoverageNames: [] }),
+      medic.etag,
     );
   });
 });

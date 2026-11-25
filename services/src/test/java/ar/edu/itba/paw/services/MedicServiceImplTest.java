@@ -18,6 +18,7 @@ import org.mockito.junit.MockitoJUnitRunner;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +35,7 @@ import ar.edu.itba.paw.model.exceptions.UserNotFoundException;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.model.exceptions.ConflictException;
 import ar.edu.itba.paw.model.exceptions.ForbiddenOperationException;
+import ar.edu.itba.paw.model.exceptions.StaleResourceException;
 import java.time.LocalTime;
 
 @RunWith(MockitoJUnitRunner.class)
@@ -158,7 +160,7 @@ public class MedicServiceImplTest {
         AuthenticatedActor actor = new AuthenticatedActor(medicId, AuthenticatedActor.Role.MEDIC);
 
         // 2. Ejercitar la clase bajo prueba
-        Medic result = medicService.update(command, actor);
+        Medic result = medicService.update(command, actor, revision -> true);
 
         // 3. Postcondiciones
         assertNotNull(result);
@@ -170,17 +172,32 @@ public class MedicServiceImplTest {
     }
 
     @Test
+    public void rejectsAnObsoleteProfileRevisionWithoutOverwritingTheProfile() {
+        Medic existing = givenEditableMedic();
+        LocalDateTime openedRevision = LocalDateTime.of(2026, 11, 25, 10, 0);
+        existing.setUpdatedAt(openedRevision.plusMinutes(1));
+        AuthenticatedActor actor = new AuthenticatedActor(existing.getId(), AuthenticatedActor.Role.MEDIC);
+
+        assertThrows(StaleResourceException.class,
+                () -> medicService.update(profileUpdate(existing.getId()), actor, openedRevision::equals));
+
+        assertEquals(FIRST, existing.getFirstName());
+        assertEquals("Old address", existing.getAddress());
+        assertEquals(openedRevision.plusMinutes(1), existing.getUpdatedAt());
+    }
+
+    @Test
     public void updateConsultationDetailsReplacesCoveragesAndSupportsClearing() {
         Medic existing = givenEditableMedic();
         existing.replaceAcceptedCoverageNames(Set.of("Old coverage"));
         AuthenticatedActor actor = new AuthenticatedActor(existing.getId(), AuthenticatedActor.Role.MEDIC);
 
         Medic updated = medicService.update(consultationUpdate(existing.getId(), new BigDecimal("1234.50"),
-                List.of(" OSDE ", "osde")), actor);
+                List.of(" OSDE ", "osde")), actor, revision -> true);
         assertEquals(new BigDecimal("1234.50"), updated.getAppointmentPrice());
         assertEquals(Set.of("OSDE"), updated.getAcceptedCoverageNames());
 
-        Medic cleared = medicService.update(consultationUpdate(existing.getId(), null, List.of()), actor);
+        Medic cleared = medicService.update(consultationUpdate(existing.getId(), null, List.of()), actor, revision -> true);
         assertTrue(cleared.getAcceptedCoverageNames().isEmpty());
         assertEquals(new BigDecimal("1234.50"), cleared.getAppointmentPrice());
     }
@@ -194,10 +211,10 @@ public class MedicServiceImplTest {
 
         for (String invalid : List.of("-1", "100000000", "12.345")) {
             assertThrows(InvalidParameterException.class, () -> medicService.update(
-                    consultationUpdate(existing.getId(), new BigDecimal(invalid), List.of()), actor));
+                    consultationUpdate(existing.getId(), new BigDecimal(invalid), List.of()), actor, revision -> true));
         }
         assertThrows(InvalidParameterException.class, () -> medicService.update(
-                consultationUpdate(existing.getId(), null, List.of(" ")), actor));
+                consultationUpdate(existing.getId(), null, List.of(" ")), actor, revision -> true));
         assertEquals(new BigDecimal("500.00"), existing.getAppointmentPrice());
         assertEquals(Set.of("OSDE"), existing.getAcceptedCoverageNames());
     }
@@ -211,7 +228,7 @@ public class MedicServiceImplTest {
 
         // 2. Ejercitar la clase bajo prueba
         ForbiddenOperationException exception = assertThrows(ForbiddenOperationException.class,
-                () -> medicService.update(command, actor));
+                () -> medicService.update(command, actor, revision -> true));
 
         // 3. Postcondiciones
         assertEquals("Forbidden operation", exception.getMessage());
@@ -245,7 +262,7 @@ public class MedicServiceImplTest {
         medic.setCountry("Country");
 
         // These operations may go unused when authorization rejects the update.
-        lenient().when(medicDaoMock.findById(medic.getId())).thenReturn(Optional.of(medic));
+        lenient().when(medicDaoMock.findByIdForUpdate(medic.getId())).thenReturn(Optional.of(medic));
         lenient().when(medicDaoMock.findByLicenseNumber(LICENSE_NUMBER)).thenReturn(Optional.of(medic));
         lenient().when(medicDaoMock.update(eq(medic.getId()), anyString(), anyString(), anyString(), anyString(),
                         anyString(), anyString())).thenAnswer(invocation -> {

@@ -58,7 +58,7 @@ public class RequestPrescription {
 
     @PreUpdate
     protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
+        updatedAt = ResourceRevision.next(updatedAt);
     }
 
     public RequestPrescription() {}

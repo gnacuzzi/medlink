@@ -191,17 +191,19 @@ Evidencia del 24 de noviembre de 2026:
 
 ### P1 — Incorporar concurrencia condicional en actualizaciones REST
 
-El API genera ETags y responde `304` en varias lecturas de detalle, pero los `PATCH` no usan `If-Match`. Dos clientes pueden leer la misma versión, editarla y sobrescribirse con estrategia last-write-wins sin recibir `412 Precondition Failed`.
+Antes del cambio, las lecturas de detalle generaban ETags, pero los `PATCH` podían sobrescribir una edición posterior. Ahora los cinco recursos de este P1 validan la revisión que el cliente leyó.
 
-- [ ] Definir qué recursos editables requieren prevención de lost updates: medics, patients, appointments, exams y prescription requests.
-- [ ] Exigir `If-Match` en actualizaciones donde el conflicto de versión pueda perder datos.
-- [ ] Comparar la precondición contra la misma versión usada para construir el ETag de lectura.
-- [ ] Responder deliberadamente `412 Precondition Failed` cuando la representación haya cambiado.
-- [ ] Definir y probar el comportamiento cuando falta `If-Match` si la precondición se vuelve obligatoria.
-- [ ] Actualizar el cliente para conservar el ETag de detalle y enviarlo en la modificación correspondiente.
-- [ ] Agregar tests con dos ediciones concurrentes sobre la misma versión.
+- [x] Cubrir la edición de médicos y pacientes, la cancelación de turnos, la actualización de estudios y la resolución de solicitudes de recetas.
+- [x] Exigir `If-Match` y comparar el ETag del detalle con el de la revisión actual. Se bloquea la fila durante la comparación y la escritura en la misma transacción.
+- [x] Responder `412 Precondition Failed` ante un ETag obsoleto y `428 Precondition Required` cuando falta `If-Match`.
+- [x] Conservar en la SPA el ETag de la representación que se editó, enviarlo al guardar y mostrar un mensaje para recargar ante un conflicto de versión.
+- [x] Probar dos escrituras concurrentes con la misma revisión y comprobar que se persiste una sola.
 
 Criterio de cierre: una actualización basada en una versión obsoleta no pisa silenciosamente una modificación más nueva.
+
+Cada operación REST de escritura usa una única firma de servicio que exige comprobar la revisión. La lectura con bloqueo se usa dentro de esa transacción.
+
+El reactor con Java 21 aprobó 561 tests de Java y 84 del frontend. La prueba concurrente usa dos transacciones independientes con Hibernate y HSQLDB. El servicio comprueba que un perfil desactualizado se rechaza sin cambios, Jersey cubre las respuestas `412` y `428`, y el cliente verifica que envía el ETag que recibió al abrir el perfil. La verificación manual sobre PostgreSQL queda para las pruebas de despliegue.
 
 ### P2 — Corregir el contrato de creación masiva de horarios
 

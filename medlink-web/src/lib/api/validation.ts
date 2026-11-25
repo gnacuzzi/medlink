@@ -134,5 +134,8 @@ export function getApiFormMessage(error: unknown, t: Translate, fallbackKey: str
   if (error instanceof ApiError && error.status === 409) {
     return t("validation.conflict");
   }
+  if (error instanceof ApiError && (error.status === 412 || error.status === 428)) {
+    return t("validation.versionConflict");
+  }
   return t(fallbackKey);
 }

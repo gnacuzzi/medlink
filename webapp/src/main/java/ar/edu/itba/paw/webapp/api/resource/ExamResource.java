@@ -22,6 +22,7 @@ import ar.edu.itba.paw.webapp.auth.ApiSecurityContext;
 import org.springframework.stereotype.Controller;
 
 import javax.ws.rs.Consumes;
+import javax.ws.rs.HeaderParam;
 import javax.ws.rs.DefaultValue;
 import javax.ws.rs.GET;
 import javax.ws.rs.POST;
@@ -117,10 +118,13 @@ public class ExamResource {
     @Path("{id}")
     @Consumes({VndMediaType.EXAM_V1, MediaType.APPLICATION_JSON})
     public Response updateExam(@PathParam("id") final String id,
-                               @NotNull @Valid final UpdateExamDto requestDto) {
+                               @NotNull @Valid final UpdateExamDto requestDto,
+                               @HeaderParam("If-Match") final String ifMatch) {
         final UUID examId = ApiParameters.requiredUuid(id, "Invalid exam id");
-        final Exam updated = examService.update(toUpdateCommand(examId, requestDto), ApiSecurityContext.actor());
-        return Response.ok(ExamDto.fromExam(updated, uriInfo)).build();
+        final Exam updated = examService.update(toUpdateCommand(examId, requestDto), ApiSecurityContext.actor(),
+                ApiCacheSupport.requireIfMatch(ifMatch, updatedAt -> ApiCacheSupport.eTagOf(examId, updatedAt)));
+        return Response.ok(ExamDto.fromExam(updated, uriInfo))
+                .tag(ApiCacheSupport.eTagOf(updated.getId(), updated.getUpdatedAt())).build();
     }
 
     private Optional<Exam> findExam(final String id, final AuthenticatedActor actor) {

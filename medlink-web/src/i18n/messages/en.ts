@@ -52,6 +52,7 @@ export const enMessages: Messages = {
     invalid: "Please check this field.",
     formInvalid: "Please check the form details.",
     conflict: "The data conflicts with an existing record.",
+    versionConflict: "Reload this page to see the current data before saving again.",
     passwordMismatch: "Passwords do not match.",
     postalCodeInvalid: "Enter a 4-digit postal code.",
     alreadyExists: {

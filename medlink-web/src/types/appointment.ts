@@ -8,6 +8,7 @@ export interface AppointmentLinks {
 
 export interface Appointment {
   id: string;
+  etag?: string | null;
   appointmentAt: string | null;
   reason: string;
   durationMinutes: number | null;

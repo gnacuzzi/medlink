@@ -194,7 +194,7 @@ export function ProfilePanel() {
     setIsSubmitting(true);
 
     try {
-      const updated = await updateCurrentPatient(currentUser.links.resource, patientForm);
+      const updated = await updateCurrentPatient(currentUser.links.resource, patientForm, patient?.etag);
       setPatient(updated);
       setPatientForm({
         firstName: updated.firstName,
@@ -240,7 +240,7 @@ export function ProfilePanel() {
         ...medicForm,
         appointmentPrice: details.price ?? 0,
         acceptedCoverageNames: details.names,
-      });
+      }, medic?.etag);
       setMedic(updated);
       setConsultation(consultationForm(updated));
       setMedicForm({

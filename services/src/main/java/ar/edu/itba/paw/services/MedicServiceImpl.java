@@ -1,5 +1,9 @@
 package ar.edu.itba.paw.services;
 
+import java.util.function.Predicate;
+import java.time.LocalDateTime;
+import ar.edu.itba.paw.model.exceptions.StaleResourceException;
+
 import ar.edu.itba.paw.interfaces.MedicDao;
 import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PaginationConstants;
@@ -436,7 +440,8 @@ public class MedicServiceImpl implements MedicService {
 
     @Transactional
     @Override
-    public Medic update(final UpdateMedicCommand command, final AuthenticatedActor actor) {
+    public Medic update(final UpdateMedicCommand command, final AuthenticatedActor actor,
+            final Predicate<LocalDateTime> versionMatches) {
         if (command == null || command.getMedicId() == null) {
             throw new InvalidParameterException("Medic ID cannot be null");
         }
@@ -444,7 +449,10 @@ public class MedicServiceImpl implements MedicService {
                 || !actor.getRoleId().equals(command.getMedicId())) {
             throw new ForbiddenOperationException();
         }
-        final Medic existing = medicDao.findById(command.getMedicId()).orElseThrow(MedicNotFoundException::new);
+        final Medic existing = medicDao.findByIdForUpdate(command.getMedicId()).orElseThrow(MedicNotFoundException::new);
+        if (!versionMatches.test(existing.getUpdatedAt())) {
+            throw new StaleResourceException();
+        }
         final User user = existing.getUser();
         final String firstName = merge(command.getFirstName(), existing.getFirstName());
         final String lastName = merge(command.getLastName(), existing.getLastName());

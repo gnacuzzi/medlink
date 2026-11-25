@@ -129,7 +129,7 @@ public class PatientServiceImplTest {
         AuthenticatedActor actor = new AuthenticatedActor(patientId, AuthenticatedActor.Role.PATIENT);
 
         // 2. Ejercitar la clase bajo prueba
-        Patient result = patientService.update(command, actor);
+        Patient result = patientService.update(command, actor, revision -> true);
 
         // 3. Postcondiciones
         assertEquals(patientId, result.getId());
@@ -147,7 +147,7 @@ public class PatientServiceImplTest {
 
         // 2. Ejercitar la clase bajo prueba
         ForbiddenOperationException exception = assertThrows(ForbiddenOperationException.class,
-                () -> patientService.update(command, actor));
+                () -> patientService.update(command, actor, revision -> true));
 
         // 3. Postcondiciones
         assertEquals("Forbidden operation", exception.getMessage());
@@ -175,7 +175,7 @@ public class PatientServiceImplTest {
         Patient patient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
         patient.setId(UUID.randomUUID());
         // These operations may go unused when authorization rejects the update.
-        lenient().when(patientDaoMock.findById(patient.getId())).thenReturn(Optional.of(patient));
+        lenient().when(patientDaoMock.findByIdForUpdate(patient.getId())).thenReturn(Optional.of(patient));
         lenient().when(patientDaoMock.update(eq(patient.getId()), anyString(), anyString(), anyString()))
                 .thenAnswer(invocation -> {
                     patient.setCoverageName(invocation.getArgument(1));

@@ -70,7 +70,7 @@ public class Exam {
 
     @PreUpdate
     protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
+        updatedAt = ResourceRevision.next(updatedAt);
     }
 
 

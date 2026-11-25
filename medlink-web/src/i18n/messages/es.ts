@@ -52,6 +52,7 @@ export const esMessages: Messages = {
     invalid: "Revisá el valor de este campo.",
     formInvalid: "Revisá los datos del formulario.",
     conflict: "Los datos entran en conflicto con un registro existente.",
+    versionConflict: "Recargá esta página para ver los datos actuales antes de volver a guardar.",
     passwordMismatch: "Las contraseñas no coinciden.",
     postalCodeInvalid: "Ingresá un código postal de 4 dígitos.",
     alreadyExists: {

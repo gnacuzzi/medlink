@@ -52,6 +52,7 @@ Status codes comunes:
 | `413 Content Too Large` | Archivo o request supera el tamaño permitido. |
 | `415 Unsupported Media Type` | `Content-Type` no soportado. |
 | `422 Unprocessable Content` | El body es sintácticamente correcto pero viola validaciones de negocio por campo. |
+| `428 Precondition Required` | Falta `If-Match` en una actualización que requiere el ETag del detalle. |
 | `500 Internal Server Error` | Error inesperado. No debe exponer detalles internos. |
 
 Ejemplo de validación:
@@ -110,6 +111,8 @@ Cache-Control: no-store
 
 - Los binarios privados servidos desde `/files/{fileId}/content` también usan cache condicional (`ETag` / `Last-Modified`) y `Cache-Control: private, no-cache`. Si un archivo es público e inmutable, puede usar `public, max-age=31536000, immutable`.
 - `Vary` solo debe incluir headers que cambian la representación (`Accept`, `Accept-Language` si se localiza contenido, `Authorization` cuando la respuesta depende del usuario). No debe incluir headers de CORS como `Access-Control-Request-Method` o `Access-Control-Request-Headers` salvo en respuestas preflight.
+
+**Actualizaciones condicionales.** Los `PATCH` de médicos, pacientes, turnos, estudios y solicitudes de recetas requieren `If-Match` con el ETag fuerte de un `GET` de detalle. Para pacientes se usa el ETag del detalle completo. El servidor responde `428` si falta el header, `400` ante el comodín `*` y `412` si el ETag no coincide. Ante un `412`, el cliente debe recargar el detalle y revisar los cambios antes de guardar de nuevo. Los `PATCH` que devuelven una representación incluyen su ETag actualizado.
 
 - **Paginación**
   - Parámetros estándar: `page` (1‑based), `pageSize`.
@@ -429,6 +432,7 @@ PATCH /patients/{patientId} HTTP/1.1
 Content-Type: application/json
 Accept: application/json
 Authorization: Bearer {token}
+If-Match: "{etag}"
 ```
 
 ```json
@@ -442,7 +446,7 @@ Authorization: Bearer {token}
 - 400: body mal formado
 - 403: sin permisos para modificar el paciente
 - 404: no encontrado
-- 412: falló `If-Match` o `If-Unmodified-Since`
+- 412: el ETag de `If-Match` quedó desactualizado
 - 422: errores de validación por campo
 
 ---
@@ -576,6 +580,7 @@ PATCH /medics/{medicId} HTTP/1.1
 Content-Type: application/json
 Accept: application/json
 Authorization: Bearer {token}
+If-Match: "{etag}"
 ```
 
 ```json
@@ -701,12 +706,13 @@ Authorization: Bearer {token}
 
 ### Cancelar appointment – `PATCH /appointments/{appointmentId}`
 
-La cancelación es un cambio de estado del turno, no la eliminación del recurso histórico.
+La API recibe la transición `CANCELLED`. Una cancelación exitosa elimina el turno.
 
 ```http
 PATCH /appointments/{appointmentId} HTTP/1.1
 Content-Type: application/json
 Authorization: Bearer {token}
+If-Match: "{etag}"
 ```
 
 ```json
@@ -715,12 +721,11 @@ Authorization: Bearer {token}
 }
 ```
 
-- 200 OK con el appointment actualizado.
+- 204 No Content.
 - 400 Bad Request: body mal formado o transición de estado inválida.
 - 403 Forbidden: sin permisos para cancelar el turno.
 - 404 Not Found: no encontrado.
-- 409 Conflict: el estado actual ya no permite cancelarlo.
-- 412 Precondition Failed: falló `If-Match` o `If-Unmodified-Since`.
+- 412 Precondition Failed: el ETag de `If-Match` quedó desactualizado.
 
 ### Acceso por filtros sobre la colección canónica
 
@@ -807,6 +812,7 @@ Actualización parcial del examen para asociar archivos de resultado, cambiar es
 PATCH /exams/{examId} HTTP/1.1
 Content-Type: application/json
 Authorization: Bearer {token}
+If-Match: "{etag}"
 ```
 
 ```json
@@ -822,7 +828,7 @@ Authorization: Bearer {token}
 - 403 Forbidden: sin permisos para modificar el examen.
 - 404 Not Found: examen inexistente o no accesible.
 - 409 Conflict: archivo ya asociado, estado incompatible o conflicto con el estado actual.
-- 412 Precondition Failed: falló `If-Match` o `If-Unmodified-Since`.
+- 412 Precondition Failed: el ETag de `If-Match` quedó desactualizado.
 - 422 Unprocessable Content: errores de validación por campo.
 
 ### Desasociar archivo de resultado – `PATCH /exams/{examId}`
@@ -833,6 +839,7 @@ Para quitar un archivo asociado a un examen se envía la nueva lista de archivos
 PATCH /exams/{examId} HTTP/1.1
 Content-Type: application/json
 Authorization: Bearer {token}
+If-Match: "{etag}"
 ```
 
 ```json
@@ -977,6 +984,7 @@ La aprobación o rechazo se modela como cambio de estado del recurso `Prescripti
 PATCH /prescription-requests/{requestId} HTTP/1.1
 Content-Type: application/json
 Authorization: Bearer {token}   ; médico autenticado
+If-Match: "{etag}"
 ```
 
 Ejemplo de aprobación:
@@ -996,7 +1004,7 @@ Ejemplo de aprobación:
 - 403 Forbidden: sin permisos para resolver el pedido.
 - 404 Not Found: request inexistente o no accesible.
 - 409 Conflict: el pedido ya fue resuelto o el estado actual no permite la operación.
-- 412 Precondition Failed: falló `If-Match` o `If-Unmodified-Since`.
+- 412 Precondition Failed: el ETag de `If-Match` quedó desactualizado.
 - 422 Unprocessable Content: errores de validación por campo.
 
 #### Ejemplo de representación cuando el request está `APPROVED`
@@ -1025,6 +1033,7 @@ Ejemplo de rechazo:
 PATCH /prescription-requests/{requestId} HTTP/1.1
 Content-Type: application/json
 Authorization: Bearer {token}
+If-Match: "{etag}"
 ```
 
 ```json

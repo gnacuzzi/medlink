@@ -1,4 +1,4 @@
-import { apiFetch, apiFetchResponse } from "@/src/lib/api/http";
+import { apiFetch, apiFetchResponse, apiFetchVersioned, ifMatchHeaders } from "@/src/lib/api/http";
 import { getCurrentMedic, getCurrentPatient, toApiPath, withCollectionQuery } from "@/src/lib/api/resources";
 import type { Exam } from "@/src/types/exam";
 import type { StoredFile } from "@/src/types/file";
@@ -118,7 +118,7 @@ export async function listExams(filters: ExamListFilters = {}, href?: string): P
 
 export function getExam(idOrHref: string): Promise<Exam> {
   const path = idOrHref.includes("/") ? toApiPath(idOrHref) : `/exams/${idOrHref}`;
-  return apiFetch<Exam>(path);
+  return apiFetchVersioned<Exam>(path);
 }
 
 export function createExam(payload: CreateExamPayload): Promise<Exam> {
@@ -128,10 +128,11 @@ export function createExam(payload: CreateExamPayload): Promise<Exam> {
   });
 }
 
-export function updateExam(idOrHref: string, payload: UpdateExamPayload): Promise<Exam> {
+export async function updateExam(idOrHref: string, payload: UpdateExamPayload, etag: Exam["etag"]): Promise<Exam> {
   const path = idOrHref.includes("/") ? toApiPath(idOrHref) : `/exams/${idOrHref}`;
-  return apiFetch<Exam>(path, {
+  return apiFetchVersioned<Exam>(path, {
     method: "PATCH",
+    headers: ifMatchHeaders(etag),
     bodyJson: payload,
   });
 }
