@@ -330,7 +330,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Transactional
     @Override
     public void cancel(final CancelAppointmentCommand command, final AuthenticatedActor actor,
-            final Predicate<LocalDateTime> versionMatches) {
+            final Predicate<Appointment> versionMatches) {
         if (command == null || command.getAppointmentId() == null) {
             throw new InvalidParameterException("Appointment ID cannot be null");
         }
@@ -346,7 +346,7 @@ public class AppointmentServiceImpl implements AppointmentService {
                         "Appointment with ID " + command.getAppointmentId() + " does not exist"));
 
         validateActorOwnsPayload(actor, appointment.getMedic().getId(), appointment.getPatient().getId());
-        if (!versionMatches.test(appointment.getUpdatedAt())) {
+        if (!versionMatches.test(appointment)) {
             throw new StaleResourceException();
         }
         if (!appointment.getAppointmentAt().isAfter(LocalDateTime.now())) {

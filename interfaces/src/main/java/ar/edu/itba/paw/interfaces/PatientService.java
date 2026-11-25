@@ -1,6 +1,5 @@
 package ar.edu.itba.paw.interfaces;
 
-import java.time.LocalDateTime;
 import java.util.function.Predicate;
 
 import ar.edu.itba.paw.model.Patient;
@@ -37,7 +36,7 @@ public interface PatientService {
 
         Patient create(CreatePatientCommand command);
 
-        Patient update(UpdatePatientCommand command, AuthenticatedActor actor, Predicate<LocalDateTime> versionMatches);
+        Patient update(UpdatePatientCommand command, AuthenticatedActor actor, Predicate<Patient> versionMatches);
 
         PatientStats getStats(UUID patientId);
 }

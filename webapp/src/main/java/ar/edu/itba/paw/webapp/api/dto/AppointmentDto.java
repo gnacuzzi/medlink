@@ -1,7 +1,9 @@
 package ar.edu.itba.paw.webapp.api.dto;
 
 import ar.edu.itba.paw.model.Appointment;
+import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
 
+import javax.ws.rs.core.EntityTag;
 import javax.ws.rs.core.UriInfo;
 import javax.xml.bind.annotation.XmlAccessType;
 import javax.xml.bind.annotation.XmlAccessorType;
@@ -55,6 +57,12 @@ public class AppointmentDto {
         dto.links = links;
 
         return dto;
+    }
+
+    public EntityTag entityTag() {
+        return ApiCacheSupport.eTagOfRepresentation("appointment-detail-v1", id, appointmentAt, reason, durationMinutes,
+                status, createdAt, updatedAt, medicName, patientName, links.self, links.medic, links.patient,
+                links.exams, links.prescriptions);
     }
 
     @XmlAccessorType(XmlAccessType.FIELD)

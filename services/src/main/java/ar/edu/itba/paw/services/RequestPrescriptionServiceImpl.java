@@ -18,7 +18,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -174,7 +173,7 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
     @Transactional
     @Override
     public RequestPrescription update(final UpdateRequestPrescriptionCommand command, final AuthenticatedActor actor,
-            final Predicate<LocalDateTime> versionMatches) {
+            final Predicate<RequestPrescription> versionMatches) {
         if (command == null || command.getRequestId() == null) {
             throw new InvalidParameterException("Request id is required");
         }
@@ -190,7 +189,7 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
             throw new ForbiddenOperationException("The request does not belong to the authenticated medic");
         }
 
-        if (!versionMatches.test(request.getUpdatedAt())) {
+        if (!versionMatches.test(request)) {
             throw new StaleResourceException();
         }
         if (request.getStatus() != RequestPrescriptionStatus.PENDING) {

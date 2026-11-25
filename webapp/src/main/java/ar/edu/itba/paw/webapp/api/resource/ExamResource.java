@@ -89,13 +89,14 @@ public class ExamResource {
         if (!examOpt.isPresent()) {
             return ApiProblemResponses.response(404, "Exam not found.", uriInfo);
         }
-        final EntityTag eTag = ApiCacheSupport.eTagOfLinkedDetail(examOpt.get().getId(), examOpt.get().getUpdatedAt());
+        final ExamDto detail = ExamDto.fromExam(examOpt.get(), uriInfo);
+        final EntityTag eTag = detail.entityTag();
         final Response.ResponseBuilder notModified = ApiCacheSupport.preconditions(request, eTag);
         if (notModified != null) {
             return notModified.build();
         }
 
-        return Response.ok(ExamDto.fromExam(examOpt.get(), uriInfo))
+        return Response.ok(detail)
                 .tag(eTag)
                 .cacheControl(ApiCacheSupport.revalidate())
                 .build();
@@ -122,9 +123,9 @@ public class ExamResource {
                                @HeaderParam("If-Match") final String ifMatch) {
         final UUID examId = ApiParameters.requiredUuid(id, "Invalid exam id");
         final Exam updated = examService.update(toUpdateCommand(examId, requestDto), ApiSecurityContext.actor(),
-                ApiCacheSupport.requireIfMatch(ifMatch, updatedAt -> ApiCacheSupport.eTagOfLinkedDetail(examId, updatedAt)));
-        return Response.ok(ExamDto.fromExam(updated, uriInfo))
-                .tag(ApiCacheSupport.eTagOfLinkedDetail(updated.getId(), updated.getUpdatedAt())).build();
+                ApiCacheSupport.requireIfMatch(ifMatch, exam -> ExamDto.fromExam(exam, uriInfo).entityTag()));
+        final ExamDto detail = ExamDto.fromExam(updated, uriInfo);
+        return Response.ok(detail).tag(detail.entityTag()).build();
     }
 
     private Optional<Exam> findExam(final String id, final AuthenticatedActor actor) {
