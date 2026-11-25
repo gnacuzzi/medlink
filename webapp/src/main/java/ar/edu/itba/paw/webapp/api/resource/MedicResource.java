@@ -22,6 +22,7 @@ import ar.edu.itba.paw.webapp.auth.ApiSecurityContext;
 import org.springframework.stereotype.Controller;
 
 import javax.ws.rs.Consumes;
+import javax.ws.rs.HeaderParam;
 import javax.ws.rs.DefaultValue;
 import javax.ws.rs.GET;
 import javax.ws.rs.POST;
@@ -129,10 +130,13 @@ public class MedicResource {
     @Path("{id}")
     @Consumes({VndMediaType.MEDIC_V1, MediaType.APPLICATION_JSON})
     public Response updateMedic(@PathParam("id") final String id,
-                                @NotNull @Valid final UpdateMedicDto requestDto) {
+                                @NotNull @Valid final UpdateMedicDto requestDto,
+                                @HeaderParam("If-Match") final String ifMatch) {
         final UUID medicId = ApiParameters.requiredUuid(id, "Invalid medic id");
-        final Medic updated = medicService.update(toUpdateCommand(medicId, requestDto), ApiSecurityContext.medicActor());
-        return Response.ok(MedicDto.fromMedic(updated, uriInfo)).build();
+        final Medic updated = medicService.update(toUpdateCommand(medicId, requestDto), ApiSecurityContext.medicActor(),
+                ApiCacheSupport.requireIfMatch(ifMatch, updatedAt -> ApiCacheSupport.eTagOf(medicId, updatedAt)));
+        return Response.ok(MedicDto.fromMedic(updated, uriInfo))
+                .tag(ApiCacheSupport.eTagOf(updated.getId(), updated.getUpdatedAt())).build();
     }
 
     @GET

@@ -10,6 +10,8 @@ import java.util.UUID;
 public interface ExamDao {
     Optional<Exam> findById(UUID id);
 
+    Optional<Exam> findByIdForUpdate(UUID id);
+
     PaginatedResult<Exam> findAll(UUID appointmentId, UUID patientId, String type, UUID medicId,
             ExamStatus status, int page, int pageSize);
     

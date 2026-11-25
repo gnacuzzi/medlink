@@ -7,6 +7,7 @@ import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.PatientStats;
 import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.persistence.utils.SqlLikeUtils;
+import ar.edu.itba.paw.persistence.utils.RowLocks;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
@@ -35,6 +36,11 @@ public class PatientJpaDao implements PatientDao {
         
         List<Patient> results = query.getResultList();
         return results.isEmpty() ? Optional.empty() : Optional.of(results.get(0));
+    }
+
+    @Override
+    public Optional<Patient> findByIdForUpdate(final UUID id) {
+        return RowLocks.findByIdForUpdate(em, Patient.class, id);
     }
 
     @Override

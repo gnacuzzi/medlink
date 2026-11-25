@@ -1,4 +1,4 @@
-import { apiFetch } from "@/src/lib/api/http";
+import { apiFetch, apiFetchVersioned, ifMatchHeaders } from "@/src/lib/api/http";
 import type { ConsultationPayload } from "@/src/lib/consultation-details";
 import type { Medic } from "@/src/types/medic";
 import type { Patient } from "@/src/types/patient";
@@ -68,23 +68,29 @@ export async function getResourceByHref<T>(resourceHref: string): Promise<T> {
 }
 
 export async function getCurrentPatient(resourceHref: string): Promise<Patient> {
-  return getResourceByHref<Patient>(resourceHref);
+  return apiFetchVersioned<Patient>(toApiPath(resourceHref));
 }
 
 export async function getCurrentMedic(resourceHref: string): Promise<Medic> {
-  return getResourceByHref<Medic>(resourceHref);
+  return apiFetchVersioned<Medic>(toApiPath(resourceHref));
 }
 
-export async function updateCurrentPatient(resourceHref: string, payload: UpdatePatientPayload): Promise<Patient> {
-  return apiFetch<Patient>(toApiPath(resourceHref), {
+export async function updateCurrentPatient(
+  resourceHref: string, payload: UpdatePatientPayload, etag: Patient["etag"],
+): Promise<Patient> {
+  return apiFetchVersioned<Patient>(toApiPath(resourceHref), {
     method: "PATCH",
+    headers: ifMatchHeaders(etag),
     bodyJson: payload,
   });
 }
 
-export async function updateCurrentMedic(resourceHref: string, payload: UpdateMedicPayload): Promise<Medic> {
-  return apiFetch<Medic>(toApiPath(resourceHref), {
+export async function updateCurrentMedic(
+  resourceHref: string, payload: UpdateMedicPayload, etag: Medic["etag"],
+): Promise<Medic> {
+  return apiFetchVersioned<Medic>(toApiPath(resourceHref), {
     method: "PATCH",
+    headers: ifMatchHeaders(etag),
     bodyJson: payload,
   });
 }

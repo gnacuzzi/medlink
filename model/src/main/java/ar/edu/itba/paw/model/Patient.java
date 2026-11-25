@@ -43,7 +43,7 @@ public class Patient {
 
     @PreUpdate
     protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
+        updatedAt = ResourceRevision.next(updatedAt);
     }
 
     // Default constructor

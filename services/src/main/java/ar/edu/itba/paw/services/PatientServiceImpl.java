@@ -1,5 +1,10 @@
 package ar.edu.itba.paw.services;
 
+import java.util.function.Predicate;
+import java.time.LocalDateTime;
+import ar.edu.itba.paw.model.exceptions.StaleResourceException;
+import ar.edu.itba.paw.model.ResourceRevision;
+
 import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.interfaces.PatientDao;
 import ar.edu.itba.paw.interfaces.PatientService;
@@ -284,7 +289,8 @@ public class PatientServiceImpl implements PatientService {
 
         @Transactional
         @Override
-        public Patient update(final UpdatePatientCommand command, final AuthenticatedActor actor) {
+        public Patient update(final UpdatePatientCommand command, final AuthenticatedActor actor,
+                final Predicate<LocalDateTime> versionMatches) {
                 if (command == null || command.getPatientId() == null) {
                         throw new InvalidParameterException("Patient ID cannot be null");
                 }
@@ -292,8 +298,11 @@ public class PatientServiceImpl implements PatientService {
                                 || !actor.getRoleId().equals(command.getPatientId())) {
                         throw new ForbiddenOperationException();
                 }
-                final Patient existing = patientDao.findById(command.getPatientId())
-                                .orElseThrow(PatientNotFoundException::new);
+                final Patient existing = patientDao.findByIdForUpdate(command.getPatientId())
+                        .orElseThrow(PatientNotFoundException::new);
+                if (!versionMatches.test(existing.getUpdatedAt())) {
+                        throw new StaleResourceException();
+                }
                 final User user = existing.getUser();
                 final String firstName = merge(command.getFirstName(), existing.getFirstName());
                 final String lastName = merge(command.getLastName(), existing.getLastName());
@@ -306,6 +315,7 @@ public class PatientServiceImpl implements PatientService {
                 validatePatientUniqueness(null, email, mobile, affiliateNumber, user.getId(), existing.getId());
 
                 userService.update(user.getId(), firstName, lastName, existing.getDateOfBirth(), email, mobile, locale);
+                existing.setUpdatedAt(ResourceRevision.next(existing.getUpdatedAt()));
                 return patientDao.update(existing.getId(), coverageName, coveragePlan, affiliateNumber);
         }
 

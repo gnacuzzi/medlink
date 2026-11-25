@@ -10,6 +10,7 @@ import ar.edu.itba.paw.webapp.api.dto.MedicDto;
 import ar.edu.itba.paw.webapp.api.dto.MedicSummaryDto;
 import ar.edu.itba.paw.webapp.api.dto.MedicStatsDto;
 import ar.edu.itba.paw.webapp.api.dto.UpdateMedicDto;
+import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.junit.Before;
 import org.junit.Test;
@@ -96,20 +97,25 @@ public class MedicResourceTest {
                 {"appointmentPrice":18500.50,"acceptedCoverageNames":["OSDE"]}
                 """, UpdateMedicDto.class);
         Medic updated = new Medic(MEDIC_ID);
+        final LocalDateTime previous = LocalDateTime.of(2026, 11, 25, 10, 0);
+        updated.setUpdatedAt(previous.plusMinutes(1));
         updated.setAppointmentPrice(new BigDecimal("18500.50"));
         updated.replaceAcceptedCoverageNames(Set.of("OSDE"));
         when(medicService.update(argThat(command -> command != null && MEDIC_ID.equals(command.getMedicId())
                         && new BigDecimal("18500.50").equals(command.getAppointmentPrice())
                         && List.of("OSDE").equals(command.getAcceptedCoverageNames())),
-                actorIs(MEDIC_ID, AuthenticatedActor.Role.MEDIC))).thenReturn(updated);
+                actorIs(MEDIC_ID, AuthenticatedActor.Role.MEDIC),
+                argThat(versionMatches -> versionMatches != null && versionMatches.test(previous)))).thenReturn(updated);
 
         PawUserDetails principal = new PawUserDetails(MEDIC_ID, "medic@example.com", "",
                 List.of(new SimpleGrantedAuthority("ROLE_MEDIC")));
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
         try {
-            Response response = resource.updateMedic(MEDIC_ID.toString(), dto);
+            Response response = resource.updateMedic(MEDIC_ID.toString(), dto,
+                    ApiCacheSupport.eTagOf(MEDIC_ID, previous).toString());
             assertEquals(200, response.getStatus());
+            assertEquals(ApiCacheSupport.eTagOf(MEDIC_ID, updated.getUpdatedAt()), response.getEntityTag());
             assertTrue(json(response.getEntity()).contains("\"acceptedCoverageNames\":[\"OSDE\"]"));
         } finally {
             SecurityContextHolder.clearContext();

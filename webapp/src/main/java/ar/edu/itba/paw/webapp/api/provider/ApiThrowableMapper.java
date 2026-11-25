@@ -99,7 +99,7 @@ public class ApiThrowableMapper implements ExceptionMapper<Throwable> {
             final int status = source.getStatus();
             final Response problem = problem(ApiErrorDto.of(
                     status,
-                    source.getStatusInfo().getReasonPhrase(),
+                    ApiProblemResponses.title(status),
                     ApiProblemResponses.safeDetail(status, null)
             ));
             final Response.ResponseBuilder builder = Response.fromResponse(problem);

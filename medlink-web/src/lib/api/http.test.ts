@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError, apiFetch, apiFetchBlob } from "@/src/lib/api/http";
 import { listAppointments } from "@/src/lib/api/appointments";
+import { getCurrentMedic, updateCurrentMedic, type UpdateMedicPayload } from "@/src/lib/api/resources";
 import { clearAccessToken, clearRefreshToken, getAccessToken, getRefreshToken, setAccessToken, setRefreshToken } from "@/src/lib/auth/access-token";
 import { logout, onLogout } from "@/src/lib/auth/logout";
 
@@ -13,6 +14,22 @@ function jsonResponse(status: number, body: unknown, contentType = "application/
 }
 
 const fetchMock = vi.fn();
+
+it("envía el ETag de la versión que se editó y propaga el conflicto", async () => {
+  const href = "/api/medics/profile";
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ id: "profile" }), {
+    headers: { "Content-Type": "application/json", ETag: '"opened-version"' },
+  }));
+  fetchMock.mockResolvedValueOnce(jsonResponse(412, { detail: "The resource changed." }));
+  const profile = await getCurrentMedic(href);
+
+  await expect(updateCurrentMedic(href, { specialty: "Cardiología" } as UpdateMedicPayload, profile.etag))
+    .rejects.toMatchObject({ status: 412 });
+
+  const [, init] = fetchMock.mock.calls[1];
+  expect(new Headers(init.headers).get("If-Match")).toBe('"opened-version"');
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+});
 
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);

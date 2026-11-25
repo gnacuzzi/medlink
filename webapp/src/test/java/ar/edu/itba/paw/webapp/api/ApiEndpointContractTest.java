@@ -2,7 +2,10 @@ package ar.edu.itba.paw.webapp.api;
 
 import ar.edu.itba.paw.interfaces.AuthenticationService;
 import ar.edu.itba.paw.interfaces.AuthenticationTokens;
+import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PasswordResetService;
+import ar.edu.itba.paw.model.exceptions.StaleResourceException;
 import ar.edu.itba.paw.webapp.api.dto.ApiErrorDto;
 import ar.edu.itba.paw.webapp.api.dto.ApiDescriptorDto;
 import ar.edu.itba.paw.webapp.api.provider.ApiProblemResponseFilter;
@@ -10,24 +13,35 @@ import ar.edu.itba.paw.webapp.api.provider.ApiProblemResponses;
 import ar.edu.itba.paw.webapp.api.provider.ApiThrowableMapper;
 import ar.edu.itba.paw.webapp.api.resource.ApiRootResource;
 import ar.edu.itba.paw.webapp.api.resource.AuthApiResource;
+import ar.edu.itba.paw.webapp.api.resource.MedicResource;
 import ar.edu.itba.paw.webapp.api.resource.PasswordResetResource;
+import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.glassfish.jersey.internal.MapPropertiesDelegate;
 import org.glassfish.jersey.server.ApplicationHandler;
 import org.glassfish.jersey.server.ContainerRequest;
 import org.glassfish.jersey.server.ContainerResponse;
 import org.glassfish.jersey.server.ResourceConfig;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import javax.ws.rs.core.HttpHeaders;
 import javax.ws.rs.core.MediaType;
 import java.io.ByteArrayInputStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -35,11 +49,14 @@ import static org.mockito.Mockito.when;
 public class ApiEndpointContractTest {
 
     private static final URI BASE_URI = URI.create("http://localhost/api/");
+    private static final UUID MEDIC_ID = UUID.fromString("2c71bb6e-e700-4d51-8c5d-66641341744c");
 
     private ApplicationHandler application;
+    private MedicService medicService;
 
     @Before
     public void setUp() {
+        medicService = mock(MedicService.class);
         final AuthenticationService authenticationService = mock(AuthenticationService.class);
         final PasswordResetService passwordResetService = mock(PasswordResetService.class);
         when(passwordResetService.confirmReset("opaque-token", "new-password"))
@@ -50,9 +67,55 @@ public class ApiEndpointContractTest {
                 .register(ApiRootResource.class)
                 .register(new AuthApiResource(authenticationService))
                 .register(new PasswordResetResource(passwordResetService, authenticationService))
+                .register(new MedicResource(medicService, mock(AppointmentService.class)))
                 .register(ApiThrowableMapper.class)
                 .register(ApiProblemResponseFilter.class);
         application = new ApplicationHandler(config);
+    }
+
+    @After
+    public void clearAuthentication() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    public void patchWithoutIfMatchReturnsProblem428() throws Exception {
+        authenticateMedic();
+
+        assertProblem(patchMedic(null), 428);
+    }
+
+    @Test
+    public void patchWithAnObsoleteIfMatchReturnsProblem412() throws Exception {
+        authenticateMedic();
+        when(medicService.update(any(), any(), any())).thenAnswer(invocation -> {
+            final Predicate<LocalDateTime> matches = invocation.getArgument(2);
+            if (!matches.test(LocalDateTime.of(2026, 11, 25, 10, 0))) {
+                throw new StaleResourceException();
+            }
+            throw new AssertionError("An obsolete ETag was accepted");
+        });
+
+        assertProblem(patchMedic("\"old-tag\""), 412);
+    }
+
+    private void authenticateMedic() {
+        final PawUserDetails principal = new PawUserDetails(MEDIC_ID, "medic@example.com", "",
+                List.of(new SimpleGrantedAuthority("ROLE_MEDIC")));
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
+    }
+
+    private ContainerResponse patchMedic(final String ifMatch) throws Exception {
+        final ContainerRequest request = new ContainerRequest(BASE_URI, BASE_URI.resolve("medics/" + MEDIC_ID),
+                "PATCH", null, new MapPropertiesDelegate());
+        request.header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON);
+        if (ifMatch != null) {
+            request.header("If-Match", ifMatch);
+        }
+        request.setEntityStream(new ByteArrayInputStream("{\"specialty\":\"Cardiología\"}"
+                .getBytes(StandardCharsets.UTF_8)));
+        return application.apply(request).get(5, TimeUnit.SECONDS);
     }
 
     @Test

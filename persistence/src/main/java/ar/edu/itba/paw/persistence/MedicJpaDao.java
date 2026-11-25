@@ -3,11 +3,13 @@ package ar.edu.itba.paw.persistence;
 import ar.edu.itba.paw.interfaces.MedicDao;
 import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.model.Medic;
+import ar.edu.itba.paw.model.ResourceRevision;
 import ar.edu.itba.paw.model.MedicStats;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Schedule;
 import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.persistence.utils.SqlLikeUtils;
+import ar.edu.itba.paw.persistence.utils.RowLocks;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
@@ -32,6 +34,11 @@ public class MedicJpaDao implements MedicDao {
                 .setParameter("userId", userId)
                 .getResultList();
         return medics.stream().findFirst();
+    }
+
+    @Override
+    public Optional<Medic> findByIdForUpdate(final UUID id) {
+        return RowLocks.findByIdForUpdate(em, Medic.class, id);
     }
 
     @Override
@@ -200,7 +207,7 @@ public class MedicJpaDao implements MedicDao {
     public Medic updateOfficeData(UUID medicId, String name, String address, String city, String postalCode, String country, LocalTime appointmentDuration) {
         final Medic medic = em.find(Medic.class, medicId);
         if (medic != null) {
-            medic.setUpdatedAt(LocalDateTime.now());
+            medic.setUpdatedAt(ResourceRevision.next(medic.getUpdatedAt()));
             medic.setName(name);
             medic.setAddress(address);
             medic.setCity(city);
@@ -224,7 +231,7 @@ public class MedicJpaDao implements MedicDao {
         if (acceptedCoverageNames != null) {
             medic.replaceAcceptedCoverageNames(acceptedCoverageNames);
         }
-        medic.setUpdatedAt(LocalDateTime.now());
+        medic.setUpdatedAt(ResourceRevision.next(medic.getUpdatedAt()));
         return medic;
     }
 

@@ -77,7 +77,7 @@ public class Medic {
 
     @PreUpdate
     protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
+        updatedAt = ResourceRevision.next(updatedAt);
     }
 
 

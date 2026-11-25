@@ -170,7 +170,7 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
         fileIds: uploadedFiles.map((file) => file.id),
         frequency: mode === "approve" ? form.frequency.trim() : undefined,
         status: mode === "approve" ? "APPROVED" : "REJECTED",
-      });
+      }, request.etag);
 
       setMode(null);
       setSelectedFiles([]);

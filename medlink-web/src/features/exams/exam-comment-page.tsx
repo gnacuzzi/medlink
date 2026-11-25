@@ -68,7 +68,7 @@ export function ExamCommentPage({ examId }: { examId: string }) {
     try {
       await updateExam(exam.links.self, {
         resultComment: comment,
-      });
+      }, exam.etag);
       router.push(`/exams/detail?id=${exam.id}`);
     } catch (error) {
       const { form, ...nextFieldErrors } = translateApiFieldErrors(getApiFieldErrors(error), t);

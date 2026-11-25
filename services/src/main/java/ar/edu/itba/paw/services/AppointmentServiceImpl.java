@@ -1,5 +1,8 @@
 package ar.edu.itba.paw.services;
 
+import java.util.function.Predicate;
+import ar.edu.itba.paw.model.exceptions.StaleResourceException;
+
 import ar.edu.itba.paw.interfaces.AppointmentDao;
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.AuthenticatedActor;
@@ -326,7 +329,8 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Transactional
     @Override
-    public void cancel(final CancelAppointmentCommand command, final AuthenticatedActor actor) {
+    public void cancel(final CancelAppointmentCommand command, final AuthenticatedActor actor,
+            final Predicate<LocalDateTime> versionMatches) {
         if (command == null || command.getAppointmentId() == null) {
             throw new InvalidParameterException("Appointment ID cannot be null");
         }
@@ -337,11 +341,14 @@ public class AppointmentServiceImpl implements AppointmentService {
             throw new ForbiddenOperationException();
         }
 
-        final Appointment appointment = appointmentDao.findById(command.getAppointmentId())
+        final Appointment appointment = appointmentDao.findByIdForUpdate(command.getAppointmentId())
                 .orElseThrow(() -> new AppointmentNotFoundException(
                         "Appointment with ID " + command.getAppointmentId() + " does not exist"));
 
         validateActorOwnsPayload(actor, appointment.getMedic().getId(), appointment.getPatient().getId());
+        if (!versionMatches.test(appointment.getUpdatedAt())) {
+            throw new StaleResourceException();
+        }
         if (!appointment.getAppointmentAt().isAfter(LocalDateTime.now())) {
             throw new ForbiddenOperationException("Past appointments cannot be cancelled");
         }

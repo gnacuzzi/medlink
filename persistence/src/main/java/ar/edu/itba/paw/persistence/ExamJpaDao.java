@@ -6,6 +6,7 @@ import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.ExamStatus;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.persistence.utils.SqlLikeUtils;
+import ar.edu.itba.paw.persistence.utils.RowLocks;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
@@ -19,6 +20,11 @@ public class ExamJpaDao implements ExamDao {
 
     @PersistenceContext
     private EntityManager em;
+
+    @Override
+    public Optional<Exam> findByIdForUpdate(final UUID id) {
+        return RowLocks.findByIdForUpdate(em, Exam.class, id);
+    }
 
     @Override
     public Optional<Exam> findById(UUID id) {

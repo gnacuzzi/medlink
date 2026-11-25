@@ -1,5 +1,10 @@
 package ar.edu.itba.paw.services;
 
+import java.util.function.Predicate;
+import java.time.LocalDateTime;
+import ar.edu.itba.paw.model.exceptions.StaleResourceException;
+import ar.edu.itba.paw.model.ResourceRevision;
+
 import ar.edu.itba.paw.interfaces.EmailService;
 import ar.edu.itba.paw.interfaces.ExamDao;
 import ar.edu.itba.paw.interfaces.ExamService;
@@ -369,7 +374,8 @@ public class ExamServiceImpl implements ExamService {
 
     @Transactional
     @Override
-    public Exam update(final UpdateExamCommand command, final AuthenticatedActor actor) {
+    public Exam update(final UpdateExamCommand command, final AuthenticatedActor actor,
+            final Predicate<LocalDateTime> versionMatches) {
         if (command == null || command.getExamId() == null) {
             throw new InvalidParameterException("Exam id is required");
         }
@@ -382,11 +388,19 @@ public class ExamServiceImpl implements ExamService {
             throw new InvalidParameterException("At least one update field is required");
         }
 
-        final Exam existing = examDao.findById(command.getExamId())
+        final Exam existing = examDao.findByIdForUpdate(command.getExamId())
                 .orElseThrow(() -> new ExamNotFoundException("Exam not found with id: " + command.getExamId()));
 
+        final UUID ownerId = switch (actor.getRole()) {
+            case PATIENT -> existing.getPatient() == null ? null : existing.getPatient().getId();
+            case MEDIC -> existing.getMedic() == null ? null : existing.getMedic().getId();
+        };
+        requireOwner(ownerId, actor.getRoleId());
+        if (!versionMatches.test(existing.getUpdatedAt())) {
+            throw new StaleResourceException();
+        }
+
         if (actor.getRole() == AuthenticatedActor.Role.PATIENT) {
-            requireOwner(existing.getPatient() == null ? null : existing.getPatient().getId(), actor.getRoleId());
             if (command.getResultComment() != null || command.getRequestedStatus() != null) {
                 throw new ForbiddenOperationException("Patients may only update result files");
             }
@@ -394,8 +408,7 @@ public class ExamServiceImpl implements ExamService {
                 throw new ConflictException("Result files can only be uploaded while the exam is pending patient action");
             }
             syncResultFiles(existing, command.getResultFileIds());
-        } else if (actor.getRole() == AuthenticatedActor.Role.MEDIC) {
-            requireOwner(existing.getMedic() == null ? null : existing.getMedic().getId(), actor.getRoleId());
+        } else {
             if (command.getResultFileIds() != null) {
                 throw new ForbiddenOperationException("Medics may not update result files");
             }
@@ -404,10 +417,9 @@ public class ExamServiceImpl implements ExamService {
                 throw new ConflictException("Comments can only be updated after result files are available");
             }
             updateResultComment(existing, command);
-        } else {
-            throw new ForbiddenOperationException();
         }
 
+        existing.setUpdatedAt(ResourceRevision.next(existing.getUpdatedAt()));
         return examDao.findById(command.getExamId())
                 .orElseThrow(() -> new ExamNotFoundException("Exam not found with id: " + command.getExamId()));
     }

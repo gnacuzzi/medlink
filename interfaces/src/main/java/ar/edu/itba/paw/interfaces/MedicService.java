@@ -1,5 +1,8 @@
 package ar.edu.itba.paw.interfaces;
 
+import java.time.LocalDateTime;
+import java.util.function.Predicate;
+
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.MedicFilter;
@@ -46,7 +49,7 @@ public interface MedicService {
 
         Medic create(CreateMedicCommand command);
 
-        Medic update(UpdateMedicCommand command, AuthenticatedActor actor);
+        Medic update(UpdateMedicCommand command, AuthenticatedActor actor, Predicate<LocalDateTime> versionMatches);
 
         MedicStats getStats(UUID medicId);
 

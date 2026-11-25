@@ -138,7 +138,7 @@ public class RequestPrescriptionServiceImplTest {
                 " Approved ", List.of(stagedFileId));
 
         // 2. Ejercitar la class under test
-        final RequestPrescription result = requestPrescriptionService.update(command, MEDIC);
+        final RequestPrescription result = requestPrescriptionService.update(command, MEDIC, revision -> true);
 
         // 3. Postcondiciones
         assertEquals(requestId, result.getId());
@@ -172,7 +172,7 @@ public class RequestPrescriptionServiceImplTest {
                 " Insufficient information ", List.of());
 
         // 2. Ejercitar la class under test
-        final RequestPrescription result = requestPrescriptionService.update(command, MEDIC);
+        final RequestPrescription result = requestPrescriptionService.update(command, MEDIC, revision -> true);
 
         // 3. Postcondiciones
         assertEquals(requestId, result.getId());
@@ -192,7 +192,7 @@ public class RequestPrescriptionServiceImplTest {
 
         // 2. Ejercitar la class under test
         assertThrows(ForbiddenOperationException.class,
-                () -> requestPrescriptionService.update(command, MEDIC));
+                () -> requestPrescriptionService.update(command, MEDIC, revision -> true));
 
         // 3. Postcondiciones
         assertEquals(RequestPrescriptionStatus.PENDING, requests.get(requestId).getStatus());
@@ -211,7 +211,7 @@ public class RequestPrescriptionServiceImplTest {
 
         // 2. Ejercitar la class under test
         assertThrows(ConflictException.class,
-                () -> requestPrescriptionService.update(command, MEDIC));
+                () -> requestPrescriptionService.update(command, MEDIC, revision -> true));
 
         // 3. Postcondiciones
         assertEquals(RequestPrescriptionStatus.APPROVED, requests.get(requestId).getStatus());
@@ -278,7 +278,7 @@ public class RequestPrescriptionServiceImplTest {
         for (RequestPrescription request : initial) {
             requests.put(request.getId(), request);
         }
-        lenient().when(requestPrescriptionDao.findById(any(UUID.class))).thenAnswer(invocation ->
+        lenient().when(requestPrescriptionDao.findByIdForUpdate(any(UUID.class))).thenAnswer(invocation ->
                 Optional.ofNullable(requests.get(invocation.getArgument(0))));
         lenient().when(requestPrescriptionDao.create(any(UUID.class), any(UUID.class), any(UUID.class), anyString()))
                 .thenAnswer(invocation -> {
