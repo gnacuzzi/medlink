@@ -80,8 +80,10 @@ public class PasswordResetServiceImpl implements PasswordResetService {
                 .orElseThrow(InvalidTokenException::new);
 
         String hashedPassword = passwordEncoder.encode(rawNewPassword);
+        if (!passwordResetTokenDao.markUsedIfValid(token, LocalDateTime.now())) {
+            throw new InvalidTokenException();
+        }
         userDao.updatePasswordHash(userId, hashedPassword);
-        passwordResetTokenDao.markUsed(token, LocalDateTime.now());
         LOGGER.info("Password reset completed for user {}", userId);
         return user.getEmail();
     }

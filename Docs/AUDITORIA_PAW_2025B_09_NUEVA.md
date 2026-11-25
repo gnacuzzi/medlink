@@ -152,6 +152,10 @@ La checklist vigente indica que `PATCH` debe modificar campos reales del recurso
 
 Criterio de cierre: cada URI identifica un recurso claro, el verbo expresa la semántica de la operación y el contrato no depende de un media type para ocultar dos comandos distintos sobre la colección de usuarios.
 
+**Decisión del equipo.** Se evaluó separar las solicitudes y confirmaciones en dos recursos con `POST`. Se decidió descartar ese rediseño y conservar `PATCH /api/users` con sus media types, por la preferencia de mantener el uso de `PATCH` discutido durante la cursada. El checklist del rediseño queda abierto.
+
+Se conserva la mejora de consumo del token. Una actualización condicional lo marca como usado solo si sigue vigente y sin usar. El cambio de contraseña se ejecuta después de esa actualización y dentro de la misma transacción.
+
 ### P1 — Separar autenticación inicial y refresh en el contrato HTTP
 
 `POST /api/token` recibe un único DTO opcional y decide entre login o refresh según exista `refreshToken`. El endpoint es singular, mezcla dos contratos de entrada bajo `application/json` y devuelve access y refresh tokens en el cuerpo. Se proponen recursos predecibles, autenticación en metadata HTTP y una política explícita para no transportar el refresh token innecesariamente.
