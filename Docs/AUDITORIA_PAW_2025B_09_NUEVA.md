@@ -98,7 +98,7 @@ Se indica expresamente que `verify()`, `never()`, `ArgumentCaptor`, `InOrder` y 
 La revisión encontró 138 llamadas a `verify`, 50 usos de `never` y referencias a `ArgumentCaptor`/`InOrder` distribuidas en 25 archivos de test. El relevamiento inicial por módulo encontró 11 archivos en `services`, 14 en `webapp` y ninguno en `persistence`. En `webapp` hay coincidencias en resources REST y en tests de seguridad, configuración y providers. Esto contradice el punto previo de la auditoría que daba por cerrada la adecuación de Mockito a las reglas de la cátedra.
 
 - [ ] Inventariar los 25 archivos que usan `verify`, `never`, `ArgumentCaptor` o `InOrder` y clasificarlos por capa.
-- [ ] Reescribir los tests de service para afirmar resultados, excepciones y cambios de estado observables sin verificar llamadas internas.
+- [x] Reescribir los tests de service para afirmar resultados, excepciones y cambios de estado observables sin verificar llamadas internas.
 - [ ] Reemplazar capturas de argumentos por fakes o stubs con estado consultable cuando sea necesario comprobar una postcondición.
 - [ ] Mantener en los tests de persistence las precondiciones por SQL y las postcondiciones contra el estado real de la base.
 - [ ] Revisar los tests de `webapp` por separado. En resources, comprobar adaptación y contrato HTTP, incluyendo status, body y headers. En seguridad, configuración y providers, evaluar el resultado observable de cada componente.
@@ -119,6 +119,12 @@ Los tests de disponibilidad comprueban las franjas exactas de dos días, la excl
 `MedicServiceImplTest` comprueba el alta con los datos profesionales y de consultorio, la duración solicitada o el valor por defecto de 30 minutos, y que un DNI duplicado no cree otro médico. Los tests de edición comprueban los cambios guardados, los campos omitidos que se conservan y el estado intacto ante una edición no autorizada. La suite quedó sin verificaciones de interacciones. Pasaron sus 20 tests y los 443 tests de `mvn -pl services -am test`.
 
 `PrescriptionServiceImplTest` comprueba los datos de la receta guardada, el contenido del adjunto y la eliminación del archivo temporal tras una creación exitosa. También comprueba que los rechazos de autorización no creen recetas ni carpetas y que un fallo al crear la carpeta o el adjunto no deje una receta guardada. La suite quedó sin verificaciones de interacciones. Pasaron sus 7 tests y los 443 tests de `mvn -pl services -am test`.
+
+`RequestPrescriptionServiceImplTest` comprueba la solicitud guardada, la conservación del estado ante duplicados o transiciones inválidas, y los estados de aprobación y rechazo con sus notas. La aprobación comprueba además la receta vinculada, el contenido del adjunto y la eliminación del archivo temporal. El listado de solicitudes completadas comprueba los resultados y la paginación. La suite quedó sin verificaciones de interacciones. Pasaron sus 11 tests y los 443 tests de `mvn -pl services -am test`.
+
+Se completaron las cinco suites restantes de `services`: autenticación comprueba los tokens devueltos y los errores; autorización clínica comprueba los recursos devueltos dentro del alcance del actor y el rechazo de accesos ajenos; estudios comprueba los estados, comentarios y adjuntos guardados; archivos comprueba la paginación, el almacenamiento temporal y qué archivos se borran o conservan; recuperación de contraseña comprueba el enlace enviado, el vencimiento, el cambio de contraseña y el uso único del token. La búsqueda de verificaciones de interacciones y capturas de Mockito en `services/src/test` ya no devuelve coincidencias. Queda pendiente la revisión de `webapp` y la comprobación automática de regresión.
+
+`mvn clean test` con Java 21 aprobó los 545 tests del reactor (246 de `persistence`, 197 de `services` y 102 de `webapp`).
 
 ### P1 — Remodelar password reset como recursos REST explícitos
 

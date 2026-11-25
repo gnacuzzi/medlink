@@ -14,17 +14,15 @@ import org.mockito.junit.MockitoJUnitRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
 
 @RunWith(MockitoJUnitRunner.class)
 public class PasswordResetServiceImplTest {
@@ -33,19 +31,21 @@ public class PasswordResetServiceImplTest {
     private static final String VALID_TOKEN = "valid-token-123";
     private static final String NEW_PASSWORD = "newPassword123";
     private static final String HASHED_PASSWORD = "$2a$10$hashedPassword";
+    private static final String ORIGINAL_HASH = "original-hash";
     private static final UUID USER_ID = UUID.randomUUID();
 
-    @Mock private PasswordResetTokenDao passwordResetTokenDao;
     @Mock private UserDao userDao;
     @Mock private EmailService emailService;
     @Mock private PasswordEncoder passwordEncoder;
 
     private PasswordResetServiceImpl passwordResetService;
+    private final TokenStore tokens = new TokenStore();
+    private final List<ResetEmail> inbox = new ArrayList<>();
 
     @Before
     public void setUp() {
         passwordResetService = new PasswordResetServiceImpl(
-                passwordResetTokenDao, userDao, emailService, passwordEncoder,
+                tokens, userDao, emailService, passwordEncoder,
                 new ApplicationUrlBuilder("https://example.test/paw2025b-09"));
     }
 
@@ -55,90 +55,146 @@ public class PasswordResetServiceImplTest {
         user.setId(USER_ID);
         user.setLocale("es");
         when(userDao.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        givenResetInbox();
+        tokens.create(USER_ID, "expired", LocalDateTime.now().minusMinutes(1));
+        LocalDateTime before = LocalDateTime.now();
 
         passwordResetService.requestReset(EMAIL);
 
-        verify(passwordResetTokenDao).deleteExpired(any(LocalDateTime.class));
-        verify(passwordResetTokenDao).create(eq(USER_ID), any(String.class), any(LocalDateTime.class));
-        verify(emailService).sendPasswordReset(
-                eq(EMAIL),
-                org.mockito.ArgumentMatchers.matches("https://example\\.test/paw2025b-09/reset-password\\?token=.+"),
-                eq("es"));
+        assertEquals(1, tokens.entries.size());
+        PasswordResetToken issued = tokens.entries.values().iterator().next();
+        assertFalse(issued.getToken().isBlank());
+        assertEquals(USER_ID, issued.getUserId());
+        assertNull(issued.getUsedAt());
+        assertFalse(issued.getExpiresAt().isBefore(before.plusHours(24)));
+        assertFalse(issued.getExpiresAt().isAfter(LocalDateTime.now().plusHours(24)));
+        assertEquals(List.of(new ResetEmail(EMAIL,
+                "https://example.test/paw2025b-09/reset-password?token=" + issued.getToken(), "es")), inbox);
     }
 
     @Test
     public void requestResetIsNeutralForUnknownEmail() {
         when(userDao.findByEmail(EMAIL)).thenReturn(Optional.empty());
+        givenResetInbox();
 
         passwordResetService.requestReset(EMAIL);
 
-        verify(passwordResetTokenDao, never()).create(any(), any(), any());
-        verify(emailService, never()).sendPasswordReset(any(), any(), any());
+        assertTrue(tokens.entries.isEmpty());
+        assertTrue(inbox.isEmpty());
     }
 
     @Test
     public void confirmResetUpdatesPasswordAndConsumesToken() {
-        final PasswordResetToken resetToken = new PasswordResetToken();
-        resetToken.setUserId(USER_ID);
-        resetToken.setToken(VALID_TOKEN);
-        when(passwordResetTokenDao.findValidByToken(eq(VALID_TOKEN), any(LocalDateTime.class)))
-                .thenReturn(Optional.of(resetToken));
-        final User user = new User();
-        user.setEmail(EMAIL);
-        when(userDao.findById(USER_ID)).thenReturn(Optional.of(user));
+        tokens.create(USER_ID, VALID_TOKEN, LocalDateTime.now().plusHours(1));
+        final User user = givenStoredUser();
         when(passwordEncoder.encode(NEW_PASSWORD)).thenReturn(HASHED_PASSWORD);
 
         final String email = passwordResetService.confirmReset(VALID_TOKEN, NEW_PASSWORD);
 
         assertEquals(EMAIL, email);
-        verify(userDao).updatePasswordHash(USER_ID, HASHED_PASSWORD);
-        verify(passwordResetTokenDao).markUsed(eq(VALID_TOKEN), any(LocalDateTime.class));
+        assertEquals(HASHED_PASSWORD, user.getPasswordHash());
+        assertNotNull(tokens.entries.get(VALID_TOKEN).getUsedAt());
     }
 
     @Test
     public void confirmResetRejectsInvalidExpiredOrUsedTokenWithoutUpdatingPassword() {
-        when(passwordResetTokenDao.findValidByToken(eq(VALID_TOKEN), any(LocalDateTime.class)))
-                .thenReturn(Optional.empty());
+        final User user = givenStoredUser();
+        LocalDateTime usedAt = LocalDateTime.now().minusMinutes(1);
+        tokens.create(USER_ID, "expired", usedAt);
+        tokens.create(USER_ID, "used", LocalDateTime.now().plusHours(1));
+        tokens.markUsed("used", usedAt);
 
-        assertThrows(InvalidTokenException.class,
-                () -> passwordResetService.confirmReset(VALID_TOKEN, NEW_PASSWORD));
+        for (String invalid : List.of("missing", "expired", "used")) {
+            assertThrows(InvalidTokenException.class, () -> passwordResetService.confirmReset(invalid, NEW_PASSWORD));
+        }
 
-        verify(userDao, never()).updatePasswordHash(any(), any());
-        verify(passwordResetTokenDao, never()).markUsed(any(), any());
+        assertEquals(ORIGINAL_HASH, user.getPasswordHash());
+        assertNull(tokens.entries.get("expired").getUsedAt());
+        assertEquals(usedAt, tokens.entries.get("used").getUsedAt());
     }
 
     @Test
-    public void confirmResetRejectsBlankTokenBeforeQueryingPersistence() {
+    public void confirmResetRejectsBlankToken() {
         assertThrows(InvalidTokenException.class,
                 () -> passwordResetService.confirmReset(" ", NEW_PASSWORD));
 
-        verify(passwordResetTokenDao, never()).findValidByToken(any(), any());
     }
 
     @Test
-    public void confirmResetRejectsBlankPasswordBeforeQueryingPersistence() {
+    public void confirmResetRejectsBlankPasswordAndLeavesTokenUsable() {
+        tokens.create(USER_ID, VALID_TOKEN, LocalDateTime.now().plusHours(1));
+        final User user = givenStoredUser();
         assertThrows(InvalidTokenException.class,
                 () -> passwordResetService.confirmReset(VALID_TOKEN, " "));
 
-        verify(passwordResetTokenDao, never()).findValidByToken(any(), any());
+        assertEquals(ORIGINAL_HASH, user.getPasswordHash());
+        assertNull(tokens.entries.get(VALID_TOKEN).getUsedAt());
     }
 
     @Test
     public void consumedTokenCannotBeUsedTwice() {
-        final PasswordResetToken resetToken = new PasswordResetToken();
-        resetToken.setUserId(USER_ID);
-        when(passwordResetTokenDao.findValidByToken(eq(VALID_TOKEN), any(LocalDateTime.class)))
-                .thenReturn(Optional.of(resetToken), Optional.empty());
-        final User user = new User();
-        user.setEmail(EMAIL);
-        when(userDao.findById(USER_ID)).thenReturn(Optional.of(user));
+        tokens.create(USER_ID, VALID_TOKEN, LocalDateTime.now().plusHours(1));
+        final User user = givenStoredUser();
         when(passwordEncoder.encode(NEW_PASSWORD)).thenReturn(HASHED_PASSWORD);
 
         passwordResetService.confirmReset(VALID_TOKEN, NEW_PASSWORD);
+        LocalDateTime usedAt = tokens.entries.get(VALID_TOKEN).getUsedAt();
+        assertNotNull(usedAt);
         assertThrows(InvalidTokenException.class,
-                () -> passwordResetService.confirmReset(VALID_TOKEN, NEW_PASSWORD));
+                () -> passwordResetService.confirmReset(VALID_TOKEN, "differentPassword"));
 
-        verify(userDao, times(1)).updatePasswordHash(USER_ID, HASHED_PASSWORD);
-        verify(passwordResetTokenDao, times(1)).markUsed(eq(VALID_TOKEN), any(LocalDateTime.class));
+        assertEquals(HASHED_PASSWORD, user.getPasswordHash());
+        assertEquals(usedAt, tokens.entries.get(VALID_TOKEN).getUsedAt());
+    }
+
+    private User givenStoredUser() {
+        User user = new User();
+        user.setId(USER_ID);
+        user.setEmail(EMAIL);
+        user.setPasswordHash(ORIGINAL_HASH);
+        lenient().when(userDao.findById(USER_ID)).thenReturn(Optional.of(user));
+        lenient().doAnswer(invocation -> {
+            user.setPasswordHash(invocation.getArgument(1));
+            return null;
+        }).when(userDao).updatePasswordHash(eq(USER_ID), nullable(String.class));
+        return user;
+    }
+
+    private void givenResetInbox() {
+        lenient().doAnswer(invocation -> {
+            inbox.add(new ResetEmail(invocation.getArgument(0), invocation.getArgument(1), invocation.getArgument(2)));
+            return null;
+        }).when(emailService).sendPasswordReset(nullable(String.class), nullable(String.class), nullable(String.class));
+    }
+
+    private record ResetEmail(String recipient, String link, String locale) { }
+
+    private static final class TokenStore implements PasswordResetTokenDao {
+        private final Map<String, PasswordResetToken> entries = new HashMap<>();
+
+        @Override
+        public void create(UUID userId, String token, LocalDateTime expiresAt) {
+            PasswordResetToken entry = new PasswordResetToken();
+            entry.setToken(token);
+            entry.setUserId(userId);
+            entry.setExpiresAt(expiresAt);
+            entries.put(token, entry);
+        }
+
+        @Override
+        public Optional<PasswordResetToken> findValidByToken(String token, LocalDateTime now) {
+            return Optional.ofNullable(entries.get(token))
+                    .filter(entry -> !entry.isUsed() && entry.getExpiresAt().isAfter(now));
+        }
+
+        @Override
+        public void markUsed(String token, LocalDateTime usedAt) {
+            entries.get(token).setUsedAt(usedAt);
+        }
+
+        @Override
+        public void deleteExpired(LocalDateTime now) {
+            entries.values().removeIf(entry -> !entry.getExpiresAt().isAfter(now));
+        }
     }
 }

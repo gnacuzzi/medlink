@@ -9,12 +9,13 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 
-import java.util.Optional;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.when;
 
 @RunWith(MockitoJUnitRunner.class)
 public class ClinicalReadAuthorizationTest {
@@ -63,8 +64,6 @@ public class ClinicalReadAuthorizationTest {
 
         assertThrows(ForbiddenOperationException.class,
                 () -> appointmentService.findAll(filter, PATIENT_ACTOR));
-
-        verifyZeroInteractions(appointmentDao);
     }
 
     @Test
@@ -73,8 +72,6 @@ public class ClinicalReadAuthorizationTest {
 
         assertThrows(ForbiddenOperationException.class,
                 () -> examService.findAll(filter, MEDIC_ACTOR));
-
-        verifyZeroInteractions(examDao);
     }
 
     @Test
@@ -83,8 +80,6 @@ public class ClinicalReadAuthorizationTest {
 
         assertThrows(ForbiddenOperationException.class,
                 () -> prescriptionService.findAll(filter, PATIENT_ACTOR));
-
-        verifyZeroInteractions(prescriptionDao);
     }
 
     @Test
@@ -94,72 +89,93 @@ public class ClinicalReadAuthorizationTest {
 
         assertThrows(ForbiddenOperationException.class,
                 () -> requestService.findAll(filter, MEDIC_ACTOR));
-
-        verifyZeroInteractions(requestDao);
     }
 
     @Test
     public void patientAppointmentListIsScopedWhenQueryOmitsPatientId() {
-        when(appointmentDao.findAll(null, PATIENT_A, null, null, false, 1, 10))
-                .thenReturn(emptyPage());
+        Appointment owned = appointment(UUID.randomUUID());
+        owned.setPatient(new Patient(PATIENT_A));
+        when(appointmentDao.findAll(null, PATIENT_A, null, null, false, 1, 10)).thenReturn(singleItemPage(owned));
 
-        appointmentService.findAll(
+        PaginatedResult<Appointment> result = appointmentService.findAll(
                 new AppointmentFilter(null, null, null, null, null, false, 1, 10), PATIENT_ACTOR);
 
-        verify(appointmentDao).findAll(null, PATIENT_A, null, null, false, 1, 10);
+        assertEquals(List.of(owned.getId()), result.getItems().stream().map(Appointment::getId).toList());
+        assertEquals(PATIENT_A, result.getItems().get(0).getPatient().getId());
     }
 
     @Test
     public void medicExamListIsScopedWhenQueryOmitsMedicId() {
-        when(examDao.findAll(null, null, null, MEDIC_A, null, 1, 10)).thenReturn(emptyPage());
+        Exam owned = exam(UUID.randomUUID());
+        owned.setMedic(new Medic(MEDIC_A));
+        when(examDao.findAll(null, null, null, MEDIC_A, null, 1, 10)).thenReturn(singleItemPage(owned));
 
-        examService.findAll(new ExamFilter(null, null, null, null, null, 1, 10), MEDIC_ACTOR);
+        PaginatedResult<Exam> result = examService.findAll(new ExamFilter(null, null, null, null, null, 1, 10), MEDIC_ACTOR);
 
-        verify(examDao).findAll(null, null, null, MEDIC_A, null, 1, 10);
+        assertEquals(List.of(owned.getId()), result.getItems().stream().map(Exam::getId).toList());
+        assertEquals(MEDIC_A, result.getItems().get(0).getMedic().getId());
     }
 
     @Test
     public void patientPrescriptionListIsScopedWhenQueryOmitsPatientId() {
-        when(prescriptionDao.findAll(null, PATIENT_A, null, 1, 10, null)).thenReturn(emptyPage());
+        Prescription owned = prescription(UUID.randomUUID());
+        owned.setPatient(new Patient(PATIENT_A));
+        when(prescriptionDao.findAll(null, PATIENT_A, null, 1, 10, null)).thenReturn(singleItemPage(owned));
 
-        prescriptionService.findAll(
+        PaginatedResult<Prescription> result = prescriptionService.findAll(
                 new PrescriptionFilter(null, null, null, null, 1, 10), PATIENT_ACTOR);
 
-        verify(prescriptionDao).findAll(null, PATIENT_A, null, 1, 10, null);
+        assertEquals(List.of(owned.getId()), result.getItems().stream().map(Prescription::getId).toList());
+        assertEquals(PATIENT_A, result.getItems().get(0).getPatient().getId());
     }
 
     @Test
     public void patientCanFilterExamsByAppointmentWithinTheirOwnScope() {
         final UUID appointmentId = UUID.randomUUID();
-        when(examDao.findAll(appointmentId, PATIENT_A, null, null, null, 1, 10))
-                .thenReturn(emptyPage());
+        Exam owned = exam(UUID.randomUUID());
+        owned.setPatient(new Patient(PATIENT_A));
+        Appointment linked = appointment(appointmentId);
+        linked.setPatient(owned.getPatient());
+        owned.setAppointment(linked);
+        when(examDao.findAll(appointmentId, PATIENT_A, null, null, null, 1, 10)).thenReturn(singleItemPage(owned));
 
-        examService.findAll(
+        PaginatedResult<Exam> result = examService.findAll(
                 new ExamFilter(appointmentId, null, null, null, null, 1, 10), PATIENT_ACTOR);
 
-        verify(examDao).findAll(appointmentId, PATIENT_A, null, null, null, 1, 10);
+        assertEquals(List.of(owned.getId()), result.getItems().stream().map(Exam::getId).toList());
+        assertEquals(PATIENT_A, result.getItems().get(0).getPatient().getId());
+        assertEquals(appointmentId, result.getItems().get(0).getAppointment().getId());
     }
 
     @Test
     public void patientCanFilterPrescriptionsByAppointmentWithinTheirOwnScope() {
         final UUID appointmentId = UUID.randomUUID();
-        when(prescriptionDao.findAll(appointmentId, PATIENT_A, null, 1, 10, null))
-                .thenReturn(emptyPage());
+        Prescription owned = prescription(UUID.randomUUID());
+        owned.setPatient(new Patient(PATIENT_A));
+        Appointment linked = appointment(appointmentId);
+        linked.setPatient(owned.getPatient());
+        owned.setAppointment(linked);
+        when(prescriptionDao.findAll(appointmentId, PATIENT_A, null, 1, 10, null)).thenReturn(singleItemPage(owned));
 
-        prescriptionService.findAll(
+        PaginatedResult<Prescription> result = prescriptionService.findAll(
                 new PrescriptionFilter(appointmentId, null, null, null, 1, 10), PATIENT_ACTOR);
 
-        verify(prescriptionDao).findAll(appointmentId, PATIENT_A, null, 1, 10, null);
+        assertEquals(List.of(owned.getId()), result.getItems().stream().map(Prescription::getId).toList());
+        assertEquals(PATIENT_A, result.getItems().get(0).getPatient().getId());
+        assertEquals(appointmentId, result.getItems().get(0).getAppointment().getId());
     }
 
     @Test
     public void medicRequestListIsScopedWhenQueryOmitsMedicId() {
-        when(requestDao.findAll(null, MEDIC_A, null, null, 1, 10)).thenReturn(emptyPage());
+        RequestPrescription owned = request(UUID.randomUUID());
+        owned.setMedic(new Medic(MEDIC_A));
+        when(requestDao.findAll(null, MEDIC_A, null, null, 1, 10)).thenReturn(singleItemPage(owned));
 
-        requestService.findAll(
+        PaginatedResult<RequestPrescription> result = requestService.findAll(
                 new RequestPrescriptionFilter(null, null, null, null, 1, 10), MEDIC_ACTOR);
 
-        verify(requestDao).findAll(null, MEDIC_A, null, null, 1, 10);
+        assertEquals(List.of(owned.getId()), result.getItems().stream().map(RequestPrescription::getId).toList());
+        assertEquals(MEDIC_A, result.getItems().get(0).getMedic().getId());
     }
 
     @Test
@@ -230,7 +246,7 @@ public class ClinicalReadAuthorizationTest {
         return value;
     }
 
-    private <T> PaginatedResult<T> emptyPage() {
-        return new PaginatedResult<>(List.of(), 0, 10, 1, 0);
+    private <T> PaginatedResult<T> singleItemPage(T item) {
+        return new PaginatedResult<>(List.of(item), 1, 10, 1, 1);
     }
 }

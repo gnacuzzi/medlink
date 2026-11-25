@@ -17,7 +17,6 @@ import java.util.UUID;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @RunWith(MockitoJUnitRunner.class)
@@ -47,7 +46,6 @@ public class AuthenticationServiceImplTest {
 
         // 3. Postcondiciones
         assertEquals(expected, result);
-        verify(tokenManager).issue(principal);
     }
 
     @Test
@@ -76,7 +74,6 @@ public class AuthenticationServiceImplTest {
 
         // 3. Postcondiciones
         assertEquals(expected, result);
-        verify(tokenManager).issue(principal);
     }
 
     @Test
