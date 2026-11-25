@@ -75,3 +75,12 @@ export function clearRefreshToken(): void {
 
   window.localStorage.removeItem(REFRESH_TOKEN_STORAGE_KEY);
 }
+
+export function saveSessionTokens(accessToken: string, refreshToken?: string): void {
+  setAccessToken(accessToken);
+  if (refreshToken) {
+    setRefreshToken(refreshToken);
+  } else {
+    clearRefreshToken();
+  }
+}

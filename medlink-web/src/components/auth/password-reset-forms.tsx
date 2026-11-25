@@ -8,7 +8,7 @@ import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { confirmPasswordReset, requestPasswordReset } from "@/src/lib/api/auth";
 import { ApiError } from "@/src/lib/api/http";
 import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
-import { clearRefreshToken, setAccessToken, setRefreshToken } from "@/src/lib/auth/access-token";
+import { saveSessionTokens } from "@/src/lib/auth/access-token";
 
 const inputClass = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-950 outline-none transition focus:border-[#0d47a1] focus:ring-2 focus:ring-[#0d47a1]/15";
 const buttonClass = "inline-flex w-full items-center justify-center rounded-xl bg-[#0d47a1] px-4 py-3 text-sm font-medium text-white transition hover:bg-[#1565c0] disabled:cursor-not-allowed disabled:opacity-60";
@@ -85,9 +85,7 @@ export function PasswordResetConfirmationForm({ token }: { token: string }) {
     try {
       const session = await confirmPasswordReset(token, password, repeatPassword);
       if (session?.accessToken) {
-        setAccessToken(session.accessToken);
-        if (session.refreshToken) setRefreshToken(session.refreshToken);
-        else clearRefreshToken();
+        saveSessionTokens(session.accessToken, session.refreshToken);
         router.replace("/dashboard");
       } else {
         router.replace("/login?reset=success");

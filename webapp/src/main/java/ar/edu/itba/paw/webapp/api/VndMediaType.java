@@ -18,6 +18,7 @@ public final class VndMediaType {
     public static final String FILE_V1 = "application/vnd.medlink.file.v1+json";
     public static final String PASSWORD_RESET_REQUEST_V1 = "application/vnd.medlink.password-reset-request.v1+json";
     public static final String PASSWORD_RESET_CONFIRMATION_V1 = "application/vnd.medlink.password-reset-confirmation.v1+json";
+    public static final String REFRESH_TOKEN_REQUEST_V1 = "application/vnd.medlink.refresh-token-request.v1+json";
 
     private VndMediaType() {
     }
