@@ -234,15 +234,15 @@ Criterio de cierre: el comportamiento de estos filtros es una decisión explíci
 - [x] Corregir los 7 errores de `src/lib/hooks/use-url-list-state.test.ts` (globals de Vitest sin tipar y parámetros con `any` implícito).
 - [x] Corregir los 5 errores de `src/components/pagination/page-size-selector.test.tsx`.
 - [x] Corregir el error de `src/features/detail-pages-resilience.test.tsx`.
-- [ ] Agregar el chequeo de tipos a los scripts del frontend para que no se reintroduzcan.
+- [x] Ejecutar el chequeo de tipos del frontend automáticamente en el build Maven.
 
 Evidencia del 23 de noviembre de 2026 (PR #74):
 
 - Los dos primeros archivos usaban `describe`, `it`, `expect` y `vi` como globales de Vitest sin importarlos. Ahora los importan desde `vitest`, como el resto de los tests.
 - `detail-pages-resilience.test.tsx` llamaba `mockReset` también sobre la función de traducción. Ahora usa `vi.isMockFunction`.
-- Se agregó el script `npm run typecheck` (`tsc --noEmit`), que termina sin errores. La última casilla sigue abierta porque el script no se ejecuta automáticamente: el build Maven solo corre `npm run build`. Se resuelve junto con **“10. Integrar formalmente el frontend al reactor Maven”**.
+- El PR agregó el script `npm run typecheck`. Desde la integración al reactor, Maven lo ejecuta en `test` y el script genera los tipos de rutas de Next antes de `tsc --noEmit`.
 
-Criterio de cierre: `npx tsc --noEmit` termina sin errores. Cumplido el 23 de noviembre de 2026; queda pendiente que el chequeo se ejecute en el build.
+Criterio de cierre: el chequeo de tipos termina sin errores y se ejecuta en el build. Ver **“10. Integrar formalmente el frontend al reactor Maven”**.
 
 ### P2 — Actualizar documentación ejecutable y de despliegue
 
@@ -332,17 +332,22 @@ Criterio de cierre: ningún secreto real debe estar presente en el árbol Git ni
 
 ### 10. Integrar formalmente el frontend al reactor Maven
 
-- [ ] Convertir `medlink-web` en un módulo Maven de frontend o implementar una estructura equivalente igual de reproducible.
-- [ ] Declararlo en el POM padre.
-- [ ] Hacer que `webapp` dependa explícitamente del módulo frontend para asegurar el orden.
-- [ ] Usar instalación reproducible basada en `package-lock.json`, idealmente `npm ci`.
-- [ ] Ejecutar tests y build frontend desde Maven.
-- [ ] Verificar que `mvn clean` elimine outputs frontend anteriores.
-- [ ] Inspeccionar el WAR después de un build limpio.
+- [x] Convertir `medlink-web` en un módulo Maven de frontend o implementar una estructura equivalente igual de reproducible.
+- [x] Declararlo en el POM padre.
+- [x] Hacer que `webapp` dependa explícitamente del módulo frontend para asegurar el orden.
+- [x] Usar instalación reproducible basada en `package-lock.json`, idealmente `npm ci`.
+- [x] Ejecutar tests y build frontend desde Maven.
+- [x] Verificar que `mvn clean` elimine outputs frontend anteriores.
+- [x] Inspeccionar el WAR después de un build limpio.
 
 Criterio de cierre: `mvn clean package` debe instalar dependencias, ejecutar tests, construir la SPA y empaquetar exclusivamente los assets del build actual.
 
-Evidencia nueva del 2026-11-19: el build Maven instala Node, ejecuta `npm install --no-audit --no-fund` y `npm run build`, pero no ejecuta `npm test`, `npm run lint` ni `npm run test:coverage`. Desde el PR #74 también existe `npm run typecheck`, que conviene sumar a los mismos pasos. `medlink-web` no figura como módulo en el POM padre y sus outputs viven fuera de los directorios `target` que limpia Maven.
+Evidencia del 24 de noviembre de 2026:
+
+- `medlink-web` es un módulo Maven con packaging `pom` y una dependencia `runtime` explícita desde `webapp`. Instala Node v22.14.0 y ejecuta `npm ci` en `medlink-web/target/frontend` a partir de una copia del código y de `package-lock.json`.
+- `mvn clean test` pasó con 545 tests Java y 72 tests frontend. ESLint y TypeScript también terminaron correctamente. ESLint informó el aviso de datos antiguos de `baseline-browser-mapping`.
+- `mvn -pl medlink-web clean` eliminó la exportación y los demás artefactos de `target` después del empaquetado. El `node_modules` y el `out` locales de desarrollo permanecieron intactos.
+- `mvn -pl webapp -am clean package` pasó en una copia del código sin `node_modules`, `out` ni artefactos previos. Se verificó la integridad del WAR, la presencia de todos los archivos exportados, la coincidencia de `index.html` y del listado de `_next/static` con la exportación recién generada, y las referencias al context path `/paw2025b-09`.
 
 ### 11. Completar cache y optimización
 
@@ -377,7 +382,7 @@ Nota de esta auditoría: `npm run lint` ya no reporta los seis warnings históri
 
 - [ ] Repositorio limpio y sin secretos.
 - [ ] `mvn clean test` en verde.
-- [ ] Tests frontend en verde desde Maven.
+- [x] Tests frontend en verde desde Maven.
 - [ ] `mvn clean package` en verde desde un checkout limpio.
 - [ ] WAR único con `index.html`, rutas SPA, assets y backend.
 - [ ] Root y deep links funcionan bajo `/paw-2025b-09`.
@@ -419,7 +424,7 @@ Nota de esta auditoría: `npm run lint` ya no reporta los seis warnings históri
 4. Remodelar password reset y autenticación/refresh como recursos REST inequívocos.
 5. ~~Restaurar scopes Maven entre capas.~~ Ver la evidencia del cambio en **“P1 — Restaurar el aislamiento de módulos Maven”**.
 6. Completar precio de consulta y obras sociales.
-7. Integrar tests, lint y build frontend al reactor reproducible.
+7. ~~Integrar tests, lint y build frontend al reactor reproducible.~~ Ver **“10. Integrar formalmente el frontend al reactor Maven”**.
 8. Completar cache, refresh, HATEOAS y control de concurrencia con ETags.
 9. Corregir UX, textos, estados, formularios y cobertura frontend.
 10. Ejecutar smoke médico-paciente y contrato HTTP sobre el WAR desplegado en Tomcat.
