@@ -97,12 +97,25 @@ public class PasswordResetServiceImplTest {
     }
 
     @Test
+    public void confirmResetLeavesPasswordIntactIfTokenWasConsumedAfterReadingIt() {
+        tokens.create(USER_ID, VALID_TOKEN, LocalDateTime.now().plusHours(1));
+        final User user = givenStoredUser();
+        when(passwordEncoder.encode(NEW_PASSWORD)).thenAnswer(invocation -> {
+            tokens.markUsedIfValid(VALID_TOKEN, LocalDateTime.now());
+            return HASHED_PASSWORD;
+        });
+
+        assertThrows(InvalidTokenException.class, () -> passwordResetService.confirmReset(VALID_TOKEN, NEW_PASSWORD));
+        assertEquals(ORIGINAL_HASH, user.getPasswordHash());
+    }
+
+    @Test
     public void confirmResetRejectsInvalidExpiredOrUsedTokenWithoutUpdatingPassword() {
         final User user = givenStoredUser();
         LocalDateTime usedAt = LocalDateTime.now().minusMinutes(1);
         tokens.create(USER_ID, "expired", usedAt);
         tokens.create(USER_ID, "used", LocalDateTime.now().plusHours(1));
-        tokens.markUsed("used", usedAt);
+        tokens.markUsedIfValid("used", usedAt);
 
         for (String invalid : List.of("missing", "expired", "used")) {
             assertThrows(InvalidTokenException.class, () -> passwordResetService.confirmReset(invalid, NEW_PASSWORD));
@@ -188,8 +201,10 @@ public class PasswordResetServiceImplTest {
         }
 
         @Override
-        public void markUsed(String token, LocalDateTime usedAt) {
-            entries.get(token).setUsedAt(usedAt);
+        public boolean markUsedIfValid(String token, LocalDateTime usedAt) {
+            Optional<PasswordResetToken> entry = findValidByToken(token, usedAt);
+            entry.ifPresent(value -> value.setUsedAt(usedAt));
+            return entry.isPresent();
         }
 
         @Override

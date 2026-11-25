@@ -9,6 +9,6 @@ import java.util.UUID;
 public interface PasswordResetTokenDao {
     void create(UUID userId, String token, LocalDateTime expiresAt);
     Optional<PasswordResetToken> findValidByToken(String token, LocalDateTime now);
-    void markUsed(String token, LocalDateTime usedAt);
+    boolean markUsedIfValid(String token, LocalDateTime usedAt);
     void deleteExpired(LocalDateTime now);
 }
