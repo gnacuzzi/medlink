@@ -80,9 +80,9 @@ export function MedicDetailPage({ medicId }: { medicId: string }) {
 
         const appointmentStatus = showPastAppointments ? "COMPLETED" : "SCHEDULED";
         const [examsResult, prescriptionsResult, appointmentsResult] = await Promise.allSettled([
-          listExams({ medicId, patientId, page: 1, pageSize: 5 }),
-          listPrescriptions({ medicId, patientId, page: 1, pageSize: 5 }),
-          listAppointments({ medicId, patientId, status: appointmentStatus, page: 1, pageSize: 5 }),
+          listExams({ medicId, patientId, page: 1, pageSize: 5 }, nextMedic.links.exams),
+          listPrescriptions({ medicId, patientId, page: 1, pageSize: 5 }, nextMedic.links.prescriptions),
+          listAppointments({ medicId, patientId, status: appointmentStatus, page: 1, pageSize: 5 }, nextMedic.links.appointments),
         ]);
 
         if (cancelled) {

@@ -8,7 +8,7 @@ import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { PageSizeSelector } from "@/src/components/pagination/page-size-selector";
 import { getCurrentMedic, getCurrentPatient } from "@/src/lib/api/resources";
 import { listPrescriptionRequests } from "@/src/lib/api/prescription-requests";
-import { getMedic, getPatient } from "@/src/lib/api/prescriptions";
+import { fetchManyByHref, getMedic, getPatient } from "@/src/lib/api/prescriptions";
 import type { Medic } from "@/src/types/medic";
 import type { Patient } from "@/src/types/patient";
 import type { RequestPrescription } from "@/src/types/request-prescription";
@@ -67,12 +67,12 @@ export function PrescriptionRequestsPage() {
           status: viewMode === "PENDING" ? "PENDING" : "COMPLETED",
         });
 
-        const patientIds = Array.from(new Set(result.items.map((item) => item.patientId).filter(Boolean))) as string[];
-        const medicIds = Array.from(new Set(result.items.map((item) => item.medicId).filter(Boolean))) as string[];
+        const patientHrefs = result.items.map((item) => item.links.patient ?? item.patientId).filter(Boolean) as string[];
+        const medicHrefs = result.items.map((item) => item.links.medic ?? item.medicId).filter(Boolean) as string[];
 
         const [patients, medics] = await Promise.all([
-          Promise.all(patientIds.map(async (id) => [id, await getPatient(id)] as const)),
-          Promise.all(medicIds.map(async (id) => [id, await getMedic(id)] as const)),
+          fetchManyByHref(patientHrefs, getPatient),
+          fetchManyByHref(medicHrefs, getMedic),
         ]);
 
         if (cancelled) {
@@ -80,8 +80,8 @@ export function PrescriptionRequestsPage() {
         }
 
         setRequests(result);
-        setRelatedPatients(new Map(patients));
-        setRelatedMedics(new Map(medics));
+        setRelatedPatients(patients);
+        setRelatedMedics(medics);
         setErrorMessage(null);
       } catch {
         if (!cancelled) {
@@ -151,20 +151,22 @@ export function PrescriptionRequestsPage() {
       <p className="text-sm text-slate-500">{t("prescriptionRequestsPage.results", { count: requests.totalCount })}</p>
 
       <div className="grid gap-4">
-        {requests.items.map((request) => (
-          <RequestCard
-            key={request.id}
-            locale={locale}
-            otherPartyName={
-              isPatient
-                ? relatedMedics.get(request.medicId ?? "") ? `${relatedMedics.get(request.medicId ?? "")?.firstName} ${relatedMedics.get(request.medicId ?? "")?.lastName}` : "-"
-                : relatedPatients.get(request.patientId ?? "") ? `${relatedPatients.get(request.patientId ?? "")?.firstName} ${relatedPatients.get(request.patientId ?? "")?.lastName}` : "-"
-            }
-            request={request}
-            t={t}
-            titleLabel={isPatient ? t("prescriptionRequestsPage.medicLabel") : t("prescriptionRequestsPage.patientLabel")}
-          />
-        ))}
+        {requests.items.map((request) => {
+          const otherParty = isPatient
+            ? relatedMedics.get(request.links.medic ?? request.medicId ?? "")
+            : relatedPatients.get(request.links.patient ?? request.patientId ?? "");
+
+          return (
+            <RequestCard
+              key={request.id}
+              locale={locale}
+              otherPartyName={otherParty ? `${otherParty.firstName} ${otherParty.lastName}` : "-"}
+              request={request}
+              t={t}
+              titleLabel={isPatient ? t("prescriptionRequestsPage.medicLabel") : t("prescriptionRequestsPage.patientLabel")}
+            />
+          );
+        })}
       </div>
 
       <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">

@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, apiFetch } from "@/src/lib/api/http";
-import { clearAccessToken, clearRefreshToken, getAccessToken, setAccessToken, setRefreshToken } from "@/src/lib/auth/access-token";
+import { ApiError, apiFetch, apiFetchBlob } from "@/src/lib/api/http";
+import { listAppointments } from "@/src/lib/api/appointments";
+import { clearAccessToken, clearRefreshToken, getAccessToken, getRefreshToken, setAccessToken, setRefreshToken } from "@/src/lib/auth/access-token";
+import { logout, onLogout } from "@/src/lib/auth/logout";
 
 function jsonResponse(status: number, body: unknown, contentType = "application/json") {
   return new Response(JSON.stringify(body), {
@@ -21,6 +23,86 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+describe("apiFetchBlob", () => {
+  const path = "/files/123/content?download=true";
+
+  it("descarga el archivo tras renovar la sesión", async () => {
+    setAccessToken("token-vencido");
+    setRefreshToken("refresh-valido");
+
+    const file = new Uint8Array([0, 128, 255]);
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(401, {}))
+      .mockResolvedValueOnce(jsonResponse(200, { accessToken: "token-nuevo", refreshToken: "refresh-nuevo" }))
+      .mockResolvedValueOnce(new Response(file, {
+        headers: { "Content-Disposition": 'attachment; filename="receta.pdf"' },
+      }));
+
+    const result = await apiFetchBlob(path);
+
+    expect(result.status).toBe(200);
+    expect(result.headers.get("Content-Disposition")).toBe('attachment; filename="receta.pdf"');
+    expect(new Uint8Array(await result.data.arrayBuffer())).toEqual(file);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    const [refreshUrl, refreshInit] = fetchMock.mock.calls[1];
+    expect(String(refreshUrl)).toMatch(/\/token$/);
+    expect(JSON.parse(refreshInit.body)).toEqual({ refreshToken: "refresh-valido" });
+    const [retryUrl, retryInit] = fetchMock.mock.calls[2];
+    expect(retryUrl).toBe(fetchMock.mock.calls[0][0]);
+    expect(new Headers(retryInit.headers).get("Authorization")).toBe("Bearer token-nuevo");
+  });
+
+  it("propaga el 403 de la descarga sin renovar", async () => {
+    setAccessToken("token-valido");
+    setRefreshToken("refresh-valido");
+    fetchMock.mockResolvedValueOnce(jsonResponse(403, { detail: "Sin permiso" }));
+
+    await expect(apiFetchBlob(path)).rejects.toMatchObject({
+      status: 403,
+      payload: { detail: "Sin permiso" },
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("propaga el 401 original si falla la renovación", async () => {
+    setAccessToken("token-vencido");
+    setRefreshToken("refresh-vencido");
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(401, { detail: "Token de acceso vencido" }))
+      .mockResolvedValueOnce(jsonResponse(401, { detail: "Refresh token vencido" }));
+
+    const listener = vi.fn();
+    const unsubscribe = onLogout(listener);
+    try {
+      await expect(apiFetchBlob(path)).rejects.toMatchObject({
+        status: 401,
+        payload: { detail: "Token de acceso vencido" },
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(getAccessToken()).toBeNull();
+      expect(getRefreshToken()).toBeNull();
+      expect(listener).toHaveBeenCalledTimes(1);
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it("propaga el error si la descarga reintentada sigue devolviendo 401", async () => {
+    setAccessToken("token-vencido");
+    setRefreshToken("refresh-valido");
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(401, {}))
+      .mockResolvedValueOnce(jsonResponse(200, { accessToken: "token-nuevo" }))
+      .mockResolvedValueOnce(jsonResponse(401, { detail: "Token rechazado" }));
+
+    await expect(apiFetchBlob(path)).rejects.toMatchObject({
+      status: 401,
+      payload: { detail: "Token rechazado" },
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
 });
 
 describe("apiFetch", () => {
@@ -93,5 +175,50 @@ describe("apiFetch", () => {
 
     await expect(apiFetch("/exams/123")).rejects.toBeInstanceOf(ApiError);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(["network", "server"] as const)("mantiene la sesión si el refresh falla temporalmente por %s", async (failure) => {
+    setAccessToken("token-vencido");
+    setRefreshToken("refresh-valido");
+    fetchMock.mockResolvedValueOnce(jsonResponse(401, {}));
+    if (failure === "network") {
+      fetchMock.mockRejectedValueOnce(new TypeError("Network unavailable"));
+    } else {
+      fetchMock.mockResolvedValueOnce(jsonResponse(503, {}));
+    }
+
+    await expect(apiFetch("/exams/123")).rejects.toMatchObject({ status: 401 });
+
+    expect(getAccessToken()).toBe("token-vencido");
+    expect(getRefreshToken()).toBe("refresh-valido");
+  });
+
+  it("ignora una renovación que termina después de cerrar la sesión", async () => {
+    setAccessToken("token-vencido");
+    setRefreshToken("refresh-valido");
+    fetchMock.mockResolvedValueOnce(jsonResponse(401, {})).mockImplementationOnce(async () => {
+      logout();
+      return jsonResponse(200, { accessToken: "token-nuevo", refreshToken: "refresh-nuevo" });
+    });
+
+    await expect(apiFetch("/exams/123")).rejects.toMatchObject({ status: 401 });
+
+    expect(getAccessToken()).toBeNull();
+    expect(getRefreshToken()).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+it("sigue la URL del enlace de una colección y agrega los filtros de la pantalla", async () => {
+  fetchMock.mockResolvedValueOnce(jsonResponse(200, []));
+
+  await listAppointments({ page: 2, status: "SCHEDULED" },
+    "https://example.test/paw2025b-09/api/appointments?medicId=medic-id&from=2026-11-01");
+
+  const [href] = fetchMock.mock.calls[0];
+  const url = new URL(href, "https://example.test");
+  expect(url.pathname).toBe("/api/appointments");
+  expect(Object.fromEntries(url.searchParams)).toEqual({
+    medicId: "medic-id", from: "2026-11-01", status: "SCHEDULED", page: "2", pageSize: "10",
   });
 });

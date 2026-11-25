@@ -80,8 +80,8 @@ export function ExamDetailPage({ examId }: { examId: string }) {
           nextExam.links.patient ? getPatient(nextExam.links.patient) : Promise.resolve(null),
           nextExam.links.medic ? getMedic(nextExam.links.medic) : Promise.resolve(null),
           nextExam.links.appointment ? getAppointment(nextExam.links.appointment) : Promise.resolve(null),
-          listExamFiles(nextExam.id, "order"),
-          listExamFiles(nextExam.id, "result"),
+          listExamFiles(nextExam.id, "order", nextExam.links.orderFiles),
+          listExamFiles(nextExam.id, "result", nextExam.links.resultFiles),
         ]);
 
         if (cancelled) return;

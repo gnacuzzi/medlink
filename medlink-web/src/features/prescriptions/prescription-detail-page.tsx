@@ -75,7 +75,7 @@ export function PrescriptionDetailPage({ prescriptionId }: { prescriptionId: str
           nextPrescription.links.appointment
             ? getAppointment(nextPrescription.links.appointment)
             : Promise.resolve(null),
-          listPrescriptionFiles(nextPrescription.id),
+          listPrescriptionFiles(nextPrescription.id, nextPrescription.links.files),
         ]);
 
         if (cancelled) {

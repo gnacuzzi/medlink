@@ -50,8 +50,8 @@ export function AppointmentDetailPage({ appointmentId }: { appointmentId: string
         const [medicResult, patientResult, examsResult, prescriptionsResult] = await Promise.allSettled([
           nextAppointment.links.medic ? getMedic(nextAppointment.links.medic) : Promise.resolve(null),
           nextAppointment.links.patient ? getPatient(nextAppointment.links.patient) : Promise.resolve(null),
-          listExams({ appointmentId, page: 1, pageSize: 5 }),
-          listPrescriptions({ appointmentId, page: 1, pageSize: 5 }),
+          listExams({ appointmentId, page: 1, pageSize: 5 }, nextAppointment.links.exams),
+          listPrescriptions({ appointmentId, page: 1, pageSize: 5 }, nextAppointment.links.prescriptions),
         ]);
 
         if (cancelled) {
@@ -93,7 +93,7 @@ export function AppointmentDetailPage({ appointmentId }: { appointmentId: string
     setErrorMessage(null);
 
     try {
-      await cancelAppointment(appointment.id);
+      await cancelAppointment(appointment.links.self);
       router.push("/appointments");
       router.refresh();
     } catch (error) {

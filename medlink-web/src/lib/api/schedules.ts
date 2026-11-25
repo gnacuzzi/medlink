@@ -1,4 +1,5 @@
 import { apiFetch } from "@/src/lib/api/http";
+import { toApiPath, withCollectionQuery } from "@/src/lib/api/resources";
 import type { Schedule } from "@/src/types/schedule";
 
 export type CreateSchedulePayload = {
@@ -23,9 +24,9 @@ function buildQuery(filters: Record<string, string | number | boolean | undefine
   return query ? `?${query}` : "";
 }
 
-export function listSchedules(medicId: string): Promise<Schedule[]> {
+export function listSchedules(medicId: string, href?: string): Promise<Schedule[]> {
   const query = buildQuery({ medicId });
-  return apiFetch<Schedule[]>(`/schedules${query}`);
+  return apiFetch<Schedule[]>(withCollectionQuery("/schedules", query, href));
 }
 
 export function createSchedules(payload: CreateSchedulePayload): Promise<Schedule[]> {
@@ -35,15 +36,15 @@ export function createSchedules(payload: CreateSchedulePayload): Promise<Schedul
   });
 }
 
-export function deleteSchedule(id: string): Promise<void> {
-  return apiFetch<void>(`/schedules/${id}`, {
+export function deleteSchedule(id: string, href?: string): Promise<void> {
+  return apiFetch<void>(href ? toApiPath(href) : `/schedules/${id}`, {
     method: "DELETE",
   });
 }
 
-export function deleteScheduleSlot(id: string, slotStartTime: string): Promise<void> {
+export function deleteScheduleSlot(id: string, slotStartTime: string, href?: string): Promise<void> {
   const query = buildQuery({ slotStartTime });
-  return apiFetch<void>(`/schedules/${id}${query}`, {
+  return apiFetch<void>(withCollectionQuery(`/schedules/${id}`, query, href), {
     method: "DELETE",
   });
 }

@@ -1,5 +1,5 @@
 import { apiFetch, apiFetchBlob, apiFetchResponse } from "@/src/lib/api/http";
-import { getCurrentMedic, getCurrentPatient, getResourceByHref, toApiPath } from "@/src/lib/api/resources";
+import { getCurrentMedic, getCurrentPatient, getResourceByHref, toApiPath, withCollectionQuery } from "@/src/lib/api/resources";
 import type { Appointment } from "@/src/types/appointment";
 import type { Medic } from "@/src/types/medic";
 import type { Patient, PatientSummary } from "@/src/types/patient";
@@ -99,6 +99,7 @@ function toPaginatedCollection<T>(
 
 export async function listPrescriptions(
   filters: PrescriptionListFilters = {},
+  href?: string,
 ): Promise<PaginatedCollection<Prescription>> {
   const page = filters.page ?? 1;
   const pageSize = filters.pageSize ?? 10;
@@ -111,7 +112,7 @@ export async function listPrescriptions(
     pageSize,
   });
 
-  const response = await apiFetchResponse<Prescription[]>(`/prescriptions${query}`);
+  const response = await apiFetchResponse<Prescription[]>(withCollectionQuery("/prescriptions", query, href));
   return toPaginatedCollection(response.data, response.headers, page, pageSize);
 }
 
@@ -140,9 +141,9 @@ export function getMedic(idOrHref: string): Promise<Medic> {
   return apiFetch<Medic>(path);
 }
 
-export async function listPrescriptionFiles(prescriptionId: string): Promise<StoredFile[]> {
+export async function listPrescriptionFiles(prescriptionId: string, href?: string): Promise<StoredFile[]> {
   const query = buildQuery({ prescriptionId });
-  const response = await apiFetchResponse<StoredFile[]>(`/files${query}`);
+  const response = await apiFetchResponse<StoredFile[]>(withCollectionQuery("/files", query, href));
   return response.data;
 }
 

@@ -1,5 +1,6 @@
 import { ApiError, apiFetch } from "@/src/lib/api/http";
 import { getAccessToken } from "@/src/lib/auth/access-token";
+import { logout } from "@/src/lib/auth/logout";
 import { decodeTokenClaims, roleFromClaims } from "@/src/lib/auth/token-claims";
 import type { CurrentUser, TokenResponse } from "@/src/types/auth";
 
@@ -47,6 +48,7 @@ type ResourceProfile = {
   firstName?: string;
   lastName?: string;
   email?: string;
+  links?: { self: string };
 };
 
 /**
@@ -59,6 +61,9 @@ export async function getCurrentUser(token?: string | null): Promise<CurrentUser
   const role = claims ? roleFromClaims(claims) : null;
 
   if (!claims || !role) {
+    if (accessToken && token == null) {
+      logout();
+    }
     throw new ApiError("Invalid access token", 401, null);
   }
 
@@ -76,8 +81,8 @@ export async function getCurrentUser(token?: string | null): Promise<CurrentUser
     lastName: profile.lastName ?? "",
     email: profile.email ?? claims.email,
     links: {
-      self: resourcePath,
-      resource: resourcePath,
+      self: profile.links?.self ?? resourcePath,
+      resource: profile.links?.self ?? resourcePath,
     },
   };
 }

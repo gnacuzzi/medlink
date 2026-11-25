@@ -1,5 +1,5 @@
 import { apiFetch, apiFetchResponse } from "@/src/lib/api/http";
-import { toApiPath } from "@/src/lib/api/resources";
+import { toApiPath, withCollectionQuery } from "@/src/lib/api/resources";
 import type { AppointmentAvailabilityDay } from "@/src/types/appointment-availability";
 import type { Appointment } from "@/src/types/appointment";
 import type { Medic } from "@/src/types/medic";
@@ -110,6 +110,7 @@ function toPaginatedCollection<T>(
 
 export async function listAppointments(
   filters: AppointmentListFilters = {},
+  href?: string,
 ): Promise<PaginatedCollection<Appointment>> {
   const page = filters.page ?? 1;
   const pageSize = filters.pageSize ?? 10;
@@ -124,7 +125,7 @@ export async function listAppointments(
     pageSize,
   });
 
-  const response = await apiFetchResponse<Appointment[]>(`/appointments${query}`);
+  const response = await apiFetchResponse<Appointment[]>(withCollectionQuery("/appointments", query, href));
   return toPaginatedCollection(response.data, response.headers, page, pageSize);
 }
 
@@ -133,8 +134,9 @@ export function getAppointment(idOrHref: string): Promise<Appointment> {
   return apiFetch<Appointment>(path);
 }
 
-export function cancelAppointment(id: string): Promise<Appointment> {
-  return apiFetch<Appointment>(`/appointments/${id}`, {
+export function cancelAppointment(idOrHref: string): Promise<Appointment> {
+  const path = idOrHref.includes("/") ? toApiPath(idOrHref) : `/appointments/${idOrHref}`;
+  return apiFetch<Appointment>(path, {
     method: "PATCH",
     bodyJson: { status: "CANCELLED" },
   });

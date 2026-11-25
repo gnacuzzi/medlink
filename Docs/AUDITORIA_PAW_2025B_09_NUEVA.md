@@ -379,10 +379,18 @@ Evidencia del 24 de noviembre de 2026:
 
 ### 12. Mejorar el cliente HTTP y el refresh
 
-- [ ] Aplicar el flujo de refresh también a descargas realizadas mediante `apiFetchBlob`.
-- [ ] Cerrar la sesión cuando el refresh falle definitivamente.
-- [ ] Revisar almacenamiento de access y refresh tokens frente a XSS.
-- [ ] Evitar reconstruir paths conocidos cuando el API ya entrega links HATEOAS.
+- [x] Aplicar el flujo de refresh también a descargas realizadas mediante `apiFetchBlob`.
+- [x] Cerrar la sesión cuando el refresh falle definitivamente.
+- [x] Revisar almacenamiento de access y refresh tokens frente a XSS.
+- [x] Usar los links HATEOAS de recursos relacionados que ya entrega el API en las pantallas revisadas.
+
+`apiFetchBlob` comparte el mecanismo de renovación de las peticiones JSON. Ante un `401`, si la renovación tiene éxito, reintenta la descarga una vez con el access token nuevo. Un `403` se propaga directamente. Cuando `POST /api/token` devuelve `401`, el cliente descarta ambos tokens y la pantalla protegida vuelve al login. Los errores de red o del servidor durante la renovación conservan los tokens para permitir otro intento. La petición original conserva su `401` si no pudo renovarse.
+
+La revisión de almacenamiento constató que ambos tokens quedan en `localStorage` y que JavaScript del mismo origen puede leerlos si se ejecuta código por XSS. Se conserva por ahora la persistencia de sesión al recargar. Migrar el refresh token a una cookie `HttpOnly` requiere revisar el contrato con el backend y las protecciones frente a CSRF. El riesgo de exposición sigue abierto.
+
+El frontend usa los links del perfil, de las colecciones relacionadas, de los adjuntos y de las operaciones sobre recursos ya cargados. Cuando el API sólo provee un ID, se conserva la ruta canónica correspondiente.
+
+`mvn -pl medlink-web test` aprobó los 83 tests del frontend y el chequeo de tipos. La cobertura incluye la descarga tras renovar, el cierre de sesión y la vuelta al login, el manejo de errores temporales y el uso de un enlace de colección con filtros.
 
 ### 14. Terminar cobertura frontend y limpieza
 
