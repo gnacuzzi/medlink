@@ -307,24 +307,23 @@ public class PatientJpaDaoTest {
     @Test
     public void testUpdate(){
         // 1. Precondiciones
-        String patientId = getPatientId1().toString();
-        Patient patient = em.find(Patient.class, java.util.UUID.fromString(patientId));
+        UUID patientId = getPatientId1();
 
         // 2. Ejercitar la class under test
-        Patient updatedPatient = patientDao.update(java.util.UUID.fromString(patientId), 
+        Patient updatedPatient = patientDao.update(patientId,
                 NEW_COVERAGE_NAME, NEW_COVERAGE_PLAN, NEW_AFFILIATE_NUMBER);
 
         em.flush();
         // 3. Postcondiciones
         assertNotNull(updatedPatient);
-        assertEquals(patient.getId(), updatedPatient.getId());
+        assertEquals(patientId, updatedPatient.getId());
         assertEquals(NEW_COVERAGE_NAME, updatedPatient.getCoverageName());
         assertEquals(NEW_COVERAGE_PLAN, updatedPatient.getCoveragePlan());
         assertEquals(NEW_AFFILIATE_NUMBER, updatedPatient.getAffiliateNumber());
 
         TestUtils.assertRowCount(jdbcTemplate, 1, "patients",
                 "id = ? AND coverage_name = ? AND coverage_plan = ? AND affiliate_number = ?",
-                patient.getId(), NEW_COVERAGE_NAME, NEW_COVERAGE_PLAN, NEW_AFFILIATE_NUMBER);
+                patientId, NEW_COVERAGE_NAME, NEW_COVERAGE_PLAN, NEW_AFFILIATE_NUMBER);
     }
 
     @Rollback

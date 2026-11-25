@@ -283,9 +283,9 @@ public class MedicJpaDaoTest {
 
         // 3. Postcondiciones
         TestUtils.assertRowCount(jdbcTemplate, 1, "medics",
-                "id = ? AND name = ? AND address = ? AND city = ? AND postal_code = ? AND country = ?",
+                "id = ? AND name = ? AND address = ? AND city = ? AND postal_code = ? AND country = ? AND appointment_duration = ?",
                 medicId, NEW_OFFICE_NAME, NEW_OFFICE_ADDRESS, NEW_OFFICE_CITY,
-                NEW_OFFICE_POSTAL_CODE, NEW_OFFICE_COUNTRY);
+                NEW_OFFICE_POSTAL_CODE, NEW_OFFICE_COUNTRY, Time.valueOf(newAppointmentDuration));
     }
 
 
@@ -340,10 +340,8 @@ public class MedicJpaDaoTest {
         // 1. Precondiciones
         String medicId = getMedicIdByLicenseNumber(LICENSE_NUMBER);
 
-        Medic medic = em.find(Medic.class, UUID.fromString(medicId));
-
         // 2. Ejercitar la class under test
-        Medic updatedMedic = medicDao.update(UUID.fromString(medicId), medic.getLicenseNumber(), NEW_SPECIALTY, 
+        Medic updatedMedic = medicDao.update(UUID.fromString(medicId), LICENSE_NUMBER, NEW_SPECIALTY,
                 NEW_OFFICE_ADDRESS, NEW_OFFICE_CITY, NEW_OFFICE_POSTAL_CODE, NEW_OFFICE_COUNTRY);
         em.flush();
 
@@ -351,7 +349,9 @@ public class MedicJpaDaoTest {
         assertNotNull(updatedMedic);
         assertEquals(NEW_SPECIALTY, updatedMedic.getSpecialty());
         TestUtils.assertRowCount(jdbcTemplate, 1, "medics",
-                "id = ? AND specialty = ?", medicId, NEW_SPECIALTY);
+                "id = ? AND license_number = ? AND specialty = ? AND address = ? AND city = ? AND postal_code = ? AND country = ?",
+                medicId, LICENSE_NUMBER, NEW_SPECIALTY, NEW_OFFICE_ADDRESS, NEW_OFFICE_CITY,
+                NEW_OFFICE_POSTAL_CODE, NEW_OFFICE_COUNTRY);
     }
 
 

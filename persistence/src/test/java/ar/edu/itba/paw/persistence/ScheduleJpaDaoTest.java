@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.ScheduleDao;
-import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Schedule;
 import ar.edu.itba.paw.persistence.config.TestConfig;
 import org.junit.Before;
@@ -17,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
+import java.sql.Time;
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -94,7 +94,7 @@ public class ScheduleJpaDaoTest {
         assertEquals(TEST_WEEKDAY, schedule.getWeekday());
         assertEquals(TEST_START_TIME_9, schedule.getStartTime());
         assertEquals(TEST_END_TIME_17, schedule.getEndTime());
-        TestUtils.assertRowCount(jdbcTemplate, 1, "schedules", "id = ?", schedule.getId());
+        assertStoredSchedule(schedule.getId(), medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
     }
 
     @Rollback
@@ -120,11 +120,8 @@ public class ScheduleJpaDaoTest {
 
         scheduleDao.removeInterval(scheduleId, TEST_START_TIME_9, LocalTime.of(9, 30));
         em.flush();
-        em.clear();
 
-        Schedule updated = scheduleDao.findById(scheduleId).orElseThrow(AssertionError::new);
-        assertEquals(LocalTime.of(9, 30), updated.getStartTime());
-        assertEquals(TEST_END_TIME_17, updated.getEndTime());
+        assertStoredSchedule(scheduleId, medicId, TEST_WEEKDAY, LocalTime.of(9, 30), TEST_END_TIME_17);
         TestUtils.assertRowCount(jdbcTemplate, 1, "schedules", "medic_id = ? AND weekday = ?", medicId, TEST_WEEKDAY.toString());
     }
 
@@ -136,11 +133,8 @@ public class ScheduleJpaDaoTest {
 
         scheduleDao.removeInterval(scheduleId, LocalTime.of(16, 30), TEST_END_TIME_17);
         em.flush();
-        em.clear();
 
-        Schedule updated = scheduleDao.findById(scheduleId).orElseThrow(AssertionError::new);
-        assertEquals(TEST_START_TIME_9, updated.getStartTime());
-        assertEquals(LocalTime.of(16, 30), updated.getEndTime());
+        assertStoredSchedule(scheduleId, medicId, TEST_WEEKDAY, TEST_START_TIME_9, LocalTime.of(16, 30));
         TestUtils.assertRowCount(jdbcTemplate, 1, "schedules", "medic_id = ? AND weekday = ?", medicId, TEST_WEEKDAY.toString());
     }
 
@@ -152,15 +146,12 @@ public class ScheduleJpaDaoTest {
 
         scheduleDao.removeInterval(scheduleId, TEST_END_TIME_12, LocalTime.of(12, 30));
         em.flush();
-        em.clear();
 
-        List<Schedule> schedules = scheduleDao.findByMedicIdAndWeekday(medicId, TEST_WEEKDAY);
-        assertEquals(2, schedules.size());
-        assertEquals(scheduleId, schedules.get(0).getId());
-        assertEquals(TEST_START_TIME_9, schedules.get(0).getStartTime());
-        assertEquals(TEST_END_TIME_12, schedules.get(0).getEndTime());
-        assertEquals(LocalTime.of(12, 30), schedules.get(1).getStartTime());
-        assertEquals(TEST_END_TIME_17, schedules.get(1).getEndTime());
+        TestUtils.assertRowCount(jdbcTemplate, 2, "schedules", "medic_id = ? AND weekday = ?", medicId, TEST_WEEKDAY.name());
+        assertStoredSchedule(scheduleId, medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_12);
+        TestUtils.assertRowCount(jdbcTemplate, 1, "schedules",
+                "medic_id = ? AND weekday = ? AND start_time = ? AND end_time = ? AND id <> ?",
+                medicId, TEST_WEEKDAY.name(), Time.valueOf(LocalTime.of(12, 30)), Time.valueOf(TEST_END_TIME_17), scheduleId);
     }
 
     @Rollback
@@ -293,8 +284,7 @@ public class ScheduleJpaDaoTest {
         assertEquals(TEST_TUESDAY, updatedSchedule.getWeekday());
         assertEquals(TEST_START_TIME_10, updatedSchedule.getStartTime());
         assertEquals(TEST_END_TIME_18, updatedSchedule.getEndTime());
-        TestUtils.assertRowCount(jdbcTemplate, 1, "schedules",
-                "id = ? AND weekday = ?", scheduleId, TEST_TUESDAY.toString());
+        assertStoredSchedule(scheduleId, medicId, TEST_TUESDAY, TEST_START_TIME_10, TEST_END_TIME_18);
     }
 
     @Rollback
@@ -357,14 +347,22 @@ public class ScheduleJpaDaoTest {
     public void testCanMedicAccessScheduleByUsernameTrue(){
         // 1. Precondiciones
         UUID medicId = getMedicId1();
-        Medic medic = em.find(Medic.class, medicId);
+        String medicEmail = jdbcTemplate.queryForObject(
+                "SELECT u.email FROM users u JOIN medics m ON m.user_id = u.id WHERE m.id = ?",
+                String.class, medicId.toString());
         UUID scheduleId = insertTestSchedule(jdbcTemplate,medicId, TEST_WEEKDAY, TEST_START_TIME_9, TEST_END_TIME_17);
 
         // 2. Ejercitar la class under test
-        boolean canAccess = scheduleDao.canMedicAccessScheduleByUsername(medic.getUser().getEmail(), scheduleId);
+        boolean canAccess = scheduleDao.canMedicAccessScheduleByUsername(medicEmail, scheduleId);
 
         //3. Postcondiciones
         assertTrue(canAccess);
+    }
+
+    private void assertStoredSchedule(UUID scheduleId, UUID medicId, DayOfWeek weekday, LocalTime start, LocalTime end) {
+        TestUtils.assertRowCount(jdbcTemplate, 1, "schedules",
+                "id = ? AND medic_id = ? AND weekday = ? AND start_time = ? AND end_time = ?",
+                scheduleId, medicId, weekday.name(), Time.valueOf(start), Time.valueOf(end));
     }
 
     @Rollback

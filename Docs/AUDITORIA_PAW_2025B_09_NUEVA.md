@@ -100,7 +100,7 @@ La revisión encontró 138 llamadas a `verify`, 50 usos de `never` y referencias
 - [x] Inventariar los 25 archivos que usan `verify`, `never`, `ArgumentCaptor` o `InOrder` y clasificarlos por capa.
 - [x] Reescribir los tests de service para afirmar resultados, excepciones y cambios de estado observables sin verificar llamadas internas.
 - [x] Reemplazar capturas de argumentos por fakes o stubs con estado consultable cuando sea necesario comprobar una postcondición.
-- [ ] Mantener en los tests de persistence las precondiciones por SQL y las postcondiciones contra el estado real de la base.
+- [x] Mantener en los tests de persistence las precondiciones por SQL y las postcondiciones contra el estado real de la base.
 - [x] Revisar los tests de `webapp` por separado. En resources, comprobar adaptación y contrato HTTP, incluyendo status, body y headers. En seguridad, configuración y providers, evaluar el resultado observable de cada componente.
 - [ ] Agregar una comprobación reproducible que impida reintroducir los patrones de Mockito prohibidos por la guía de la materia.
 
@@ -127,6 +127,8 @@ Se completaron las cinco suites restantes de `services`: autenticación comprueb
 Se revisaron los 14 archivos de `webapp` del inventario inicial: 10 de resources, 2 de providers, 1 de autorización y 1 de configuración de seguridad. Los tests comprueban respuestas, datos serializados, paginación, errores y permisos. Las operaciones de escritura de los casos revisados comprueban el estado resultante cuando corresponde. La búsqueda de `verify*`, `never`, `ArgumentCaptor`, `InOrder` e `inOrder` en los tests Java de `services`, `persistence` y `webapp` ya no devuelve coincidencias. Queda pendiente automatizar esa comprobación.
 
 `mvn clean test` con Java 21 aprobó los 545 tests del reactor (246 de `persistence`, 197 de `services` y 102 de `webapp`).
+
+En `persistence`, se quitaron las lecturas con `EntityManager` que preparaban casos en las suites de pacientes, médicos y horarios. Los tests de horarios verifican directamente por SQL los límites guardados tras crear, editar, recortar o dividir un bloque. Los tests de médicos verifican en la base los datos de consultorio y la duración de consulta. Volvieron a pasar los 545 tests del reactor.
 
 ### P1 — Remodelar password reset como recursos REST explícitos
 
