@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.AuthenticatedActor;
 import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.MedicStats;
@@ -8,11 +9,16 @@ import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.webapp.api.dto.MedicDto;
 import ar.edu.itba.paw.webapp.api.dto.MedicSummaryDto;
 import ar.edu.itba.paw.webapp.api.dto.MedicStatsDto;
+import ar.edu.itba.paw.webapp.api.dto.UpdateMedicDto;
+import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import javax.ws.rs.core.Request;
 import javax.ws.rs.core.Response;
@@ -20,17 +26,23 @@ import javax.ws.rs.core.EntityTag;
 import javax.ws.rs.core.UriBuilder;
 import javax.ws.rs.core.UriInfo;
 import java.lang.reflect.Field;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static ar.edu.itba.paw.webapp.api.resource.ResourceResponses.actorIs;
+import static ar.edu.itba.paw.webapp.api.resource.ResourceResponses.readJson;
 import static ar.edu.itba.paw.webapp.api.resource.ResourceResponses.json;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 
 @RunWith(MockitoJUnitRunner.class)
 public class MedicResourceTest {
@@ -64,6 +76,8 @@ public class MedicResourceTest {
     public void getMedicReturnsIndividualResourceForMedicId() {
         final Medic medic = new Medic(MEDIC_ID);
         medic.setUpdatedAt(LocalDateTime.of(2026, 1, 1, 12, 0));
+        medic.setAppointmentPrice(new BigDecimal("18500.50"));
+        medic.replaceAcceptedCoverageNames(Set.of("OSDE", "Swiss Medical"));
         when(medicService.findById(MEDIC_ID)).thenReturn(Optional.of(medic));
         when(request.evaluatePreconditions(org.mockito.ArgumentMatchers.any(EntityTag.class))).thenReturn(null);
 
@@ -72,6 +86,40 @@ public class MedicResourceTest {
         assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
         assertTrue(response.getEntity() instanceof MedicDto);
         assertTrue(json(response.getEntity()).contains("\"id\":\"" + MEDIC_ID + "\""));
+        assertTrue(json(response.getEntity()).contains("\"appointmentPrice\":18500.50"));
+        assertTrue(json(response.getEntity()).contains("\"acceptedCoverageNames\":[\"OSDE\",\"Swiss Medical\"]"));
+    }
+
+    @Test
+    public void patchMapsOptionalConsultationFieldsAndReturnsUpdatedProfile() throws Exception {
+        UpdateMedicDto dto = readJson("""
+                {"appointmentPrice":18500.50,"acceptedCoverageNames":["OSDE"]}
+                """, UpdateMedicDto.class);
+        Medic updated = new Medic(MEDIC_ID);
+        updated.setAppointmentPrice(new BigDecimal("18500.50"));
+        updated.replaceAcceptedCoverageNames(Set.of("OSDE"));
+        when(medicService.update(argThat(command -> command != null && MEDIC_ID.equals(command.getMedicId())
+                        && new BigDecimal("18500.50").equals(command.getAppointmentPrice())
+                        && List.of("OSDE").equals(command.getAcceptedCoverageNames())),
+                actorIs(MEDIC_ID, AuthenticatedActor.Role.MEDIC))).thenReturn(updated);
+
+        PawUserDetails principal = new PawUserDetails(MEDIC_ID, "medic@example.com", "",
+                List.of(new SimpleGrantedAuthority("ROLE_MEDIC")));
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
+        try {
+            Response response = resource.updateMedic(MEDIC_ID.toString(), dto);
+            assertEquals(200, response.getStatus());
+            assertTrue(json(response.getEntity()).contains("\"acceptedCoverageNames\":[\"OSDE\"]"));
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    @Test
+    public void patchDistinguishesMissingCoveragesFromEmptyArray() throws Exception {
+        assertNull(readJson("{}", UpdateMedicDto.class).getAcceptedCoverageNames());
+        assertEquals(List.of(), readJson("{\"acceptedCoverageNames\":[]}", UpdateMedicDto.class).getAcceptedCoverageNames());
     }
 
     @Test

@@ -73,6 +73,7 @@ const medic = {
   country: "Argentina",
   appointmentDurationMinutes: 30,
   appointmentPrice: "100",
+  acceptedCoverageNames: ["OSDE", "Swiss Medical"],
   links: { self: "/api/medics/medic-id" },
 };
 
@@ -117,6 +118,8 @@ describe("doctor list to detail flow", () => {
     render(<MedicDetailPage medicId="medic-id" />);
 
     expect(await screen.findByText("Ada Lovelace")).toBeInTheDocument();
+    expect(screen.getByText("OSDE, Swiss Medical")).toBeInTheDocument();
+    expect(screen.getByText(/ARS/)).toBeInTheDocument();
     await waitFor(() => {
       expect(mocks.getMedic).toHaveBeenCalledWith("medic-id");
       expect(mocks.listAppointments).toHaveBeenCalledWith({

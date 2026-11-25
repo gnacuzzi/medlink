@@ -24,17 +24,22 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
 public class MedicServiceImpl implements MedicService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MedicServiceImpl.class);
+    private static final BigDecimal MAX_APPOINTMENT_PRICE = new BigDecimal("99999999.99");
     private final MedicDao medicDao;
     private final UserService userService;
     private final EmailService emailService;
@@ -64,6 +69,7 @@ public class MedicServiceImpl implements MedicService {
     public Optional<Medic> findById(final UUID id) {
         LOGGER.info("Finding medic by ID: {}", id);
         Optional<Medic> medicOpt = medicDao.findById(id);
+        medicOpt.ifPresent(Medic::getAcceptedCoverageNames);
         if (medicOpt.isPresent()) {
             LOGGER.info("Found medic with ID: {}, license: {}, specialty: {}", id, medicOpt.get().getLicenseNumber(), medicOpt.get().getSpecialty());
         } else {
@@ -401,6 +407,8 @@ public class MedicServiceImpl implements MedicService {
         final String email = requiredTrimmed(command.getEmail(), "Email");
         final String mobile = requiredTrimmed(command.getMobile(), "Mobile");
         final String licenseNumber = requiredTrimmed(command.getLicenseNumber(), "License number");
+        final BigDecimal price = validatedPrice(command.getAppointmentPrice());
+        final Set<String> coverageNames = normalizedCoverageNames(command.getAcceptedCoverageNames());
         validateMedicUniqueness(idNumber, email, mobile, licenseNumber, null, null);
 
         final User user = userService.create(
@@ -413,11 +421,12 @@ public class MedicServiceImpl implements MedicService {
         final Medic medic = medicDao.create(
                 user.getId(), licenseNumber, requiredTrimmed(command.getSpecialty(), "Specialty"));
         final LocalTime duration = durationOrDefault(command.getAppointmentDurationMinutes(), LocalTime.of(0, 30));
-        final Medic created = medicDao.updateOfficeData(
+        final Medic withOffice = medicDao.updateOfficeData(
                 medic.getId(), trimOrDefault(command.getName(), command.getFirstName().trim()),
                 requiredTrimmed(command.getAddress(), "Address"), requiredTrimmed(command.getCity(), "City"),
                 requiredTrimmed(command.getPostalCode(), "Postal code"),
                 requiredTrimmed(command.getCountry(), "Country"), duration);
+        final Medic created = saveConsultationDetails(withOffice, price, coverageNames);
         try {
             emailService.sendWelcomeMedicEmail(email, trimOrDefault(command.getLocale(), "es"));
         } catch (Exception e) {
@@ -451,11 +460,47 @@ public class MedicServiceImpl implements MedicService {
         final String postalCode = merge(command.getPostalCode(), existing.getPostalCode());
         final String country = merge(command.getCountry(), existing.getCountry());
         final LocalTime duration = durationOrDefault(command.getAppointmentDurationMinutes(), existing.getAppointmentDuration());
+        final BigDecimal price = validatedPrice(command.getAppointmentPrice());
+        final Set<String> coverageNames = normalizedCoverageNames(command.getAcceptedCoverageNames());
         validateMedicUniqueness(null, email, mobile, licenseNumber, user.getId(), existing.getId());
 
         userService.update(user.getId(), firstName, lastName, existing.getDateOfBirth(), email, mobile, locale);
         medicDao.update(existing.getId(), licenseNumber, specialty, address, city, postalCode, country);
-        return medicDao.updateOfficeData(existing.getId(), name, address, city, postalCode, country, duration);
+        final Medic withOffice = medicDao.updateOfficeData(existing.getId(), name, address, city, postalCode, country, duration);
+        return saveConsultationDetails(withOffice, price, coverageNames);
+    }
+
+    private Medic saveConsultationDetails(final Medic medic, final BigDecimal price, final Set<String> coverageNames) {
+        final Medic updated = price == null && coverageNames == null ? medic
+                : medicDao.updateConsultationDetails(medic.getId(), price, coverageNames);
+        // Load the collection while the transaction is open for the detail response.
+        updated.getAcceptedCoverageNames();
+        return updated;
+    }
+
+    private static BigDecimal validatedPrice(final BigDecimal price) {
+        if (price != null && (price.signum() < 0 || price.compareTo(MAX_APPOINTMENT_PRICE) > 0 || price.scale() > 2)) {
+            throw new InvalidParameterException("Appointment price must be nonnegative with up to eight integer digits and two decimals");
+        }
+        return price;
+    }
+
+    private static Set<String> normalizedCoverageNames(final List<String> coverageNames) {
+        if (coverageNames == null) {
+            return null;
+        }
+        if (coverageNames.size() > 20) {
+            throw new InvalidParameterException("At most 20 accepted coverages are allowed");
+        }
+        final Map<String, String> unique = new LinkedHashMap<>();
+        for (String name : coverageNames) {
+            if (name == null || name.isBlank() || name.length() > 100) {
+                throw new InvalidParameterException("Coverage names must have between 1 and 100 characters");
+            }
+            final String trimmed = name.strip();
+            unique.putIfAbsent(trimmed.toLowerCase(Locale.ROOT), trimmed);
+        }
+        return new LinkedHashSet<>(unique.values());
     }
 
     @Transactional(readOnly = true)

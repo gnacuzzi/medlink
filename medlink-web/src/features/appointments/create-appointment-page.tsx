@@ -19,6 +19,7 @@ import { listMedics } from "@/src/lib/api/medics";
 import { getCurrentMedic, getCurrentPatient } from "@/src/lib/api/resources";
 import { listSchedules } from "@/src/lib/api/schedules";
 import { getApiFieldErrors, getApiFormMessage } from "@/src/lib/api/validation";
+import { formatConsultationPrice } from "@/src/lib/consultation-details";
 import { pageFromSearchParams, pageSizeFromSearchParams, useUrlListState } from "@/src/lib/hooks/use-url-list-state";
 import type { AppointmentAvailabilityDay } from "@/src/types/appointment-availability";
 import type { Medic, MedicSummary } from "@/src/types/medic";
@@ -52,7 +53,8 @@ export function CreateAppointmentPage() {
   const { locale, t } = useI18n();
   const [currentMedic, setCurrentMedic] = useState<Medic | null>(null);
   const [currentPatient, setCurrentPatient] = useState<Patient | null>(null);
-  const [selectedMedic, setSelectedMedic] = useState<MedicSummary | null>(null);
+  const [selectedMedic, setSelectedMedic] = useState<MedicSummary | Medic | null>(null);
+  const [medicCoverage, setMedicCoverage] = useState<{ id: string; names: string[] | null } | null>(null);
   const [selectedPatient, setSelectedPatient] = useState<PatientSummary | null>(null);
   const [medics, setMedics] = useState<PaginatedCollection<MedicSummary> | null>(null);
   const [patients, setPatients] = useState<PaginatedCollection<PatientSummary> | null>(null);
@@ -77,6 +79,23 @@ export function CreateAppointmentPage() {
   const selectionPageSize = pageSizeFromSearchParams(searchParams);
   const isPatient = currentUser?.role === "PATIENT";
   const isMedic = currentUser?.role === "MEDIC";
+
+  useEffect(() => {
+    if (!isPatient || !selectedMedic || "email" in selectedMedic) {
+      return;
+    }
+    let cancelled = false;
+    const { id, links } = selectedMedic;
+    void getMedic(links.self).then(
+      (medic) => {
+        if (!cancelled) setMedicCoverage({ id, names: medic.acceptedCoverageNames ?? [] });
+      },
+      () => {
+        if (!cancelled) setMedicCoverage({ id, names: null });
+      },
+    );
+    return () => { cancelled = true; };
+  }, [isPatient, selectedMedic]);
 
   useEffect(() => {
     if (!currentUser?.links.resource) {
@@ -393,6 +412,9 @@ export function CreateAppointmentPage() {
   }
 
   const readyToSchedule = Boolean(selectedMedic && selectedPatient);
+  const coverages = selectedMedic && "email" in selectedMedic
+    ? selectedMedic.acceptedCoverageNames ?? []
+    : medicCoverage?.id === selectedMedic?.id ? medicCoverage?.names : undefined;
   const selectedDay = availability.find((day) => day.date === selectedDate) ?? null;
   const availableSlots = selectedDay?.slots.filter((slot) => slot.available) ?? [];
   const linkedModeLabel = isPatient ? t("appointmentForm.myMedics") : t("appointmentForm.myPatients");
@@ -587,6 +609,20 @@ export function CreateAppointmentPage() {
                 label={t("appointmentForm.patient")}
                 value={selectedPatient ? `${selectedPatient.firstName} ${selectedPatient.lastName}` : "-"}
               />
+              {isPatient && (
+                <>
+                  <InfoBlock
+                    label={t("consultation.price")}
+                    value={formatConsultationPrice(selectedMedic?.appointmentPrice, locale) ?? t("consultation.priceMissing")}
+                  />
+                  <InfoBlock
+                    label={t("consultation.coverages")}
+                    value={coverages === undefined ? t("consultation.coveragesLoading")
+                      : coverages === null ? t("consultation.coveragesUnavailable")
+                      : coverages.join(", ") || t("consultation.coveragesMissing")}
+                  />
+                </>
+              )}
             </div>
           </SectionCard>
 

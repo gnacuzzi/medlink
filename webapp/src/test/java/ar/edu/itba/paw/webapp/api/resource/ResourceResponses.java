@@ -6,6 +6,8 @@ import org.eclipse.persistence.jaxb.JAXBContextProperties;
 
 import javax.ws.rs.core.MediaType;
 import javax.xml.bind.JAXBException;
+import javax.xml.transform.stream.StreamSource;
+import java.io.StringReader;
 import java.io.StringWriter;
 import java.util.Map;
 import java.util.UUID;
@@ -32,5 +34,12 @@ final class ResourceResponses {
         } catch (JAXBException exception) {
             throw new AssertionError("Could not serialize response entity", exception);
         }
+    }
+
+    static <T> T readJson(String json, Class<T> type) throws JAXBException {
+        return JAXBContextFactory.createContext(new Class<?>[]{type}, Map.of(
+                JAXBContextProperties.MEDIA_TYPE, MediaType.APPLICATION_JSON,
+                JAXBContextProperties.JSON_INCLUDE_ROOT, false))
+                .createUnmarshaller().unmarshal(new StreamSource(new StringReader(json)), type).getValue();
     }
 }

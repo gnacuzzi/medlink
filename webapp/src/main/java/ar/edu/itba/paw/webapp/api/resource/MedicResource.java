@@ -154,13 +154,14 @@ public class MedicResource {
         return new CreateMedicCommand(dto.getIdNumber(), dto.getFirstName(), dto.getLastName(), dto.getDateOfBirth(),
                 dto.getEmail(), dto.getMobile(), dto.getLicenseNumber(), dto.getSpecialty(), dto.getPassword(),
                 dto.getName(), dto.getAddress(), dto.getCity(), dto.getPostalCode(), dto.getCountry(), "es",
-                dto.getAppointmentDurationMinutes());
+                dto.getAppointmentDurationMinutes(), dto.getAppointmentPrice(), dto.getAcceptedCoverageNames());
     }
 
     private UpdateMedicCommand toUpdateCommand(final UUID medicId, final UpdateMedicDto dto) {
         return new UpdateMedicCommand(medicId, dto.getFirstName(), dto.getLastName(), dto.getEmail(), dto.getMobile(),
                 dto.getLocale(), dto.getSpecialty(), dto.getLicenseNumber(), dto.getName(), dto.getAddress(),
-                dto.getCity(), dto.getPostalCode(), dto.getCountry(), dto.getAppointmentDurationMinutes());
+                dto.getCity(), dto.getPostalCode(), dto.getCountry(), dto.getAppointmentDurationMinutes(),
+                dto.getAppointmentPrice(), dto.getAcceptedCoverageNames());
     }
 
     private MedicFilter buildFilter(final String patientId,

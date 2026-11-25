@@ -14,6 +14,7 @@ import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.persistence.Query;
 import javax.persistence.TypedQuery;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.*;
@@ -197,6 +198,22 @@ public class MedicJpaDao implements MedicDao {
             return em.merge(medic);
         }
         return null;
+    }
+
+    @Override
+    public Medic updateConsultationDetails(UUID medicId, BigDecimal appointmentPrice, Set<String> acceptedCoverageNames) {
+        final Medic medic = em.find(Medic.class, medicId);
+        if (medic == null) {
+            return null;
+        }
+        if (appointmentPrice != null) {
+            medic.setAppointmentPrice(appointmentPrice);
+        }
+        if (acceptedCoverageNames != null) {
+            medic.replaceAcceptedCoverageNames(acceptedCoverageNames);
+        }
+        medic.setUpdatedAt(LocalDateTime.now());
+        return medic;
     }
 
     @Override

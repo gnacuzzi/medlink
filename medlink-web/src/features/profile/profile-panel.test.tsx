@@ -77,3 +77,28 @@ describe("ProfilePanel appointment duration", () => {
     });
   });
 });
+
+describe("ProfilePanel consultation details", () => {
+  it("edita el importe y permite quitar todas las obras sociales", async () => {
+    mocks.getCurrentMedic.mockResolvedValue({ ...medic, appointmentPrice: 1234.50, acceptedCoverageNames: ["OSDE"] });
+    render(<I18nProvider><ProfilePanel /></I18nProvider>);
+
+    const price = await screen.findByRole("textbox", { name: /Precio de consulta en ARS/ });
+    const coverages = screen.getByRole("textbox", { name: /Obras sociales aceptadas/ });
+    expect(price).toHaveValue("1234.5");
+    expect(coverages).toHaveValue("OSDE");
+
+    await userEvent.clear(price);
+    await userEvent.type(price, "18000,25");
+    await userEvent.clear(coverages);
+    await userEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+    expect(await screen.findByText("Perfil actualizado correctamente.")).toBeInTheDocument();
+    expect(price).toHaveValue("18000.25");
+    expect(coverages).toHaveValue("");
+    expect(mocks.updateCurrentMedic).toHaveBeenCalledWith(
+      "/api/medics/medic-id",
+      expect.objectContaining({ appointmentPrice: 18000.25, acceptedCoverageNames: [] }),
+    );
+  });
+});

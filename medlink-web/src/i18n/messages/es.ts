@@ -1,6 +1,19 @@
 import type { Messages } from "@/src/i18n/types";
 
 export const esMessages: Messages = {
+  consultation: {
+    price: "Precio de consulta",
+    priceInput: "Precio de consulta en ARS (opcional)",
+    coverages: "Obras sociales aceptadas",
+    coveragesInput: "Obras sociales aceptadas (opcional)",
+    coveragesHint: "Ingresá un nombre por línea, hasta 20.",
+    priceMissing: "Precio no informado",
+    coveragesMissing: "Obras sociales no informadas",
+    coveragesLoading: "Cargando obras sociales…",
+    coveragesUnavailable: "No se pudieron cargar las obras sociales",
+    invalidPrice: "Ingresá un importe no negativo, con hasta 8 dígitos enteros y 2 decimales.",
+    invalidCoverages: "Ingresá hasta 20 obras sociales de hasta 100 caracteres cada una.",
+  },
   home: {
     redirecting: "Redirigiendo...",
     redirectingDescription: "Estamos decidiendo si corresponde ir al login o al dashboard autenticado.",

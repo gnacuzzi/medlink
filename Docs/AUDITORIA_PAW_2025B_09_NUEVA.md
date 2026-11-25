@@ -289,14 +289,21 @@ Criterio de cierre final: todas las comprobaciones de entrega están marcadas co
 
 #### Permitir cargar precio de consulta y obras sociales
 
-- [ ] Verificar que el médico pueda establecer y editar el precio de la consulta desde su perfil.
-- [ ] Mostrar el precio donde sea relevante antes de solicitar un turno.
-- [ ] Modelar las obras sociales aceptadas por el médico.
-- [ ] Permitir agregar y quitar obras sociales desde la edición del perfil.
-- [ ] Mostrar y, si corresponde, filtrar médicos por obra social.
-- [ ] Persistir ambos datos y exponerlos mediante DTOs y recursos REST apropiados.
-- [ ] No resolver las obras sociales como un string ambiguo si el dominio necesita una colección o entidad propia.
-- [ ] Agregar validaciones y tests de API/frontend.
+- [x] Verificar que el médico pueda establecer y editar el precio de la consulta desde su perfil.
+- [x] Mostrar el precio donde sea relevante antes de solicitar un turno.
+- [x] Modelar las obras sociales aceptadas por el médico.
+- [x] Permitir agregar y quitar obras sociales desde la edición del perfil.
+- [x] Mostrar las obras sociales en el detalle del médico y antes de solicitar un turno.
+- [ ] Evaluar filtro por obra social si se incorpora un catálogo o un criterio común para los nombres.
+- [x] Persistir ambos datos y exponerlos mediante DTOs y recursos REST apropiados.
+- [x] Guardar las obras sociales como una colección de nombres por médico en una tabla asociada.
+- [x] Agregar validaciones y tests de API/frontend.
+
+Ambos campos son opcionales en el alta y la edición. Los campos omitidos en `PATCH` conservan su valor actual. Un importe de `0` representa precio no informado y una lista vacía representa obras sociales no informadas. Se muestran antes de solicitar el turno como información del profesional.
+
+La migración aditiva para PostgreSQL está en `persistence/src/main/resources/db/appointment_price_migration.sql`. Ejecutarla antes de desplegar sobre una base existente. Se probó dos veces sobre una base temporal y se comprobó que conserva tanto un precio de `0` como uno informado y una obra social ya guardada.
+
+`mvn clean package` aprobó 550 tests Java y 74 del frontend. Hay pruebas del esquema y las escrituras con SQL, de las reglas del servicio, del mapeo del `PATCH` y de la visualización en perfil y reserva.
 
 #### Preservar el flujo médico-paciente completo
 

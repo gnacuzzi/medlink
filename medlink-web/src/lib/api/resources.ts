@@ -1,4 +1,5 @@
 import { apiFetch } from "@/src/lib/api/http";
+import type { ConsultationPayload } from "@/src/lib/consultation-details";
 import type { Medic } from "@/src/types/medic";
 import type { Patient } from "@/src/types/patient";
 
@@ -12,7 +13,7 @@ export type UpdatePatientPayload = {
   affiliateNumber: string;
 };
 
-export type UpdateMedicPayload = {
+export type UpdateMedicPayload = ConsultationPayload & {
   firstName: string;
   lastName: string;
   email: string;

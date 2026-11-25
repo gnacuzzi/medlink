@@ -1,10 +1,15 @@
 package ar.edu.itba.paw.webapp.api.dto;
 
 import javax.validation.constraints.Email;
+import javax.validation.constraints.DecimalMin;
+import javax.validation.constraints.Digits;
+import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Max;
 import javax.validation.constraints.Min;
 import javax.validation.constraints.Pattern;
 import javax.validation.constraints.Size;
+import java.math.BigDecimal;
+import java.util.List;
 
 public class UpdateMedicDto {
 
@@ -37,6 +42,29 @@ public class UpdateMedicDto {
     @Min(value = 1, message = "Appointment duration must be at least 1 minute")
     @Max(value = 1439, message = "Appointment duration must be less than a day")
     private Integer appointmentDurationMinutes;
+
+    @DecimalMin("0")
+    @Digits(integer = 8, fraction = 2)
+    private BigDecimal appointmentPrice;
+
+    @Size(max = 20)
+    private List<@NotBlank @Size(max = 100) String> acceptedCoverageNames;
+
+    public BigDecimal getAppointmentPrice() {
+        return appointmentPrice;
+    }
+
+    public void setAppointmentPrice(final BigDecimal appointmentPrice) {
+        this.appointmentPrice = appointmentPrice;
+    }
+
+    public List<String> getAcceptedCoverageNames() {
+        return acceptedCoverageNames;
+    }
+
+    public void setAcceptedCoverageNames(final List<String> acceptedCoverageNames) {
+        this.acceptedCoverageNames = acceptedCoverageNames;
+    }
 
     public String getFirstName() {
         return firstName;

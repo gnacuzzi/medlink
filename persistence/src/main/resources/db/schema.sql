@@ -51,6 +51,13 @@ CREATE TABLE IF NOT EXISTS medics (
     foreign key (user_id) references users(id) on delete restrict
 );
 
+CREATE TABLE IF NOT EXISTS medic_accepted_coverages (
+    medic_id                  uuid not null,
+    coverage_name             varchar(100) not null,
+    primary key (medic_id, coverage_name),
+    foreign key (medic_id) references medics(id) on delete cascade
+);
+
 CREATE TABLE IF NOT EXISTS appointments (
     id                        UUID default uuid_generate_v4(),
     medic_id                  UUID not null,

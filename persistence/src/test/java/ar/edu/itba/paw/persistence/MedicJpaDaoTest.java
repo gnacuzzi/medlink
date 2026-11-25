@@ -19,12 +19,14 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
+import java.math.BigDecimal;
 import java.sql.PreparedStatement;
 import java.sql.Timestamp;
 import java.sql.Time;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.Assert.assertNotNull;
@@ -288,6 +290,27 @@ public class MedicJpaDaoTest {
                 NEW_OFFICE_POSTAL_CODE, NEW_OFFICE_COUNTRY, Time.valueOf(newAppointmentDuration));
     }
 
+
+    @Rollback
+    @Test
+    public void consultationDetailsAreStoredAndCanBeClearedIndependently() {
+        UUID medicId = getMedicId1();
+        BigDecimal price = new BigDecimal("18500.50");
+        jdbcTemplate.update("INSERT INTO medic_accepted_coverages (medic_id, coverage_name) VALUES (?, ?)",
+                medicId.toString(), "Old coverage");
+
+        medicDao.updateConsultationDetails(medicId, price, Set.of("OSDE", "Swiss Medical"));
+        em.flush();
+        TestUtils.assertRowCount(jdbcTemplate, 1, "medics", "id = ? AND appointment_price = ?", medicId, price);
+        assertEquals(Set.of("OSDE", "Swiss Medical"), Set.copyOf(jdbcTemplate.queryForList(
+                "SELECT coverage_name FROM medic_accepted_coverages WHERE medic_id = ?",
+                String.class, medicId.toString())));
+
+        medicDao.updateConsultationDetails(medicId, null, Set.of());
+        em.flush();
+        TestUtils.assertRowCount(jdbcTemplate, 0, "medic_accepted_coverages", "medic_id = ?", medicId);
+        TestUtils.assertRowCount(jdbcTemplate, 1, "medics", "id = ? AND appointment_price = ?", medicId, price);
+    }
 
     @Rollback
     @Test
