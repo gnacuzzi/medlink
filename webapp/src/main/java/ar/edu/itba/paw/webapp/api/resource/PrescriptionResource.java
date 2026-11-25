@@ -83,7 +83,7 @@ public class PrescriptionResource {
         if (!prescriptionOpt.isPresent()) {
             return ApiProblemResponses.response(404, "Prescription not found.", uriInfo);
         }
-        final EntityTag eTag = ApiCacheSupport.eTagOf(prescriptionOpt.get().getId(), prescriptionOpt.get().getUpdatedAt());
+        final EntityTag eTag = ApiCacheSupport.eTagOfLinkedDetail(prescriptionOpt.get().getId(), prescriptionOpt.get().getUpdatedAt());
         final Response.ResponseBuilder notModified = ApiCacheSupport.preconditions(request, eTag);
         if (notModified != null) {
             return notModified.build();

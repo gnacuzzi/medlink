@@ -90,7 +90,7 @@ public class RequestPrescriptionResource {
             return ApiProblemResponses.response(404, "Prescription request not found.", uriInfo);
         }
         final RequestPrescription value = requestOpt.get();
-        final EntityTag eTag = ApiCacheSupport.eTagOf(value.getId(), value.getUpdatedAt());
+        final EntityTag eTag = ApiCacheSupport.eTagOfLinkedDetail(value.getId(), value.getUpdatedAt());
         final Response.ResponseBuilder notModified = ApiCacheSupport.preconditions(request, eTag);
         if (notModified != null) {
             return notModified.build();
@@ -132,10 +132,10 @@ public class RequestPrescriptionResource {
                         requestDto.getDoctorNotes(),
                         ApiParameters.uuidList(requestDto.getFileIds(), "Invalid file id")),
                 ApiSecurityContext.actor(),
-                ApiCacheSupport.requireIfMatch(ifMatch, updatedAt -> ApiCacheSupport.eTagOf(requestId, updatedAt)));
+                ApiCacheSupport.requireIfMatch(ifMatch, updatedAt -> ApiCacheSupport.eTagOfLinkedDetail(requestId, updatedAt)));
 
         return Response.ok(RequestPrescriptionDto.fromRequest(updated, uriInfo))
-                .tag(ApiCacheSupport.eTagOf(updated.getId(), updated.getUpdatedAt()))
+                .tag(ApiCacheSupport.eTagOfLinkedDetail(updated.getId(), updated.getUpdatedAt()))
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .build();
     }

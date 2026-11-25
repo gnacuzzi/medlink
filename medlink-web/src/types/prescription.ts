@@ -9,9 +9,6 @@ export interface PrescriptionLinks {
 
 export interface Prescription {
   id: string;
-  appointmentId: string | null;
-  patientId: string | null;
-  medicId: string | null;
   frequency: string;
   description: string;
   bought: boolean;

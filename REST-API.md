@@ -657,6 +657,8 @@ Filtros:
 
 ### Obtener appointment – `GET /appointments/{appointmentId}`
 
+El detalle y las respuestas de listado incluyen el `id` del turno y `links.medic` y `links.patient` para navegar a sus participantes.
+
 - 200 OK: appointment.
 - 304 Not Modified: appointment no modificado si el request incluye una precondición de cache válida.
 - 403 Forbidden: sin permisos para verlo.
@@ -753,6 +755,8 @@ Filtros:
 
 ### Obtener exam – `GET /exams/{examId}`
 
+Las relaciones del estudio se publican en `links.appointment`, `links.patient` y `links.medic`, cuando corresponden.
+
 - 200 OK: examen.
 - 304 Not Modified: examen no modificado si el request incluye una precondición de cache válida.
 - 403 Forbidden: sin permisos para verlo.
@@ -768,7 +772,6 @@ Authorization: Bearer {token}
 
 ```json
 {
-  "patientId": "b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
   "medicId": "a2b3c4d5-1111-2222-3333-444455556666",
   "appointmentId": "4a8f1c10-3b44-4b36-a5e4-5e5a8c540001",
   "type": "LAB",
@@ -778,6 +781,8 @@ Authorization: Bearer {token}
 ```
 
 `orderFileIds` referencia archivos previamente creados en `/files`.
+
+Con `appointmentId`, el servidor obtiene el paciente del turno. Para un estudio sin turno se envía `patientId`.
 
 - 201 Created con `Location` y cuerpo del examen.
 - 400 Bad Request: body mal formado.
@@ -871,6 +876,8 @@ Filtros:
 
 ### Crear prescription – `POST /prescriptions`
 
+El servidor obtiene el paciente del turno cuando se envía `appointmentId`. Para una receta sin turno se envía `patientId`. Las respuestas publican las relaciones en `links.appointment`, `links.patient` y `links.medic`.
+
 ```http
 POST /prescriptions HTTP/1.1
 Content-Type: application/json
@@ -879,7 +886,6 @@ Authorization: Bearer {token}
 
 ```json
 {
-  "patientId": "b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
   "medicId": "a2b3c4d5-1111-2222-3333-444455556666",
   "appointmentId": "4a8f1c10-3b44-4b36-a5e4-5e5a8c540001",
   "description": "Ibuprofeno 600mg cada 8h por 5 días",

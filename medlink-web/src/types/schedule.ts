@@ -5,7 +5,6 @@ export interface ScheduleLinks {
 
 export interface Schedule {
   id: string;
-  medicId: string | null;
   weekday: string | null;
   startTime: string | null;
   endTime: string | null;

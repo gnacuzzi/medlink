@@ -48,6 +48,11 @@ public final class ApiCacheSupport {
         return new EntityTag(sha256Hex(content == null ? new byte[0] : content));
     }
 
+    public static EntityTag eTagOfLinkedDetail(final UUID id, final LocalDateTime updatedAt) {
+        // Clients may still cache the representation that included relationship IDs.
+        return eTagOf(id, updatedAt, "relationship-links");
+    }
+
     public static Predicate<LocalDateTime> requireIfMatch(final String ifMatch,
                                                          final Function<LocalDateTime, EntityTag> currentTag) {
         if (ifMatch == null || ifMatch.isBlank()) {
