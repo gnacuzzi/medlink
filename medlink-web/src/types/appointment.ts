@@ -15,9 +15,7 @@ export interface Appointment {
   status: string | null;
   createdAt: string | null;
   updatedAt: string | null;
-  medicId: string | null;
   medicName: string | null;
-  patientId: string | null;
   patientName: string | null;
   links: AppointmentLinks;
 }

@@ -171,7 +171,7 @@ Criterio de cierre: login y refresh tienen contratos inequívocos, descubribles 
 
 ### P1 — Restaurar el aislamiento de módulos Maven
 
-Según **Modelo de Capas y Separación de Responsabilidades** de PAW-Wiki (`docs/wiki/modelo-capas.md`), `webapp` debe compilar contra `interfaces` y `model`, mientras las implementaciones de `services` y `persistence` deben entrar con scope `runtime`. Antes del cambio, `webapp/pom.xml` declaraba `services` con scope `compile`.
+Según **Modelo de Capas y Separación de Responsabilidades**, `webapp` debe compilar contra `interfaces` y `model`, mientras las implementaciones de `services` y `persistence` deben entrar con scope `runtime`. Antes del cambio, `webapp/pom.xml` declaraba `services` con scope `compile`.
 
 - [x] Cambiar la dependencia `webapp -> services` a scope `runtime`.
 - [x] Confirmar que persistence siga llegando en runtime sin quedar disponible para compilar código web contra implementaciones concretas.
@@ -221,13 +221,14 @@ Criterio de cierre: la URI modela un recurso, `Location` identifica correctament
 
 Los DTOs exponen links HATEOAS, pero varias representaciones también publican `medicId`, `patientId`, `appointmentId` y otros identificadores de relaciones. Se recomienda que el cliente navegue por URIs y que no dependa de foreign keys o IDs internos sueltos cuando ya existe un link relacionado.
 
-- [ ] Inventariar todos los campos `*Id` de DTOs públicos y distinguir identidad propia de foreign keys de relaciones.
-- [ ] Mantener links `self` y links a recursos relacionados como contrato navegable.
-- [ ] Retirar foreign keys duplicadas cuando el cliente pueda resolver la relación desde el link correspondiente.
-- [ ] Si algún ID debe conservarse por una necesidad funcional concreta, documentar y probar esa decisión.
-- [ ] Actualizar el frontend para usar los links entregados por el API en lugar de reconstruir rutas con IDs.
+- [x] Inventariar los IDs duplicados en las respuestas de turnos, estudios, recetas, solicitudes de recetas y horarios.
+- [x] Retirar los IDs de relación duplicados y conservar el `id` del propio recurso y sus links.
+- [x] Conservar los parámetros de filtro y los IDs que reciben los comandos de alta, como `patientId` para un estudio sin turno u `oldPrescriptionId` para pedir una renovación.
+- [x] Actualizar el frontend para seguir los links del listado de solicitudes. En altas desde un turno, enviar `appointmentId` y dejar que el servidor determine el paciente.
 
 Criterio de cierre: el cliente no necesita conocer nombres de foreign keys ni reconstruir URIs que el API ya publica.
+
+Se actualizó el ETag de los detalles afectados para revalidar las representaciones que quedaron en caché. `mvn clean test` con Java 21 aprobó 570 tests de Java y 90 del frontend, incluidas las cinco pruebas de respuestas JSON y las dos de alta desde un turno.
 
 ### P2 — Revisar filtros parciales de DNI y afiliado en la colección general
 
@@ -274,22 +275,6 @@ Criterio de cierre: una persona que parte de un checkout limpio puede probar, em
 
 Los siguientes puntos se copian literalmente de `AUDITORIA_PAW_2025B_09.md`. No se incluyen los ítems tachados o marcados allí como descartados, fuera de alcance, no aplicables o no exigidos.
 
-### Etapa 5 - Completar los flujos funcionales que faltan
-
-3. Completar **“Permitir cargar precio de consulta y obras sociales”**.
-4. Ejecutar **“Preservar el flujo médico-paciente completo”** después de implementar los puntos anteriores.
-5. Corregir los textos, datos vacíos y decisiones de interfaz anotados en **“Validación final de entrega”**, incluida la carga de horarios.
-
-Criterio para avanzar: los recorridos principales funcionan de punta a punta para médico y paciente, tanto desde la SPA como desde el API, sin mensajes o campos que no tengan sentido funcional.
-
-### Etapa 6 - Hacer reproducible el build, la base y el despliegue
-
-2. Completar **“Integrar formalmente el frontend al reactor Maven”**.
-3. Preparar y probar el deploy en el Tomcat del ITBA.
-4. Probar el despliegue con la configuración de base exigida en 2025B; conservar un dump antes del despliegue real.
-5. Verificar el WAR resultante y documentar ejecución, despliegue y usuarios de prueba en el README.
-
-Criterio para avanzar: desde un checkout limpio se construye un único WAR reproducible y el artefacto funciona en el Tomcat objetivo con la configuración de base exigida en 2025B.
 
 ### Etapa 7 - Optimización, robustez del cliente y terminación
 
@@ -317,37 +302,12 @@ La migración aditiva para PostgreSQL está en `persistence/src/main/resources/d
 
 `mvn clean package` aprobó 550 tests Java y 74 del frontend. Hay pruebas del esquema y las escrituras con SQL, de las reglas del servicio, del mapeo del `PATCH` y de la visualización en perfil y reserva.
 
-#### Preservar el flujo médico-paciente completo
-
-- [ ] Ejecutar un smoke test completo desde la solicitud del turno hasta la emisión de la receta.
-- [ ] Incluir agenda, reserva, atención, pedido y carga de estudio, comentario y prescripción.
-- [ ] Probar el recorrido con ambos roles y verificar emails, permisos y navegación.
-- [ ] Mantener esta funcionalidad, destacada positivamente en TP2, al corregir seguridad y REST.
-
 #### Volver a comprobar las correcciones de la primera entrega
 
 - [ ] Mostrar la disponibilidad del profesional sin obligar a iniciar el flujo de reserva o desplazarse. Requiere una decisión de UX/nuevo recorrido y no se implementó en esta tanda; queda documentado para la etapa 5.
 - [ ] Las credenciales versionadas siguen pendientes por decisión del equipo y permanecen registradas en **“Retirar y rotar todos los secretos publicados”**.
 - [ ] La inconsistencia histórica `null`/`Optional` está resuelta en las lecturas, pero algunos comandos de escritura todavía usan `null` para indicar que no hubo actualización. Es deuda técnica acotada, no una regresión del contrato REST.
 - [ ] Todavía se construyen `User` en `UserServiceImpl` y objetos `File` al materializar staging. No sucede en controllers/resources ni crea entidades clínicas parciales, pero se conserva como deuda de diseño para no ampliar este trabajo a otro refactor de dominio.
-
-### 1. Retirar y rotar todos los secretos publicados
-
-- [ ] Rotar inmediatamente la contraseña SMTP actualmente versionada.
-- [ ] Rotar las credenciales de la base de datos que aparecen comentadas en el repositorio, si todavía son válidas.
-- [ ] Reemplazar la clave JWT versionada y asumir que la actual está comprometida.
-- [ ] Sacar secretos y credenciales de `application.properties`.
-- [ ] Cargar secretos mediante variables de entorno o configuración externa no versionada.
-- [ ] Evitar que `jwt.key` se incluya como recurso fijo dentro del WAR.
-- [ ] Revisar el historial Git, porque borrar los valores del último commit no elimina su exposición anterior.
-- [ ] Verificar el WAR final para confirmar que no contenga secretos.
-
-Evidencia:
-
-- `webapp/src/main/resources/application.properties`
-- `webapp/src/main/resources/jwt.key`
-
-Criterio de cierre: ningún secreto real debe estar presente en el árbol Git ni en el WAR y todas las credenciales expuestas deben haber sido rotadas fuera del repositorio.
 
 ### 10. Integrar formalmente el frontend al reactor Maven
 

@@ -92,7 +92,7 @@ public class AppointmentResource {
         if (!appointmentOpt.isPresent()) {
             return ApiProblemResponses.response(404, "Appointment not found.", uriInfo);
         }
-        final EntityTag eTag = ApiCacheSupport.eTagOf(appointmentOpt.get().getId(), appointmentOpt.get().getUpdatedAt());
+        final EntityTag eTag = ApiCacheSupport.eTagOfLinkedDetail(appointmentOpt.get().getId(), appointmentOpt.get().getUpdatedAt());
         final Response.ResponseBuilder notModified = ApiCacheSupport.preconditions(request, eTag);
         if (notModified != null) {
             return notModified.build();
@@ -142,7 +142,7 @@ public class AppointmentResource {
                         CancelAppointmentCommand.Transition.class,
                         "Only the CANCELLED status transition is supported")),
                 ApiSecurityContext.actor(),
-                ApiCacheSupport.requireIfMatch(ifMatch, updatedAt -> ApiCacheSupport.eTagOf(appointmentId, updatedAt))
+                ApiCacheSupport.requireIfMatch(ifMatch, updatedAt -> ApiCacheSupport.eTagOfLinkedDetail(appointmentId, updatedAt))
         );
         return Response.noContent().build();
     }

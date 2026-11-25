@@ -9,10 +9,6 @@ export interface RequestPrescriptionLinks {
 export interface RequestPrescription {
   id: string;
   etag?: string | null;
-  oldPrescriptionId: string | null;
-  newPrescriptionId: string | null;
-  medicId: string | null;
-  patientId: string | null;
   patientReason: string;
   doctorNotes: string | null;
   status: "PENDING" | "APPROVED" | "REJECTED" | string;

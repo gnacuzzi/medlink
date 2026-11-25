@@ -75,7 +75,7 @@ export function CreateExamPage() {
       try {
         const nextMedic = await getCurrentMedic(resourceHref);
         const [nextPatients, nextAppointment] = await Promise.all([
-          listMedicPatients(nextMedic.id),
+          appointmentId ? Promise.resolve([]) : listMedicPatients(nextMedic.id),
           appointmentId ? getAppointment(appointmentId) : Promise.resolve(null),
         ]);
 
@@ -84,10 +84,6 @@ export function CreateExamPage() {
         setMedic(nextMedic);
         setPatients(nextPatients);
         setAppointment(nextAppointment);
-        setForm((current) => ({
-          ...current,
-          patientId: nextAppointment?.patientId ?? current.patientId,
-        }));
         setErrorMessage(null);
       } catch {
         if (!cancelled) {
@@ -150,7 +146,7 @@ export function CreateExamPage() {
         appointmentId: appointmentId || undefined,
         description: form.description.trim(),
         medicId: medic.id,
-        patientId: form.patientId || undefined,
+        patientId: appointmentId ? undefined : form.patientId || undefined,
         type: form.type.trim(),
         orderFileIds: uploadedFiles.map((file) => file.id),
       });
@@ -205,21 +201,22 @@ export function CreateExamPage() {
 
       <SectionCard title={t("examForm.details")}>
         <div className="grid gap-4 md:grid-cols-2">
-          <SelectField
-            disabled={Boolean(appointment)}
-            error={fieldErrors.patientId}
-            label={t("examForm.patient")}
-            name="patientId"
-            onChange={(value) => setField("patientId", value)}
-            value={form.patientId}
-          >
-            <option value="">{t("examForm.patientPlaceholder")}</option>
-            {patients.map((patient) => (
-              <option key={patient.id} value={patient.id}>
-                {patient.firstName} {patient.lastName}
-              </option>
-            ))}
-          </SelectField>
+          {appointment ? null : (
+            <SelectField
+              error={fieldErrors.patientId}
+              label={t("examForm.patient")}
+              name="patientId"
+              onChange={(value) => setField("patientId", value)}
+              value={form.patientId}
+            >
+              <option value="">{t("examForm.patientPlaceholder")}</option>
+              {patients.map((patient) => (
+                <option key={patient.id} value={patient.id}>
+                  {patient.firstName} {patient.lastName}
+                </option>
+              ))}
+            </SelectField>
+          )}
           <InputField
             error={fieldErrors.type}
             label={t("examForm.type")}

@@ -13,7 +13,6 @@ import java.net.URI;
 public class ScheduleDto {
 
     private String id;
-    private String medicId;
     private String weekday;
     private String startTime;
     private String endTime;
@@ -27,7 +26,6 @@ public class ScheduleDto {
     public static ScheduleDto fromSchedule(final Schedule schedule, final UriInfo uriInfo) {
         final ScheduleDto dto = new ScheduleDto();
         dto.id = schedule.getId().toString();
-        dto.medicId = schedule.getMedicId() == null ? null : schedule.getMedicId().toString();
         dto.weekday = schedule.getWeekday() == null ? null : schedule.getWeekday().name();
         dto.startTime = schedule.getStartTime() == null ? null : schedule.getStartTime().toString();
         dto.endTime = schedule.getEndTime() == null ? null : schedule.getEndTime().toString();
@@ -36,8 +34,9 @@ public class ScheduleDto {
 
         final Links links = new Links();
         links.self = uriInfo.getBaseUriBuilder().path("schedules").path(dto.id).build();
-        if (dto.medicId != null) {
-            links.medic = uriInfo.getBaseUriBuilder().path("medics").path(dto.medicId).build();
+        if (schedule.getMedicId() != null) {
+            links.medic = uriInfo.getBaseUriBuilder().path("medics")
+                    .path(schedule.getMedicId().toString()).build();
         }
         dto.links = links;
 

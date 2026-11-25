@@ -67,8 +67,8 @@ export function PrescriptionRequestsPage() {
           status: viewMode === "PENDING" ? "PENDING" : "COMPLETED",
         });
 
-        const patientHrefs = result.items.map((item) => item.links.patient ?? item.patientId).filter(Boolean) as string[];
-        const medicHrefs = result.items.map((item) => item.links.medic ?? item.medicId).filter(Boolean) as string[];
+        const patientHrefs = result.items.map((item) => item.links.patient).filter((href) => href != null);
+        const medicHrefs = result.items.map((item) => item.links.medic).filter((href) => href != null);
 
         const [patients, medics] = await Promise.all([
           fetchManyByHref(patientHrefs, getPatient),
@@ -153,8 +153,8 @@ export function PrescriptionRequestsPage() {
       <div className="grid gap-4">
         {requests.items.map((request) => {
           const otherParty = isPatient
-            ? relatedMedics.get(request.links.medic ?? request.medicId ?? "")
-            : relatedPatients.get(request.links.patient ?? request.patientId ?? "");
+            ? relatedMedics.get(request.links.medic ?? "")
+            : relatedPatients.get(request.links.patient ?? "");
 
           return (
             <RequestCard

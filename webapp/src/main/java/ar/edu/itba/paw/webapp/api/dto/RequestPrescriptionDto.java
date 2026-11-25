@@ -13,10 +13,6 @@ import java.net.URI;
 public class RequestPrescriptionDto {
 
     private String id;
-    private String oldPrescriptionId;
-    private String newPrescriptionId;
-    private String medicId;
-    private String patientId;
     private String patientReason;
     private String doctorNotes;
     private String status;
@@ -30,10 +26,6 @@ public class RequestPrescriptionDto {
     public static RequestPrescriptionDto fromRequest(final RequestPrescription request, final UriInfo uriInfo) {
         final RequestPrescriptionDto dto = new RequestPrescriptionDto();
         dto.id = request.getId().toString();
-        dto.oldPrescriptionId = request.getOldPrescription() == null ? null : request.getOldPrescription().getId().toString();
-        dto.newPrescriptionId = request.getNewPrescription() == null ? null : request.getNewPrescription().getId().toString();
-        dto.medicId = request.getMedic() == null ? null : request.getMedic().getId().toString();
-        dto.patientId = request.getPatient() == null ? null : request.getPatient().getId().toString();
         dto.patientReason = request.getPatientReason();
         dto.doctorNotes = request.getDoctorNotes();
         dto.status = request.getStatus() == null ? null : request.getStatus().name();
@@ -42,17 +34,21 @@ public class RequestPrescriptionDto {
 
         final Links links = new Links();
         links.self = uriInfo.getBaseUriBuilder().path("prescription-requests").path(dto.id).build();
-        if (dto.oldPrescriptionId != null) {
-            links.oldPrescription = uriInfo.getBaseUriBuilder().path("prescriptions").path(dto.oldPrescriptionId).build();
+        if (request.getOldPrescription() != null) {
+            links.oldPrescription = uriInfo.getBaseUriBuilder().path("prescriptions")
+                    .path(request.getOldPrescription().getId().toString()).build();
         }
-        if (dto.newPrescriptionId != null) {
-            links.newPrescription = uriInfo.getBaseUriBuilder().path("prescriptions").path(dto.newPrescriptionId).build();
+        if (request.getNewPrescription() != null) {
+            links.newPrescription = uriInfo.getBaseUriBuilder().path("prescriptions")
+                    .path(request.getNewPrescription().getId().toString()).build();
         }
-        if (dto.patientId != null) {
-            links.patient = uriInfo.getBaseUriBuilder().path("patients").path(dto.patientId).build();
+        if (request.getPatient() != null) {
+            links.patient = uriInfo.getBaseUriBuilder().path("patients")
+                    .path(request.getPatient().getId().toString()).build();
         }
-        if (dto.medicId != null) {
-            links.medic = uriInfo.getBaseUriBuilder().path("medics").path(dto.medicId).build();
+        if (request.getMedic() != null) {
+            links.medic = uriInfo.getBaseUriBuilder().path("medics")
+                    .path(request.getMedic().getId().toString()).build();
         }
         dto.links = links;
 
