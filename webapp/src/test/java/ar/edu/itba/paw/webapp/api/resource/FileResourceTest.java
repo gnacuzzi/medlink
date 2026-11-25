@@ -7,12 +7,12 @@ import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
+import ar.edu.itba.paw.webapp.api.dto.FileDto;
 import org.glassfish.jersey.media.multipart.FormDataContentDisposition;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -27,9 +27,12 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Field;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
+import static ar.edu.itba.paw.webapp.api.resource.ResourceResponses.actorIs;
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.*;
 
@@ -54,7 +57,7 @@ public class FileResourceTest {
         final Field uriInfoField = FileResource.class.getDeclaredField("uriInfo");
         uriInfoField.setAccessible(true);
         uriInfoField.set(resource, uriInfo);
-        when(uriInfo.getBaseUriBuilder()).thenReturn(UriBuilder.fromUri("http://localhost/api/"));
+        when(uriInfo.getBaseUriBuilder()).thenAnswer(invocation -> UriBuilder.fromUri("http://localhost/api/"));
         lenient().when(uriInfo.getRequestUriBuilder()).thenAnswer(invocation ->
                 UriBuilder.fromUri("http://localhost/api/files"));
 
@@ -74,9 +77,9 @@ public class FileResourceTest {
     }
 
     @Test
-    public void getFilesOnlyAdaptsHttpRequestAndPaginationResponse() {
+    public void getExamFilesReturnsRequestedPageAndPaginationHeaders() {
         final File file = storedFile("report.pdf", "%PDF-1.7".getBytes());
-        when(fileService.findByExam(eq(EXAM_ID), eq(FileCollectionRole.ORDER), eq(2), eq(10), any()))
+        when(fileService.findByExam(eq(EXAM_ID), eq(FileCollectionRole.ORDER), eq(2), eq(10), actorIs(PATIENT_ID, AuthenticatedActor.Role.PATIENT)))
                 .thenReturn(new PaginatedResult<>(List.of(file), 11, 10, 2, 2));
 
         final Response response = resource.getFiles(EXAM_ID.toString(), null, "order", 2, 10);
@@ -84,51 +87,58 @@ public class FileResourceTest {
         assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
         assertEquals("11", response.getHeaderString("X-Total-Count"));
         assertTrue(response.getHeaderString("Link").contains("rel=\"prev\""));
-        final ArgumentCaptor<AuthenticatedActor> actorCaptor = ArgumentCaptor.forClass(AuthenticatedActor.class);
-        verify(fileService).findByExam(eq(EXAM_ID), eq(FileCollectionRole.ORDER), eq(2), eq(10),
-                actorCaptor.capture());
-        assertEquals(PATIENT_ID, actorCaptor.getValue().getRoleId());
-        assertEquals(AuthenticatedActor.Role.PATIENT, actorCaptor.getValue().getRole());
+        final List<?> files = (List<?>) response.getEntity();
+        assertEquals(1, files.size());
+        assertEquals(file.getId().toString(), ((FileDto) files.get(0)).getId());
     }
 
     @Test
-    public void getFilesDelegatesPrescriptionCollectionWithoutExamRole() {
+    public void getFilesReturnsPrescriptionCollectionWithoutExamRole() {
         final UUID prescriptionId = UUID.randomUUID();
-        when(fileService.findByPrescription(eq(prescriptionId), eq(1), eq(10), any()))
-                .thenReturn(new PaginatedResult<>(List.of(), 0, 10, 1, 0));
+        final File file = storedFile("prescription.pdf", validPdf());
+        when(fileService.findByPrescription(eq(prescriptionId), eq(1), eq(10),
+                actorIs(PATIENT_ID, AuthenticatedActor.Role.PATIENT)))
+                .thenReturn(new PaginatedResult<>(List.of(file), 1, 10, 1, 1));
 
         final Response response = resource.getFiles(null, prescriptionId.toString(), null, 1, 10);
 
         assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
-        verify(fileService).findByPrescription(eq(prescriptionId), eq(1), eq(10), any());
-        verify(fileService, never()).findByExam(any(), any(), anyInt(), anyInt(), any());
+        assertEquals("1", response.getHeaderString("X-Total-Count"));
+        final List<?> files = (List<?>) response.getEntity();
+        assertEquals(1, files.size());
+        assertEquals(file.getId().toString(), ((FileDto) files.get(0)).getId());
     }
 
     @Test
-    public void getFilesRejectsRoleOnPrescriptionWithoutCallingService() {
+    public void getFilesRejectsExamRoleOnPrescriptionCollection() {
         final Response response = resource.getFiles(null, UUID.randomUUID().toString(), "order", 1, 10);
 
         assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), response.getStatus());
-        verifyZeroInteractions(fileService);
     }
 
     @Test
-    public void createFileDelegatesValidatedBytesToAtomicServiceOperation() {
+    public void createFileReturnsLocationAndStoresUploadedBytes() {
         final byte[] pdf = validPdf();
         final FormDataContentDisposition disposition = mock(FormDataContentDisposition.class);
         when(disposition.getFileName()).thenReturn("report.pdf");
-        final File created = storedFile("report.pdf", pdf);
-        when(fileService.createStagedFile("report.pdf", pdf)).thenReturn(created);
+        final Map<UUID, File> staging = givenStaging();
 
         final Response response = resource.createFile(new ByteArrayInputStream(pdf), disposition);
 
         assertEquals(Response.Status.CREATED.getStatusCode(), response.getStatus());
-        verify(fileService).createStagedFile("report.pdf", pdf);
-        verify(fileService, never()).createFolder();
+        assertEquals(1, staging.size());
+        final File created = staging.values().iterator().next();
+        assertNotNull(created);
+        assertEquals("http://localhost/api/files/" + created.getId(), response.getLocation().toString());
+        final FileDto body = (FileDto) response.getEntity();
+        assertEquals(created.getId().toString(), body.getId());
+        assertEquals("report.pdf", body.getFilename());
+        assertArrayEquals(pdf, created.getFile());
     }
 
     @Test
-    public void createFileRejectsOversizedStreamBeforeCallingService() {
+    public void createFileRejectsOversizedStreamWithoutCreatingStagingData() {
+        final Map<UUID, File> staging = givenStaging();
         final byte[] oversized = new byte[FileService.MAX_UPLOAD_SIZE_BYTES + 1];
         final FormDataContentDisposition disposition = mock(FormDataContentDisposition.class);
         when(disposition.getFileName()).thenReturn("large.pdf");
@@ -136,19 +146,21 @@ public class FileResourceTest {
         assertThrows(InvalidParameterException.class,
                 () -> resource.createFile(new ByteArrayInputStream(oversized), disposition));
 
-        verify(fileService, never()).createStagedFile(anyString(), any());
+        assertTrue(staging.isEmpty());
     }
 
     @Test
-    public void createFileRejectsMissingMultipartPartWithoutCallingService() {
+    public void createFileRejectsMissingMultipartPart() {
+        final Map<UUID, File> staging = givenStaging();
         final Response response = resource.createFile(null, null);
 
         assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), response.getStatus());
-        verifyZeroInteractions(fileService);
+        assertTrue(staging.isEmpty());
     }
 
     @Test
     public void createFileRejectsInterruptedMultipartWithoutCreatingStagingData() {
+        final Map<UUID, File> staging = givenStaging();
         final FormDataContentDisposition disposition = mock(FormDataContentDisposition.class);
         when(disposition.getFileName()).thenReturn("partial.pdf");
         final InputStream interrupted = new InputStream() {
@@ -166,7 +178,7 @@ public class FileResourceTest {
 
         assertThrows(InvalidParameterException.class,
                 () -> resource.createFile(interrupted, disposition));
-        verifyZeroInteractions(fileService);
+        assertTrue(staging.isEmpty());
     }
 
     @Test
@@ -183,6 +195,21 @@ public class FileResourceTest {
         assertTrue(disposition.contains("filename*=UTF-8''"));
         assertFalse(disposition.contains("\r"));
         assertFalse(disposition.contains("\n"));
+    }
+
+    private Map<UUID, File> givenStaging() {
+        final Map<UUID, File> staging = new HashMap<>();
+        lenient().when(fileService.createFolder()).thenAnswer(invocation -> {
+            UUID folder = UUID.randomUUID();
+            staging.put(folder, null);
+            return folder;
+        });
+        lenient().when(fileService.createStagedFile(anyString(), any(byte[].class))).thenAnswer(invocation -> {
+            File file = storedFile(invocation.getArgument(0), invocation.getArgument(1));
+            staging.put(file.getFolderId(), file);
+            return file;
+        });
+        return staging;
     }
 
     private File storedFile(final String filename, final byte[] bytes) {

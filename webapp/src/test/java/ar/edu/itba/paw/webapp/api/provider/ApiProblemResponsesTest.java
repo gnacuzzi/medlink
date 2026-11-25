@@ -2,19 +2,14 @@ package ar.edu.itba.paw.webapp.api.provider;
 
 import ar.edu.itba.paw.webapp.api.dto.ApiErrorDto;
 import org.junit.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import javax.ws.rs.core.Response;
-import java.io.PrintWriter;
-import java.io.StringWriter;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 public class ApiProblemResponsesTest {
 
@@ -44,36 +39,30 @@ public class ApiProblemResponsesTest {
 
     @Test
     public void securityErrorsUseTheSameJsonShapeAndAuthenticationHeaders() throws Exception {
-        final HttpServletRequest request = mock(HttpServletRequest.class);
-        final HttpServletResponse response = mock(HttpServletResponse.class);
-        final StringWriter output = new StringWriter();
-        when(request.getRequestURI()).thenReturn("/api/exams");
-        when(response.getWriter()).thenReturn(new PrintWriter(output));
+        final MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/exams");
+        final MockHttpServletResponse response = new MockHttpServletResponse();
 
         ApiProblemResponses.writeServletProblem(request, response, 401);
 
-        verify(response).setStatus(401);
-        verify(response).setContentType(ApiProblemResponses.PROBLEM_JSON);
-        verify(response).setHeader("WWW-Authenticate", "Bearer");
-        verify(response).setHeader("Cache-Control", "no-store");
-        assertTrue(output.toString().contains("\"title\":\"Unauthorized\""));
-        assertTrue(output.toString().contains("\"detail\":"));
-        assertTrue(output.toString().contains("\"instance\":\"/api/exams\""));
+        assertEquals(401, response.getStatus());
+        assertTrue(response.getContentType().startsWith(ApiProblemResponses.PROBLEM_JSON));
+        assertEquals("Bearer", response.getHeader("WWW-Authenticate"));
+        assertEquals("no-store", response.getHeader("Cache-Control"));
+        assertTrue(response.getContentAsString().contains("\"title\":\"Unauthorized\""));
+        assertTrue(response.getContentAsString().contains("\"detail\":"));
+        assertTrue(response.getContentAsString().contains("\"instance\":\"/api/exams\""));
     }
 
     @Test
     public void forbiddenIsDistinctFromUnauthenticatedAndDoesNotChallenge() throws Exception {
-        final HttpServletRequest request = mock(HttpServletRequest.class);
-        final HttpServletResponse response = mock(HttpServletResponse.class);
-        final StringWriter output = new StringWriter();
-        when(request.getRequestURI()).thenReturn("/api/exams");
-        when(response.getWriter()).thenReturn(new PrintWriter(output));
+        final MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/exams");
+        final MockHttpServletResponse response = new MockHttpServletResponse();
 
         ApiProblemResponses.writeServletProblem(request, response, 403);
 
-        verify(response).setStatus(403);
-        verify(response, org.mockito.Mockito.never()).setHeader("WWW-Authenticate", "Bearer");
-        assertTrue(output.toString().contains("\"title\":\"Forbidden\""));
-        assertTrue(output.toString().contains("\"status\":403"));
+        assertEquals(403, response.getStatus());
+        assertFalse(response.containsHeader("WWW-Authenticate"));
+        assertTrue(response.getContentAsString().contains("\"title\":\"Forbidden\""));
+        assertTrue(response.getContentAsString().contains("\"status\":403"));
     }
 }

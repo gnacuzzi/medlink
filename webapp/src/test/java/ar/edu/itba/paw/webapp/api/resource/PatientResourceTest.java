@@ -32,9 +32,9 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.junit.Assert.assertEquals;
+import static ar.edu.itba.paw.webapp.api.resource.ResourceResponses.json;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentMatchers.any;
@@ -64,7 +64,7 @@ public class PatientResourceTest {
         final Field uriInfoField = PatientResource.class.getDeclaredField("uriInfo");
         uriInfoField.setAccessible(true);
         uriInfoField.set(resource, uriInfo);
-        when(uriInfo.getBaseUriBuilder()).thenReturn(UriBuilder.fromUri("http://localhost/api/"));
+        when(uriInfo.getBaseUriBuilder()).thenAnswer(invocation -> UriBuilder.fromUri("http://localhost/api/"));
         lenient().when(uriInfo.getRequestUriBuilder()).thenAnswer(invocation ->
                 UriBuilder.fromUri("http://localhost/api/patients"));
     }
@@ -75,14 +75,17 @@ public class PatientResourceTest {
     }
 
     @Test
-    public void getPatientStatsDelegatesToSingleServiceOperation() {
+    public void getPatientStatsReturnsCountsAndSelfLink() {
         when(patientService.getStats(PATIENT_ID)).thenReturn(new PatientStats(4, 3, 2, 1));
 
         final Response response = resource.getPatientStats(PATIENT_ID.toString());
 
         assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
         assertTrue(response.getEntity() instanceof PatientStatsDto);
-        verify(patientService).getStats(PATIENT_ID);
+        final String body = json(response.getEntity());
+        assertTrue(body.contains("\"uniqueMedicsCount\":4"));
+        assertTrue(body.contains("\"upcomingAppointmentsCount\":3"));
+        assertTrue(body.contains("http://localhost/api/patients/" + PATIENT_ID + "/stats"));
     }
 
     @Test

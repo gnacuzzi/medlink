@@ -13,7 +13,6 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -27,7 +26,10 @@ import java.lang.reflect.Field;
 import java.util.List;
 import java.util.UUID;
 
+import static ar.edu.itba.paw.webapp.api.resource.ResourceResponses.actorIs;
+import static ar.edu.itba.paw.webapp.api.resource.ResourceResponses.json;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.*;
 
 @RunWith(MockitoJUnitRunner.class)
@@ -46,7 +48,7 @@ public class ExamResourceTest {
         final Field uriInfoField = ExamResource.class.getDeclaredField("uriInfo");
         uriInfoField.setAccessible(true);
         uriInfoField.set(resource, uriInfo);
-        when(uriInfo.getBaseUriBuilder()).thenReturn(UriBuilder.fromUri("http://localhost/api/"));
+        when(uriInfo.getBaseUriBuilder()).thenAnswer(invocation -> UriBuilder.fromUri("http://localhost/api/"));
         lenient().when(uriInfo.getRequestUriBuilder()).thenAnswer(invocation ->
                 UriBuilder.fromUri("http://localhost/api/exams"));
         authenticate(MEDIC_ID, "ROLE_MEDIC");
@@ -58,7 +60,7 @@ public class ExamResourceTest {
     }
 
     @Test
-    public void createOnlyMapsHttpDtoAndDelegatesOneUseCase() {
+    public void createReturnsLocationAndExamForMappedRequest() {
         final UUID appointmentId = UUID.randomUUID();
         final UUID fileId = UUID.randomUUID();
         final CreateExamDto dto = new CreateExamDto();
@@ -68,39 +70,42 @@ public class ExamResourceTest {
         dto.setType("LAB");
         dto.setOrderFileIds(List.of(fileId.toString()));
         final Exam created = exam(UUID.randomUUID());
-        when(examService.create(any(CreateExamCommand.class), any(AuthenticatedActor.class))).thenReturn(created);
+        created.setDescription("Blood analysis");
+        created.setType("LAB");
+        when(examService.create(argThat((CreateExamCommand command) -> command != null
+                        && appointmentId.equals(command.getAppointmentId()) && MEDIC_ID.equals(command.getMedicId())
+                        && "Blood analysis".equals(command.getDescription()) && "LAB".equals(command.getType())
+                        && List.of(fileId).equals(command.getOrderFileIds())),
+                actorIs(MEDIC_ID, AuthenticatedActor.Role.MEDIC))).thenReturn(created);
 
         final Response response = resource.createExam(dto);
 
         assertEquals(Response.Status.CREATED.getStatusCode(), response.getStatus());
-        final ArgumentCaptor<CreateExamCommand> command = ArgumentCaptor.forClass(CreateExamCommand.class);
-        final ArgumentCaptor<AuthenticatedActor> actor = ArgumentCaptor.forClass(AuthenticatedActor.class);
-        verify(examService).create(command.capture(), actor.capture());
-        assertEquals(appointmentId, command.getValue().getAppointmentId());
-        assertEquals(List.of(fileId), command.getValue().getOrderFileIds());
-        assertEquals(MEDIC_ID, actor.getValue().getRoleId());
-        assertEquals(AuthenticatedActor.Role.MEDIC, actor.getValue().getRole());
+        assertEquals("http://localhost/api/exams/" + created.getId(), response.getLocation().toString());
+        final String body = json(response.getEntity());
+        assertTrue(body.contains("\"description\":\"Blood analysis\""));
+        assertTrue(body.contains("\"type\":\"LAB\""));
     }
 
     @Test
-    public void updateOnlyMapsHttpDtoAndDelegatesOneUseCase() {
+    public void updateReturnsExamAwaitingReviewAfterResultUpload() {
         authenticate(PATIENT_ID, "ROLE_PATIENT");
         final UUID examId = UUID.randomUUID();
         final UUID fileId = UUID.randomUUID();
         final UpdateExamDto dto = new UpdateExamDto();
         dto.setResultFileIds(List.of(fileId.toString()));
-        when(examService.update(any(UpdateExamCommand.class), any(AuthenticatedActor.class)))
-                .thenReturn(exam(examId));
+        final Exam updated = exam(examId);
+        updated.setStatus(ExamStatus.PENDING_DOCTOR);
+        when(examService.update(argThat((UpdateExamCommand command) -> command != null
+                        && examId.equals(command.getExamId()) && List.of(fileId).equals(command.getResultFileIds())),
+                actorIs(PATIENT_ID, AuthenticatedActor.Role.PATIENT))).thenReturn(updated);
 
         final Response response = resource.updateExam(examId.toString(), dto);
 
         assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
-        final ArgumentCaptor<UpdateExamCommand> command = ArgumentCaptor.forClass(UpdateExamCommand.class);
-        final ArgumentCaptor<AuthenticatedActor> actor = ArgumentCaptor.forClass(AuthenticatedActor.class);
-        verify(examService).update(command.capture(), actor.capture());
-        assertEquals(examId, command.getValue().getExamId());
-        assertEquals(List.of(fileId), command.getValue().getResultFileIds());
-        assertEquals(AuthenticatedActor.Role.PATIENT, actor.getValue().getRole());
+        final String body = json(response.getEntity());
+        assertTrue(body.contains("\"id\":\"" + examId + "\""));
+        assertTrue(body.contains("\"status\":\"PENDING_DOCTOR\""));
     }
 
     private void authenticate(final UUID roleId, final String authority) {

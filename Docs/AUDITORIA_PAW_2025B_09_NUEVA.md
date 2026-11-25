@@ -97,11 +97,11 @@ Se indica expresamente que `verify()`, `never()`, `ArgumentCaptor`, `InOrder` y 
 
 La revisión encontró 138 llamadas a `verify`, 50 usos de `never` y referencias a `ArgumentCaptor`/`InOrder` distribuidas en 25 archivos de test. El relevamiento inicial por módulo encontró 11 archivos en `services`, 14 en `webapp` y ninguno en `persistence`. En `webapp` hay coincidencias en resources REST y en tests de seguridad, configuración y providers. Esto contradice el punto previo de la auditoría que daba por cerrada la adecuación de Mockito a las reglas de la cátedra.
 
-- [ ] Inventariar los 25 archivos que usan `verify`, `never`, `ArgumentCaptor` o `InOrder` y clasificarlos por capa.
+- [x] Inventariar los 25 archivos que usan `verify`, `never`, `ArgumentCaptor` o `InOrder` y clasificarlos por capa.
 - [x] Reescribir los tests de service para afirmar resultados, excepciones y cambios de estado observables sin verificar llamadas internas.
-- [ ] Reemplazar capturas de argumentos por fakes o stubs con estado consultable cuando sea necesario comprobar una postcondición.
+- [x] Reemplazar capturas de argumentos por fakes o stubs con estado consultable cuando sea necesario comprobar una postcondición.
 - [ ] Mantener en los tests de persistence las precondiciones por SQL y las postcondiciones contra el estado real de la base.
-- [ ] Revisar los tests de `webapp` por separado. En resources, comprobar adaptación y contrato HTTP, incluyendo status, body y headers. En seguridad, configuración y providers, evaluar el resultado observable de cada componente.
+- [x] Revisar los tests de `webapp` por separado. En resources, comprobar adaptación y contrato HTTP, incluyendo status, body y headers. En seguridad, configuración y providers, evaluar el resultado observable de cada componente.
 - [ ] Agregar una comprobación reproducible que impida reintroducir los patrones de Mockito prohibidos por la guía de la materia.
 
 Criterio de cierre: los tests prueban contratos y estado observable, no el orden o la cantidad de invocaciones internas de la implementación.
@@ -122,7 +122,9 @@ Los tests de disponibilidad comprueban las franjas exactas de dos días, la excl
 
 `RequestPrescriptionServiceImplTest` comprueba la solicitud guardada, la conservación del estado ante duplicados o transiciones inválidas, y los estados de aprobación y rechazo con sus notas. La aprobación comprueba además la receta vinculada, el contenido del adjunto y la eliminación del archivo temporal. El listado de solicitudes completadas comprueba los resultados y la paginación. La suite quedó sin verificaciones de interacciones. Pasaron sus 11 tests y los 443 tests de `mvn -pl services -am test`.
 
-Se completaron las cinco suites restantes de `services`: autenticación comprueba los tokens devueltos y los errores; autorización clínica comprueba los recursos devueltos dentro del alcance del actor y el rechazo de accesos ajenos; estudios comprueba los estados, comentarios y adjuntos guardados; archivos comprueba la paginación, el almacenamiento temporal y qué archivos se borran o conservan; recuperación de contraseña comprueba el enlace enviado, el vencimiento, el cambio de contraseña y el uso único del token. La búsqueda de verificaciones de interacciones y capturas de Mockito en `services/src/test` ya no devuelve coincidencias. Queda pendiente la revisión de `webapp` y la comprobación automática de regresión.
+Se completaron las cinco suites restantes de `services`: autenticación comprueba los tokens devueltos y los errores; autorización clínica comprueba los recursos devueltos dentro del alcance del actor y el rechazo de accesos ajenos; estudios comprueba los estados, comentarios y adjuntos guardados; archivos comprueba la paginación, el almacenamiento temporal y qué archivos se borran o conservan; recuperación de contraseña comprueba el enlace enviado, el vencimiento, el cambio de contraseña y el uso único del token. La búsqueda de verificaciones de interacciones y capturas de Mockito en `services/src/test` ya no devuelve coincidencias.
+
+Se revisaron los 14 archivos de `webapp` del inventario inicial: 10 de resources, 2 de providers, 1 de autorización y 1 de configuración de seguridad. Los tests comprueban respuestas, datos serializados, paginación, errores y permisos. Las operaciones de escritura de los casos revisados comprueban el estado resultante cuando corresponde. La búsqueda de `verify*`, `never`, `ArgumentCaptor`, `InOrder` e `inOrder` en los tests Java de `services`, `persistence` y `webapp` ya no devuelve coincidencias. Queda pendiente automatizar esa comprobación.
 
 `mvn clean test` con Java 21 aprobó los 545 tests del reactor (246 de `persistence`, 197 de `services` y 102 de `webapp`).
 
