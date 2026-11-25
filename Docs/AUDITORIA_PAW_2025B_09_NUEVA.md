@@ -118,6 +118,8 @@ Los tests de disponibilidad comprueban las franjas exactas de dos días, la excl
 
 `MedicServiceImplTest` comprueba el alta con los datos profesionales y de consultorio, la duración solicitada o el valor por defecto de 30 minutos, y que un DNI duplicado no cree otro médico. Los tests de edición comprueban los cambios guardados, los campos omitidos que se conservan y el estado intacto ante una edición no autorizada. La suite quedó sin verificaciones de interacciones. Pasaron sus 20 tests y los 443 tests de `mvn -pl services -am test`.
 
+`PrescriptionServiceImplTest` comprueba los datos de la receta guardada, el contenido del adjunto y la eliminación del archivo temporal tras una creación exitosa. También comprueba que los rechazos de autorización no creen recetas ni carpetas y que un fallo al crear la carpeta o el adjunto no deje una receta guardada. La suite quedó sin verificaciones de interacciones. Pasaron sus 7 tests y los 443 tests de `mvn -pl services -am test`.
+
 ### P1 — Remodelar password reset como recursos REST explícitos
 
 `PasswordResetResource` expone dos operaciones distintas sobre `PATCH /api/users` y las selecciona exclusivamente mediante `Content-Type`: una solicita el email y otra consume el token, cambia la contraseña y emite una sesión. Esto no modifica una representación identificada de un usuario y convierte el media type en selector de casos de uso inconexos.
