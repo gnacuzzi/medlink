@@ -109,7 +109,7 @@ La revisión encontró 138 llamadas a `verify`, 50 usos de `never` y referencias
 - [x] Reemplazar capturas de argumentos por fakes o stubs con estado consultable cuando sea necesario comprobar una postcondición.
 - [x] Mantener en los tests de persistence las precondiciones por SQL y las postcondiciones contra el estado real de la base.
 - [x] Revisar los tests de `webapp` por separado. En resources, comprobar adaptación y contrato HTTP, incluyendo status, body y headers. En seguridad, configuración y providers, evaluar el resultado observable de cada componente.
-- [ ] Agregar una comprobación reproducible que impida reintroducir los patrones de Mockito prohibidos por la guía de la materia.
+- [x] Agregar una comprobación reproducible que impida reintroducir los patrones de Mockito prohibidos por la guía de la materia.
 
 Criterio de cierre: los tests prueban contratos y estado observable, no el orden o la cantidad de invocaciones internas de la implementación.
 
@@ -136,6 +136,11 @@ Se revisaron los 14 archivos de `webapp` del inventario inicial: 10 de resources
 `mvn clean test` con Java 21 aprobó los 545 tests del reactor (246 de `persistence`, 197 de `services` y 102 de `webapp`).
 
 En `persistence`, se quitaron las lecturas con `EntityManager` que preparaban casos en las suites de pacientes, médicos y horarios. Los tests de horarios verifican directamente por SQL los límites guardados tras crear, editar, recortar o dividir un bloque. Los tests de médicos verifican en la base los datos de consultorio y la duración de consulta. Volvieron a pasar los 545 tests del reactor.
+
+Evidencia del 28 de noviembre de 2026: el `pom.xml` raíz ejecuta Checkstyle en la fase `validate` de cada módulo, sólo sobre `src/test/java`. Las reglas están inline en el pom, sin archivos externos. Rechazan los imports de `ArgumentCaptor`, `Captor`, `InOrder` y `org.mockito.verification`. También rechazan las llamadas a `verify`, `verifyNoInteractions`, `verifyNoMoreInteractions`, `verifyZeroInteractions`, `inOrder`, `never`, `times`, `atLeast`, `atLeastOnce`, `atMost`, `mockingDetails` y `should` de BDDMockito, con o sin prefijo `Mockito.`, aunque se importen con `Mockito.*`. Ignoran los comentarios y no confunden métodos propios como `verifyToken(...)`.
+
+- `mvn validate` sobre el reactor completo terminó en `BUILD SUCCESS` con 0 violaciones en todos los módulos.
+- Un test temporal en `services` con cada patrón prohibido hizo fallar `mvn -pl services validate`, con una violación por línea. Se eliminó después de la prueba.
 
 ### P1 — Remodelar password reset como recursos REST explícitos
 
