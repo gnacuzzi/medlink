@@ -137,7 +137,9 @@ export function AppointmentsPage() {
         </Link>
       </div>
 
-      <p className="text-sm text-slate-500">{t("appointmentsPage.results", { count: appointments.totalCount })}</p>
+      <p className="text-sm text-slate-500">{(appointments.totalCount === 1
+          ? t("appointmentsPage.resultSingular")
+          : t("appointmentsPage.results", { count: appointments.totalCount }))}</p>
 
       <div className="grid gap-4">
         {appointments.items.map((appointment) => (
