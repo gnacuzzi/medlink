@@ -148,7 +148,9 @@ export function PrescriptionRequestsPage() {
     <div className="grid gap-6">
       <ViewModeSelector currentMode={viewMode} onChange={changeViewMode} t={t} />
 
-      <p className="text-sm text-slate-500">{t("prescriptionRequestsPage.results", { count: requests.totalCount })}</p>
+      <p className="text-sm text-slate-500">{(requests.totalCount === 1
+          ? t("prescriptionRequestsPage.resultSingular")
+          : t("prescriptionRequestsPage.results", { count: requests.totalCount }))}</p>
 
       <div className="grid gap-4">
         {requests.items.map((request) => {
