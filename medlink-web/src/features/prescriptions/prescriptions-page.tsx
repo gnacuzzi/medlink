@@ -143,7 +143,9 @@ export function PrescriptionsPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-sm text-slate-500">
-            {t("prescriptionsPage.results", { count: prescriptions.totalCount })}
+            {(prescriptions.totalCount === 1
+          ? t("prescriptionsPage.resultSingular")
+          : t("prescriptionsPage.results", { count: prescriptions.totalCount }))}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">

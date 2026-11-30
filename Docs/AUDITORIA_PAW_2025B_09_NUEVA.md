@@ -109,7 +109,7 @@ La revisión encontró 138 llamadas a `verify`, 50 usos de `never` y referencias
 - [x] Reemplazar capturas de argumentos por fakes o stubs con estado consultable cuando sea necesario comprobar una postcondición.
 - [x] Mantener en los tests de persistence las precondiciones por SQL y las postcondiciones contra el estado real de la base.
 - [x] Revisar los tests de `webapp` por separado. En resources, comprobar adaptación y contrato HTTP, incluyendo status, body y headers. En seguridad, configuración y providers, evaluar el resultado observable de cada componente.
-- [ ] Agregar una comprobación reproducible que impida reintroducir los patrones de Mockito prohibidos por la guía de la materia.
+- [x] Agregar una comprobación reproducible que impida reintroducir los patrones de Mockito prohibidos por la guía de la materia.
 
 Criterio de cierre: los tests prueban contratos y estado observable, no el orden o la cantidad de invocaciones internas de la implementación.
 
@@ -136,6 +136,11 @@ Se revisaron los 14 archivos de `webapp` del inventario inicial: 10 de resources
 `mvn clean test` con Java 21 aprobó los 545 tests del reactor (246 de `persistence`, 197 de `services` y 102 de `webapp`).
 
 En `persistence`, se quitaron las lecturas con `EntityManager` que preparaban casos en las suites de pacientes, médicos y horarios. Los tests de horarios verifican directamente por SQL los límites guardados tras crear, editar, recortar o dividir un bloque. Los tests de médicos verifican en la base los datos de consultorio y la duración de consulta. Volvieron a pasar los 545 tests del reactor.
+
+Evidencia del 28 de noviembre de 2026: el `pom.xml` raíz ejecuta Checkstyle en la fase `validate` de cada módulo, sólo sobre `src/test/java`. Las reglas están inline en el pom, sin archivos externos. Rechazan los imports de `ArgumentCaptor`, `Captor`, `InOrder` y `org.mockito.verification`. También rechazan las llamadas a `verify`, `verifyNoInteractions`, `verifyNoMoreInteractions`, `verifyZeroInteractions`, `inOrder`, `never`, `times`, `atLeast`, `atLeastOnce`, `atMost`, `mockingDetails` y `should` de BDDMockito, con o sin prefijo `Mockito.`, aunque se importen con `Mockito.*`. Ignoran los comentarios y no confunden métodos propios como `verifyToken(...)`.
+
+- `mvn validate` sobre el reactor completo terminó en `BUILD SUCCESS` con 0 violaciones en todos los módulos.
+- Un test temporal en `services` con cada patrón prohibido hizo fallar `mvn -pl services validate`, con una violación por línea. Se eliminó después de la prueba.
 
 ### P1 — Remodelar password reset como recursos REST explícitos
 
@@ -370,15 +375,26 @@ El frontend usa los links del perfil, de las colecciones relacionadas, de los ad
 
 ### 14. Terminar cobertura frontend y limpieza
 
-- [ ] Agregar tests de formularios de alta y edición.
-- [ ] Agregar tests de listados, filtros y paginación sincronizados con URL.
-- [ ] Agregar tests de rutas protegidas y roles.
-- [ ] Agregar tests de estados loading, empty, 401, 403, 404 y error global.
-- [ ] Agregar tests del flujo de archivos y refresh.
-- [ ] Resolver los seis warnings actuales de ESLint.
-- [ ] Revisar textos y pluralización de i18n.
+- [x] Agregar tests de formularios de alta y edición.
+- [x] Agregar tests de listados, filtros y paginación sincronizados con URL.
+- [x] Agregar tests de rutas protegidas y roles.
+- [x] Agregar tests de estados loading, empty, 401, 403, 404 y error global.
+- [x] Agregar tests del flujo de archivos y refresh.
+- [x] Resolver los seis warnings actuales de ESLint.
+- [x] Revisar textos y pluralización de i18n.
 
 Nota de esta auditoría: `npm run lint` ya no reporta los seis warnings históricos de ESLint, pero la casilla se conserva literalmente y sin completar como se solicitó. Antes de cerrarla debe registrarse evidencia actualizada en el documento fuente o en la implementación.
+
+Evidencia del 28 de noviembre de 2026:
+
+- Formularios de alta y edición: ya cubrían registro de médico y paciente, login, recuperación de contraseña y edición del perfil. Se agregó el alta de estudio: campos obligatorios con foco en el primero inválido, subida de órdenes antes de crear el estudio, rechazo de archivos de más de 5 MB y bloqueo para pacientes.
+- Listados, filtros y paginación sincronizados con URL: además de pacientes, el listado de médicos lee página, tamaño, vista y especialidad desde la URL. Al avanzar de página conserva los filtros y al cambiar el tamaño o la especialidad vuelve a la primera página.
+- Rutas protegidas y roles: el shell autenticado redirige al login sin sesión y no muestra la pantalla protegida. Ofrece pacientes y horarios sólo al médico y el buscador de médicos sólo al paciente. Las pantallas exclusivas de un rol muestran su mensaje de acceso denegado y no consultan el API.
+- Estados: hay tests de carga del shell y del listado de médicos, vacíos con y sin filtros, 401, 403 y 404 en el detalle de médico, 404 al cargar resultados de un estudio, error global de sesión y las páginas globales de error y 404.
+- Archivos y refresh: el cliente HTTP ya cubría la descarga con renovación de sesión. Se agregó la carga de resultados: sube cada archivo, envía los IDs con el ETag de la revisión abierta, informa un `412` como conflicto de versión y rechaza archivos de más de 5 MB.
+- ESLint: `npm run lint` termina sin errores ni warnings. Sólo informa que los datos de `baseline-browser-mapping` están desactualizados, que es un aviso de la dependencia y no del código.
+- i18n: un test comprueba que español e inglés tengan las mismas keys y los mismos placeholders, que no haya textos vacíos y que toda key literal usada en `src` y `app` exista en ambos idiomas. También exige la forma singular de cada contador de resultados. Con esa regla se corrigieron turnos, estudios, recetas y solicitudes, que mostraban "1 turnos encontrados". La revisión de textos visibles puntuales, como estados sin traducir, sigue en las notas del equipo de **“Validación final de entrega”**.
+- `npm test`: 25 archivos y 120 tests aprobados. `npm run typecheck` y `npm run lint` terminan sin errores.
 
 ## Validación final de entrega
 
