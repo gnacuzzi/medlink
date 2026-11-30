@@ -122,6 +122,8 @@ describe("doctor list to detail flow", () => {
     render(<MedicDetailPage medicId="medic-id" />);
 
     expect(await screen.findByText("Ada Lovelace")).toBeInTheDocument();
+    expect(screen.getByText("medicDetail.officeName")).toBeInTheDocument();
+    expect(screen.getByText("Office")).toBeInTheDocument();
     expect(screen.getByText("OSDE, Swiss Medical")).toBeInTheDocument();
     expect(screen.getByText(/ARS/)).toBeInTheDocument();
     await waitFor(() => {
@@ -134,6 +136,15 @@ describe("doctor list to detail flow", () => {
         pageSize: 5,
       }, medic.links.appointments);
     });
+  });
+
+  it.each([null, "", "   ", medic.firstName])("hides an empty or default office name (%j)", async (name) => {
+    mocks.getMedic.mockResolvedValueOnce({ ...medic, name });
+
+    render(<MedicDetailPage medicId="medic-id" />);
+
+    expect(await screen.findByText("Main 1")).toBeInTheDocument();
+    expect(screen.queryByText("medicDetail.officeName")).not.toBeInTheDocument();
   });
 
   it("keeps the doctor visible when a related collection fails", async () => {

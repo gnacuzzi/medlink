@@ -128,6 +128,10 @@ export function MedicDetailPage({ medicId }: { medicId: string }) {
     );
   }
 
+  const officeName = medic.name?.trim();
+  // The registration API defaults the office name to the doctor's first name.
+  const showOfficeName = officeName && officeName !== medic.firstName.trim();
+
   return (
     <div className="grid gap-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -155,7 +159,7 @@ export function MedicDetailPage({ medicId }: { medicId: string }) {
 
       <SectionCard title={t("medicDetail.officeTitle")}>
         <div className="grid gap-4 md:grid-cols-2">
-          <InfoBlock label={t("medicDetail.officeName")} value={medic.name || "-"} />
+          {showOfficeName ? <InfoBlock label={t("medicDetail.officeName")} value={officeName} /> : null}
           <InfoBlock label={t("medicDetail.address")} value={medic.address || "-"} />
           <InfoBlock label={t("medicDetail.city")} value={medic.city || "-"} />
           <InfoBlock label={t("medicDetail.postalCode")} value={medic.postalCode || "-"} />
