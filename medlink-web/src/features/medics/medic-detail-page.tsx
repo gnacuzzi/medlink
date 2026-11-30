@@ -181,7 +181,9 @@ export function MedicDetailPage({ medicId }: { medicId: string }) {
         {relatedErrors.exams ? (
           <RelatedError>{t("medicDetail.examsUnavailable")}</RelatedError>
         ) : exams.length === 0 ? (
-          <EmptyText>{t("medicDetail.emptyExams")}</EmptyText>
+          <EmptyText>
+            {t(currentUser?.role === "PATIENT" ? "medicDetail.emptyExamsForPatient" : "medicDetail.emptyExams")}
+          </EmptyText>
         ) : (
           <div className="grid gap-3">
             {exams.map((exam) => (

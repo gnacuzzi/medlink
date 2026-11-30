@@ -126,6 +126,7 @@ describe("doctor list to detail flow", () => {
     expect(screen.getByText("Office")).toBeInTheDocument();
     expect(screen.getByText("OSDE, Swiss Medical")).toBeInTheDocument();
     expect(screen.getByText(/ARS/)).toBeInTheDocument();
+    expect(screen.getByText("medicDetail.emptyExamsForPatient")).toBeInTheDocument();
     await waitFor(() => {
       expect(mocks.getMedic).toHaveBeenCalledWith("medic-id");
       expect(mocks.listAppointments).toHaveBeenCalledWith({
@@ -170,6 +171,7 @@ describe("doctor list to detail flow", () => {
       medic.links.exams,
     );
     expect(screen.queryByRole("link", { name: "medicDetail.newAppointment" })).not.toBeInTheDocument();
+    expect(screen.getByText("medicDetail.emptyExams")).toBeInTheDocument();
   });
 
   it.each([
