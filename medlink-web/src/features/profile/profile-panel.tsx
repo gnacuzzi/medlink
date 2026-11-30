@@ -50,11 +50,44 @@ const MEDIC_FIELD_ORDER: Array<keyof MedicFormState> = [
   "acceptedCoverageNames",
 ];
 
+function toPatientForm(patient: Patient): PatientFormState {
+  return {
+    firstName: patient.firstName,
+    lastName: patient.lastName,
+    email: patient.email,
+    mobile: patient.mobile,
+    coverageName: patient.coverageName,
+    coveragePlan: patient.coveragePlan,
+    affiliateNumber: patient.affiliateNumber,
+  };
+}
+
+function toMedicForm(medic: Medic): MedicFormState {
+  return {
+    firstName: medic.firstName,
+    lastName: medic.lastName,
+    email: medic.email,
+    mobile: medic.mobile,
+    specialty: medic.specialty,
+    licenseNumber: medic.licenseNumber,
+    name: medic.name ?? "",
+    address: medic.address,
+    city: medic.city,
+    postalCode: medic.postalCode,
+    country: medic.country,
+    appointmentDurationMinutes: medic.appointmentDurationMinutes ?? 30,
+  };
+}
+
 function consultationForm(medic: Medic): ConsultationForm {
   return {
     price: Number(medic.appointmentPrice) > 0 ? String(medic.appointmentPrice) : "",
     coverages: medic.acceptedCoverageNames?.join("\n") ?? "",
   };
+}
+
+function hasFormChanges<T extends object>(draft: T, saved: T) {
+  return (Object.keys(saved) as Array<keyof T>).some((field) => draft[field] !== saved[field]);
 }
 
 export function ProfilePanel() {
@@ -70,6 +103,10 @@ export function ProfilePanel() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const { isSubmitting, startSubmission, finishSubmission } = useSubmission();
+  const patientHasChanges = patient !== null && patientForm !== null &&
+    hasFormChanges(patientForm, toPatientForm(patient));
+  const medicHasChanges = medic !== null && medicForm !== null &&
+    (hasFormChanges(medicForm, toMedicForm(medic)) || hasFormChanges(consultation, consultationForm(medic)));
 
   useEffect(() => {
     if (!currentUser?.links.resource) {
@@ -89,15 +126,7 @@ export function ProfilePanel() {
             return;
           }
           setPatient(nextPatient);
-          setPatientForm({
-            firstName: nextPatient.firstName,
-            lastName: nextPatient.lastName,
-            email: nextPatient.email,
-            mobile: nextPatient.mobile,
-            coverageName: nextPatient.coverageName,
-            coveragePlan: nextPatient.coveragePlan,
-            affiliateNumber: nextPatient.affiliateNumber,
-          });
+          setPatientForm(toPatientForm(nextPatient));
           setMedic(null);
           setMedicForm(null);
         } else {
@@ -107,20 +136,7 @@ export function ProfilePanel() {
           }
           setMedic(nextMedic);
           setConsultation(consultationForm(nextMedic));
-          setMedicForm({
-            firstName: nextMedic.firstName,
-            lastName: nextMedic.lastName,
-            email: nextMedic.email,
-            mobile: nextMedic.mobile,
-            specialty: nextMedic.specialty,
-            licenseNumber: nextMedic.licenseNumber,
-            name: nextMedic.name ?? "",
-            address: nextMedic.address,
-            city: nextMedic.city,
-            postalCode: nextMedic.postalCode,
-            country: nextMedic.country,
-            appointmentDurationMinutes: nextMedic.appointmentDurationMinutes ?? 30,
-          });
+          setMedicForm(toMedicForm(nextMedic));
           setPatient(null);
           setPatientForm(null);
         }
@@ -187,7 +203,7 @@ export function ProfilePanel() {
 
   async function handlePatientSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!currentUser?.links.resource || !patientForm) {
+    if (!currentUser?.links.resource || !patientForm || !patientHasChanges) {
       return;
     }
 
@@ -197,15 +213,7 @@ export function ProfilePanel() {
     try {
       const updated = await updateCurrentPatient(currentUser.links.resource, patientForm, patient?.etag);
       setPatient(updated);
-      setPatientForm({
-        firstName: updated.firstName,
-        lastName: updated.lastName,
-        email: updated.email,
-        mobile: updated.mobile,
-        coverageName: updated.coverageName,
-        coveragePlan: updated.coveragePlan,
-        affiliateNumber: updated.affiliateNumber,
-      });
+      setPatientForm(toPatientForm(updated));
       setSuccessMessage(t("profilePage.saveSuccess"));
     } catch (error) {
       const nextFieldErrors = translateApiFieldErrors(getApiFieldErrors(error), t);
@@ -221,7 +229,7 @@ export function ProfilePanel() {
 
   async function handleMedicSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!currentUser?.links.resource || !medicForm) {
+    if (!currentUser?.links.resource || !medicForm || !medicHasChanges) {
       return;
     }
 
@@ -244,20 +252,7 @@ export function ProfilePanel() {
       }, medic?.etag);
       setMedic(updated);
       setConsultation(consultationForm(updated));
-      setMedicForm({
-        firstName: updated.firstName,
-        lastName: updated.lastName,
-        email: updated.email,
-        mobile: updated.mobile,
-        specialty: updated.specialty,
-        licenseNumber: updated.licenseNumber,
-        name: updated.name ?? "",
-        address: updated.address,
-        city: updated.city,
-        postalCode: updated.postalCode,
-        country: updated.country,
-        appointmentDurationMinutes: updated.appointmentDurationMinutes ?? 30,
-      });
+      setMedicForm(toMedicForm(updated));
       setSuccessMessage(t("profilePage.saveSuccess"));
     } catch (error) {
       const nextFieldErrors = translateApiFieldErrors(getApiFieldErrors(error), t);
@@ -310,7 +305,7 @@ export function ProfilePanel() {
             <InputField fieldName="affiliateNumber" label={t("profilePage.affiliateNumber")} value={patientForm.affiliateNumber} error={fieldErrors.affiliateNumber} onChange={(value) => setPatientForm((current) => current ? { ...current, affiliateNumber: value } : current)} />
           </div>
         </ProfileCard>
-        <FormActions isSubmitting={isSubmitting} label={t("common.save")} savingLabel={t("profilePage.saving")} />
+        <FormActions hasChanges={patientHasChanges} isSubmitting={isSubmitting} label={t("common.save")} savingLabel={t("profilePage.saving")} />
       </form>
     );
   }
@@ -340,7 +335,7 @@ export function ProfilePanel() {
             <ConsultationFields value={consultation} errors={fieldErrors} onChange={setConsultation} />
           </div>
         </ProfileCard>
-        <FormActions isSubmitting={isSubmitting} label={t("common.save")} savingLabel={t("profilePage.saving")} />
+        <FormActions hasChanges={medicHasChanges} isSubmitting={isSubmitting} label={t("common.save")} savingLabel={t("profilePage.saving")} />
       </form>
     );
   }
@@ -443,10 +438,12 @@ function InputField({
 }
 
 function FormActions({
+  hasChanges,
   isSubmitting,
   label,
   savingLabel,
 }: {
+  hasChanges: boolean;
   isSubmitting: boolean;
   label: string;
   savingLabel: string;
@@ -455,7 +452,7 @@ function FormActions({
     <div className="flex justify-end">
       <button
         className="inline-flex rounded-xl bg-[#0d47a1] px-6 py-2.5 text-sm font-medium text-white transition hover:bg-[#1565c0] disabled:cursor-not-allowed disabled:opacity-60"
-        disabled={isSubmitting}
+        disabled={!hasChanges || isSubmitting}
         type="submit"
       >
         {isSubmitting ? savingLabel : label}
