@@ -191,6 +191,7 @@ describe("detail pages", () => {
 
     expect(await screen.findByText(exam.type)).toBeInTheDocument();
     expect(screen.getByText("examDetail.relatedUnavailable")).toBeInTheDocument();
+    expect(screen.getByText("appointmentStatus.scheduled")).toBeInTheDocument();
   });
 
   it("keeps the prescription visible when related files fail", async () => {
@@ -200,6 +201,7 @@ describe("detail pages", () => {
 
     expect(await screen.findAllByText(prescription.description)).not.toHaveLength(0);
     expect(await screen.findByText("prescriptionDetail.relatedUnavailable")).toBeInTheDocument();
+    expect(screen.getByText("appointmentStatus.scheduled")).toBeInTheDocument();
   });
 
   it("keeps the request visible when its original prescription fails", async () => {

@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
+import { getAppointmentStatusLabel } from "@/src/features/appointments/ui";
 import { getExam, listExamFiles } from "@/src/lib/api/exams";
 import { fetchBlobFromFile, getAppointment, getMedic, getPatient } from "@/src/lib/api/prescriptions";
 import type { Appointment } from "@/src/types/appointment";
@@ -244,7 +245,7 @@ export function ExamDetailPage({ examId }: { examId: string }) {
         <SectionCard title={t("examDetail.associatedAppointment")}>
           <div className="grid gap-4 md:grid-cols-2">
             <InfoBlock label={t("examDetail.appointmentDate")} value={formatDateTime(appointment.appointmentAt, locale)} />
-            <InfoBlock label={t("examDetail.appointmentStatus")} value={appointment.status ?? "-"} />
+            <InfoBlock label={t("examDetail.appointmentStatus")} value={getAppointmentStatusLabel(appointment.status, t)} />
           </div>
           <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{t("examDetail.appointmentReason")}</p>

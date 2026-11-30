@@ -7,6 +7,7 @@ import Image from "next/image";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
+import { getAppointmentStatusLabel } from "@/src/features/appointments/ui";
 import {
   fetchBlobFromFile,
   getAppointment,
@@ -242,7 +243,7 @@ export function PrescriptionDetailPage({ prescriptionId }: { prescriptionId: str
         <SectionCard title={t("prescriptionDetail.associatedAppointment")}>
           <div className="grid gap-4 md:grid-cols-2">
             <InfoBlock label={t("prescriptionDetail.appointmentDate")} value={formatDateTime(appointment.appointmentAt, locale)} />
-            <InfoBlock label={t("prescriptionDetail.appointmentStatus")} value={appointment.status ?? "-"} />
+            <InfoBlock label={t("prescriptionDetail.appointmentStatus")} value={getAppointmentStatusLabel(appointment.status, t)} />
           </div>
           <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">

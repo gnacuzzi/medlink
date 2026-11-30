@@ -112,6 +112,13 @@ beforeEach(() => {
 
 describe("doctor list to detail flow", () => {
   it("links with the doctor resource UUID and loads the patient-scoped detail", async () => {
+    mocks.listAppointments.mockResolvedValueOnce({
+      ...emptyPage,
+      items: [{ id: "appointment-id", appointmentAt: "2026-12-01T10:00:00", status: "SCHEDULED" }],
+      totalCount: 1,
+      totalPages: 1,
+    });
+
     const list = render(<MedicsPage />);
 
     const detailLink = await screen.findByRole("link", { name: "medicsPage.viewDetails" });
@@ -127,6 +134,7 @@ describe("doctor list to detail flow", () => {
     expect(screen.getByText("OSDE, Swiss Medical")).toBeInTheDocument();
     expect(screen.getByText(/ARS/)).toBeInTheDocument();
     expect(screen.getByText("medicDetail.emptyExamsForPatient")).toBeInTheDocument();
+    expect(screen.getByText("appointmentStatus.scheduled")).toBeInTheDocument();
     await waitFor(() => {
       expect(mocks.getMedic).toHaveBeenCalledWith("medic-id");
       expect(mocks.listAppointments).toHaveBeenCalledWith({

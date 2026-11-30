@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
+import { getAppointmentStatusLabel } from "@/src/features/appointments/ui";
 import { listAppointments } from "@/src/lib/api/appointments";
 import { listExams } from "@/src/lib/api/exams";
 import { getPatientOverview, listPrescriptions } from "@/src/lib/api/prescriptions";
@@ -188,7 +189,7 @@ export function PatientDetailPage({ patientId }: { patientId: string }) {
                   <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4" key={appointment.id}>
                     <p className="text-sm font-semibold text-slate-900">{formatDateTime(appointment.appointmentAt, locale)}</p>
                     <p className="mt-1 text-sm text-slate-600">{appointment.reason}</p>
-                    <p className="mt-2 text-xs text-slate-500">{appointment.status ?? "-"}</p>
+                    <p className="mt-2 text-xs text-slate-500">{getAppointmentStatusLabel(appointment.status, t)}</p>
                   </div>
                 ))}
               </div>
