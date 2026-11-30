@@ -15,6 +15,7 @@ import {
   type UpdatePatientPayload,
 } from "@/src/lib/api/resources";
 import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
+import { useSubmission } from "@/src/lib/hooks/use-submission";
 import { parseConsultationForm, type ConsultationForm } from "@/src/lib/consultation-details";
 import type { Medic } from "@/src/types/medic";
 import type { Patient } from "@/src/types/patient";
@@ -68,7 +69,7 @@ export function ProfilePanel() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isSubmitting, startSubmission, finishSubmission } = useSubmission();
 
   useEffect(() => {
     if (!currentUser?.links.resource) {
@@ -191,7 +192,7 @@ export function ProfilePanel() {
     }
 
     clearMessages();
-    setIsSubmitting(true);
+    if (!startSubmission()) return;
 
     try {
       const updated = await updateCurrentPatient(currentUser.links.resource, patientForm, patient?.etag);
@@ -214,7 +215,7 @@ export function ProfilePanel() {
         setErrorMessage(getApiFormMessage(error, t, "profilePage.saveError"));
       }
     } finally {
-      setIsSubmitting(false);
+      finishSubmission();
     }
   }
 
@@ -233,7 +234,7 @@ export function ProfilePanel() {
       }, MEDIC_FIELD_ORDER);
       return;
     }
-    setIsSubmitting(true);
+    if (!startSubmission()) return;
 
     try {
       const updated = await updateCurrentMedic(currentUser.links.resource, {
@@ -266,7 +267,7 @@ export function ProfilePanel() {
         setErrorMessage(getApiFormMessage(error, t, "profilePage.saveError"));
       }
     } finally {
-      setIsSubmitting(false);
+      finishSubmission();
     }
   }
 

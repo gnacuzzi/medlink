@@ -8,6 +8,7 @@ import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { createPrescriptionRequest } from "@/src/lib/api/prescription-requests";
 import { getMedic, getPrescription, listPrescriptionFiles } from "@/src/lib/api/prescriptions";
 import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
+import { useSubmission } from "@/src/lib/hooks/use-submission";
 import type { Medic } from "@/src/types/medic";
 import type { Prescription } from "@/src/types/prescription";
 
@@ -26,7 +27,7 @@ export function CreatePrescriptionRequestPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isSubmitting, startSubmission, finishSubmission } = useSubmission();
 
   useEffect(() => {
     if (currentUser?.role !== "PATIENT") {
@@ -85,7 +86,7 @@ export function CreatePrescriptionRequestPage() {
       setFieldErrors({ patientReason: t("validation.required") });
       return;
     }
-    setIsSubmitting(true);
+    if (!startSubmission()) return;
 
     try {
       const created = await createPrescriptionRequest({
@@ -99,7 +100,7 @@ export function CreatePrescriptionRequestPage() {
       setErrorMessage(form ?? (Object.keys(nextFieldErrors).length === 0
         ? getApiFormMessage(error, t, "prescriptionRequestForm.saveError") : null));
     } finally {
-      setIsSubmitting(false);
+      finishSubmission();
     }
   }
 

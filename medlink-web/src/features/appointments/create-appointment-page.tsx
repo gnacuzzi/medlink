@@ -19,6 +19,7 @@ import { listMedics } from "@/src/lib/api/medics";
 import { getCurrentMedic, getCurrentPatient } from "@/src/lib/api/resources";
 import { listSchedules } from "@/src/lib/api/schedules";
 import { getApiFieldErrors, getApiFormMessage } from "@/src/lib/api/validation";
+import { useSubmission } from "@/src/lib/hooks/use-submission";
 import { formatConsultationPrice } from "@/src/lib/consultation-details";
 import { pageFromSearchParams, pageSizeFromSearchParams, useUrlListState } from "@/src/lib/hooks/use-url-list-state";
 import type { AppointmentAvailabilityDay } from "@/src/types/appointment-availability";
@@ -71,7 +72,7 @@ export function CreateAppointmentPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSelectionLoading, setIsSelectionLoading] = useState(false);
   const [isAvailabilityLoading, setIsAvailabilityLoading] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isSubmitting, startSubmission, finishSubmission } = useSubmission();
 
   const initialMedicId = searchParams.get("medicId") ?? "";
   const initialPatientId = searchParams.get("patientId") ?? "";
@@ -369,7 +370,7 @@ export function CreateAppointmentPage() {
       return;
     }
 
-    setIsSubmitting(true);
+    if (!startSubmission()) return;
 
     try {
       const created = await createAppointment({
@@ -396,7 +397,7 @@ export function CreateAppointmentPage() {
         setErrorMessage(form ?? getApiFormMessage(error, t, "appointmentForm.saveError"));
       }
     } finally {
-      setIsSubmitting(false);
+      finishSubmission();
     }
   }
 

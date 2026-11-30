@@ -9,6 +9,7 @@ import { loginAfterRegistration } from "@/src/lib/api/auth";
 import { ApiError } from "@/src/lib/api/http";
 import { registerPatient } from "@/src/lib/api/registration";
 import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
+import { useSubmission } from "@/src/lib/hooks/use-submission";
 
 export function RegisterPatientForm() {
   const { t } = useI18n();
@@ -28,7 +29,7 @@ export function RegisterPatientForm() {
   });
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isSubmitting, startSubmission, finishSubmission } = useSubmission();
 
   function setField<K extends keyof typeof form>(field: K, value: (typeof form)[K]) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -39,7 +40,7 @@ export function RegisterPatientForm() {
     setErrorMessage(null);
     setFieldErrors({});
 
-    setIsSubmitting(true);
+    if (!startSubmission()) return;
 
     try {
       await registerPatient({
@@ -80,7 +81,7 @@ export function RegisterPatientForm() {
         error instanceof ApiError && error.status === 400
           ? "registerPatient.validationError" : "registerPatient.genericError"));
     } finally {
-      setIsSubmitting(false);
+      finishSubmission();
     }
   }
 

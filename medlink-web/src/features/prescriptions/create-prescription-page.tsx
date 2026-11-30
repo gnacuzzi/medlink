@@ -13,6 +13,7 @@ import {
   uploadPrescriptionFile,
 } from "@/src/lib/api/prescriptions";
 import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
+import { useSubmission } from "@/src/lib/hooks/use-submission";
 import type { Appointment } from "@/src/types/appointment";
 import type { Medic } from "@/src/types/medic";
 import type { PatientSummary } from "@/src/types/patient";
@@ -51,7 +52,7 @@ export function CreatePrescriptionPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isSubmitting, startSubmission, finishSubmission } = useSubmission();
 
   const appointmentId = searchParams.get("appointmentId") ?? "";
 
@@ -161,7 +162,7 @@ export function CreatePrescriptionPage() {
       return;
     }
 
-    setIsSubmitting(true);
+    if (!startSubmission()) return;
 
     try {
       const uploadedFiles = await Promise.all(selectedFiles.map((file) => uploadPrescriptionFile(file)));
@@ -191,7 +192,7 @@ export function CreatePrescriptionPage() {
         setErrorMessage(form ?? getApiFormMessage(error, t, "prescriptionForm.saveError"));
       }
     } finally {
-      setIsSubmitting(false);
+      finishSubmission();
     }
   }
 

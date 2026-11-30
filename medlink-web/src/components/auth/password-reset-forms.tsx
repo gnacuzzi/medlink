@@ -8,6 +8,7 @@ import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { confirmPasswordReset, requestPasswordReset } from "@/src/lib/api/auth";
 import { ApiError } from "@/src/lib/api/http";
 import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
+import { useSubmission } from "@/src/lib/hooks/use-submission";
 import { saveSessionTokens } from "@/src/lib/auth/access-token";
 
 const inputClass = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-950 outline-none transition focus:border-[#0d47a1] focus:ring-2 focus:ring-[#0d47a1]/15";
@@ -18,13 +19,13 @@ export function PasswordResetRequestForm() {
   const [email, setEmail] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isSubmitting, startSubmission, finishSubmission } = useSubmission();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFieldError(null);
     setMessage(null);
-    setIsSubmitting(true);
+    if (!startSubmission()) return;
     try {
       await requestPasswordReset(email.trim());
       setMessage(t("passwordReset.requestSuccess"));
@@ -33,7 +34,7 @@ export function PasswordResetRequestForm() {
       setFieldError(fields.email ?? null);
       if (!fields.email) setMessage(getApiFormMessage(error, t, "passwordReset.requestError"));
     } finally {
-      setIsSubmitting(false);
+      finishSubmission();
     }
   }
 
@@ -68,7 +69,7 @@ export function PasswordResetConfirmationForm({ token }: { token: string }) {
   const [password, setPassword] = useState("");
   const [repeatPassword, setRepeatPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isSubmitting, startSubmission, finishSubmission } = useSubmission();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -81,7 +82,7 @@ export function PasswordResetConfirmationForm({ token }: { token: string }) {
       setError(t("passwordReset.invalidToken"));
       return;
     }
-    setIsSubmitting(true);
+    if (!startSubmission()) return;
     try {
       const session = await confirmPasswordReset(token, password, repeatPassword);
       if (session?.accessToken) {
@@ -98,7 +99,7 @@ export function PasswordResetConfirmationForm({ token }: { token: string }) {
         setError(fields.repeatPassword ?? getApiFormMessage(caught, t, "passwordReset.confirmError"));
       }
     } finally {
-      setIsSubmitting(false);
+      finishSubmission();
     }
   }
 

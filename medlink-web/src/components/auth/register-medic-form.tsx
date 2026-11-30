@@ -11,6 +11,7 @@ import { loginAfterRegistration } from "@/src/lib/api/auth";
 import { ApiError } from "@/src/lib/api/http";
 import { registerMedic } from "@/src/lib/api/registration";
 import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
+import { useSubmission } from "@/src/lib/hooks/use-submission";
 import { parseConsultationForm, type ConsultationForm } from "@/src/lib/consultation-details";
 
 export function RegisterMedicForm() {
@@ -36,7 +37,7 @@ export function RegisterMedicForm() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [consultation, setConsultation] = useState<ConsultationForm>({ price: "", coverages: "" });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isSubmitting, startSubmission, finishSubmission } = useSubmission();
 
   function setField<K extends keyof typeof form>(field: K, value: (typeof form)[K]) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -55,7 +56,7 @@ export function RegisterMedicForm() {
       });
       return;
     }
-    setIsSubmitting(true);
+    if (!startSubmission()) return;
 
     try {
       await registerMedic({
@@ -102,7 +103,7 @@ export function RegisterMedicForm() {
         error instanceof ApiError && error.status === 400
           ? "registerMedic.validationError" : "registerMedic.genericError"));
     } finally {
-      setIsSubmitting(false);
+      finishSubmission();
     }
   }
 

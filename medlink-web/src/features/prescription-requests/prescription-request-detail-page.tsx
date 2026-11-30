@@ -16,6 +16,7 @@ import {
   uploadPrescriptionFile,
 } from "@/src/lib/api/prescriptions";
 import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
+import { useSubmission } from "@/src/lib/hooks/use-submission";
 import type { StoredFile } from "@/src/types/file";
 import type { Medic } from "@/src/types/medic";
 import type { Patient } from "@/src/types/patient";
@@ -53,7 +54,7 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
   });
   const [mode, setMode] = useState<"approve" | "reject" | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isSubmitting, startSubmission, finishSubmission } = useSubmission();
   const [busyFileId, setBusyFileId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [relatedErrorMessage, setRelatedErrorMessage] = useState<string | null>(null);
@@ -155,7 +156,7 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
       return;
     }
 
-    setIsSubmitting(true);
+    if (!startSubmission()) return;
     setFieldErrors({});
     setErrorMessage(null);
 
@@ -189,7 +190,7 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
       setErrorMessage(form ?? (Object.keys(nextFieldErrors).length === 0
         ? getApiFormMessage(error, t, "prescriptionRequestDetail.saveError") : null));
     } finally {
-      setIsSubmitting(false);
+      finishSubmission();
     }
   }
 

@@ -8,6 +8,7 @@ import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { getExam, updateExam } from "@/src/lib/api/exams";
 import { getPatient } from "@/src/lib/api/prescriptions";
 import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
+import { useSubmission } from "@/src/lib/hooks/use-submission";
 import type { Exam } from "@/src/types/exam";
 import type { Patient } from "@/src/types/patient";
 
@@ -23,7 +24,7 @@ export function ExamCommentPage({ examId }: { examId: string }) {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isSubmitting, startSubmission, finishSubmission } = useSubmission();
 
   useEffect(() => {
     if (currentUser?.role !== "MEDIC") {
@@ -64,7 +65,7 @@ export function ExamCommentPage({ examId }: { examId: string }) {
 
     if (!exam) return;
 
-    setIsSubmitting(true);
+    if (!startSubmission()) return;
     try {
       await updateExam(exam.links.self, {
         resultComment: comment,
@@ -79,7 +80,7 @@ export function ExamCommentPage({ examId }: { examId: string }) {
         setErrorMessage(form ?? getApiFormMessage(error, t, "examComment.saveError"));
       }
     } finally {
-      setIsSubmitting(false);
+      finishSubmission();
     }
   }
 

@@ -7,6 +7,7 @@ import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { getCurrentMedic } from "@/src/lib/api/resources";
 import { createSchedules, deleteSchedule, deleteScheduleSlot, listSchedules } from "@/src/lib/api/schedules";
 import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
+import { useSubmission } from "@/src/lib/hooks/use-submission";
 import type { Medic } from "@/src/types/medic";
 import type { Schedule } from "@/src/types/schedule";
 
@@ -53,7 +54,8 @@ export function SchedulesPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isSubmitting, startSubmission, finishSubmission } = useSubmission();
+  const { startSubmission: startDeletion, finishSubmission: finishDeletion } = useSubmission();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [intervalRemoval, setIntervalRemoval] = useState<IntervalRemovalState | null>(null);
   const [intervalErrors, setIntervalErrors] = useState<Record<string, string>>({});
@@ -174,7 +176,7 @@ export function SchedulesPage() {
       return;
     }
 
-    setIsSubmitting(true);
+    if (!startSubmission()) return;
     const selectedWeekdays = [...form.weekdays].sort((left, right) => weekdayOrder(left) - weekdayOrder(right));
 
     try {
@@ -210,12 +212,12 @@ export function SchedulesPage() {
         setErrorMessage(getApiFormMessage(error, t, "schedulesPage.saveError"));
       }
     } finally {
-      setIsSubmitting(false);
+      finishSubmission();
     }
   }
 
   async function handleDelete(schedule: Schedule) {
-    if (!medic) {
+    if (!medic || !startDeletion()) {
       return;
     }
 
@@ -230,6 +232,7 @@ export function SchedulesPage() {
     } catch (error) {
       setErrorMessage(getApiFormMessage(error, t, "schedulesPage.deleteError"));
     } finally {
+      finishDeletion();
       setDeletingId(null);
     }
   }
@@ -253,6 +256,7 @@ export function SchedulesPage() {
       return;
     }
 
+    if (!startDeletion()) return;
     setDeletingId(schedule.id);
     setIntervalErrors({});
     try {
@@ -263,6 +267,7 @@ export function SchedulesPage() {
     } catch (error) {
       setIntervalErrors({ form: getApiFormMessage(error, t, "schedulesPage.intervalDeleteError") });
     } finally {
+      finishDeletion();
       setDeletingId(null);
     }
   }
@@ -364,7 +369,7 @@ export function SchedulesPage() {
           <p className="text-sm text-slate-500">{t("schedulesPage.emptyDescription")}</p>
         ) : (
           <WeeklyScheduleCalendar
-            deletingId={deletingId}
+            isDeleting={deletingId !== null}
             durationMinutes={medic.appointmentDurationMinutes ?? 30}
             locale={locale}
             onSlotClick={(slot) => openIntervalRemoval(slot.schedule, slot.startTime)}
@@ -397,6 +402,7 @@ export function SchedulesPage() {
                   </div>
                   <ScheduleActions
                     deleting={deletingId === schedule.id}
+                    disabled={deletingId !== null}
                     onDelete={() => handleDelete(schedule)}
                     onPartialDelete={() => openIntervalRemoval(schedule)}
                     t={t}
@@ -453,7 +459,7 @@ export function SchedulesPage() {
               </button>
               <button
                 className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-                disabled={!intervalRemoval.slotStartTime || deletingId === intervalRemoval.schedule.id}
+                disabled={!intervalRemoval.slotStartTime || deletingId !== null}
                 type="submit"
               >
                 {deletingId === intervalRemoval.schedule.id
@@ -469,14 +475,14 @@ export function SchedulesPage() {
 }
 
 function WeeklyScheduleCalendar({
-  deletingId,
+  isDeleting,
   durationMinutes,
   locale,
   onSlotClick,
   schedules,
   t,
 }: {
-  deletingId: string | null;
+  isDeleting: boolean;
   durationMinutes: number;
   locale: string;
   onSlotClick: (slot: ScheduleSlot) => void;
@@ -537,7 +543,7 @@ function WeeklyScheduleCalendar({
                           interval: formatTimeRange(slot.startTime, slot.endTime, locale),
                         })}
                         className="flex min-h-12 w-full items-center justify-center rounded-xl border border-[#0d47a1]/25 bg-[#0d47a1]/10 px-2 py-2 text-center text-xs font-semibold text-[#0d47a1] transition hover:border-[#0d47a1]/50 hover:bg-[#0d47a1]/20 focus:outline-none focus:ring-2 focus:ring-[#0d47a1]/30 disabled:cursor-not-allowed disabled:opacity-50"
-                        disabled={deletingId === slot.schedule.id}
+                        disabled={isDeleting}
                         onClick={() => onSlotClick(slot)}
                         type="button"
                       >
@@ -562,11 +568,13 @@ function WeeklyScheduleCalendar({
 
 function ScheduleActions({
   deleting,
+  disabled,
   onDelete,
   onPartialDelete,
   t,
 }: {
   deleting: boolean;
+  disabled: boolean;
   onDelete: () => void;
   onPartialDelete: () => void;
   t: (key: string, values?: Record<string, string | number>) => string;
@@ -575,7 +583,7 @@ function ScheduleActions({
     <div className="flex flex-wrap justify-end gap-2">
       <button
         className="inline-flex items-center justify-center rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm font-medium text-amber-800 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
-        disabled={deleting}
+        disabled={disabled}
         onClick={onPartialDelete}
         type="button"
       >
@@ -583,7 +591,7 @@ function ScheduleActions({
       </button>
       <button
         className="inline-flex items-center justify-center rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
-        disabled={deleting}
+        disabled={disabled}
         onClick={onDelete}
         type="button"
       >

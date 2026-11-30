@@ -8,6 +8,7 @@ import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { login } from "@/src/lib/api/auth";
 import { ApiError } from "@/src/lib/api/http";
 import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
+import { useSubmission } from "@/src/lib/hooks/use-submission";
 import { clearAccessToken, clearRefreshToken, saveSessionTokens } from "@/src/lib/auth/access-token";
 
 function getErrorMessage(error: unknown, t: (key: string) => string): string {
@@ -25,7 +26,7 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isSubmitting, startSubmission, finishSubmission } = useSubmission();
 
   useEffect(() => {
     clearAccessToken();
@@ -34,13 +35,14 @@ export function LoginForm() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setErrorMessage(null);
-    setFieldErrors({});
-    setIsSubmitting(true);
 
     const formData = new FormData(event.currentTarget);
     const submittedEmail = String(formData.get("email") ?? "").trim();
     const submittedPassword = String(formData.get("password") ?? "");
+
+    if (!startSubmission()) return;
+    setErrorMessage(null);
+    setFieldErrors({});
 
     try {
       const response = await login({
@@ -62,7 +64,7 @@ export function LoginForm() {
           : getApiFormMessage(error, t, "login.genericError"));
       }
     } finally {
-      setIsSubmitting(false);
+      finishSubmission();
     }
   }
 

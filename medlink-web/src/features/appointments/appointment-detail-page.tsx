@@ -10,6 +10,7 @@ import { cancelAppointment, getAppointment } from "@/src/lib/api/appointments";
 import { listExams } from "@/src/lib/api/exams";
 import { getMedic, getPatient, listPrescriptions } from "@/src/lib/api/prescriptions";
 import { getApiFormMessage } from "@/src/lib/api/validation";
+import { useSubmission } from "@/src/lib/hooks/use-submission";
 import type { Appointment } from "@/src/types/appointment";
 import type { Exam } from "@/src/types/exam";
 import type { Medic } from "@/src/types/medic";
@@ -30,7 +31,7 @@ export function AppointmentDetailPage({ appointmentId }: { appointmentId: string
   const [exams, setExams] = useState<Exam[]>([]);
   const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isDeleting, setIsDeleting] = useState(false);
+  const { isSubmitting: isDeleting, startSubmission, finishSubmission } = useSubmission();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [relatedErrorMessage, setRelatedErrorMessage] = useState<string | null>(null);
 
@@ -89,7 +90,7 @@ export function AppointmentDetailPage({ appointmentId }: { appointmentId: string
       return;
     }
 
-    setIsDeleting(true);
+    if (!startSubmission()) return;
     setErrorMessage(null);
 
     try {
@@ -99,7 +100,7 @@ export function AppointmentDetailPage({ appointmentId }: { appointmentId: string
     } catch (error) {
       setErrorMessage(getApiFormMessage(error, t, "appointmentDetail.cancelError"));
     } finally {
-      setIsDeleting(false);
+      finishSubmission();
     }
   }
 

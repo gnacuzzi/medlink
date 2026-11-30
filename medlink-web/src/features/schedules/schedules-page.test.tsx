@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -64,6 +64,34 @@ beforeEach(() => {
   mocks.deleteScheduleSlot.mockResolvedValue(undefined);
   Object.defineProperty(window.navigator, "language", { configurable: true, value: "es-AR" });
   Object.defineProperty(window.navigator, "languages", { configurable: true, value: ["es-AR"] });
+});
+
+describe("SchedulesPage schedule creation", () => {
+  it("ignores duplicate submits while saving and allows retry after an error", async () => {
+    const firstSubmission = Promise.withResolvers<void>();
+    mocks.listSchedules.mockResolvedValue([]);
+    mocks.createSchedules.mockReturnValueOnce(firstSubmission.promise).mockResolvedValueOnce([]);
+    render(<I18nProvider><SchedulesPage /></I18nProvider>);
+
+    fireEvent.change(await screen.findByLabelText("Desde"), { target: { value: "09:00" } });
+    fireEvent.change(screen.getByLabelText("Hasta"), { target: { value: "10:00" } });
+
+    const submit = screen.getByRole<HTMLButtonElement>("button", { name: "Agregar horario" });
+    act(() => {
+      fireEvent.submit(submit.form!);
+      fireEvent.submit(submit.form!);
+    });
+
+    expect(mocks.createSchedules).toHaveBeenCalledTimes(1);
+    expect(submit).toBeDisabled();
+
+    await act(async () => firstSubmission.reject(new Error("save failed")));
+    expect(submit).toBeEnabled();
+    await userEvent.click(submit);
+
+    expect(mocks.createSchedules).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText("El horario se agregó correctamente.")).toBeInTheDocument();
+  });
 });
 
 describe("SchedulesPage appointment slot removal", () => {
