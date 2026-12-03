@@ -297,7 +297,6 @@ export function ProfilePanel() {
         <ProfileCard title={t("profilePage.medical")}>
           <div className="mb-5 grid gap-4 md:grid-cols-2">
             <ReadOnlyField label={t("profilePage.age")} value={patient.age ? String(patient.age) : "-"} />
-            <ReadOnlyField label={t("profilePage.readOnly")} value={t("profilePage.idNumber")} />
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             <InputField fieldName="coverageName" label={t("profilePage.coverageName")} value={patientForm.coverageName} error={fieldErrors.coverageName} onChange={(value) => setPatientForm((current) => current ? { ...current, coverageName: value } : current)} />
