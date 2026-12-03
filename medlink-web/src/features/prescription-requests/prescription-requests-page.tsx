@@ -162,7 +162,7 @@ export function PrescriptionRequestsPage() {
             <RequestCard
               key={request.id}
               locale={locale}
-              otherPartyName={otherParty ? `${otherParty.firstName} ${otherParty.lastName}` : "-"}
+              otherPartyName={otherParty ? `${otherParty.firstName} ${otherParty.lastName}` : null}
               request={request}
               t={t}
               titleLabel={isPatient ? t("prescriptionRequestsPage.medicLabel") : t("prescriptionRequestsPage.patientLabel")}
@@ -240,18 +240,20 @@ function RequestCard({
   titleLabel,
 }: {
   locale: string;
-  otherPartyName: string;
+  otherPartyName: string | null;
   request: RequestPrescription;
   t: (key: string, values?: Record<string, string | number>) => string;
   titleLabel: string;
 }) {
   return (
-    <SectionCard title={formatDateTime(request.createdAt, locale)}>
+    <SectionCard title={otherPartyName ? `${titleLabel}: ${otherPartyName}` : t("prescriptionRequestDetail.requestTitle")}>
       <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-        <div className="grid gap-3 text-sm text-slate-600 md:grid-cols-2">
-          <p>{t("prescriptionRequestsPage.statusLabel", { status: request.status })}</p>
-          <p>{titleLabel}: {otherPartyName}</p>
-          <p className="md:col-span-2">{request.patientReason}</p>
+        <div className="grid gap-3 text-sm text-slate-600">
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            {request.createdAt && <time dateTime={request.createdAt}>{formatDateTime(request.createdAt, locale)}</time>}
+            <p>{t("prescriptionRequestsPage.statusLabel", { status: request.status })}</p>
+          </div>
+          <p className="break-words">{request.patientReason}</p>
         </div>
         <Link
           className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"

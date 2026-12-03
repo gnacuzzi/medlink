@@ -73,8 +73,10 @@ describe("SchedulesPage schedule creation", () => {
     mocks.createSchedules.mockReturnValueOnce(firstSubmission.promise).mockResolvedValueOnce([]);
     render(<I18nProvider><SchedulesPage /></I18nProvider>);
 
-    fireEvent.change(await screen.findByLabelText("Desde"), { target: { value: "09:00" } });
-    fireEvent.change(screen.getByLabelText("Hasta"), { target: { value: "10:00" } });
+    const user = userEvent.setup();
+    await user.selectOptions(await screen.findByLabelText("Desde · Hora"), "09");
+    await user.selectOptions(screen.getByLabelText("Desde · Minutos"), "07");
+    await user.selectOptions(screen.getByLabelText("Hasta · Hora"), "10");
 
     const submit = screen.getByRole<HTMLButtonElement>("button", { name: "Agregar horario" });
     act(() => {
@@ -83,11 +85,17 @@ describe("SchedulesPage schedule creation", () => {
     });
 
     expect(mocks.createSchedules).toHaveBeenCalledTimes(1);
+    expect(mocks.createSchedules).toHaveBeenCalledWith({
+      medicId: "medic-id",
+      weekdays: ["MONDAY"],
+      startTime: "09:07",
+      endTime: "10:00",
+    });
     expect(submit).toBeDisabled();
 
     await act(async () => firstSubmission.reject(new Error("save failed")));
     expect(submit).toBeEnabled();
-    await userEvent.click(submit);
+    await user.click(submit);
 
     expect(mocks.createSchedules).toHaveBeenCalledTimes(2);
     expect(await screen.findByText("El horario se agregó correctamente.")).toBeInTheDocument();

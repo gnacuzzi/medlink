@@ -16,7 +16,7 @@ import type { StoredFile } from "@/src/types/file";
 import type { Medic } from "@/src/types/medic";
 import type { Patient } from "@/src/types/patient";
 
-import { FeedbackBanner, PageStatusCard, SectionCard, formatDateTime, formatFileSize } from "@/src/features/prescriptions/ui";
+import { FeedbackBanner, PageStatusCard, SectionCard, formatDateTime } from "@/src/features/prescriptions/ui";
 
 function isPreviewable(contentType: string) {
   return contentType === "application/pdf" || contentType.startsWith("image/");
@@ -326,8 +326,6 @@ function FileSection({
   selectedFileId: string | null;
   t: (key: string) => string;
 }) {
-  const { locale } = useI18n();
-
   if (files.length === 0) {
     return <p className="text-sm text-slate-500">{emptyLabel}</p>;
   }
@@ -345,12 +343,7 @@ function FileSection({
             key={file.id}
           >
             <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-              <div>
-                <p className="text-sm font-semibold text-slate-900">{file.filename}</p>
-                <p className="mt-1 text-sm text-slate-500">
-                  {file.contentType} · {formatFileSize(file.sizeBytes, locale)}
-                </p>
-              </div>
+              <p className="text-sm font-semibold text-slate-900">{file.filename}</p>
               <div className="flex gap-2">
                 <button
                   className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"

@@ -40,6 +40,9 @@ const WEEKDAYS = [
   "SUNDAY",
 ] as const;
 
+const MINUTE_OPTIONS = Array.from({ length: 60 }, (_, minute) => String(minute).padStart(2, "0"));
+const HOUR_OPTIONS = MINUTE_OPTIONS.slice(0, 24);
+
 export function SchedulesPage() {
   const currentUser = useCurrentUser();
   const { locale, t } = useI18n();
@@ -325,20 +328,22 @@ export function SchedulesPage() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <InputField
+            <TimeField
               error={fieldErrors.startTime}
               label={t("schedulesPage.startTime")}
+              hourLabel={t("schedulesPage.hour")}
+              minuteLabel={t("schedulesPage.minutes")}
               name="startTime"
               onChange={(value) => setField("startTime", value)}
-              type="time"
               value={form.startTime}
             />
-            <InputField
+            <TimeField
               error={fieldErrors.endTime}
               label={t("schedulesPage.endTime")}
+              hourLabel={t("schedulesPage.hour")}
+              minuteLabel={t("schedulesPage.minutes")}
               name="endTime"
               onChange={(value) => setField("endTime", value)}
-              type="time"
               value={form.endTime}
             />
           </div>
@@ -601,35 +606,61 @@ function ScheduleActions({
   );
 }
 
-function InputField({
+function TimeField({
   error,
   label,
+  hourLabel,
+  minuteLabel,
   name,
   onChange,
-  type = "text",
   value,
 }: {
   error?: string;
   label: string;
+  hourLabel: string;
+  minuteLabel: string;
   name: string;
   onChange: (value: string) => void;
-  type?: string;
   value: string;
 }) {
+  const [hour, minute = "00"] = value.split(":");
+  const errorId = error ? `${name}-error` : undefined;
+  const selectClassName = `w-full rounded-xl border bg-white px-3 py-2.5 text-sm tabular-nums text-slate-950 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0d47a1] disabled:bg-transparent disabled:text-slate-500 ${
+    error ? "border-red-300" : "border-slate-200 hover:border-slate-400"
+  }`;
+
   return (
-    <label className="flex flex-col gap-2">
-      <span className="text-sm font-medium text-slate-900">{label}</span>
-      <input
-        className={`w-full rounded-2xl border bg-white px-3 py-2.5 text-sm text-slate-950 outline-none transition ${
-          error ? "border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/15" : "border-slate-200 focus:border-[#0d47a1] focus:ring-2 focus:ring-[#0d47a1]/15"
-        }`}
-        name={name}
-        onChange={(event) => onChange(event.target.value)}
-        type={type}
-        value={value}
-      />
-      {error ? <span className="text-xs text-red-600">{error}</span> : null}
-    </label>
+    <fieldset className="min-w-0">
+      <legend className="mb-2 text-sm font-medium text-slate-900">{label}</legend>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-2">
+        <select
+          aria-label={`${label} · ${hourLabel}`}
+          aria-describedby={errorId}
+          aria-invalid={Boolean(error)}
+          className={selectClassName}
+          name={name}
+          onChange={(event) => onChange(event.target.value ? `${event.target.value}:${minute}` : "")}
+          value={hour}
+        >
+          <option value="">{hourLabel}</option>
+          {HOUR_OPTIONS.map((option) => <option key={option}>{option}</option>)}
+        </select>
+        <span aria-hidden="true" className="font-semibold text-slate-500">:</span>
+        <select
+          aria-label={`${label} · ${minuteLabel}`}
+          aria-describedby={errorId}
+          aria-invalid={Boolean(error)}
+          className={selectClassName}
+          disabled={!hour}
+          onChange={(event) => onChange(`${hour}:${event.target.value}`)}
+          value={hour ? minute : ""}
+        >
+          {!hour && <option value="">{minuteLabel}</option>}
+          {MINUTE_OPTIONS.map((option) => <option key={option}>{option}</option>)}
+        </select>
+      </div>
+      {error && <p className="mt-2 text-xs text-red-600" id={errorId}>{error}</p>}
+    </fieldset>
   );
 }
 
