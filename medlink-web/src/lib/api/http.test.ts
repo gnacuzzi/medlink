@@ -250,6 +250,7 @@ it("inicia sesión con Basic y lee el par de tokens de los headers", async () =>
   const authorization = new Headers(init.headers).get("Authorization");
   const credentials = Uint8Array.from(atob(authorization!.slice(6)), (char) => char.charCodeAt(0));
   expect(String(url)).toMatch(/\/tokens$/);
+  expect(init.credentials).toBe("omit");
   expect(init.body).toBeUndefined();
   expect(new TextDecoder().decode(credentials)).toBe("patient@example.com:clave:señal");
 });

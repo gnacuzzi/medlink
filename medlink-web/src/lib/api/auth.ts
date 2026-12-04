@@ -25,6 +25,8 @@ export async function login(payload: LoginPayload): Promise<TokenResponse> {
   const response = await apiFetchResponse<TokenMetadata>(TOKEN_COLLECTION_PATH, {
     method: "POST",
     auth: false,
+    // Keep the 401 in the form instead of prompting for browser-managed HTTP authentication.
+    credentials: "omit",
     headers: { Authorization: `Basic ${basic}`, "Content-Type": "application/json" },
   });
   return sessionFromHeaders(response.headers, response.data);
