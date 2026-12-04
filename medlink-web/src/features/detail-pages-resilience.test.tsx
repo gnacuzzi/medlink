@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppointmentDetailPage } from "@/src/features/appointments/appointment-detail-page";
 import { ExamDetailPage } from "@/src/features/exams/exam-detail-page";
@@ -7,6 +7,7 @@ import { PrescriptionDetailPage } from "@/src/features/prescriptions/prescriptio
 import { PrescriptionRequestDetailPage } from "@/src/features/prescription-requests/prescription-request-detail-page";
 
 const mocks = vi.hoisted(() => ({
+  fetchBlobFromFile: vi.fn(),
   getAppointment: vi.fn(),
   getRelatedAppointment: vi.fn(),
   getExam: vi.fn(),
@@ -46,7 +47,7 @@ vi.mock("@/src/lib/api/exams", () => ({
 }));
 
 vi.mock("@/src/lib/api/prescriptions", () => ({
-  fetchBlobFromFile: vi.fn(),
+  fetchBlobFromFile: mocks.fetchBlobFromFile,
   getAppointment: mocks.getRelatedAppointment,
   getMedic: mocks.getMedic,
   getPatient: mocks.getPatient,
@@ -174,6 +175,11 @@ beforeEach(() => {
   mocks.listPrescriptionFiles.mockResolvedValue([]);
 });
 
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
 describe("detail pages", () => {
   it("keeps the appointment visible when a related collection fails", async () => {
     mocks.listExams.mockRejectedValueOnce(new Error("exams unavailable"));
@@ -212,4 +218,46 @@ describe("detail pages", () => {
     expect(await screen.findByText(request.patientReason)).toBeInTheDocument();
     expect(await screen.findByText("prescriptionRequestDetail.relatedUnavailable")).toBeInTheDocument();
   });
+});
+
+it.each([
+  {
+    screen: <PrescriptionDetailPage prescriptionId={prescription.id} />,
+    label: "prescriptionDetail.downloadFile",
+  },
+  {
+    screen: <PrescriptionRequestDetailPage requestId={request.id} />,
+    label: "prescriptionRequestDetail.download",
+  },
+])("keeps one download for rapid repeated clicks on $label", async ({ screen: page, label }) => {
+  const file = {
+    id: "file-id",
+    filename: "receta.pdf",
+    contentType: "application/pdf",
+    sizeBytes: 40,
+    links: { content: "/api/files/file-id/content" },
+  };
+  mocks.listPrescriptionFiles.mockResolvedValue([file]);
+  mocks.fetchBlobFromFile.mockResolvedValue({ blob: new Blob(), headers: new Headers() });
+  vi.stubGlobal("URL", class extends URL {
+    static createObjectURL = () => "blob:prescription";
+    static revokeObjectURL = () => {};
+  });
+  const clock = vi.spyOn(performance, "now").mockReturnValue(0);
+  const startDownload = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+  render(page);
+
+  const button = await screen.findByRole("button", { name: label });
+  fireEvent.click(button, { detail: 1 });
+  await waitFor(() => expect(button).toBeEnabled());
+  fireEvent.click(button, { detail: 2 });
+  fireEvent.click(button, { detail: 1 });
+
+  expect(mocks.fetchBlobFromFile).toHaveBeenCalledExactlyOnceWith(file.links.content);
+  expect(startDownload).toHaveBeenCalledTimes(1);
+
+  clock.mockReturnValue(700);
+  fireEvent.click(button, { detail: 1 });
+  await waitFor(() => expect(startDownload).toHaveBeenCalledTimes(2));
 });

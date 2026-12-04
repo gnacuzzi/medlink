@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
+import { canCommentOnExam } from "@/src/features/exams/exam-observations";
 import { getExam, updateExam } from "@/src/lib/api/exams";
 import { getPatient } from "@/src/lib/api/prescriptions";
 import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
@@ -63,7 +64,7 @@ export function ExamCommentPage({ examId }: { examId: string }) {
     setErrorMessage(null);
     setFieldErrors({});
 
-    if (!exam) return;
+    if (!exam || !canCommentOnExam(exam.status)) return;
 
     if (!startSubmission()) return;
     try {
@@ -92,6 +93,17 @@ export function ExamCommentPage({ examId }: { examId: string }) {
     return (
       <PageStatusCard title={t("examComment.unavailable")}>
         <span className="text-red-600">{errorMessage}</span>
+      </PageStatusCard>
+    );
+  }
+
+  if (exam && !canCommentOnExam(exam.status)) {
+    return (
+      <PageStatusCard title={t("examComment.commentLabel")}>
+        <p>{t("examComment.awaitingResults")}</p>
+        <div className="mt-4">
+          <SecondaryLink href={`/exams/detail?id=${exam.id}`}>{t("examComment.backToExam")}</SecondaryLink>
+        </div>
       </PageStatusCard>
     );
   }

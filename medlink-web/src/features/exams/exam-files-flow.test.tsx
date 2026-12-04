@@ -1,7 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ExamCommentPage } from "@/src/features/exams/exam-comment-page";
+import { ExamDetailPage } from "@/src/features/exams/exam-detail-page";
 import { CreateExamPage } from "@/src/features/exams/create-exam-page";
 import { UploadExamResultsPage } from "@/src/features/exams/upload-exam-results-page";
 import { ApiError } from "@/src/lib/api/http";
@@ -20,8 +22,10 @@ const mocks = vi.hoisted(() => ({
   uploadPrescriptionFile: vi.fn(),
   getPatient: vi.fn(),
   getMedic: vi.fn(),
+  fetchBlobFromFile: vi.fn(),
   createExam: vi.fn(),
   getExam: vi.fn(),
+  listExamFiles: vi.fn(),
   updateExam: vi.fn(),
 }));
 
@@ -48,10 +52,12 @@ vi.mock("@/src/lib/api/prescriptions", () => ({
   uploadPrescriptionFile: mocks.uploadPrescriptionFile,
   getPatient: mocks.getPatient,
   getMedic: mocks.getMedic,
+  fetchBlobFromFile: mocks.fetchBlobFromFile,
 }));
 vi.mock("@/src/lib/api/exams", () => ({
   createExam: mocks.createExam,
   getExam: mocks.getExam,
+  listExamFiles: mocks.listExamFiles,
   updateExam: mocks.updateExam,
 }));
 
@@ -87,8 +93,14 @@ beforeEach(() => {
   mocks.listMedicPatients.mockResolvedValue([{ id: "patient-id", firstName: "Ana", lastName: "Pérez" }]);
   mocks.uploadPrescriptionFile.mockImplementation(async (file: File) => ({ id: `stored-${file.name}` }));
   mocks.getExam.mockResolvedValue(exam);
+  mocks.listExamFiles.mockResolvedValue([]);
   mocks.getPatient.mockResolvedValue({ firstName: "Ana", lastName: "Pérez" });
   mocks.getMedic.mockResolvedValue({ firstName: "Gregory", lastName: "House" });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("alta de estudio", () => {
@@ -213,4 +225,87 @@ describe("carga de resultados de un estudio", () => {
     expect(await screen.findByText("examUpload.forbidden")).toBeInTheDocument();
     expect(mocks.getExam).not.toHaveBeenCalled();
   });
+});
+
+describe("observaciones del estudio", () => {
+  it("explica por qué todavía no se puede comentar desde el detalle", async () => {
+    mocks.getExam.mockResolvedValue({ ...exam, status: "PENDING_PATIENT" });
+
+    render(<ExamDetailPage examId="exam-id" />);
+
+    expect(await screen.findByText("examComment.awaitingResults")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "examDetail.addComment" })).not.toBeInTheDocument();
+  });
+
+  it("bloquea el formulario si se abre directamente antes de recibir resultados", async () => {
+    mocks.getExam.mockResolvedValue({ ...exam, status: "PENDING_PATIENT" });
+
+    render(<ExamCommentPage examId="exam-id" />);
+
+    expect(await screen.findByText("examComment.awaitingResults")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "examComment.backToExam" }))
+      .toHaveAttribute("href", "/exams/detail?id=exam-id");
+    expect(screen.queryByRole("button", { name: "examComment.submit" })).not.toBeInTheDocument();
+    expect(mocks.updateExam).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { status: "PENDING_DOCTOR", resultResponse: null, label: "examDetail.addComment" },
+    { status: "COMPLETED", resultResponse: "Observación anterior", label: "examDetail.updateComment" },
+  ])("permite abrir las observaciones con el estado $status", async ({ status, resultResponse, label }) => {
+    mocks.getExam.mockResolvedValue({ ...exam, status, resultResponse });
+
+    render(<ExamDetailPage examId="exam-id" />);
+
+    expect(await screen.findByRole("link", { name: label }))
+      .toHaveAttribute("href", "/exams/comment?id=exam-id");
+  });
+
+  it("guarda la observación una vez recibidos los resultados", async () => {
+    mocks.getExam.mockResolvedValue({ ...exam, status: "PENDING_DOCTOR", resultResponse: null });
+    mocks.updateExam.mockResolvedValue(exam);
+
+    render(<ExamCommentPage examId="exam-id" />);
+
+    await userEvent.type(await screen.findByRole("textbox"), "Observación de prueba");
+    await userEvent.click(screen.getByRole("button", { name: "examComment.submit" }));
+
+    expect(mocks.updateExam).toHaveBeenCalledWith(
+      "/api/exams/exam-id",
+      { resultComment: "Observación de prueba" },
+      '"exam-v1"',
+    );
+    expect(mocks.push).toHaveBeenCalledWith("/exams/detail?id=exam-id");
+  });
+});
+
+it("descarga el adjunto una vez por doble clic y permite volver a descargarlo", async () => {
+  mocks.listExamFiles.mockResolvedValueOnce([{
+    id: "order-file",
+    filename: "orden.pdf",
+    contentType: "application/pdf",
+    sizeBytes: 10,
+    links: { content: "/api/files/order-file/content" },
+  }]);
+  mocks.fetchBlobFromFile.mockResolvedValue({ blob: new Blob(), headers: new Headers() });
+  vi.stubGlobal("URL", class extends URL {
+    static createObjectURL = () => "blob:order-file";
+    static revokeObjectURL = () => {};
+  });
+  const clock = vi.spyOn(performance, "now").mockReturnValue(0);
+  const startDownload = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+  render(<ExamDetailPage examId="exam-id" />);
+
+  const button = await screen.findByRole("button", { name: "examDetail.downloadFile" });
+  fireEvent.click(button, { detail: 1 });
+  await waitFor(() => expect(button).toBeEnabled());
+  fireEvent.click(button, { detail: 2 });
+
+  expect(mocks.fetchBlobFromFile).toHaveBeenCalledTimes(1);
+  expect(startDownload).toHaveBeenCalledTimes(1);
+
+  clock.mockReturnValue(700);
+  fireEvent.click(button, { detail: 1 });
+  await waitFor(() => expect(startDownload).toHaveBeenCalledTimes(2));
 });

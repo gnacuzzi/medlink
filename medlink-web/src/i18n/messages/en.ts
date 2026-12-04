@@ -760,6 +760,8 @@ export const enMessages: Messages = {
     cancel: "Cancel",
   },
   examComment: {
+    backToExam: "Back to exam",
+    awaitingResults: "You can add notes once the patient uploads the results.",
     loading: "Loading observations...",
     loadingDescription: "We are preparing the observations form.",
     unavailable: "Observations unavailable",

@@ -6,8 +6,10 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
+import { DownloadButton } from "@/src/components/files/download-button";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { getAppointmentStatusLabel } from "@/src/features/appointments/ui";
+import { canCommentOnExam } from "@/src/features/exams/exam-observations";
 import { getExam, listExamFiles } from "@/src/lib/api/exams";
 import { fetchBlobFromFile, getAppointment, getMedic, getPatient } from "@/src/lib/api/prescriptions";
 import type { Appointment } from "@/src/types/appointment";
@@ -16,7 +18,7 @@ import type { StoredFile } from "@/src/types/file";
 import type { Medic } from "@/src/types/medic";
 import type { Patient } from "@/src/types/patient";
 
-import { FeedbackBanner, PageStatusCard, SectionCard, formatDateTime } from "@/src/features/prescriptions/ui";
+import { FeedbackBanner, PageStatusCard, PrimaryLink, SectionCard, formatDateTime } from "@/src/features/prescriptions/ui";
 
 function isPreviewable(contentType: string) {
   return contentType === "application/pdf" || contentType.startsWith("image/");
@@ -190,7 +192,8 @@ export function ExamDetailPage({ examId }: { examId: string }) {
   }
 
   const canUploadResults = currentUser?.role === "PATIENT" && resultFilesLoaded && resultFiles.length === 0;
-  const canComment = currentUser?.role === "MEDIC";
+  const isMedic = currentUser?.role === "MEDIC";
+  const canComment = isMedic && canCommentOnExam(exam.status);
 
   return (
     <div className="grid gap-6">
@@ -209,12 +212,9 @@ export function ExamDetailPage({ examId }: { examId: string }) {
             </Link>
           ) : null}
           {canComment ? (
-            <Link
-              className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-              href={`/exams/comment?id=${exam.id}`}
-            >
+            <PrimaryLink href={`/exams/comment?id=${exam.id}`}>
               {exam.resultResponse ? t("examDetail.updateComment") : t("examDetail.addComment")}
-            </Link>
+            </PrimaryLink>
           ) : null}
         </div>
       </div>
@@ -288,10 +288,12 @@ export function ExamDetailPage({ examId }: { examId: string }) {
         />
       </SectionCard>
 
-      {(exam.resultResponse || canComment) ? (
+      {(exam.resultResponse || isMedic) ? (
         <SectionCard title={t("examDetail.commentTitle")}>
           <p className="whitespace-pre-wrap text-sm leading-7 text-slate-700">
-            {exam.resultResponse?.trim() ? exam.resultResponse : t("examDetail.commentEmpty")}
+            {exam.resultResponse?.trim()
+              ? exam.resultResponse
+              : t(canComment ? "examDetail.commentEmpty" : "examComment.awaitingResults")}
           </p>
         </SectionCard>
       ) : null}
@@ -353,14 +355,13 @@ function FileSection({
                 >
                   {isSelected ? t("examDetail.hidePreview") : t("examDetail.showPreview")}
                 </button>
-                <button
+                <DownloadButton
                   className="rounded-xl bg-[#0d47a1] px-3 py-2 text-sm font-medium text-white transition hover:bg-[#1565c0] disabled:cursor-not-allowed disabled:opacity-50"
                   disabled={busyFileId === file.id}
-                  onClick={() => void onDownload(file)}
-                  type="button"
+                  onDownload={() => onDownload(file)}
                 >
                   {t("examDetail.downloadFile")}
-                </button>
+                </DownloadButton>
               </div>
             </div>
 
