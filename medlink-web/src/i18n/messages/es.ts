@@ -757,6 +757,8 @@ export const esMessages: Messages = {
     cancel: "Cancelar",
   },
   examComment: {
+    backToExam: "Volver al estudio",
+    awaitingResults: "Podés agregar observaciones cuando el paciente suba los resultados.",
     loading: "Cargando observaciones...",
     loadingDescription: "Estamos preparando el formulario de observaciones.",
     unavailable: "Observaciones no disponibles",

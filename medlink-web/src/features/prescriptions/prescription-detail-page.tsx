@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
+import { DownloadButton } from "@/src/components/files/download-button";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { getAppointmentStatusLabel } from "@/src/features/appointments/ui";
 import {
@@ -291,14 +292,13 @@ export function PrescriptionDetailPage({ prescriptionId }: { prescriptionId: str
                           ? t("prescriptionDetail.hidePreview")
                           : t("prescriptionDetail.showPreview")}
                       </button>
-                      <button
+                      <DownloadButton
                         className="rounded-xl bg-[#0d47a1] px-3 py-2 text-sm font-medium text-white transition hover:bg-[#1565c0] disabled:cursor-not-allowed disabled:opacity-50"
                         disabled={busyFileId === file.id}
-                        onClick={() => void handleDownload(file)}
-                        type="button"
+                        onDownload={() => handleDownload(file)}
                       >
                         {t("prescriptionDetail.downloadFile")}
-                      </button>
+                      </DownloadButton>
                     </div>
                   </div>
 

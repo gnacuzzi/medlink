@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
+import { DownloadButton } from "@/src/components/files/download-button";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { getPrescriptionRequest, updatePrescriptionRequest } from "@/src/lib/api/prescription-requests";
 import {
@@ -441,14 +442,13 @@ function FilesSection({
                   <p className="text-sm font-semibold text-slate-900">{file.filename}</p>
                   <p className="mt-1 text-xs text-slate-500">{file.contentType}</p>
                 </div>
-                <button
+                <DownloadButton
                   className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                   disabled={busyFileId === file.id}
-                  onClick={() => void onDownload(file)}
-                  type="button"
+                  onDownload={() => onDownload(file)}
                 >
                   {t("prescriptionRequestDetail.download")}
-                </button>
+                </DownloadButton>
               </div>
             </div>
           ))}
