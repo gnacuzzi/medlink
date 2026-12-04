@@ -452,6 +452,7 @@ export const esMessages: Messages = {
     cancel: "Cancelar turno",
     cancelling: "Cancelando...",
     cancelError: "No se pudo cancelar el turno.",
+    cancelLinkedRecords: "No podés cancelar este turno porque tiene estudios o recetas asociados.",
     reason: "Motivo",
     status: "Estado",
     duration: "Duración",

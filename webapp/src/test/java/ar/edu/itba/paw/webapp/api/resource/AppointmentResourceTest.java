@@ -6,9 +6,11 @@ import ar.edu.itba.paw.interfaces.CancelAppointmentCommand;
 import ar.edu.itba.paw.interfaces.CreateAppointmentCommand;
 import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.AppointmentAvailabilityDay;
+import ar.edu.itba.paw.model.exceptions.ConflictException;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.api.dto.CreateAppointmentDto;
 import ar.edu.itba.paw.webapp.api.dto.UpdateAppointmentDto;
+import ar.edu.itba.paw.webapp.api.provider.ApiThrowableMapper;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.junit.After;
 import org.junit.Before;
@@ -16,6 +18,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -24,6 +27,7 @@ import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriBuilder;
 import javax.ws.rs.core.UriInfo;
 import java.lang.reflect.Field;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -35,8 +39,10 @@ import static ar.edu.itba.paw.webapp.api.resource.ResourceResponses.actorIs;
 import static ar.edu.itba.paw.webapp.api.resource.ResourceResponses.json;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.lenient;
@@ -125,6 +131,21 @@ public class AppointmentResourceTest {
 
         assertThrows(InvalidParameterException.class, () -> resource.updateAppointment("invalid", dto, "\"old\""));
 
+    }
+
+    @Test
+    public void cancelExplainsConflictWithLinkedRecords() {
+        final UpdateAppointmentDto dto = new UpdateAppointmentDto();
+        dto.setStatus("CANCELLED");
+        doThrow(new DataIntegrityViolationException("Delete failed", new SQLException("Foreign key violation", "23503")))
+                .when(appointmentService).cancel(any(), any(), any());
+
+        final ConflictException conflict = assertThrows(ConflictException.class,
+                () -> resource.updateAppointment(UUID.randomUUID().toString(), dto, "\"old\""));
+        final Response response = new ApiThrowableMapper().toResponse(conflict);
+
+        assertEquals(409, response.getStatus());
+        assertTrue(json(response.getEntity()).contains("appointmentHasLinkedRecords"));
     }
 
     @Test

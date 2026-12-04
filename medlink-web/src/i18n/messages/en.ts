@@ -452,6 +452,7 @@ export const enMessages: Messages = {
     cancel: "Cancel appointment",
     cancelling: "Cancelling...",
     cancelError: "We could not cancel the appointment.",
+    cancelLinkedRecords: "This appointment cannot be canceled because it has linked exams or prescriptions.",
     reason: "Reason",
     status: "Status",
     duration: "Duration",
