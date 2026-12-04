@@ -20,6 +20,8 @@ public interface MedicDao {
 
         Optional<Medic> findByIdForUpdate(UUID id);
 
+    void refreshAfterUpdate(Medic medic);
+
         /** Loads the user and accepted coverages needed by the detail representation. */
         Optional<Medic> findDetailById(UUID id);
 

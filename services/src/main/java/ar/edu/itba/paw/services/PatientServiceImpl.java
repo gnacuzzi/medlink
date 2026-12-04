@@ -315,7 +315,9 @@ public class PatientServiceImpl implements PatientService {
 
                 userService.update(user.getId(), firstName, lastName, existing.getDateOfBirth(), email, mobile, locale);
                 existing.setUpdatedAt(ResourceRevision.next(existing.getUpdatedAt()));
-                return patientDao.update(existing.getId(), coverageName, coveragePlan, affiliateNumber);
+                final Patient updated = patientDao.update(existing.getId(), coverageName, coveragePlan, affiliateNumber);
+                patientDao.refreshAfterUpdate(updated);
+                return updated;
         }
 
         @Transactional(readOnly = true)

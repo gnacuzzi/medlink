@@ -430,6 +430,7 @@ public class MedicServiceImpl implements MedicService {
                 requiredTrimmed(command.getPostalCode(), "Postal code"),
                 requiredTrimmed(command.getCountry(), "Country"), duration);
         final Medic created = saveConsultationDetails(withOffice, price, coverageNames);
+        created.getAcceptedCoverageNames();
         try {
             emailService.sendWelcomeMedicEmail(email, trimOrDefault(command.getLocale(), "es"));
         } catch (Exception e) {
@@ -474,15 +475,16 @@ public class MedicServiceImpl implements MedicService {
         userService.update(user.getId(), firstName, lastName, existing.getDateOfBirth(), email, mobile, locale);
         medicDao.update(existing.getId(), licenseNumber, specialty, address, city, postalCode, country);
         final Medic withOffice = medicDao.updateOfficeData(existing.getId(), name, address, city, postalCode, country, duration);
-        return saveConsultationDetails(withOffice, price, coverageNames);
-    }
-
-    private Medic saveConsultationDetails(final Medic medic, final BigDecimal price, final Set<String> coverageNames) {
-        final Medic updated = price == null && coverageNames == null ? medic
-                : medicDao.updateConsultationDetails(medic.getId(), price, coverageNames);
+        final Medic updated = saveConsultationDetails(withOffice, price, coverageNames);
+        medicDao.refreshAfterUpdate(updated);
         // Load the collection while the transaction is open for the detail response.
         updated.getAcceptedCoverageNames();
         return updated;
+    }
+
+    private Medic saveConsultationDetails(final Medic medic, final BigDecimal price, final Set<String> coverageNames) {
+        return price == null && coverageNames == null ? medic
+                : medicDao.updateConsultationDetails(medic.getId(), price, coverageNames);
     }
 
     private static BigDecimal validatedPrice(final BigDecimal price) {

@@ -159,8 +159,15 @@ public class MedicServiceImplTest {
         UpdateMedicCommand command = profileUpdate(medicId);
         AuthenticatedActor actor = new AuthenticatedActor(medicId, AuthenticatedActor.Role.MEDIC);
 
+        LocalDateTime persistedRevision = LocalDateTime.of(2026, 12, 4, 15, 0, 0, 123456000);
+        doAnswer(invocation -> {
+            invocation.<Medic>getArgument(0).setUpdatedAt(persistedRevision);
+            return null;
+        }).when(medicDaoMock).refreshAfterUpdate(existing);
+
         // 2. Ejercitar la clase bajo prueba
         Medic result = medicService.update(command, actor, revision -> true);
+        assertEquals(persistedRevision, result.getUpdatedAt());
 
         // 3. Postcondiciones
         assertNotNull(result);

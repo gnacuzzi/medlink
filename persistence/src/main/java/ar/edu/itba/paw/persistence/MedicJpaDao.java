@@ -42,6 +42,13 @@ public class MedicJpaDao implements MedicDao {
     }
 
     @Override
+    public void refreshAfterUpdate(final Medic medic) {
+        // Use the revision assigned by the database trigger.
+        em.flush();
+        em.refresh(medic);
+    }
+
+    @Override
     public Optional<Medic> findById(UUID id) {
         return Optional.ofNullable(em.find(Medic.class, id));
     }

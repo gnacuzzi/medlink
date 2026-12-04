@@ -44,6 +44,13 @@ public class PatientJpaDao implements PatientDao {
     }
 
     @Override
+    public void refreshAfterUpdate(final Patient patient) {
+        // Use the revision assigned by the database trigger.
+        em.flush();
+        em.refresh(patient);
+    }
+
+    @Override
     public Optional<Patient> findById(UUID id) {
         return Optional.ofNullable(em.find(Patient.class, id));
     }

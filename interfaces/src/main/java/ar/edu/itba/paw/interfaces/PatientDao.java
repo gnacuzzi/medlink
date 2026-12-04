@@ -14,6 +14,8 @@ public interface PatientDao {
 
     Optional<Patient> findByIdForUpdate(UUID id);
 
+    void refreshAfterUpdate(Patient patient);
+
     Optional<Patient> findDetailById(UUID id);
 
     Optional<Patient> findByEmail(String email);

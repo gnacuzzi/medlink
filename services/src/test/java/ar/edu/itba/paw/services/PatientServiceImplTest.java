@@ -18,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -128,8 +129,15 @@ public class PatientServiceImplTest {
                 "New coverage", null, null);
         AuthenticatedActor actor = new AuthenticatedActor(patientId, AuthenticatedActor.Role.PATIENT);
 
+        LocalDateTime persistedRevision = LocalDateTime.of(2026, 12, 4, 15, 0, 0, 123456000);
+        doAnswer(invocation -> {
+            invocation.<Patient>getArgument(0).setUpdatedAt(persistedRevision);
+            return null;
+        }).when(patientDaoMock).refreshAfterUpdate(existing);
+
         // 2. Ejercitar la clase bajo prueba
         Patient result = patientService.update(command, actor, revision -> true);
+        assertEquals(persistedRevision, result.getUpdatedAt());
 
         // 3. Postcondiciones
         assertEquals(patientId, result.getId());
