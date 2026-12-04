@@ -714,6 +714,7 @@ export const enMessages: Messages = {
     previewFallback: "You can still download the file and open it outside Medlink.",
   },
   examForm: {
+    storageTextTooLong: "This text exceeds the 255-character limit. Shorten it and try again.",
     loading: "Loading form...",
     loadingDescription: "We are preparing the data needed to request the exam.",
     unavailable: "Form unavailable",

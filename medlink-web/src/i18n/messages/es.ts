@@ -714,6 +714,7 @@ export const esMessages: Messages = {
     previewFallback: "Podés descargar el archivo para abrirlo fuera de Medlink.",
   },
   examForm: {
+    storageTextTooLong: "El texto supera el límite de 255 caracteres. Acortalo y volvé a intentar.",
     loading: "Cargando formulario...",
     loadingDescription: "Estamos preparando los datos necesarios para solicitar el estudio.",
     unavailable: "Formulario no disponible",

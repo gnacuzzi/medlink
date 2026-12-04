@@ -30,6 +30,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.List;
 import java.util.ArrayList;
@@ -483,8 +485,8 @@ public class ExamServiceImpl implements ExamService {
             final Exam updated = examDao.findById(exam.getId()).orElse(exam);
             if (updated.getMedic() != null && updated.getMedic().getUser() != null
                     && updated.getMedic().getEmail() != null) {
-                emailService.sendExamUploadedEmail(
-                        updated.getMedic().getEmail(), updated, updated.getMedic().getUser().getLocale());
+                sendEmailAfterCommit(updated, () -> emailService.sendExamUploadedEmail(
+                        updated.getMedic().getEmail(), updated, updated.getMedic().getUser().getLocale()));
             }
         }
     }
@@ -514,8 +516,8 @@ public class ExamServiceImpl implements ExamService {
             final Exam updated = examDao.findById(existing.getId()).orElse(existing);
             if (updated.getPatient() != null && updated.getPatient().getUser() != null
                     && updated.getPatient().getEmail() != null) {
-                emailService.sendExamCommentAddedEmail(
-                        updated.getPatient().getEmail(), updated, updated.getPatient().getUser().getLocale());
+                sendEmailAfterCommit(updated, () -> emailService.sendExamCommentAddedEmail(
+                        updated.getPatient().getEmail(), updated, updated.getPatient().getUser().getLocale()));
             }
         }
     }
@@ -604,29 +606,18 @@ public class ExamServiceImpl implements ExamService {
 
         examDao.updateStatus(createdExam.getId(), ExamStatus.PENDING_PATIENT);
 
-        Optional<Exam> examWithFilesOpt = examDao.findById(createdExam.getId());
-
-        String patientEmail = null;
-        String patientLocale = null;
-        if (examWithFilesOpt.isPresent() && examWithFilesOpt.get().getPatient() != null
-                && examWithFilesOpt.get().getPatient().getUser() != null) {
-            Exam examWithFiles = examWithFilesOpt.get();
-            patientEmail = examWithFiles.getPatient().getEmail();
-            patientLocale = examWithFiles.getPatient().getUser().getLocale();
-            LOGGER.info("EXAM SERVICE: Patient locale from DB: '{}'", patientLocale);
+        final Exam examWithFiles = examDao.findById(createdExam.getId()).orElse(null);
+        if (examWithFiles != null && examWithFiles.getPatient() != null
+                && examWithFiles.getPatient().getUser() != null && examWithFiles.getPatient().getEmail() != null) {
+            final String patientEmail = examWithFiles.getPatient().getEmail();
+            final String patientLocale = examWithFiles.getPatient().getUser().getLocale();
+            sendEmailAfterCommit(examWithFiles,
+                    () -> emailService.sendExamRequestEmail(patientEmail, examWithFiles, patientLocale));
         } else {
-            LOGGER.warn("Could not get patient locale - patient or user is null for exam: {}",
-                    examWithFilesOpt.isPresent() ? examWithFilesOpt.get().getId() : "null");
-        }
-        if (patientEmail != null) {
-            LOGGER.info("Sending exam request email to patient: {}", patientEmail);
-            emailService.sendExamRequestEmail(patientEmail, examWithFilesOpt.get(), patientLocale);
-        } else {
-            LOGGER.warn("Could not send exam request email - patient email not available for exam: {}",
-                    examWithFilesOpt.isPresent() ? examWithFilesOpt.get().getId() : "null");
+            LOGGER.warn("Could not send exam request email - patient email not available for exam: {}", createdExam.getId());
         }
 
-        return examWithFilesOpt.isPresent() ? examWithFilesOpt.get() : createdExam;
+        return examWithFiles != null ? examWithFiles : createdExam;
     }
 
     @Transactional
@@ -670,8 +661,8 @@ public class ExamServiceImpl implements ExamService {
             String patientEmail = updatedExam.getPatient().getEmail();
             String patientLocale = updatedExam.getPatient().getUser().getLocale();
             if (patientEmail != null) {
-                LOGGER.info("Sending exam comment email to patient: {} for exam: {}", patientEmail, id);
-                emailService.sendExamCommentAddedEmail(patientEmail, updatedExam, patientLocale);
+                sendEmailAfterCommit(updatedExam,
+                        () -> emailService.sendExamCommentAddedEmail(patientEmail, updatedExam, patientLocale));
             } else {
                 LOGGER.warn("Could not send exam comment email - patient email not available for exam: {}", id);
             }
@@ -698,15 +689,13 @@ public class ExamServiceImpl implements ExamService {
         examDao.updateStatus(examId, ExamStatus.PENDING_DOCTOR);
 
         Optional<Exam> examOpt = examDao.findById(examId);
-        String doctorEmail = null;
         if (examOpt.isPresent() && examOpt.get().getMedic() != null && examOpt.get().getMedic().getUser() != null) {
             Exam exam = examOpt.get();
-            doctorEmail = exam.getMedic().getEmail();
+            final String doctorEmail = exam.getMedic().getEmail();
             String doctorLocale = exam.getMedic().getUser().getLocale();
             LOGGER.info("EXAM SERVICE: Medic locale from DB: '{}'", doctorLocale);
             if (doctorEmail != null) {
-                LOGGER.info("Sending exam uploaded email to doctor: {} for exam: {}", doctorEmail, examId);
-                emailService.sendExamUploadedEmail(doctorEmail, exam, doctorLocale);
+                sendEmailAfterCommit(exam, () -> emailService.sendExamUploadedEmail(doctorEmail, exam, doctorLocale));
             } else {
                 LOGGER.warn("Could not send exam uploaded email - doctor email not available for exam: {}", examId);
             }
@@ -714,6 +703,32 @@ public class ExamServiceImpl implements ExamService {
             LOGGER.warn("Could not send exam uploaded email - exam, medic, or user not found for exam: {}", examId);
         }
 
+    }
+
+    private void sendEmailAfterCommit(final Exam exam, final Runnable sendEmail) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            sendEmail.run();
+            return;
+        }
+
+        // The async templates use both participants' names outside this transaction.
+        if (exam.getPatient() != null) {
+            exam.getPatient().getFirstName();
+        }
+        if (exam.getMedic() != null) {
+            exam.getMedic().getFirstName();
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    sendEmail.run();
+                } catch (RuntimeException exception) {
+                    LOGGER.error("Could not dispatch email for committed exam {}", exam.getId(), exception);
+                }
+            }
+        });
     }
 
     @Transactional

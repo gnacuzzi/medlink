@@ -16,6 +16,7 @@ import ar.edu.itba.paw.model.ExamStatus;
 import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.model.exceptions.ConflictException;
 import ar.edu.itba.paw.model.exceptions.ForbiddenOperationException;
 import org.junit.Test;
@@ -24,7 +25,12 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.AbstractPlatformTransactionManager;
+import org.springframework.transaction.support.DefaultTransactionStatus;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -55,6 +61,44 @@ public class ExamUseCaseServiceTest {
     @Mock private PatientDao patientDao;
     @Mock private MedicDao medicDao;
     @InjectMocks private ExamServiceImpl examService;
+
+    @Test
+    public void examObservationEmailIsSentOnlyAfterCommit() {
+        final UUID examId = UUID.randomUUID();
+        final UUID resultFolderId = UUID.randomUUID();
+        final Exam existing = exam(examId, resultFolderId, ExamStatus.PENDING_DOCTOR);
+        final User patientUser = new User();
+        patientUser.setEmail("patient@example.com");
+        patientUser.setLocale("en");
+        existing.getPatient().setUser(patientUser);
+        givenExamStore(existing);
+        when(fileDao.existsAnyInFolder(resultFolderId)).thenReturn(true);
+        final List<String> sentComments = new ArrayList<>();
+        doAnswer(invocation -> {
+            final Exam emailedExam = invocation.getArgument(1);
+            sentComments.add(emailedExam.getResultResponse());
+            return null;
+        }).when(emailService).sendExamCommentAddedEmail(eq("patient@example.com"), any(Exam.class), eq("en"));
+
+        final TransactionTemplate transaction = new TransactionTemplate(new AbstractPlatformTransactionManager() {
+            @Override protected Object doGetTransaction() { return new Object(); }
+            @Override protected void doBegin(Object transaction, TransactionDefinition definition) { }
+            @Override protected void doCommit(DefaultTransactionStatus status) { }
+            @Override protected void doRollback(DefaultTransactionStatus status) { }
+        });
+        transaction.executeWithoutResult(status -> {
+            examService.update(new UpdateExamCommand(examId, null, null, "Rolled back"), MEDIC, value -> true);
+            assertTrue(sentComments.isEmpty());
+            status.setRollbackOnly();
+        });
+        assertTrue(sentComments.isEmpty());
+
+        transaction.executeWithoutResult(status -> {
+            examService.update(new UpdateExamCommand(examId, null, null, "Saved"), MEDIC, value -> true);
+            assertTrue(sentComments.isEmpty());
+        });
+        assertEquals(List.of("Saved"), sentComments);
+    }
 
     @Test
     public void createUsesAuthenticatedMedicAndReturnsCreatedAggregate() throws Exception {

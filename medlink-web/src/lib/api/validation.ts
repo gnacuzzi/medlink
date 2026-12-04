@@ -108,6 +108,9 @@ function translateApiFieldError(field: string, message: string, t: Translate): s
   if (message === "scheduleOverlap") {
     return t("schedulesPage.overlapError");
   }
+  if (message === "examTextExceedsStorageLimit") {
+    return t("examForm.storageTextTooLong");
+  }
   if (field === "form" && message === "appointmentHasLinkedRecords") {
     return t("appointmentDetail.cancelLinkedRecords");
   }

@@ -8,6 +8,8 @@ import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.ExamStatus;
 import ar.edu.itba.paw.webapp.api.dto.CreateExamDto;
 import ar.edu.itba.paw.webapp.api.dto.UpdateExamDto;
+import ar.edu.itba.paw.webapp.api.exception.ApiValidationException;
+import ar.edu.itba.paw.webapp.api.provider.ApiThrowableMapper;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.junit.After;
 import org.junit.Before;
@@ -19,16 +21,19 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import javax.persistence.PersistenceException;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriBuilder;
 import javax.ws.rs.core.UriInfo;
 import java.lang.reflect.Field;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.UUID;
 
 import static ar.edu.itba.paw.webapp.api.resource.ResourceResponses.actorIs;
 import static ar.edu.itba.paw.webapp.api.resource.ResourceResponses.json;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.*;
 
@@ -106,6 +111,37 @@ public class ExamResourceTest {
         final String body = json(response.getEntity());
         assertTrue(body.contains("\"id\":\"" + examId + "\""));
         assertTrue(body.contains("\"status\":\"PENDING_DOCTOR\""));
+    }
+
+    @Test
+    public void createReportsLegacyStorageLimitOnDescription() {
+        final CreateExamDto dto = new CreateExamDto();
+        dto.setAppointmentId(UUID.randomUUID().toString());
+        dto.setType("LAB");
+        dto.setDescription("x".repeat(256));
+        when(examService.create(any(CreateExamCommand.class), any(AuthenticatedActor.class)))
+                .thenThrow(new PersistenceException(new SQLException("Value too long", "22001")));
+
+        final ApiValidationException exception = assertThrows(ApiValidationException.class, () -> resource.createExam(dto));
+        final Response response = new ApiThrowableMapper().toResponse(exception);
+
+        assertEquals(422, response.getStatus());
+        assertEquals("examTextExceedsStorageLimit", exception.getFieldErrors().get("description"));
+    }
+
+    @Test
+    public void updateReportsLegacyStorageLimitOnObservation() {
+        final UpdateExamDto dto = new UpdateExamDto();
+        dto.setResultComment("x".repeat(256));
+        when(examService.update(any(UpdateExamCommand.class), any(AuthenticatedActor.class), any()))
+                .thenThrow(new PersistenceException(new SQLException("Value too long", "22001")));
+
+        final ApiValidationException exception = assertThrows(ApiValidationException.class,
+                () -> resource.updateExam(UUID.randomUUID().toString(), dto, "\"old\""));
+        final Response response = new ApiThrowableMapper().toResponse(exception);
+
+        assertEquals(422, response.getStatus());
+        assertEquals("examTextExceedsStorageLimit", exception.getFieldErrors().get("resultComment"));
     }
 
     private void authenticate(final UUID roleId, final String authority) {

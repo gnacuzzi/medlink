@@ -61,6 +61,15 @@ describe("getApiDetail", () => {
 });
 
 describe("translateApiFieldErrors", () => {
+  it("traduce el error de longitud para descripciones y observaciones de estudios", () => {
+    const fields = { description: "examTextExceedsStorageLimit", resultComment: "examTextExceedsStorageLimit" };
+
+    expect(translateApiFieldErrors(fields, (key) => key)).toEqual({
+      description: "examForm.storageTextTooLong",
+      resultComment: "examForm.storageTextTooLong",
+    });
+  });
+
   it("traduce el código de conflicto de unicidad", () => {
     const result = translateApiFieldErrors(
       { email: "alreadyExists" },
