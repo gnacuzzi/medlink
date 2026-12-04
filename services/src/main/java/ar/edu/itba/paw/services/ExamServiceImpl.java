@@ -588,6 +588,7 @@ public class ExamServiceImpl implements ExamService {
         }
         LOGGER.info("Created result folder with ID: {} for exam", resultFolderId);
 
+        final List<File> savedOrderFiles = new ArrayList<>();
         if (orderFiles != null) {
             for (File orderFile : orderFiles) {
                 File file = fileService.create(orderFolderId, orderFile.getFilename(), orderFile.getFile());
@@ -595,6 +596,7 @@ public class ExamServiceImpl implements ExamService {
                     LOGGER.error("Failed to create order file for exam creation");
                     throw new InvalidParameterException("Failed to create order file");
                 }
+                savedOrderFiles.add(file);
                 LOGGER.info("Added order file {} to exam", orderFile.getFilename());
             }
         }
@@ -606,18 +608,18 @@ public class ExamServiceImpl implements ExamService {
 
         examDao.updateStatus(createdExam.getId(), ExamStatus.PENDING_PATIENT);
 
-        final Exam examWithFiles = examDao.findById(createdExam.getId()).orElse(null);
-        if (examWithFiles != null && examWithFiles.getPatient() != null
-                && examWithFiles.getPatient().getUser() != null && examWithFiles.getPatient().getEmail() != null) {
-            final String patientEmail = examWithFiles.getPatient().getEmail();
-            final String patientLocale = examWithFiles.getPatient().getUser().getLocale();
-            sendEmailAfterCommit(examWithFiles,
-                    () -> emailService.sendExamRequestEmail(patientEmail, examWithFiles, patientLocale));
+        final Exam savedExam = examDao.findById(createdExam.getId()).orElse(null);
+        if (savedExam != null && savedExam.getPatient() != null
+                && savedExam.getPatient().getUser() != null && savedExam.getPatient().getEmail() != null) {
+            final String patientEmail = savedExam.getPatient().getEmail();
+            final String patientLocale = savedExam.getPatient().getUser().getLocale();
+            sendEmailAfterCommit(savedExam,
+                    () -> emailService.sendExamRequestEmail(patientEmail, savedExam, savedOrderFiles, patientLocale));
         } else {
             LOGGER.warn("Could not send exam request email - patient email not available for exam: {}", createdExam.getId());
         }
 
-        return examWithFiles != null ? examWithFiles : createdExam;
+        return savedExam != null ? savedExam : createdExam;
     }
 
     @Transactional

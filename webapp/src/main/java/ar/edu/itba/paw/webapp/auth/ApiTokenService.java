@@ -1,5 +1,7 @@
 package ar.edu.itba.paw.webapp.auth;
 
+import ar.edu.itba.paw.interfaces.UserService;
+import ar.edu.itba.paw.model.User;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -34,13 +36,20 @@ public class ApiTokenService {
     static final String USE_REFRESH = "refresh";
 
     private final byte[] signingKey;
+    private final UserService userService;
 
-    public ApiTokenService(@Value("classpath:jwt.key") final org.springframework.core.io.Resource signingKeyResource) {
+    public ApiTokenService(@Value("classpath:jwt.key") final org.springframework.core.io.Resource signingKeyResource,
+                           final UserService userService) {
+        this.userService = userService;
         try {
             this.signingKey = signingKeyResource.getInputStream().readAllBytes();
         } catch (Exception e) {
             throw new IllegalStateException("Could not load API token signing key", e);
         }
+    }
+
+    String credentialVersion(final String passwordHash) {
+        return sign("credential-version:" + passwordHash);
     }
 
     public String issueAccessToken(final PawUserDetails userDetails) {
@@ -60,7 +69,9 @@ public class ApiTokenService {
 
         final String payload = "{"
                 + "\"sub\":\"" + escapeJson(userDetails.getUsername()) + "\","
+                + "\"userId\":\"" + userDetails.getUserId() + "\","
                 + "\"resourceId\":\"" + userDetails.getRoleId() + "\","
+                + "\"credentialVersion\":\"" + userDetails.getCredentialVersion() + "\","
                 + "\"roles\":\"" + escapeJson(roles) + "\","
                 + "\"use\":\"" + use + "\","
                 + "\"iat\":" + issuedAt + ","
@@ -109,21 +120,30 @@ public class ApiTokenService {
         }
 
         final String subject = stringClaim(payload, "sub");
+        final String userIdClaim = stringClaim(payload, "userId");
         final String resourceId = stringClaim(payload, "resourceId");
+        final String version = stringClaim(payload, "credentialVersion");
         final String roles = stringClaim(payload, "roles");
         final String use = stringClaim(payload, "use");
         final Long expiresAt = numberClaim(payload, "exp");
 
-        if (subject == null || resourceId == null || use == null || expiresAt == null
+        if (subject == null || userIdClaim == null || resourceId == null || version == null || use == null || expiresAt == null
                 || !expectedUse.equals(use)
                 || Instant.now().getEpochSecond() >= expiresAt) {
             return null;
         }
 
         final UUID roleId;
+        final UUID userId;
         try {
             roleId = UUID.fromString(resourceId);
+            userId = UUID.fromString(userIdClaim);
         } catch (IllegalArgumentException e) {
+            return null;
+        }
+
+        final User user = userService.findById(userId).orElse(null);
+        if (user == null || !constantTimeEquals(version, credentialVersion(user.getPasswordHash()))) {
             return null;
         }
 
@@ -135,7 +155,7 @@ public class ApiTokenService {
                     .forEach(authorities::add);
         }
 
-        return new PawUserDetails(roleId, subject, "", authorities);
+        return new PawUserDetails(roleId, user.getEmail(), "", authorities, userId, version);
     }
 
     public long getExpirationSeconds() {

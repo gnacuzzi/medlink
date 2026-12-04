@@ -54,6 +54,8 @@ public class PasswordResetServiceImplTest {
         final User user = new User();
         user.setId(USER_ID);
         user.setLocale("es");
+        user.setEmail(EMAIL);
+        when(userDao.findByIdForUpdate(USER_ID)).thenReturn(Optional.of(user));
         when(userDao.findByEmail(EMAIL)).thenReturn(Optional.of(user));
         givenResetInbox();
         tokens.create(USER_ID, "expired", LocalDateTime.now().minusMinutes(1));
@@ -160,12 +162,29 @@ public class PasswordResetServiceImplTest {
         assertEquals(usedAt, tokens.entries.get(VALID_TOKEN).getUsedAt());
     }
 
+    @Test
+    public void confirmResetRevokesOtherLinksForTheSameAccount() {
+        final LocalDateTime expiry = LocalDateTime.now().plusHours(1);
+        tokens.create(USER_ID, "older", expiry);
+        tokens.create(USER_ID, VALID_TOKEN, expiry);
+        tokens.create(UUID.randomUUID(), "another-account", expiry);
+        final User user = givenStoredUser();
+        when(passwordEncoder.encode(NEW_PASSWORD)).thenReturn(HASHED_PASSWORD);
+
+        passwordResetService.confirmReset(VALID_TOKEN, NEW_PASSWORD);
+
+        assertThrows(InvalidTokenException.class,
+                () -> passwordResetService.confirmReset("older", "differentPassword"));
+        assertEquals(HASHED_PASSWORD, user.getPasswordHash());
+        assertTrue(tokens.findValidByToken("another-account", LocalDateTime.now()).isPresent());
+    }
+
     private User givenStoredUser() {
         User user = new User();
         user.setId(USER_ID);
         user.setEmail(EMAIL);
         user.setPasswordHash(ORIGINAL_HASH);
-        lenient().when(userDao.findById(USER_ID)).thenReturn(Optional.of(user));
+        lenient().when(userDao.findByIdForUpdate(USER_ID)).thenReturn(Optional.of(user));
         lenient().doAnswer(invocation -> {
             user.setPasswordHash(invocation.getArgument(1));
             return null;
@@ -205,6 +224,14 @@ public class PasswordResetServiceImplTest {
             Optional<PasswordResetToken> entry = findValidByToken(token, usedAt);
             entry.ifPresent(value -> value.setUsedAt(usedAt));
             return entry.isPresent();
+        }
+
+        @Override
+        public void invalidateUnused(UUID userId, LocalDateTime usedAt) {
+            entries.values().stream()
+                    .filter(entry -> userId.equals(entry.getUserId()))
+                    .filter(entry -> !entry.isUsed() && entry.getExpiresAt().isAfter(usedAt))
+                    .forEach(entry -> entry.setUsedAt(usedAt));
         }
 
         @Override

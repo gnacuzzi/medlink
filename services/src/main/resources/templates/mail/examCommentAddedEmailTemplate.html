@@ -77,7 +77,7 @@
     
     <div class="info-row" th:if="${exam.commentDate}">
         <span class="label" th:text="#{email.comment.date}"></span>
-        <span th:text="${#dates.format(exam.commentDate, 'dd/MM/yyyy HH:mm')}"></span>
+        <span th:text="${exam.commentDate}"></span>
     </div>
     
     <div class="label" th:text="#{email.medical.observations}"></div>

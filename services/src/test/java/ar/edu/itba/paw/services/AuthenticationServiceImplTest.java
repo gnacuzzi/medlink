@@ -90,7 +90,8 @@ public class AuthenticationServiceImplTest {
     }
 
     private AuthenticationPrincipal principal() {
-        return new AuthenticationPrincipal(UUID.randomUUID(), EMAIL, List.of("ROLE_MEDIC"));
+        return new AuthenticationPrincipal(UUID.randomUUID(), UUID.randomUUID(), EMAIL, "credential-version",
+                List.of("ROLE_MEDIC"));
     }
 
     private AuthenticationTokens tokens() {

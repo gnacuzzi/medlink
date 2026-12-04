@@ -2,6 +2,7 @@ package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.UserDao;
 import ar.edu.itba.paw.model.User;
+import ar.edu.itba.paw.persistence.utils.RowLocks;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
@@ -19,6 +20,11 @@ public class UserJpaDao implements UserDao {
     @Override
     public Optional<User> findById(UUID id) {
         return Optional.ofNullable(em.find(User.class, id));
+    }
+
+    @Override
+    public Optional<User> findByIdForUpdate(final UUID id) {
+        return RowLocks.findByIdForUpdate(em, User.class, id);
     }
 
     @Override

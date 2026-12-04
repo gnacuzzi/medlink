@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.interfaces.AppointmentDao;
+import ar.edu.itba.paw.interfaces.AppointmentEmail;
 import ar.edu.itba.paw.interfaces.AuthenticatedActor;
 import ar.edu.itba.paw.interfaces.CancelAppointmentCommand;
 import ar.edu.itba.paw.interfaces.CreateAppointmentCommand;
@@ -14,6 +15,7 @@ import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Schedule;
 import ar.edu.itba.paw.model.TimeSlotDto;
+import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.model.exceptions.AppointmentConflictException;
 import ar.edu.itba.paw.model.exceptions.AppointmentNotFoundException;
 import ar.edu.itba.paw.model.exceptions.InvalidAppointmentTimeException;
@@ -24,10 +26,15 @@ import org.junit.runner.RunWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.AbstractPlatformTransactionManager;
+import org.springframework.transaction.support.DefaultTransactionStatus;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -220,6 +227,58 @@ public class AppointmentServiceImplTest {
         
         // 3. Postcondiciones
         assertCreatedAppointment(appointments, result);
+    }
+
+    @Test
+    public void appointmentNotificationsUseSavedDetailsAndOnlySendAfterCommit() {
+        final User patientUser = new User();
+        patientUser.setEmail("patient@example.test");
+        patientUser.setFirstName("Patient");
+        patientUser.setLocale("es");
+        final Patient patient = new Patient(PATIENT_ID);
+        patient.setUser(patientUser);
+        final User medicUser = new User();
+        medicUser.setEmail("medic@example.test");
+        medicUser.setFirstName("Medic");
+        medicUser.setLocale("en");
+        final Medic medic = new Medic(MEDIC_ID);
+        medic.setUser(medicUser);
+        final Appointment saved = new Appointment(medic, patient, FUTURE_APPOINTMENT, REASON);
+        saved.setId(UUID.randomUUID());
+        when(scheduleServiceMock.isMedicAvailable(MEDIC_ID, FUTURE_APPOINTMENT.getDayOfWeek(),
+                FUTURE_APPOINTMENT.toLocalTime())).thenReturn(true);
+        when(appointmentDaoMock.create(MEDIC_ID, PATIENT_ID, FUTURE_APPOINTMENT, REASON)).thenReturn(saved);
+
+        final List<AppointmentEmail> sent = new ArrayList<>();
+        doAnswer(invocation -> {
+            sent.add(invocation.getArgument(1));
+            return null;
+        }).when(emailServiceMock).sendAppointmentCreatedEmail(eq("patient@example.test"), any(AppointmentEmail.class), eq("es"));
+        doAnswer(invocation -> {
+            sent.add(invocation.getArgument(1));
+            return null;
+        }).when(emailServiceMock).sendAppointmentCreatedEmailToMedic(eq("medic@example.test"), any(AppointmentEmail.class), eq("en"));
+
+        final TransactionTemplate transaction = new TransactionTemplate(new AbstractPlatformTransactionManager() {
+            @Override protected Object doGetTransaction() { return new Object(); }
+            @Override protected void doBegin(Object transaction, TransactionDefinition definition) { }
+            @Override protected void doCommit(DefaultTransactionStatus status) { }
+            @Override protected void doRollback(DefaultTransactionStatus status) { }
+        });
+        transaction.executeWithoutResult(status -> {
+            appointmentService.create(MEDIC_ID, PATIENT_ID, FUTURE_APPOINTMENT, REASON);
+            assertTrue(sent.isEmpty());
+            status.setRollbackOnly();
+        });
+        assertTrue(sent.isEmpty());
+
+        final AppointmentEmail expected = AppointmentEmail.from(saved);
+        transaction.executeWithoutResult(status -> {
+            appointmentService.create(MEDIC_ID, PATIENT_ID, FUTURE_APPOINTMENT, REASON);
+            assertTrue(sent.isEmpty());
+            medicUser.setFirstName("Edited after booking");
+        });
+        assertEquals(List.of(expected, expected), sent);
     }
 
     private Map<UUID, Appointment> storeCreatedAppointments() {

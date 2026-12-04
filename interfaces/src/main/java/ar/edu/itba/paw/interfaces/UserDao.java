@@ -8,6 +8,8 @@ import java.util.UUID;
 public interface UserDao {
     Optional<User> findById(UUID id);
 
+    Optional<User> findByIdForUpdate(UUID id);
+
     Optional<User> findByEmail(String email);
 
     Optional<User> findByIdNumber(String idNumber);

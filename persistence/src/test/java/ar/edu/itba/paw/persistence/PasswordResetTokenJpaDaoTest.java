@@ -192,6 +192,26 @@ public class PasswordResetTokenJpaDaoTest {
         assertEquals(usedAt, getStoredUsedAt(token));
     }
 
+    @Test
+    @Rollback
+    public void invalidatesOnlyUsableTokensForTheGivenUser() {
+        UUID userId = getUserId1();
+        LocalDateTime now = LocalDateTime.now().withNano(0);
+        LocalDateTime future = now.plusHours(1);
+        LocalDateTime past = now.minusMinutes(1);
+        insertTestPasswordResetToken(jdbcTemplate, userId, "invalidate-active", future, null);
+        insertTestPasswordResetToken(jdbcTemplate, userId, "invalidate-used", future, past);
+        insertTestPasswordResetToken(jdbcTemplate, userId, "invalidate-expired", past, null);
+        insertTestPasswordResetToken(jdbcTemplate, getUserId2(), "invalidate-other-user", future, null);
+
+        passwordResetTokenDao.invalidateUnused(userId, now);
+
+        assertEquals(now, getStoredUsedAt("invalidate-active"));
+        assertEquals(past, getStoredUsedAt("invalidate-used"));
+        assertNull(getStoredUsedAt("invalidate-expired"));
+        assertNull(getStoredUsedAt("invalidate-other-user"));
+    }
+
     private LocalDateTime getStoredUsedAt(String token) {
         return jdbcTemplate.queryForObject(
                 "SELECT used_at FROM password_reset_tokens WHERE token = ?",

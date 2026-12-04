@@ -31,7 +31,7 @@
         </div>
         <div class="info-row">
             <span class="label" th:text="#{email.appointment.created.date}">Date & Time:</span>
-            <span th:text="${appointment.appointmentAt != null ? #dates.format(appointment.appointmentAt, 'dd/MM/yyyy HH:mm') : 'N/A'}"></span>
+            <span th:text="${appointment.appointmentAt != null ? appointment.appointmentAt : 'N/A'}"></span>
         </div>
         <div class="info-row">
             <span class="label" th:text="#{email.appointment.created.duration}">Duration:</span>

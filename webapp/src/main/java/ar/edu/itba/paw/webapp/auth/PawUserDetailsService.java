@@ -25,11 +25,14 @@ public class PawUserDetailsService implements UserDetailsService {
     private UserService userService;
     private PatientService patientService;
     private MedicService medicService;
+    private final ApiTokenService apiTokenService;
 
-    public PawUserDetailsService(UserService userService, PatientService patientService, MedicService medicService) {
+    public PawUserDetailsService(UserService userService, PatientService patientService, MedicService medicService,
+                                 ApiTokenService apiTokenService) {
         this.userService = userService;
         this.patientService = patientService;
         this.medicService = medicService;
+        this.apiTokenService = apiTokenService;
     }
 
     @Override
@@ -58,7 +61,8 @@ public class PawUserDetailsService implements UserDetailsService {
 
         final UUID id = medicOpt.map(Medic::getId).orElseGet(() -> patientOpt.get().getId());
 
-        return new PawUserDetails(id, user.getEmail(), user.getPasswordHash(), authorities);
+        return new PawUserDetails(id, user.getEmail(), user.getPasswordHash(), authorities, user.getId(),
+                apiTokenService.credentialVersion(user.getPasswordHash()));
 
     }
 }

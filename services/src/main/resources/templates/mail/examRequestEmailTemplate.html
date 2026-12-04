@@ -31,7 +31,7 @@
         </div>
         <div class="info-row">
             <span class="label" th:text="#{email.study.date}">Request Date:</span>
-            <span th:text="${exam.requestDate != null ? #dates.format(exam.requestDate, 'dd/MM/yyyy') : 'N/A'}">N/A</span>
+            <span th:text="${exam.requestDate != null ? exam.requestDate : 'N/A'}">N/A</span>
         </div>
     </div>
 

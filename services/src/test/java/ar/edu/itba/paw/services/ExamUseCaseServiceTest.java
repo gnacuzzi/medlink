@@ -80,12 +80,7 @@ public class ExamUseCaseServiceTest {
             return null;
         }).when(emailService).sendExamCommentAddedEmail(eq("patient@example.com"), any(Exam.class), eq("en"));
 
-        final TransactionTemplate transaction = new TransactionTemplate(new AbstractPlatformTransactionManager() {
-            @Override protected Object doGetTransaction() { return new Object(); }
-            @Override protected void doBegin(Object transaction, TransactionDefinition definition) { }
-            @Override protected void doCommit(DefaultTransactionStatus status) { }
-            @Override protected void doRollback(DefaultTransactionStatus status) { }
-        });
+        final TransactionTemplate transaction = transaction();
         transaction.executeWithoutResult(status -> {
             examService.update(new UpdateExamCommand(examId, null, null, "Rolled back"), MEDIC, value -> true);
             assertTrue(sentComments.isEmpty());
@@ -127,6 +122,48 @@ public class ExamUseCaseServiceTest {
         assertNotNull(ExamServiceImpl.class
                 .getMethod("create", CreateExamCommand.class, AuthenticatedActor.class)
                 .getAnnotation(Transactional.class));
+    }
+
+    @Test
+    public void createSendsSavedOrderFilesOnlyAfterCommit() {
+        final User patientUser = new User();
+        patientUser.setEmail("patient@example.com");
+        patientUser.setLocale("en");
+        givenExamFolders();
+        final Map<UUID, Exam> exams = givenExamStore();
+        when(medicDao.findById(MEDIC_ID)).thenReturn(Optional.of(new Medic(MEDIC_ID)));
+        when(patientDao.findById(PATIENT_ID)).thenReturn(Optional.of(new Patient(PATIENT_ID)));
+        when(examDao.findById(any(UUID.class))).thenAnswer(invocation -> {
+            Exam saved = exams.get(invocation.getArgument(0));
+            saved.getPatient().setUser(patientUser);
+            return Optional.of(saved);
+        });
+        final UUID stagedId = UUID.randomUUID();
+        final byte[] bytes = {1, 2, 3};
+        when(fileService.findById(stagedId)).thenReturn(Optional.of(new File("order.pdf", bytes)));
+        when(fileService.create(any(UUID.class), eq("order.pdf"), any(byte[].class))).thenAnswer(invocation ->
+                new File(UUID.randomUUID(), invocation.getArgument(0), invocation.getArgument(1),
+                        invocation.getArgument(2), null, null));
+
+        final List<File> sent = new ArrayList<>();
+        doAnswer(invocation -> {
+            sent.addAll(invocation.<List<File>>getArgument(2));
+            return null;
+        }).when(emailService).sendExamRequestEmail(eq("patient@example.com"), any(Exam.class), anyList(), eq("en"));
+
+        final CreateExamCommand command = new CreateExamCommand(
+                PATIENT_ID, null, null, "Blood analysis", "LAB", List.of(stagedId));
+        final Exam created = transaction().execute(status -> {
+            Exam saved = examService.create(command, MEDIC);
+            assertTrue(sent.isEmpty());
+            return saved;
+        });
+
+        assertEquals(1, sent.size());
+        final File attachment = sent.get(0);
+        assertEquals(created.getOrderFolderId(), attachment.getFolderId());
+        assertEquals("order.pdf", attachment.getFilename());
+        assertArrayEquals(bytes, attachment.getFile());
     }
 
     @Test
@@ -256,6 +293,15 @@ public class ExamUseCaseServiceTest {
                 new UpdateExamCommand(examId, ExamStatus.PENDING_DOCTOR, null, "Normal results"), MEDIC, revision -> true));
         assertEquals(ExamStatus.PENDING_DOCTOR, exams.get(examId).getStatus());
         assertNull(exams.get(examId).getResultResponse());
+    }
+
+    private TransactionTemplate transaction() {
+        return new TransactionTemplate(new AbstractPlatformTransactionManager() {
+            @Override protected Object doGetTransaction() { return new Object(); }
+            @Override protected void doBegin(Object transaction, TransactionDefinition definition) { }
+            @Override protected void doCommit(DefaultTransactionStatus status) { }
+            @Override protected void doRollback(DefaultTransactionStatus status) { }
+        });
     }
 
     private Set<UUID> givenExamFolders() {
