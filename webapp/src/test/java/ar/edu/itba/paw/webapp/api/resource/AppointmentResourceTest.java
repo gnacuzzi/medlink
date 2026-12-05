@@ -18,7 +18,6 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -27,7 +26,7 @@ import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriBuilder;
 import javax.ws.rs.core.UriInfo;
 import java.lang.reflect.Field;
-import java.sql.SQLException;
+import java.util.Map;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -137,7 +136,8 @@ public class AppointmentResourceTest {
     public void cancelExplainsConflictWithLinkedRecords() {
         final UpdateAppointmentDto dto = new UpdateAppointmentDto();
         dto.setStatus("CANCELLED");
-        doThrow(new DataIntegrityViolationException("Delete failed", new SQLException("Foreign key violation", "23503")))
+        doThrow(new ConflictException(Map.of("form", "appointmentHasLinkedRecords"),
+                "This appointment cannot be canceled because it has linked records."))
                 .when(appointmentService).cancel(any(), any(), any());
 
         final ConflictException conflict = assertThrows(ConflictException.class,

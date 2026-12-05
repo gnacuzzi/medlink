@@ -2,7 +2,7 @@ package ar.edu.itba.paw.webapp.api.provider;
 
 import ar.edu.itba.paw.webapp.api.dto.ApiErrorDto;
 import ar.edu.itba.paw.webapp.api.dto.ApiFieldErrorDto;
-import ar.edu.itba.paw.webapp.api.exception.ApiValidationException;
+import ar.edu.itba.paw.model.exceptions.FieldValidationException;
 import ar.edu.itba.paw.model.exceptions.ConflictException;
 import ar.edu.itba.paw.model.exceptions.DataInconsistencyException;
 import ar.edu.itba.paw.model.exceptions.GenericRuntimeException;
@@ -34,8 +34,7 @@ public class ApiThrowableMapper implements ExceptionMapper<Throwable> {
             ));
         }
 
-        if (exception instanceof ApiValidationException) {
-            final ApiValidationException validationException = (ApiValidationException) exception;
+        if (exception instanceof FieldValidationException validationException) {
             return problem(ApiErrorDto.of(
                     422,
                     "Unprocessable Content",

@@ -9,7 +9,6 @@ import ar.edu.itba.paw.webapp.api.VndMediaType;
 import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.AppointmentFilter;
 import ar.edu.itba.paw.model.PaginatedResult;
-import ar.edu.itba.paw.model.exceptions.ConflictException;
 import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
 import ar.edu.itba.paw.webapp.api.provider.ApiCollectionResponses;
 import ar.edu.itba.paw.webapp.api.provider.ApiParameters;
@@ -19,7 +18,6 @@ import ar.edu.itba.paw.webapp.api.dto.AppointmentDto;
 import ar.edu.itba.paw.webapp.api.dto.CreateAppointmentDto;
 import ar.edu.itba.paw.webapp.api.dto.UpdateAppointmentDto;
 import ar.edu.itba.paw.webapp.auth.ApiSecurityContext;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
 
 import javax.ws.rs.Consumes;
@@ -41,11 +39,9 @@ import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriInfo;
 import javax.validation.Valid;
 import javax.validation.constraints.NotNull;
-import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -54,8 +50,6 @@ import java.util.stream.Collectors;
 @Controller
 @Produces({VndMediaType.APPOINTMENT_V1, MediaType.APPLICATION_JSON})
 public class AppointmentResource {
-
-    private static final String FOREIGN_KEY_VIOLATION = "23503";
 
     private final AppointmentService appointmentService;
 
@@ -144,22 +138,13 @@ public class AppointmentResource {
                                       @NotNull @Valid final UpdateAppointmentDto requestDto,
                                       @HeaderParam("If-Match") final String ifMatch) {
         final UUID appointmentId = ApiParameters.requiredUuid(id, "Invalid appointment id");
-        try {
-            appointmentService.cancel(
-                    new CancelAppointmentCommand(appointmentId, ApiParameters.requiredEnum(requestDto.getStatus(),
-                            CancelAppointmentCommand.Transition.class,
-                            "Only the CANCELLED status transition is supported")),
-                    ApiSecurityContext.actor(),
-                    ApiCacheSupport.requireIfMatch(ifMatch, appointment -> AppointmentDto.fromAppointment(appointment, uriInfo).entityTag())
-            );
-        } catch (DataIntegrityViolationException exception) {
-            if (exception.getMostSpecificCause() instanceof SQLException sqlException
-                    && FOREIGN_KEY_VIOLATION.equals(sqlException.getSQLState())) {
-                throw new ConflictException(Map.of("form", "appointmentHasLinkedRecords"),
-                        "This appointment cannot be canceled because it has linked records.");
-            }
-            throw exception;
-        }
+        appointmentService.cancel(
+                new CancelAppointmentCommand(appointmentId, ApiParameters.requiredEnum(requestDto.getStatus(),
+                        CancelAppointmentCommand.Transition.class,
+                        "Only the CANCELLED status transition is supported")),
+                ApiSecurityContext.actor(),
+                ApiCacheSupport.requireIfMatch(ifMatch, appointment -> AppointmentDto.fromAppointment(appointment, uriInfo).entityTag())
+        );
         return Response.noContent().build();
     }
 

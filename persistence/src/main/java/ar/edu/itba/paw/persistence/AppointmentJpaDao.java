@@ -6,6 +6,8 @@ import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.exceptions.ConflictException;
+import ar.edu.itba.paw.persistence.utils.SqlErrors;
 import ar.edu.itba.paw.persistence.utils.SqlLikeUtils;
 import ar.edu.itba.paw.persistence.utils.RowLocks;
 import org.springframework.stereotype.Repository;
@@ -19,6 +21,8 @@ import java.util.*;
 
 @Repository
 public class AppointmentJpaDao implements AppointmentDao {
+
+    private static final String FOREIGN_KEY_VIOLATION = "23503";
 
     private static final String APPOINTMENT_WITH_PARTICIPANTS = """
             SELECT a FROM Appointment a
@@ -204,7 +208,18 @@ public class AppointmentJpaDao implements AppointmentDao {
         }
         Appointment appointment = em.find(Appointment.class, id);
         if (appointment != null) {
-            em.remove(appointment);
+            try {
+                em.remove(appointment);
+                em.flush();
+            } catch (RuntimeException failure) {
+                if (!SqlErrors.hasState(failure, FOREIGN_KEY_VIOLATION)) {
+                    throw failure;
+                }
+                final ConflictException conflict = new ConflictException(Map.of("form", "appointmentHasLinkedRecords"),
+                        "This appointment cannot be canceled because it has linked records.");
+                conflict.initCause(failure);
+                throw conflict;
+            }
         }
     }
 

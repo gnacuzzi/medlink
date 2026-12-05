@@ -5,6 +5,8 @@ import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.ExamStatus;
 import ar.edu.itba.paw.model.PaginatedResult;
+import ar.edu.itba.paw.model.exceptions.FieldValidationException;
+import ar.edu.itba.paw.persistence.utils.SqlErrors;
 import ar.edu.itba.paw.persistence.utils.SqlLikeUtils;
 import ar.edu.itba.paw.persistence.utils.RowLocks;
 import org.springframework.stereotype.Repository;
@@ -18,6 +20,9 @@ import java.util.*;
 @Repository
 public class ExamJpaDao implements ExamDao {
 
+    private static final String STRING_DATA_RIGHT_TRUNCATION = "22001";
+    private static final int LEGACY_TEXT_LIMIT = 255;
+
     @PersistenceContext
     private EntityManager em;
 
@@ -29,8 +34,21 @@ public class ExamJpaDao implements ExamDao {
     @Override
     public void refreshAfterUpdate(final Exam exam) {
         // The database may set updated_at through a trigger.
-        em.flush();
+        flushExamText("resultComment", exam.getResultResponse());
         em.refresh(exam);
+    }
+
+    private void flushExamText(final String field, final String text) {
+        try {
+            em.flush();
+        } catch (RuntimeException failure) {
+            if (text != null && text.codePointCount(0, text.length()) > LEGACY_TEXT_LIMIT
+                    && SqlErrors.hasState(failure, STRING_DATA_RIGHT_TRUNCATION)) {
+                throw new FieldValidationException("The text exceeds the 255-character storage limit.",
+                        Map.of(field, "examTextExceedsStorageLimit"), failure);
+            }
+            throw failure;
+        }
     }
 
     @Override
@@ -153,6 +171,7 @@ public class ExamJpaDao implements ExamDao {
         exam.setResultFolderId(resultFolderId);
 
         em.persist(exam);
+        flushExamText("description", description);
         return exam;
     }
 

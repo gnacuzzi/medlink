@@ -17,7 +17,6 @@ import ar.edu.itba.paw.webapp.api.provider.ApiProblemResponses;
 import ar.edu.itba.paw.webapp.api.dto.CreateExamDto;
 import ar.edu.itba.paw.webapp.api.dto.ExamDto;
 import ar.edu.itba.paw.webapp.api.dto.UpdateExamDto;
-import ar.edu.itba.paw.webapp.api.exception.ApiValidationException;
 import javax.ws.rs.PATCH;
 import ar.edu.itba.paw.webapp.auth.ApiSecurityContext;
 import org.springframework.stereotype.Controller;
@@ -40,9 +39,7 @@ import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriInfo;
 import javax.validation.Valid;
 import javax.validation.constraints.NotNull;
-import java.sql.SQLException;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -51,9 +48,6 @@ import java.util.stream.Collectors;
 @Controller
 @Produces({VndMediaType.EXAM_V1, MediaType.APPLICATION_JSON})
 public class ExamResource {
-
-    private static final String STRING_DATA_RIGHT_TRUNCATION = "22001";
-    private static final int LEGACY_TEXT_LIMIT = 255;
 
     private final ExamService examService;
 
@@ -111,12 +105,7 @@ public class ExamResource {
     @POST
     @Consumes({VndMediaType.EXAM_V1, MediaType.APPLICATION_JSON})
     public Response createExam(@NotNull @Valid final CreateExamDto requestDto) {
-        final Exam persisted;
-        try {
-            persisted = examService.create(toCreateCommand(requestDto), ApiSecurityContext.actor());
-        } catch (RuntimeException exception) {
-            throw examTextLengthError(exception, "description", requestDto.getDescription());
-        }
+        final Exam persisted = examService.create(toCreateCommand(requestDto), ApiSecurityContext.actor());
 
         return Response.created(uriInfo.getBaseUriBuilder()
                         .path("exams")
@@ -133,27 +122,10 @@ public class ExamResource {
                                @NotNull @Valid final UpdateExamDto requestDto,
                                @HeaderParam("If-Match") final String ifMatch) {
         final UUID examId = ApiParameters.requiredUuid(id, "Invalid exam id");
-        final Exam updated;
-        try {
-            updated = examService.update(toUpdateCommand(examId, requestDto), ApiSecurityContext.actor(),
-                    ApiCacheSupport.requireIfMatch(ifMatch, exam -> ExamDto.fromExam(exam, uriInfo).entityTag()));
-        } catch (RuntimeException exception) {
-            throw examTextLengthError(exception, "resultComment", requestDto.getResultComment());
-        }
+        final Exam updated = examService.update(toUpdateCommand(examId, requestDto), ApiSecurityContext.actor(),
+                ApiCacheSupport.requireIfMatch(ifMatch, exam -> ExamDto.fromExam(exam, uriInfo).entityTag()));
         final ExamDto detail = ExamDto.fromExam(updated, uriInfo);
         return Response.ok(detail).tag(detail.entityTag()).build();
-    }
-
-    private RuntimeException examTextLengthError(final RuntimeException exception, final String field, final String text) {
-        if (text != null && text.codePointCount(0, text.length()) > LEGACY_TEXT_LIMIT) {
-            for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
-                if (cause instanceof SQLException sql && STRING_DATA_RIGHT_TRUNCATION.equals(sql.getSQLState())) {
-                    return new ApiValidationException("The text exceeds the 255-character storage limit.",
-                            Map.of(field, "examTextExceedsStorageLimit"));
-                }
-            }
-        }
-        return exception;
     }
 
     private Optional<Exam> findExam(final String id, final AuthenticatedActor actor) {

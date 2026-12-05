@@ -8,7 +8,7 @@ import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.ExamStatus;
 import ar.edu.itba.paw.webapp.api.dto.CreateExamDto;
 import ar.edu.itba.paw.webapp.api.dto.UpdateExamDto;
-import ar.edu.itba.paw.webapp.api.exception.ApiValidationException;
+import ar.edu.itba.paw.model.exceptions.FieldValidationException;
 import ar.edu.itba.paw.webapp.api.provider.ApiThrowableMapper;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.junit.After;
@@ -21,12 +21,11 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-import javax.persistence.PersistenceException;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriBuilder;
 import javax.ws.rs.core.UriInfo;
 import java.lang.reflect.Field;
-import java.sql.SQLException;
+import java.util.Map;
 import java.util.List;
 import java.util.UUID;
 
@@ -120,9 +119,10 @@ public class ExamResourceTest {
         dto.setType("LAB");
         dto.setDescription("x".repeat(256));
         when(examService.create(any(CreateExamCommand.class), any(AuthenticatedActor.class)))
-                .thenThrow(new PersistenceException(new SQLException("Value too long", "22001")));
+                .thenThrow(new FieldValidationException("The text exceeds the 255-character storage limit.",
+                        Map.of("description", "examTextExceedsStorageLimit"), null));
 
-        final ApiValidationException exception = assertThrows(ApiValidationException.class, () -> resource.createExam(dto));
+        final FieldValidationException exception = assertThrows(FieldValidationException.class, () -> resource.createExam(dto));
         final Response response = new ApiThrowableMapper().toResponse(exception);
 
         assertEquals(422, response.getStatus());
@@ -134,9 +134,10 @@ public class ExamResourceTest {
         final UpdateExamDto dto = new UpdateExamDto();
         dto.setResultComment("x".repeat(256));
         when(examService.update(any(UpdateExamCommand.class), any(AuthenticatedActor.class), any()))
-                .thenThrow(new PersistenceException(new SQLException("Value too long", "22001")));
+                .thenThrow(new FieldValidationException("The text exceeds the 255-character storage limit.",
+                        Map.of("resultComment", "examTextExceedsStorageLimit"), null));
 
-        final ApiValidationException exception = assertThrows(ApiValidationException.class,
+        final FieldValidationException exception = assertThrows(FieldValidationException.class,
                 () -> resource.updateExam(UUID.randomUUID().toString(), dto, "\"old\""));
         final Response response = new ApiThrowableMapper().toResponse(exception);
 
