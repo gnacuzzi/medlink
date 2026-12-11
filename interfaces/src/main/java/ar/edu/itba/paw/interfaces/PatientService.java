@@ -19,6 +19,11 @@ public interface PatientService {
 
         Optional<Patient> findByEmail(String email);
 
+        /**
+         * The actor role ID may be absent when authentication provides only a username.
+         */
+        boolean canViewSensitiveData(UUID patientId, AuthenticatedActor.Role role, UUID actorRoleId, String username);
+
         Optional<Patient> findByAffiliateNumber(String affiliateNumber);
 
         PaginatedResult<Patient> findAll(PatientFilter filter);

@@ -2,6 +2,7 @@ package ar.edu.itba.paw.webapp.api;
 
 import ar.edu.itba.paw.interfaces.AuthenticationService;
 import ar.edu.itba.paw.interfaces.AuthenticationTokens;
+import ar.edu.itba.paw.interfaces.AuthenticatedActor;
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.MedicService;
@@ -114,7 +115,7 @@ public class ApiEndpointContractTest {
                 .register(new PasswordResetResource(passwordResetService, authenticationService))
                 .register(new MedicResource(medicService, appointmentService))
                 .register(new AppointmentResource(appointmentService))
-                .register(new PatientResource(patientService, appointmentService, examService))
+                .register(new PatientResource(patientService, appointmentService))
                 .register(new ExamResource(examService))
                 .register(new PrescriptionResource(prescriptionService))
                 .register(new RequestPrescriptionResource(requestPrescriptionService))
@@ -311,6 +312,8 @@ public class ApiEndpointContractTest {
     }
 
     private Patient patientAtAge(final int age) {
+        when(patientService.canViewSensitiveData(PATIENT_ID, AuthenticatedActor.Role.PATIENT, PATIENT_ID,
+                "patient@example.com")).thenReturn(true);
         final PawUserDetails principal = new PawUserDetails(PATIENT_ID, "patient@example.com", "",
                 List.of(new SimpleGrantedAuthority("ROLE_PATIENT")));
         SecurityContextHolder.getContext().setAuthentication(

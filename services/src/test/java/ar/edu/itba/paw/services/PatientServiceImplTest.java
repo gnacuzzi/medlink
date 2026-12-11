@@ -4,6 +4,8 @@ import ar.edu.itba.paw.interfaces.PatientDao;
 import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.interfaces.EmailService;
 import ar.edu.itba.paw.interfaces.AuthenticatedActor;
+import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.CreatePatientCommand;
 import ar.edu.itba.paw.interfaces.UpdatePatientCommand;
 
@@ -59,6 +61,41 @@ public class PatientServiceImplTest {
 
     @Mock
     private EmailService emailServiceMock;
+
+    @Mock
+    private AppointmentService appointmentService;
+
+    @Mock
+    private ExamService examService;
+
+    @Test
+    public void sensitiveDataIsVisibleOnlyToTheSamePatient() {
+        final UUID patientId = UUID.randomUUID();
+        final Patient patient = mock(Patient.class);
+        when(patient.getId()).thenReturn(patientId);
+        when(patientDaoMock.findByEmail(EMAIL)).thenReturn(Optional.of(patient));
+
+        assertTrue(patientService.canViewSensitiveData(patientId, AuthenticatedActor.Role.PATIENT, patientId, EMAIL));
+        assertFalse(patientService.canViewSensitiveData(UUID.randomUUID(), AuthenticatedActor.Role.PATIENT, patientId, EMAIL));
+        assertTrue(patientService.canViewSensitiveData(patientId, AuthenticatedActor.Role.PATIENT, null, EMAIL));
+        assertFalse(patientService.canViewSensitiveData(patientId, null, null, EMAIL));
+    }
+
+    @Test
+    public void eitherClinicalRelationshipGrantsTheMedicAccessToSensitiveData() {
+        final UUID patientId = UUID.randomUUID();
+        final String medicEmail = "medic@example.com";
+
+        assertFalse(patientService.canViewSensitiveData(patientId, AuthenticatedActor.Role.MEDIC, null, medicEmail));
+
+        when(examService.hasExamWithMedic(patientId, medicEmail)).thenReturn(true);
+        assertTrue(patientService.canViewSensitiveData(patientId, AuthenticatedActor.Role.MEDIC, null, medicEmail));
+
+        final UUID patientWithAppointment = UUID.randomUUID();
+        when(appointmentService.hasAppointmentWithMedic(patientWithAppointment, medicEmail)).thenReturn(true);
+        assertTrue(patientService.canViewSensitiveData(
+                patientWithAppointment, AuthenticatedActor.Role.MEDIC, null, medicEmail));
+    }
 
     @Test
     public void testCreatePatientFromCommandSuccess() {

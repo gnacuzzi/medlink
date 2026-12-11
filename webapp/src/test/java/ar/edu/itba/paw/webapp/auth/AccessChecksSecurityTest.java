@@ -53,6 +53,18 @@ public class AccessChecksSecurityTest {
     }
 
     @Test
+    public void patientStatsUseTheSensitiveDataPolicy() {
+        final String path = "/api/patients/" + PATIENT_ID + "/stats";
+        final Authentication related = authentication(MEDIC_ID, "related@example.com", "ROLE_MEDIC");
+        final Authentication unrelated = authentication(MEDIC_ID, "unrelated@example.com", "ROLE_MEDIC");
+        when(patientService.canViewSensitiveData(PATIENT_ID, AuthenticatedActor.Role.MEDIC, null, related.getName()))
+                .thenReturn(true);
+
+        assertTrue(checks.canAccessApiPatientStatsByPath(related, path));
+        assertFalse(checks.canAccessApiPatientStatsByPath(unrelated, path));
+    }
+
+    @Test
     public void medicCannotReadAnotherMedicsExam() {
         final Authentication medic = authentication(MEDIC_ID, "medic-a@example.com", "ROLE_MEDIC");
         final Authentication owner = authentication(MEDIC_ID, "medic-b@example.com", "ROLE_MEDIC");

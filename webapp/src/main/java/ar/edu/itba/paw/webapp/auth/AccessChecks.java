@@ -231,9 +231,8 @@ public class AccessChecks {
             }
 
             String username = auth.getName();
-            boolean allowedByAppointment = appointmentService.hasAppointmentWithMedic(patientId, username);
-            boolean allowedByExam = examService.hasExamWithMedic(patientId, username);
-            boolean allowed = allowedByAppointment || allowedByExam;
+            boolean allowed = patientService.canViewSensitiveData(
+                    patientId, AuthenticatedActor.Role.MEDIC, null, username);
             if (!allowed) {
                 LOGGER.debug("Medic {} has no appointment history with patient {}", username, patientId);
             }
@@ -536,15 +535,9 @@ public class AccessChecks {
                 return false;
             }
 
-            if (hasRole(auth, "ROLE_PATIENT")) {
-                return patientService.findByEmail(auth.getName())
-                        .map(patient -> patient.getId().equals(patientId))
-                        .orElse(false);
-            }
-
-            return hasRole(auth, "ROLE_MEDIC")
-                    && (appointmentService.hasAppointmentWithMedic(patientId, auth.getName())
-                    || examService.hasExamWithMedic(patientId, auth.getName()));
+            final AuthenticatedActor.Role role = hasRole(auth, "ROLE_PATIENT") ? AuthenticatedActor.Role.PATIENT
+                    : hasRole(auth, "ROLE_MEDIC") ? AuthenticatedActor.Role.MEDIC : null;
+            return patientService.canViewSensitiveData(patientId, role, null, auth.getName());
         } catch (Exception e) {
             LOGGER.warn("Error while evaluating sensitive patient access for patientId {}: {}", patientId, e.getMessage());
             return false;

@@ -1,7 +1,7 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
 import ar.edu.itba.paw.interfaces.AppointmentService;
-import ar.edu.itba.paw.interfaces.ExamService;
+import ar.edu.itba.paw.interfaces.AuthenticatedActor;
 import ar.edu.itba.paw.interfaces.CreatePatientCommand;
 import ar.edu.itba.paw.interfaces.UpdatePatientCommand;
 import ar.edu.itba.paw.webapp.api.VndMediaType;
@@ -54,17 +54,14 @@ public class PatientResource {
 
     private final PatientService patientService;
     private final AppointmentService appointmentService;
-    private final ExamService examService;
 
     @Context
     private UriInfo uriInfo;
 
     public PatientResource(final PatientService patientService,
-                           final AppointmentService appointmentService,
-                           final ExamService examService) {
+                           final AppointmentService appointmentService) {
         this.patientService = patientService;
         this.appointmentService = appointmentService;
-        this.examService = examService;
     }
 
     @GET
@@ -176,12 +173,9 @@ public class PatientResource {
         if (principal == null) {
             return false;
         }
-        if (principal.isPatient()) {
-            return principal.getRoleId().equals(patientId);
-        }
-        return principal.isMedic()
-                && (appointmentService.hasAppointmentWithMedic(patientId, principal.getUsername())
-                || examService.hasExamWithMedic(patientId, principal.getUsername()));
+        final AuthenticatedActor.Role role = principal.isPatient() ? AuthenticatedActor.Role.PATIENT
+                : principal.isMedic() ? AuthenticatedActor.Role.MEDIC : null;
+        return patientService.canViewSensitiveData(patientId, role, principal.getRoleId(), principal.getUsername());
     }
 
     private CreatePatientCommand toCreateCommand(final CreatePatientDto dto) {

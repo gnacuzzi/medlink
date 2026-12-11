@@ -5,6 +5,8 @@ import ar.edu.itba.paw.model.exceptions.StaleResourceException;
 import ar.edu.itba.paw.model.ResourceRevision;
 
 import ar.edu.itba.paw.interfaces.PaginationConstants;
+import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.PatientDao;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.interfaces.UserService;
@@ -37,13 +39,32 @@ public class PatientServiceImpl implements PatientService {
         private final PatientDao patientDao;
         private final UserService userService;
         private final EmailService emailService;
+        private final AppointmentService appointmentService;
+        private final ExamService examService;
 
         @Autowired
         public PatientServiceImpl(final PatientDao patientDao, final UserService userService,
-                        final EmailService emailService) {
+                        final EmailService emailService, final AppointmentService appointmentService,
+                        final ExamService examService) {
                 this.patientDao = patientDao;
                 this.userService = userService;
                 this.emailService = emailService;
+                this.appointmentService = appointmentService;
+                this.examService = examService;
+        }
+
+        @Transactional(readOnly = true)
+        @Override
+        public boolean canViewSensitiveData(final UUID patientId, final AuthenticatedActor.Role role,
+                        final UUID actorRoleId, final String username) {
+                if (role == AuthenticatedActor.Role.PATIENT) {
+                        return actorRoleId != null ? actorRoleId.equals(patientId)
+                                        : findByEmail(username).map(patient -> patient.getId().equals(patientId))
+                                                        .orElse(false);
+                }
+                return role == AuthenticatedActor.Role.MEDIC
+                                && (appointmentService.hasAppointmentWithMedic(patientId, username)
+                                                || examService.hasExamWithMedic(patientId, username));
         }
 
         @Transactional(readOnly = true)
