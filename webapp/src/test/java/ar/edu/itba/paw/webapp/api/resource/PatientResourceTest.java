@@ -1,7 +1,7 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
-import ar.edu.itba.paw.interfaces.AppointmentService;
-import ar.edu.itba.paw.interfaces.ExamService;
+import ar.edu.itba.paw.interfaces.DirectoryService;
+import ar.edu.itba.paw.interfaces.AuthenticatedActor;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.PatientStats;
 import ar.edu.itba.paw.model.PaginatedResult;
@@ -32,9 +32,9 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.junit.Assert.assertEquals;
+import static ar.edu.itba.paw.webapp.api.resource.ResourceResponses.json;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentMatchers.any;
@@ -44,13 +44,12 @@ import static org.mockito.ArgumentMatchers.argThat;
 public class PatientResourceTest {
 
     private static final UUID PATIENT_ID = UUID.fromString("1c71bb6e-e700-4d51-8c5d-66641341744c");
+    private static final UUID MEDIC_ID = UUID.fromString("2c71bb6e-e700-4d51-8c5d-66641341744c");
 
     @Mock
     private PatientService patientService;
     @Mock
-    private AppointmentService appointmentService;
-    @Mock
-    private ExamService examService;
+    private DirectoryService directoryService;
     @Mock
     private Request request;
     @Mock
@@ -60,11 +59,11 @@ public class PatientResourceTest {
 
     @Before
     public void setUp() throws Exception {
-        resource = new PatientResource(patientService, appointmentService, examService);
+        resource = new PatientResource(patientService, directoryService);
         final Field uriInfoField = PatientResource.class.getDeclaredField("uriInfo");
         uriInfoField.setAccessible(true);
         uriInfoField.set(resource, uriInfo);
-        when(uriInfo.getBaseUriBuilder()).thenReturn(UriBuilder.fromUri("http://localhost/api/"));
+        when(uriInfo.getBaseUriBuilder()).thenAnswer(invocation -> UriBuilder.fromUri("http://localhost/api/"));
         lenient().when(uriInfo.getRequestUriBuilder()).thenAnswer(invocation ->
                 UriBuilder.fromUri("http://localhost/api/patients"));
     }
@@ -75,14 +74,17 @@ public class PatientResourceTest {
     }
 
     @Test
-    public void getPatientStatsDelegatesToSingleServiceOperation() {
+    public void getPatientStatsReturnsCountsAndSelfLink() {
         when(patientService.getStats(PATIENT_ID)).thenReturn(new PatientStats(4, 3, 2, 1));
 
         final Response response = resource.getPatientStats(PATIENT_ID.toString());
 
         assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
         assertTrue(response.getEntity() instanceof PatientStatsDto);
-        verify(patientService).getStats(PATIENT_ID);
+        final String body = json(response.getEntity());
+        assertTrue(body.contains("\"uniqueMedicsCount\":4"));
+        assertTrue(body.contains("\"upcomingAppointmentsCount\":3"));
+        assertTrue(body.contains("http://localhost/api/patients/" + PATIENT_ID + "/stats"));
     }
 
     @Test
@@ -91,7 +93,7 @@ public class PatientResourceTest {
         when(patient.getId()).thenReturn(PATIENT_ID);
         when(patient.getFirstName()).thenReturn("Pat");
         when(patient.getLastName()).thenReturn("Ient");
-        when(patientService.findAll(any())).thenReturn(new PaginatedResult<>(List.of(patient), 1, 10, 1, 1));
+        when(directoryService.findPatients(any())).thenReturn(new PaginatedResult<>(List.of(patient), 1, 10, 1, 1));
 
         final Response response = resource.getPatients(null, null, null, null, null, 1, 10);
 
@@ -106,7 +108,7 @@ public class PatientResourceTest {
         when(patient.getId()).thenReturn(PATIENT_ID);
         when(patient.getFirstName()).thenReturn("Pat");
         when(patient.getLastName()).thenReturn("Ient");
-        when(patientService.findAll(argThat(filter -> filter != null && "pat ie".equals(filter.getName()))))
+        when(directoryService.findPatients(argThat(filter -> filter != null && "pat ie".equals(filter.getName()))))
                 .thenReturn(new PaginatedResult<>(List.of(patient), 1, 10, 1, 1));
 
         final Response response = resource.getPatients(null, "pat ie", null, null, null, 1, 10);
@@ -134,7 +136,8 @@ public class PatientResourceTest {
         authenticateMedic();
         final Patient patient = patient();
         when(patientService.findById(PATIENT_ID)).thenReturn(Optional.of(patient));
-        when(appointmentService.hasAppointmentWithMedic(PATIENT_ID, "medic@example.com")).thenReturn(true);
+        when(patientService.canViewSensitiveData(PATIENT_ID, AuthenticatedActor.Role.MEDIC, MEDIC_ID,
+                "medic@example.com")).thenReturn(true);
 
         final Response response = resource.getPatient(PATIENT_ID.toString(), request);
 
@@ -150,7 +153,8 @@ public class PatientResourceTest {
 
         final Response reducedResponse = resource.getPatient(PATIENT_ID.toString(), request);
         final EntityTag reducedTag = reducedResponse.getEntityTag();
-        when(appointmentService.hasAppointmentWithMedic(PATIENT_ID, "medic@example.com")).thenReturn(true);
+        when(patientService.canViewSensitiveData(PATIENT_ID, AuthenticatedActor.Role.MEDIC, MEDIC_ID,
+                "medic@example.com")).thenReturn(true);
 
         final Response detailedResponse = resource.getPatient(PATIENT_ID.toString(), request);
 
@@ -170,7 +174,7 @@ public class PatientResourceTest {
 
     private void authenticateMedic() {
         final PawUserDetails principal = new PawUserDetails(
-                UUID.fromString("2c71bb6e-e700-4d51-8c5d-66641341744c"),
+                MEDIC_ID,
                 "medic@example.com",
                 "password",
                 List.of(new SimpleGrantedAuthority("ROLE_MEDIC"))

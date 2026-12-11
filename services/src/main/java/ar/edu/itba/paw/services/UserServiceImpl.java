@@ -100,7 +100,8 @@ public class UserServiceImpl implements UserService {
         final String trimmedEmail = email != null ? email.trim() : null;
         final String trimmedMobile = mobile != null ? mobile.trim() : null;
 
-        Optional<User> userOpt = userDao.findById(id);
+        // Keep a concurrent password reset from being overwritten by a profile update.
+        Optional<User> userOpt = userDao.findByIdForUpdate(id);
         if (!userOpt.isPresent()) {
             LOGGER.error("User with id {} does not exist", id);
             throw new UserNotFoundException("User with id " + id + " does not exist");

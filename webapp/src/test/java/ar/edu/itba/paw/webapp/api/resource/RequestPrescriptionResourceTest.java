@@ -15,7 +15,6 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -29,6 +28,8 @@ import java.lang.reflect.Field;
 import java.util.List;
 import java.util.UUID;
 
+import static ar.edu.itba.paw.webapp.api.resource.ResourceResponses.actorIs;
+import static ar.edu.itba.paw.webapp.api.resource.ResourceResponses.json;
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.*;
 
@@ -48,7 +49,7 @@ public class RequestPrescriptionResourceTest {
         final Field uriInfoField = RequestPrescriptionResource.class.getDeclaredField("uriInfo");
         uriInfoField.setAccessible(true);
         uriInfoField.set(resource, uriInfo);
-        when(uriInfo.getBaseUriBuilder()).thenReturn(UriBuilder.fromUri("http://localhost/api/"));
+        when(uriInfo.getBaseUriBuilder()).thenAnswer(invocation -> UriBuilder.fromUri("http://localhost/api/"));
         lenient().when(uriInfo.getRequestUriBuilder()).thenAnswer(invocation ->
                 UriBuilder.fromUri("http://localhost/api/prescription-requests"));
     }
@@ -59,7 +60,7 @@ public class RequestPrescriptionResourceTest {
     }
 
     @Test
-    public void createOnlyMapsHttpDtoAndDelegatesOneUseCase() {
+    public void createReturnsLocationAndPendingRequest() {
         // 1. Precondiciones
         authenticate(PATIENT_ID, "ROLE_PATIENT");
         final UUID prescriptionId = UUID.randomUUID();
@@ -67,26 +68,26 @@ public class RequestPrescriptionResourceTest {
         dto.setOldPrescriptionId(prescriptionId.toString());
         dto.setPatientReason("Need refill");
         final RequestPrescription created = request(UUID.randomUUID(), RequestPrescriptionStatus.PENDING);
+        created.setPatientReason("Need refill");
         when(requestPrescriptionService.requestRefill(
-                any(CreateRequestPrescriptionCommand.class), any(AuthenticatedActor.class))).thenReturn(created);
+                argThat((CreateRequestPrescriptionCommand command) -> command != null
+                        && prescriptionId.equals(command.getOldPrescriptionId())
+                        && "Need refill".equals(command.getPatientReason())),
+                actorIs(PATIENT_ID, AuthenticatedActor.Role.PATIENT))).thenReturn(created);
 
         // 2. Ejercitar la class under test
         final Response response = resource.createPrescriptionRequest(dto);
 
         // 3. Postcondiciones
         assertEquals(Response.Status.CREATED.getStatusCode(), response.getStatus());
-        final ArgumentCaptor<CreateRequestPrescriptionCommand> command =
-                ArgumentCaptor.forClass(CreateRequestPrescriptionCommand.class);
-        final ArgumentCaptor<AuthenticatedActor> actor = ArgumentCaptor.forClass(AuthenticatedActor.class);
-        verify(requestPrescriptionService).requestRefill(command.capture(), actor.capture());
-        assertEquals(prescriptionId, command.getValue().getOldPrescriptionId());
-        assertEquals("Need refill", command.getValue().getPatientReason());
-        assertEquals(PATIENT_ID, actor.getValue().getRoleId());
-        assertEquals(AuthenticatedActor.Role.PATIENT, actor.getValue().getRole());
+        assertEquals("http://localhost/api/prescription-requests/" + created.getId(), response.getLocation().toString());
+        final String body = json(response.getEntity());
+        assertTrue(body.contains("\"status\":\"PENDING\""));
+        assertTrue(body.contains("\"patientReason\":\"Need refill\""));
     }
 
     @Test
-    public void updateOnlyMapsHttpDtoAndDelegatesOneUseCase() {
+    public void updateReturnsRejectedRequestAndNotes() {
         // 1. Precondiciones
         authenticate(MEDIC_ID, "ROLE_MEDIC");
         final UUID requestId = UUID.randomUUID();
@@ -94,32 +95,35 @@ public class RequestPrescriptionResourceTest {
         dto.setStatus("REJECTED");
         dto.setDoctorNotes("Insufficient information");
         final RequestPrescription updated = request(requestId, RequestPrescriptionStatus.REJECTED);
+        updated.setDoctorNotes("Insufficient information");
         when(requestPrescriptionService.update(
-                any(UpdateRequestPrescriptionCommand.class), any(AuthenticatedActor.class))).thenReturn(updated);
+                argThat((UpdateRequestPrescriptionCommand command) -> command != null
+                        && requestId.equals(command.getRequestId()) && command.getStatus() == RequestPrescriptionStatus.REJECTED
+                        && "Insufficient information".equals(command.getDoctorNotes())),
+                actorIs(MEDIC_ID, AuthenticatedActor.Role.MEDIC), org.mockito.ArgumentMatchers.any())).thenReturn(updated);
 
         // 2. Ejercitar la class under test
-        final Response response = resource.updatePrescriptionRequest(requestId.toString(), dto);
+        final Response response = resource.updatePrescriptionRequest(requestId.toString(), dto, "\"old\"");
 
         // 3. Postcondiciones
         assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
-        final ArgumentCaptor<UpdateRequestPrescriptionCommand> command =
-                ArgumentCaptor.forClass(UpdateRequestPrescriptionCommand.class);
-        final ArgumentCaptor<AuthenticatedActor> actor = ArgumentCaptor.forClass(AuthenticatedActor.class);
-        verify(requestPrescriptionService).update(command.capture(), actor.capture());
-        assertEquals(requestId, command.getValue().getRequestId());
-        assertEquals(RequestPrescriptionStatus.REJECTED, command.getValue().getStatus());
-        assertEquals("Insufficient information", command.getValue().getDoctorNotes());
-        assertEquals(MEDIC_ID, actor.getValue().getRoleId());
+        final String body = json(response.getEntity());
+        assertTrue(body.contains("\"id\":\"" + requestId + "\""));
+        assertTrue(body.contains("\"status\":\"REJECTED\""));
+        assertTrue(body.contains("\"doctorNotes\":\"Insufficient information\""));
     }
 
     @Test
-    public void completedStatusUsesUnifiedFilterAndResponsePath() {
+    public void completedStatusReturnsApprovedAndRejectedRequests() {
         // 1. Precondiciones
         authenticate(PATIENT_ID, "ROLE_PATIENT");
-        final PaginatedResult<RequestPrescription> page =
-                new PaginatedResult<>(List.of(), 0, 10, 1, 0);
+        final RequestPrescription approved = request(UUID.randomUUID(), RequestPrescriptionStatus.APPROVED);
+        final RequestPrescription rejected = request(UUID.randomUUID(), RequestPrescriptionStatus.REJECTED);
+        final PaginatedResult<RequestPrescription> page = new PaginatedResult<>(List.of(approved, rejected), 2, 10, 1, 1);
         when(requestPrescriptionService.findAll(
-                any(RequestPrescriptionFilter.class), any(AuthenticatedActor.class))).thenReturn(page);
+                argThat((RequestPrescriptionFilter filter) -> filter != null
+                        && filter.isCompleted() && PATIENT_ID.equals(filter.getPatientId())),
+                actorIs(PATIENT_ID, AuthenticatedActor.Role.PATIENT))).thenReturn(page);
 
         // 2. Ejercitar la class under test
         final Response response = resource.getPrescriptionRequests(
@@ -127,11 +131,11 @@ public class RequestPrescriptionResourceTest {
 
         // 3. Postcondiciones
         assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
-        final ArgumentCaptor<RequestPrescriptionFilter> filter =
-                ArgumentCaptor.forClass(RequestPrescriptionFilter.class);
-        verify(requestPrescriptionService).findAll(filter.capture(), any(AuthenticatedActor.class));
-        assertTrue(filter.getValue().isCompleted());
-        assertEquals(PATIENT_ID, filter.getValue().getPatientId());
+        assertEquals("2", response.getHeaderString("X-Total-Count"));
+        final List<?> body = (List<?>) response.getEntity();
+        assertEquals(2, body.size());
+        assertTrue(json(body.get(0)).contains("\"status\":\"APPROVED\""));
+        assertTrue(json(body.get(1)).contains("\"status\":\"REJECTED\""));
     }
 
     private void authenticate(final UUID roleId, final String authority) {

@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
-import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.DirectoryService;
 import ar.edu.itba.paw.interfaces.CreateMedicCommand;
 import ar.edu.itba.paw.interfaces.UpdateMedicCommand;
 import ar.edu.itba.paw.webapp.api.VndMediaType;
@@ -22,6 +22,7 @@ import ar.edu.itba.paw.webapp.auth.ApiSecurityContext;
 import org.springframework.stereotype.Controller;
 
 import javax.ws.rs.Consumes;
+import javax.ws.rs.HeaderParam;
 import javax.ws.rs.DefaultValue;
 import javax.ws.rs.GET;
 import javax.ws.rs.POST;
@@ -50,15 +51,15 @@ import java.util.stream.Collectors;
 public class MedicResource {
 
     private final MedicService medicService;
-    private final AppointmentService appointmentService;
+    private final DirectoryService directoryService;
 
     @Context
     private UriInfo uriInfo;
 
     public MedicResource(final MedicService medicService,
-                         final AppointmentService appointmentService) {
+                         final DirectoryService directoryService) {
         this.medicService = medicService;
-        this.appointmentService = appointmentService;
+        this.directoryService = directoryService;
     }
 
     @GET
@@ -72,15 +73,7 @@ public class MedicResource {
             return ApiProblemResponses.response(400, "Invalid medic filters.", uriInfo);
         }
 
-        final PaginatedResult<Medic> result = filter.getPatientId() == null
-                ? medicService.findAll(filter)
-                : appointmentService.findMedicsByPatient(
-                        filter.getPatientId(),
-                        filter.getSpecialty(),
-                        filter.getLicenseNumber(),
-                        filter.getPage(),
-                        filter.getPageSize()
-                );
+        final PaginatedResult<Medic> result = directoryService.findMedics(filter);
 
         final List<MedicSummaryDto> body = result.getItems().stream()
                 .map(medic -> MedicSummaryDto.fromMedic(medic, uriInfo))
@@ -129,10 +122,13 @@ public class MedicResource {
     @Path("{id}")
     @Consumes({VndMediaType.MEDIC_V1, MediaType.APPLICATION_JSON})
     public Response updateMedic(@PathParam("id") final String id,
-                                @NotNull @Valid final UpdateMedicDto requestDto) {
+                                @NotNull @Valid final UpdateMedicDto requestDto,
+                                @HeaderParam("If-Match") final String ifMatch) {
         final UUID medicId = ApiParameters.requiredUuid(id, "Invalid medic id");
-        final Medic updated = medicService.update(toUpdateCommand(medicId, requestDto), ApiSecurityContext.medicActor());
-        return Response.ok(MedicDto.fromMedic(updated, uriInfo)).build();
+        final Medic updated = medicService.update(toUpdateCommand(medicId, requestDto), ApiSecurityContext.medicActor(),
+                ApiCacheSupport.requireIfMatch(ifMatch, updatedAt -> ApiCacheSupport.eTagOf(medicId, updatedAt)));
+        return Response.ok(MedicDto.fromMedic(updated, uriInfo))
+                .tag(ApiCacheSupport.eTagOf(updated.getId(), updated.getUpdatedAt())).build();
     }
 
     @GET
@@ -154,13 +150,14 @@ public class MedicResource {
         return new CreateMedicCommand(dto.getIdNumber(), dto.getFirstName(), dto.getLastName(), dto.getDateOfBirth(),
                 dto.getEmail(), dto.getMobile(), dto.getLicenseNumber(), dto.getSpecialty(), dto.getPassword(),
                 dto.getName(), dto.getAddress(), dto.getCity(), dto.getPostalCode(), dto.getCountry(), "es",
-                dto.getAppointmentDurationMinutes());
+                dto.getAppointmentDurationMinutes(), dto.getAppointmentPrice(), dto.getAcceptedCoverageNames());
     }
 
     private UpdateMedicCommand toUpdateCommand(final UUID medicId, final UpdateMedicDto dto) {
         return new UpdateMedicCommand(medicId, dto.getFirstName(), dto.getLastName(), dto.getEmail(), dto.getMobile(),
                 dto.getLocale(), dto.getSpecialty(), dto.getLicenseNumber(), dto.getName(), dto.getAddress(),
-                dto.getCity(), dto.getPostalCode(), dto.getCountry(), dto.getAppointmentDurationMinutes());
+                dto.getCity(), dto.getPostalCode(), dto.getCountry(), dto.getAppointmentDurationMinutes(),
+                dto.getAppointmentPrice(), dto.getAcceptedCoverageNames());
     }
 
     private MedicFilter buildFilter(final String patientId,

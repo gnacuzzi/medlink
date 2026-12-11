@@ -6,7 +6,9 @@ import Link from "next/link";
 import Image from "next/image";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
+import { DownloadButton } from "@/src/components/files/download-button";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
+import { getAppointmentStatusLabel } from "@/src/features/appointments/ui";
 import {
   fetchBlobFromFile,
   getAppointment,
@@ -26,7 +28,6 @@ import {
   PageStatusCard,
   SectionCard,
   formatDateTime,
-  formatFileSize,
 } from "@/src/features/prescriptions/ui";
 
 function fileNameFromHeaders(headers: Headers, fallback: string) {
@@ -75,7 +76,7 @@ export function PrescriptionDetailPage({ prescriptionId }: { prescriptionId: str
           nextPrescription.links.appointment
             ? getAppointment(nextPrescription.links.appointment)
             : Promise.resolve(null),
-          listPrescriptionFiles(nextPrescription.id),
+          listPrescriptionFiles(nextPrescription.id, nextPrescription.links.files),
         ]);
 
         if (cancelled) {
@@ -242,7 +243,7 @@ export function PrescriptionDetailPage({ prescriptionId }: { prescriptionId: str
         <SectionCard title={t("prescriptionDetail.associatedAppointment")}>
           <div className="grid gap-4 md:grid-cols-2">
             <InfoBlock label={t("prescriptionDetail.appointmentDate")} value={formatDateTime(appointment.appointmentAt, locale)} />
-            <InfoBlock label={t("prescriptionDetail.appointmentStatus")} value={appointment.status ?? "-"} />
+            <InfoBlock label={t("prescriptionDetail.appointmentStatus")} value={getAppointmentStatusLabel(appointment.status, t)} />
           </div>
           <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
@@ -271,12 +272,7 @@ export function PrescriptionDetailPage({ prescriptionId }: { prescriptionId: str
                   key={file.id}
                 >
                   <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900">{file.filename}</p>
-                      <p className="mt-1 text-sm text-slate-500">
-                        {file.contentType} · {formatFileSize(file.sizeBytes, locale)}
-                      </p>
-                    </div>
+                    <p className="text-sm font-semibold text-slate-900">{file.filename}</p>
                     <div className="flex gap-2">
                       <button
                         className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
@@ -290,14 +286,13 @@ export function PrescriptionDetailPage({ prescriptionId }: { prescriptionId: str
                           ? t("prescriptionDetail.hidePreview")
                           : t("prescriptionDetail.showPreview")}
                       </button>
-                      <button
+                      <DownloadButton
                         className="rounded-xl bg-[#0d47a1] px-3 py-2 text-sm font-medium text-white transition hover:bg-[#1565c0] disabled:cursor-not-allowed disabled:opacity-50"
                         disabled={busyFileId === file.id}
-                        onClick={() => void handleDownload(file)}
-                        type="button"
+                        onDownload={() => handleDownload(file)}
                       >
                         {t("prescriptionDetail.downloadFile")}
-                      </button>
+                      </DownloadButton>
                     </div>
                   </div>
 

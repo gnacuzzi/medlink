@@ -1,8 +1,8 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.interfaces.AppointmentEmail;
 import ar.edu.itba.paw.interfaces.EmailService;
 import ar.edu.itba.paw.interfaces.FileService;
-import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.File;
 import ar.edu.itba.paw.model.Prescription;
@@ -20,15 +20,21 @@ import org.springframework.stereotype.Service;
 
 import javax.mail.MessagingException;
 import javax.mail.internet.MimeMessage;
+import javax.mail.internet.MimeMultipart;
 import javax.mail.util.ByteArrayDataSource;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
-import java.util.Optional;
 
 @Service
 public class EmailServiceImpl implements EmailService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(EmailServiceImpl.class);
+    private static final ZoneOffset EMAIL_OFFSET = ZoneOffset.ofHours(-3);
+    private static final DateTimeFormatter EMAIL_DATE = DateTimeFormatter.ofPattern("dd/MM/uuuu");
+    private static final DateTimeFormatter EMAIL_DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm O", Locale.ROOT);
 
     @Autowired
     private JavaMailSender mailSender;
@@ -77,12 +83,7 @@ public class EmailServiceImpl implements EmailService {
             examVm.put("status", null);
             // Optional deeplink to the exam in the app (relative URL)
             examVm.put("actionUrl", applicationUrls.examDetail(exam.getId()));
-            LocalDateTime updatedAt = exam.getUpdatedAt();
-            if (updatedAt != null) {
-                LocalDateTime adjustedTime = updatedAt.minusHours(3);
-                Date uploadedDate = java.sql.Timestamp.valueOf(adjustedTime);
-                examVm.put("uploadedAt", uploadedDate);
-            }
+            examVm.put("uploadedAt", formatEventDate(exam.getUpdatedAt(), EMAIL_DATE_TIME));
 
             Context ctx = new Context(locale);
             ctx.setVariable("appUrl", applicationUrls.applicationHome());
@@ -98,7 +99,7 @@ public class EmailServiceImpl implements EmailService {
 
     @Async
     @Override
-    public void sendExamRequestEmail(String to, Exam exam, String userLocale) {
+    public void sendExamRequestEmail(String to, Exam exam, List<File> orderFiles, String userLocale) {
         Locale locale = Locale.forLanguageTag(userLocale);
         LOGGER.info("Sending exam request email to: {} for exam ID: {}, type: {}", to, exam.getId(), exam.getType());
         Object[] subjectArgs = new Object[] { exam.getType() };
@@ -118,45 +119,14 @@ public class EmailServiceImpl implements EmailService {
         examVm.put("examId", exam.getId());
         // Optional deeplink to the exam in the app (relative URL)
         examVm.put("actionUrl", applicationUrls.examUpload(exam.getId()));
-        LocalDateTime createdAt = exam.getCreatedAt();
-        if (createdAt != null) {
-            // Adjust for Argentina timezone (GMT-3) - subtract 3 hours
-            LocalDateTime adjustedTime = createdAt.minusHours(3);
-            Date requestDate = java.sql.Timestamp.valueOf(adjustedTime);
-            examVm.put("requestDate", requestDate);
-        }
+        examVm.put("requestDate", formatEventDate(exam.getCreatedAt(), EMAIL_DATE));
 
         Context ctx = new Context(locale);
         ctx.setVariable("appUrl", applicationUrls.applicationHome());
         ctx.setVariable("exam", examVm);
 
         String html = templateEngine.process("mail/examRequestEmailTemplate", ctx);
-        
-        List<File> orderFiles = exam.getOrderFiles();
-        List<File> completeOrderFiles = new ArrayList<>();
-        LOGGER.info("Processing {} order files for exam request email", orderFiles != null ? orderFiles.size() : 0);
-
-        if (orderFiles != null) {
-            for (File file : orderFiles) {
-
-                if (file.getFile() == null && file.getId() != null) {
-                    Optional<File> completeFileOpt = fileService.findById(file.getId());
-                    if (completeFileOpt.isPresent() && completeFileOpt.get().getFile() != null) {
-                        File completeFile = completeFileOpt.get();
-                        completeOrderFiles.add(completeFile);
-                        LOGGER.info("Added complete file {} to attachments", completeFile.getFilename());
-                    } else {
-                        LOGGER.warn("Could not load complete file for ID: {}", file.getId());
-                    }
-                } else if (file.getFile() != null) {
-                    completeOrderFiles.add(file);
-                    LOGGER.info("Added file {} to attachments", file.getFilename());
-                }
-            }
-        }
-        
-        LOGGER.info("Sending exam request email with {} attachments to: {}", completeOrderFiles.size(), to);
-        sendHtmlEmailWithAttachments(to, subject, html, completeOrderFiles);
+        sendHtmlEmailWithAttachments(to, subject, html, orderFiles);
         LOGGER.info("Successfully sent exam request email to: {} for exam ID: {}", to, exam.getId());
     }
 
@@ -183,13 +153,7 @@ public class EmailServiceImpl implements EmailService {
         examVm.put("observations", exam.getResultResponse());
         // Optional deeplink to the exam in the app (relative URL)
         examVm.put("actionUrl", applicationUrls.examDetail(exam.getId()));
-        LocalDateTime updatedAt = exam.getUpdatedAt();
-        if (updatedAt != null) {
-            // Adjust for Argentina timezone (GMT-3) - subtract 3 hours
-            LocalDateTime adjustedTime = updatedAt.minusHours(3);
-            Date commentDate = java.sql.Timestamp.valueOf(adjustedTime);
-            examVm.put("commentDate", commentDate);
-        }
+        examVm.put("commentDate", formatEventDate(exam.getUpdatedAt(), EMAIL_DATE_TIME));
 
         Context ctx = new Context(locale);
         ctx.setVariable("appUrl", applicationUrls.applicationHome());
@@ -199,6 +163,17 @@ public class EmailServiceImpl implements EmailService {
         String html = templateEngine.process("mail/examCommentAddedEmailTemplate", ctx);
         sendHtmlEmail(to, subject, html);
         LOGGER.info("Successfully sent exam comment email to: {} for exam ID: {}", to, exam.getId());
+    }
+
+    private String formatAppointmentDate(final LocalDateTime appointmentAt) {
+        // The booking already stores the scheduled local date and time.
+        return appointmentAt == null ? null : EMAIL_DATE_TIME.format(appointmentAt.atOffset(EMAIL_OFFSET));
+    }
+
+    private String formatEventDate(final LocalDateTime eventAt, final DateTimeFormatter formatter) {
+        // Exam timestamps are recorded using the server's local clock.
+        return eventAt == null ? null
+                : formatter.format(eventAt.atZone(ZoneId.systemDefault()).withZoneSameInstant(EMAIL_OFFSET));
     }
 
     private void sendHtmlEmail(String to, String subject, String htmlBody) {
@@ -233,6 +208,9 @@ public class EmailServiceImpl implements EmailService {
                     if (file != null && file.getFile() != null && file.getFilename() != null) {
                         helper.addAttachment(file.getFilename(), new ByteArrayDataSource(
                             file.getFile(), "application/octet-stream"));
+                        // SMTP can normalize line endings in attachments sent as 7bit.
+                        MimeMultipart parts = helper.getRootMimeMultipart();
+                        parts.getBodyPart(parts.getCount() - 1).setHeader("Content-Transfer-Encoding", "base64");
                         LOGGER.info("Attached file: {} to email for: {}", file.getFilename(), to);
                     } else {
                         LOGGER.warn("Skipped invalid attachment for email to: {}", to);
@@ -268,109 +246,42 @@ public class EmailServiceImpl implements EmailService {
 
     @Async
     @Override
-    public void sendAppointmentCreatedEmail(String to, Appointment appointment, String userLocale) {
-        LOGGER.info("sendAppointmentCreatedEmail - to: {}, appointmentId: {}, locale: {}", to, appointment.getId(), userLocale);
-        
-        Locale locale = Locale.forLanguageTag(userLocale);
-        LOGGER.info("Using locale: {} (original userLocale: {})", locale, userLocale);
-        LOGGER.info("Sending appointment created email to: {} for appointment ID: {}", to, appointment.getId());
-        String subject = messageSource.getMessage("email.appointment.created.subject", null, locale);
-        LOGGER.info("Email subject: {}", subject);
-
-        Map<String, Object> appointmentVm = new HashMap<>();
-        Map<String, Object> patientVm = new HashMap<>();
-        patientVm.put("firstName", appointment.getPatient().getFirstName());
-        patientVm.put("lastName", appointment.getPatient().getLastName());
-        appointmentVm.put("patient", patientVm);
-        
-        Map<String, Object> medicVm = new HashMap<>();
-        medicVm.put("firstName", appointment.getMedic().getFirstName());
-        medicVm.put("lastName", appointment.getMedic().getLastName());
-        medicVm.put("specialty", appointment.getMedic().getSpecialty());
-        appointmentVm.put("medic", medicVm);
-        
-        appointmentVm.put("appointmentId", appointment.getId());
-        
-        LocalDateTime appointmentAt = appointment.getAppointmentAt();
-        if (appointmentAt != null) {
-            LocalDateTime adjustedTime = appointmentAt.minusHours(3);
-            Date appointmentDate = java.sql.Timestamp.valueOf(adjustedTime);
-            appointmentVm.put("appointmentAt", appointmentDate);
-        } else {
-            appointmentVm.put("appointmentAt", null);
-        }
-        
-        appointmentVm.put("reason", appointment.getReason());
-        appointmentVm.put("duration", appointment.getDuration());
-        
-        appointmentVm.put("actionUrl", applicationUrls.appointmentDetail(appointment.getId()));
-
-        Context ctx = new Context(locale);
-        ctx.setVariable("appUrl", applicationUrls.applicationHome());
-        ctx.setVariable("appointment", appointmentVm);
-
-        LOGGER.info("Processing appointment created email template for appointment ID: {}", appointment.getId());
-        String html = templateEngine.process("mail/appointmentCreatedPatientEmailTemplate", ctx);
-        LOGGER.info("Template processed, HTML length: {}", html != null ? html.length() : "null");
-        
-        LOGGER.info("About to call sendHtmlEmail...");
-        sendHtmlEmail(to, subject, html);
-        LOGGER.info("Successfully sent appointment created email to: {} for appointment ID: {}", to, appointment.getId());
-        LOGGER.info("=== EMAIL SERVICE COMPLETED ===");
+    public void sendAppointmentCreatedEmail(String to, AppointmentEmail appointment, String userLocale) {
+        sendAppointmentEmail(to, appointment, userLocale, "mail/appointmentCreatedPatientEmailTemplate");
     }
 
     @Async
     @Override
-    public void sendAppointmentCreatedEmailToMedic(String to, Appointment appointment, String userLocale) {
-        
-        Locale locale = Locale.forLanguageTag(userLocale);
-        LOGGER.info("Using locale for medic: {} (original userLocale: {})", locale, userLocale);
-        LOGGER.info("Sending appointment created email to medic: {} for appointment ID: {}", to, appointment.getId());
-        String subject = messageSource.getMessage("email.appointment.created.subject", null, locale);
-        LOGGER.info("Email subject: {}", subject);
+    public void sendAppointmentCreatedEmailToMedic(String to, AppointmentEmail appointment, String userLocale) {
+        sendAppointmentEmail(to, appointment, userLocale, "mail/appointmentCreatedMedicEmailTemplate");
+    }
 
-        // Build template variables
-        Map<String, Object> appointmentVm = new HashMap<>();
-        Map<String, Object> patientVm = new HashMap<>();
-        patientVm.put("firstName", appointment.getPatient().getFirstName());
-        patientVm.put("lastName", appointment.getPatient().getLastName());
-        appointmentVm.put("patient", patientVm);
-        
-        Map<String, Object> medicVm = new HashMap<>();
-        medicVm.put("firstName", appointment.getMedic().getFirstName());
-        medicVm.put("lastName", appointment.getMedic().getLastName());
-        medicVm.put("specialty", appointment.getMedic().getSpecialty());
-        appointmentVm.put("medic", medicVm);
-        
-        appointmentVm.put("appointmentId", appointment.getId());
-        
-        LocalDateTime appointmentAt = appointment.getAppointmentAt();
-        if (appointmentAt != null) {
-            LocalDateTime adjustedTime = appointmentAt.minusHours(3);
-            Date appointmentDate = java.sql.Timestamp.valueOf(adjustedTime);
-            appointmentVm.put("appointmentAt", appointmentDate);
-        } else {
-            appointmentVm.put("appointmentAt", null);
-        }
-        
-        appointmentVm.put("reason", appointment.getReason());
-        appointmentVm.put("duration", appointment.getDuration());
-        
-        // Add action URL to view appointment details
-        appointmentVm.put("actionUrl", applicationUrls.appointmentDetail(appointment.getId()));
+    private void sendAppointmentEmail(final String to, final AppointmentEmail appointment, final String userLocale,
+                                      final String template) {
+        final Locale locale = Locale.forLanguageTag(userLocale);
+        final String subject = messageSource.getMessage("email.appointment.created.subject", null, locale);
 
-        Context ctx = new Context(locale);
-        ctx.setVariable("appUrl", applicationUrls.applicationHome());
-        ctx.setVariable("appointment", appointmentVm);
+        final Map<String, Object> patient = new HashMap<>();
+        patient.put("firstName", appointment.patientFirstName());
+        patient.put("lastName", appointment.patientLastName());
 
-        LOGGER.info("Processing appointment created email template for medic - appointment ID: {}", appointment.getId());
-        String html = templateEngine.process("mail/appointmentCreatedMedicEmailTemplate", ctx);
-        LOGGER.info("Template processed, HTML length: {}", html != null ? html.length() : "null");
-        
-        LOGGER.info("About to call sendHtmlEmail...");
-        sendHtmlEmail(to, subject, html);
-        LOGGER.info("Successfully sent appointment created email to medic: {} for appointment ID: {}", to, appointment.getId());
-        LOGGER.info("=== EMAIL SERVICE COMPLETED FOR MEDIC ===");
+        final Map<String, Object> medic = new HashMap<>();
+        medic.put("firstName", appointment.medicFirstName());
+        medic.put("lastName", appointment.medicLastName());
+        medic.put("specialty", appointment.specialty());
+
+        final Map<String, Object> appointmentVm = new HashMap<>();
+        appointmentVm.put("patient", patient);
+        appointmentVm.put("medic", medic);
+        appointmentVm.put("appointmentAt", formatAppointmentDate(appointment.appointmentAt()));
+        appointmentVm.put("reason", appointment.reason());
+        appointmentVm.put("duration", appointment.duration());
+        appointmentVm.put("actionUrl", applicationUrls.appointmentDetail(appointment.appointmentId()));
+
+        final Context context = new Context(locale);
+        context.setVariable("appUrl", applicationUrls.applicationHome());
+        context.setVariable("appointment", appointmentVm);
+        sendHtmlEmail(to, subject, templateEngine.process(template, context));
     }
 
     @Async
@@ -426,12 +337,6 @@ public class EmailServiceImpl implements EmailService {
         prescriptionVm.put("requestingDoctor", medicVm);
         prescriptionVm.put("prescriptionId", prescription.getId());
         prescriptionVm.put("actionUrl", applicationUrls.prescriptionDetail(prescription.getId()));
-        LocalDateTime createdAt = prescription.getCreatedAt();
-        if (createdAt != null) {
-            LocalDateTime adjustedTime = createdAt.minusHours(3);
-            Date requestDate = java.sql.Timestamp.valueOf(adjustedTime);
-            prescriptionVm.put("requestDate", requestDate);
-        }
 
         Context ctx = new Context(locale);
         ctx.setVariable("appUrl", applicationUrls.applicationHome());

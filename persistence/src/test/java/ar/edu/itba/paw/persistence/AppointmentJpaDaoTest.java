@@ -14,6 +14,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.transaction.TestTransaction;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.EntityManager;
@@ -205,6 +206,18 @@ public class AppointmentJpaDaoTest {
         assertEquals(medicId, foundAppointment.getMedic().getId());
         assertEquals(patientId, foundAppointment.getPatient().getId());
         assertEquals(REASON, foundAppointment.getReason());
+    }
+
+    @Rollback
+    @Test
+    public void detailLoadsBothParticipantsWithoutAnOpenSession() {
+        Appointment appointment = appointmentDao.findDetailById(getAppointmentId()).orElseThrow();
+        TestTransaction.end();
+
+        assertEquals(List.of("Albert", "Einstein"),
+                List.of(appointment.getMedic().getFirstName(), appointment.getMedic().getLastName()));
+        assertEquals(List.of("Marie", "Curie"),
+                List.of(appointment.getPatient().getFirstName(), appointment.getPatient().getLastName()));
     }
 
     @Rollback

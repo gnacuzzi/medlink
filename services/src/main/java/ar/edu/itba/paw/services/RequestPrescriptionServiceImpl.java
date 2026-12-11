@@ -1,5 +1,8 @@
 package ar.edu.itba.paw.services;
 
+import java.util.function.Predicate;
+import ar.edu.itba.paw.model.exceptions.StaleResourceException;
+
 import ar.edu.itba.paw.interfaces.*;
 import ar.edu.itba.paw.model.*;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
@@ -169,8 +172,8 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
 
     @Transactional
     @Override
-    public RequestPrescription update(final UpdateRequestPrescriptionCommand command,
-                                      final AuthenticatedActor actor) {
+    public RequestPrescription update(final UpdateRequestPrescriptionCommand command, final AuthenticatedActor actor,
+            final Predicate<RequestPrescription> versionMatches) {
         if (command == null || command.getRequestId() == null) {
             throw new InvalidParameterException("Request id is required");
         }
@@ -180,12 +183,15 @@ public class RequestPrescriptionServiceImpl implements RequestPrescriptionServic
             throw new InvalidParameterException("Status must be APPROVED or REJECTED");
         }
 
-        final RequestPrescription request = requestPrescriptionDao.findById(command.getRequestId())
+        final RequestPrescription request = requestPrescriptionDao.findByIdForUpdate(command.getRequestId())
                 .orElseThrow(() -> new RequestPrescriptionNotFoundException("Request not found"));
         if (request.getMedic() == null || !actor.getRoleId().equals(request.getMedic().getId())) {
             throw new ForbiddenOperationException("The request does not belong to the authenticated medic");
         }
 
+        if (!versionMatches.test(request)) {
+            throw new StaleResourceException();
+        }
         if (request.getStatus() != RequestPrescriptionStatus.PENDING) {
             throw new ConflictException("Only pending requests can be updated");
         }

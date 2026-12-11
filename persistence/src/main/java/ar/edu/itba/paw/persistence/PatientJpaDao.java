@@ -7,6 +7,7 @@ import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.PatientStats;
 import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.persistence.utils.SqlLikeUtils;
+import ar.edu.itba.paw.persistence.utils.RowLocks;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
@@ -22,6 +23,8 @@ import java.util.UUID;
 @Repository
 public class PatientJpaDao implements PatientDao {
 
+    private static final String PATIENT_WITH_USER = "SELECT p FROM Patient p JOIN FETCH p.user ";
+
     @PersistenceContext
     private EntityManager em;
 
@@ -36,8 +39,30 @@ public class PatientJpaDao implements PatientDao {
     }
 
     @Override
+    public Optional<Patient> findByIdForUpdate(final UUID id) {
+        return RowLocks.findByIdForUpdate(em, Patient.class, id);
+    }
+
+    @Override
+    public void refreshAfterUpdate(final Patient patient) {
+        // Use the revision assigned by the database trigger.
+        em.flush();
+        em.refresh(patient);
+    }
+
+    @Override
     public Optional<Patient> findById(UUID id) {
         return Optional.ofNullable(em.find(Patient.class, id));
+    }
+
+    @Override
+    public Optional<Patient> findDetailById(final UUID id) {
+        if (id == null) {
+            throw new IllegalArgumentException("Patient ID cannot be null");
+        }
+        return em.createQuery(PATIENT_WITH_USER + "WHERE p.id = :id", Patient.class)
+                .setParameter("id", id)
+                .getResultList().stream().findFirst();
     }
 
     @Override
@@ -133,11 +158,7 @@ public class PatientJpaDao implements PatientDao {
         if (ids.isEmpty()) return new PaginatedResult<>(List.of(), totalItems, safeSize, safePage, totalPages);
 
         TypedQuery<Patient> dataQ = em.createQuery(
-                "SELECT p FROM Patient p " +
-                        "JOIN FETCH p.user " +
-                        "WHERE p.id IN :ids",
-                Patient.class
-        );
+                PATIENT_WITH_USER + "WHERE p.id IN :ids", Patient.class);
         dataQ.setParameter("ids", ids);
         List<Patient> fetched = dataQ.getResultList();
 

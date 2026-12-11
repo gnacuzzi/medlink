@@ -14,6 +14,7 @@ import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.api.dto.CreateRequestPrescriptionDto;
 import ar.edu.itba.paw.webapp.api.dto.RequestPrescriptionDto;
 import ar.edu.itba.paw.webapp.api.dto.UpdateRequestPrescriptionDto;
+import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
 import ar.edu.itba.paw.webapp.api.provider.ApiProblemResponses;
 import ar.edu.itba.paw.webapp.api.provider.ApiCollectionResponses;
 import ar.edu.itba.paw.webapp.api.provider.ApiParameters;
@@ -22,6 +23,7 @@ import ar.edu.itba.paw.webapp.auth.ApiSecurityContext;
 import org.springframework.stereotype.Controller;
 
 import javax.ws.rs.Consumes;
+import javax.ws.rs.HeaderParam;
 import javax.ws.rs.DefaultValue;
 import javax.ws.rs.GET;
 import javax.ws.rs.POST;
@@ -32,6 +34,8 @@ import javax.ws.rs.QueryParam;
 import javax.ws.rs.core.Context;
 import javax.ws.rs.core.GenericEntity;
 import javax.ws.rs.core.HttpHeaders;
+import javax.ws.rs.core.EntityTag;
+import javax.ws.rs.core.Request;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriInfo;
@@ -80,12 +84,19 @@ public class RequestPrescriptionResource {
 
     @GET
     @Path("{id}")
-    public Response getPrescriptionRequest(@PathParam("id") final String id) {
+    public Response getPrescriptionRequest(@PathParam("id") final String id, @Context final Request request) {
         final Optional<RequestPrescription> requestOpt = findRequest(id, ApiSecurityContext.actor());
         if (!requestOpt.isPresent()) {
             return ApiProblemResponses.response(404, "Prescription request not found.", uriInfo);
         }
-        return Response.ok(RequestPrescriptionDto.fromRequest(requestOpt.get(), uriInfo)).build();
+        final RequestPrescriptionDto detail = RequestPrescriptionDto.fromRequest(requestOpt.get(), uriInfo);
+        final EntityTag eTag = detail.entityTag();
+        final Response.ResponseBuilder notModified = ApiCacheSupport.preconditions(request, eTag);
+        if (notModified != null) {
+            return notModified.build();
+        }
+        return Response.ok(detail)
+                .tag(eTag).cacheControl(ApiCacheSupport.revalidate()).build();
     }
 
     @POST
@@ -109,18 +120,23 @@ public class RequestPrescriptionResource {
     @Path("{id}")
     @Consumes({VndMediaType.PRESCRIPTION_REQUEST_V1, MediaType.APPLICATION_JSON})
     public Response updatePrescriptionRequest(@PathParam("id") final String id,
-                                              @NotNull @Valid final UpdateRequestPrescriptionDto requestDto) {
+                                              @NotNull @Valid final UpdateRequestPrescriptionDto requestDto,
+                                              @HeaderParam("If-Match") final String ifMatch) {
+        final UUID requestId = ApiParameters.requiredUuid(id, "Invalid request id");
         final RequestPrescription updated = requestPrescriptionService.update(
                 new UpdateRequestPrescriptionCommand(
-                        ApiParameters.requiredUuid(id, "Invalid request id"),
+                        requestId,
                         parseUpdateStatus(requestDto.getStatus()),
                         requestDto.getDescription(),
                         requestDto.getFrequency(),
                         requestDto.getDoctorNotes(),
                         ApiParameters.uuidList(requestDto.getFileIds(), "Invalid file id")),
-                ApiSecurityContext.actor());
+                ApiSecurityContext.actor(),
+                ApiCacheSupport.requireIfMatch(ifMatch, request -> RequestPrescriptionDto.fromRequest(request, uriInfo).entityTag()));
 
-        return Response.ok(RequestPrescriptionDto.fromRequest(updated, uriInfo))
+        final RequestPrescriptionDto detail = RequestPrescriptionDto.fromRequest(updated, uriInfo);
+        return Response.ok(detail)
+                .tag(detail.entityTag())
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .build();
     }

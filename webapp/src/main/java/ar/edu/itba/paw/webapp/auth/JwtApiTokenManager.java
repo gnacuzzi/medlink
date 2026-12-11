@@ -25,8 +25,10 @@ public class JwtApiTokenManager implements ApiTokenManager {
             return Optional.empty();
         }
         return Optional.of(new AuthenticationPrincipal(
+                principal.getUserId(),
                 principal.getRoleId(),
                 principal.getUsername(),
+                principal.getCredentialVersion(),
                 principal.getAuthorities().stream()
                         .map(authority -> authority.getAuthority())
                         .collect(Collectors.toList())
@@ -41,7 +43,9 @@ public class JwtApiTokenManager implements ApiTokenManager {
                 "",
                 principal.getAuthorities().stream()
                         .map(SimpleGrantedAuthority::new)
-                        .collect(Collectors.toList())
+                        .collect(Collectors.toList()),
+                principal.getUserId(),
+                principal.getCredentialVersion()
         );
         return new AuthenticationTokens(
                 apiTokenService.issueAccessToken(userDetails),

@@ -1,7 +1,7 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
-import ar.edu.itba.paw.interfaces.AppointmentService;
-import ar.edu.itba.paw.interfaces.ExamService;
+import ar.edu.itba.paw.interfaces.DirectoryService;
+import ar.edu.itba.paw.interfaces.AuthenticatedActor;
 import ar.edu.itba.paw.interfaces.CreatePatientCommand;
 import ar.edu.itba.paw.interfaces.UpdatePatientCommand;
 import ar.edu.itba.paw.webapp.api.VndMediaType;
@@ -24,6 +24,7 @@ import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.springframework.stereotype.Controller;
 
 import javax.ws.rs.Consumes;
+import javax.ws.rs.HeaderParam;
 import javax.ws.rs.DefaultValue;
 import javax.ws.rs.GET;
 import javax.ws.rs.POST;
@@ -52,18 +53,15 @@ import java.util.stream.Collectors;
 public class PatientResource {
 
     private final PatientService patientService;
-    private final AppointmentService appointmentService;
-    private final ExamService examService;
+    private final DirectoryService directoryService;
 
     @Context
     private UriInfo uriInfo;
 
     public PatientResource(final PatientService patientService,
-                           final AppointmentService appointmentService,
-                           final ExamService examService) {
+                           final DirectoryService directoryService) {
         this.patientService = patientService;
-        this.appointmentService = appointmentService;
-        this.examService = examService;
+        this.directoryService = directoryService;
     }
 
     @GET
@@ -79,18 +77,7 @@ public class PatientResource {
             return ApiProblemResponses.response(400, "Invalid patient filters.", uriInfo);
         }
 
-        final PaginatedResult<Patient> result = filter.getMedicId() == null
-                ? patientService.findAll(filter)
-                : appointmentService.findPatientsByMedic(
-                        filter.getMedicId(),
-                        filter.getName(),
-                        filter.getAffiliateNumber(),
-                        filter.getIdNumber(),
-                        filter.getCoverageName(),
-                        null,
-                        filter.getPage(),
-                        filter.getPageSize()
-                );
+        final PaginatedResult<Patient> result = directoryService.findPatients(filter);
 
         final List<PatientSummaryDto> body = result.getItems().stream()
                 .map(patient -> PatientSummaryDto.fromPatient(patient, uriInfo))
@@ -110,17 +97,17 @@ public class PatientResource {
             return ApiProblemResponses.response(404, "Patient not found.", uriInfo);
         }
 
-        final boolean canViewSensitiveData = canViewSensitiveData(patientOpt.get().getId());
-        final EntityTag eTag = ApiCacheSupport.eTagOf(patientOpt.get().getId(), patientOpt.get().getUpdatedAt(),
-                canViewSensitiveData ? "detail" : "summary");
+        final Patient patient = patientOpt.get();
+        final PatientDto detail = canViewSensitiveData(patient.getId()) ? PatientDto.fromPatient(patient, uriInfo) : null;
+        final EntityTag eTag = detail == null
+                ? ApiCacheSupport.eTagOf(patient.getId(), patient.getUpdatedAt(), "summary")
+                : detail.entityTag(patient.getUpdatedAt());
         final Response.ResponseBuilder notModified = ApiCacheSupport.preconditions(request, eTag);
         if (notModified != null) {
             return notModified.build();
         }
 
-        final Object body = canViewSensitiveData
-                ? PatientDto.fromPatient(patientOpt.get(), uriInfo)
-                : PatientSummaryDto.fromPatient(patientOpt.get(), uriInfo);
+        final Object body = detail == null ? PatientSummaryDto.fromPatient(patient, uriInfo) : detail;
 
         return Response.ok(body)
                 .tag(eTag)
@@ -145,10 +132,14 @@ public class PatientResource {
     @Path("{id}")
     @Consumes({VndMediaType.PATIENT_V1, MediaType.APPLICATION_JSON})
     public Response updatePatient(@PathParam("id") final String id,
-                                  @NotNull @Valid final UpdatePatientDto requestDto) {
+                                  @NotNull @Valid final UpdatePatientDto requestDto,
+                                  @HeaderParam("If-Match") final String ifMatch) {
         final UUID patientId = ApiParameters.requiredUuid(id, "Invalid patient id");
-        final Patient updated = patientService.update(toUpdateCommand(patientId, requestDto), ApiSecurityContext.patientActor());
-        return Response.ok(PatientDto.fromPatient(updated, uriInfo)).build();
+        final Patient updated = patientService.update(toUpdateCommand(patientId, requestDto), ApiSecurityContext.patientActor(),
+                ApiCacheSupport.requireIfMatch(ifMatch,
+                        patient -> PatientDto.fromPatient(patient, uriInfo).entityTag(patient.getUpdatedAt())));
+        final PatientDto detail = PatientDto.fromPatient(updated, uriInfo);
+        return Response.ok(detail).tag(detail.entityTag(updated.getUpdatedAt())).build();
     }
 
     @GET
@@ -171,12 +162,9 @@ public class PatientResource {
         if (principal == null) {
             return false;
         }
-        if (principal.isPatient()) {
-            return principal.getRoleId().equals(patientId);
-        }
-        return principal.isMedic()
-                && (appointmentService.hasAppointmentWithMedic(patientId, principal.getUsername())
-                || examService.hasExamWithMedic(patientId, principal.getUsername()));
+        final AuthenticatedActor.Role role = principal.isPatient() ? AuthenticatedActor.Role.PATIENT
+                : principal.isMedic() ? AuthenticatedActor.Role.MEDIC : null;
+        return patientService.canViewSensitiveData(patientId, role, principal.getRoleId(), principal.getUsername());
     }
 
     private CreatePatientCommand toCreateCommand(final CreatePatientDto dto) {

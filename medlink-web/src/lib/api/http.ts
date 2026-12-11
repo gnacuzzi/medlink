@@ -1,11 +1,11 @@
 import { apiBaseUrl } from "@/src/config/env";
 import {
-  clearRefreshToken,
   getAccessToken,
   getRefreshToken,
   setAccessToken,
   setRefreshToken,
 } from "@/src/lib/auth/access-token";
+import { logout } from "@/src/lib/auth/logout";
 
 type HttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
@@ -34,6 +34,10 @@ export type ApiResponse<T> = {
   headers: Headers;
   status: number;
 };
+
+export const TOKEN_COLLECTION_PATH = "/tokens";
+export const ACCESS_TOKEN_HEADER = "X-Access-Token";
+export const REFRESH_TOKEN_HEADER = "X-Refresh-Token";
 
 export function buildApiUrl(path: string): string {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
@@ -81,9 +85,24 @@ export async function apiFetch<T>(
   return response.data;
 }
 
+export async function apiFetchVersioned<T extends object>(
+  path: string,
+  init?: ApiRequestInit,
+): Promise<T & { etag: string | null }> {
+  const response = await apiFetchResponse<T>(path, init);
+  return { ...response.data, etag: response.headers.get("ETag") };
+}
+
+export function ifMatchHeaders(etag: string | null | undefined): HeadersInit {
+  if (!etag) {
+    throw new ApiError("Missing detail ETag", 428, null);
+  }
+  return { "If-Match": etag };
+}
+
 // Renovación con refresh token: ante un 401 con access token vencido se pide un nuevo par
-// a POST /token {refreshToken} una sola vez y se reintenta el request original.
-let refreshPromise: Promise<string | null> | null = null;
+// a POST /tokens una sola vez y se reintenta el request original.
+let pendingRefresh: { token: string; result: Promise<string | null> } | null = null;
 
 async function refreshAccessToken(): Promise<string | null> {
   const refreshToken = getRefreshToken();
@@ -91,45 +110,55 @@ async function refreshAccessToken(): Promise<string | null> {
     return null;
   }
 
-  if (!refreshPromise) {
-    refreshPromise = (async () => {
+  if (pendingRefresh?.token !== refreshToken) {
+    const result = (async () => {
       try {
-        const response = await fetch(buildApiUrl("/token"), {
+        const response = await fetch(buildApiUrl(TOKEN_COLLECTION_PATH), {
           method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          headers: {
+            "Content-Type": "application/vnd.medlink.refresh-token-request.v1+json",
+            Accept: "application/json",
+          },
           body: JSON.stringify({ refreshToken }),
         });
 
+        if (response.status === 401 && getRefreshToken() === refreshToken) {
+          logout();
+        }
         if (!response.ok) {
-          clearRefreshToken();
           return null;
         }
 
-        const payload = (await response.json()) as { accessToken?: string; refreshToken?: string };
-        if (!payload.accessToken) {
+        const accessToken = response.headers.get(ACCESS_TOKEN_HEADER);
+        if (!accessToken || getRefreshToken() !== refreshToken) {
           return null;
         }
 
-        setAccessToken(payload.accessToken);
-        if (payload.refreshToken) {
-          setRefreshToken(payload.refreshToken);
+        setAccessToken(accessToken);
+        const replacementRefreshToken = response.headers.get(REFRESH_TOKEN_HEADER);
+        if (replacementRefreshToken) {
+          setRefreshToken(replacementRefreshToken);
         }
-        return payload.accessToken;
+        return accessToken;
       } catch {
         return null;
       } finally {
-        refreshPromise = null;
+        if (pendingRefresh?.token === refreshToken) {
+          pendingRefresh = null;
+        }
       }
     })();
+    pendingRefresh = { token: refreshToken, result };
   }
 
-  return refreshPromise;
+  return pendingRefresh.result;
 }
 
-export async function apiFetchResponse<T>(
+async function fetchWithSession(
   path: string,
-  init: ApiRequestInit = {},
-): Promise<ApiResponse<T>> {
+  init: ApiRequestInit,
+  accept?: string,
+): Promise<Response> {
   const {
     auth = true,
     body,
@@ -142,7 +171,9 @@ export async function apiFetchResponse<T>(
 
   async function doFetch(accessToken: string | null) {
     const requestHeaders = new Headers(headers);
-    requestHeaders.set("Accept", acceptFor(path));
+    if (accept) {
+      requestHeaders.set("Accept", accept);
+    }
 
     if (bodyJson !== undefined && !requestHeaders.has("Content-Type")) {
       requestHeaders.set("Content-Type", "application/json");
@@ -164,13 +195,25 @@ export async function apiFetchResponse<T>(
   let response = await doFetch(accessToken);
 
   // Access token vencido: renovar una vez con el refresh token y reintentar.
-  if (response.status === 401 && auth && !token && path !== "/token") {
-    const renewed = await refreshAccessToken();
-    if (renewed) {
-      response = await doFetch(renewed);
+  if (response.status === 401 && auth && !token && path !== TOKEN_COLLECTION_PATH) {
+    if (getRefreshToken()) {
+      const renewed = await refreshAccessToken();
+      if (renewed) {
+        response = await doFetch(renewed);
+      }
+    } else if (accessToken && getAccessToken() === accessToken) {
+      logout();
     }
   }
 
+  return response;
+}
+
+export async function apiFetchResponse<T>(
+  path: string,
+  init: ApiRequestInit = {},
+): Promise<ApiResponse<T>> {
+  const response = await fetchWithSession(path, init, acceptFor(path));
   const payload = await parseResponseBody(response);
 
   if (!response.ok) {
@@ -192,33 +235,7 @@ export async function apiFetchBlob(
   path: string,
   init: ApiRequestInit = {},
 ): Promise<ApiResponse<Blob>> {
-  const {
-    auth = true,
-    body,
-    bodyJson,
-    headers,
-    method = "GET",
-    token,
-    ...rest
-  } = init;
-
-  const requestHeaders = new Headers(headers);
-
-  const accessToken = token ?? (auth ? getAccessToken() : null);
-  if (accessToken) {
-    requestHeaders.set("Authorization", `Bearer ${accessToken}`);
-  }
-
-  if (bodyJson !== undefined && !requestHeaders.has("Content-Type")) {
-    requestHeaders.set("Content-Type", "application/json");
-  }
-
-  const response = await fetch(buildApiUrl(path), {
-    ...rest,
-    method,
-    headers: requestHeaders,
-    body: bodyJson !== undefined ? JSON.stringify(bodyJson) : body,
-  });
+  const response = await fetchWithSession(path, init);
 
   if (!response.ok) {
     const payload = await parseResponseBody(response);

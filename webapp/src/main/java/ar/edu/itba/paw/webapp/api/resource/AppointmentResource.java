@@ -21,6 +21,7 @@ import ar.edu.itba.paw.webapp.auth.ApiSecurityContext;
 import org.springframework.stereotype.Controller;
 
 import javax.ws.rs.Consumes;
+import javax.ws.rs.HeaderParam;
 import javax.ws.rs.DefaultValue;
 import javax.ws.rs.GET;
 import javax.ws.rs.PATCH;
@@ -91,13 +92,14 @@ public class AppointmentResource {
         if (!appointmentOpt.isPresent()) {
             return ApiProblemResponses.response(404, "Appointment not found.", uriInfo);
         }
-        final EntityTag eTag = ApiCacheSupport.eTagOf(appointmentOpt.get().getId(), appointmentOpt.get().getUpdatedAt());
+        final AppointmentDto detail = AppointmentDto.fromAppointment(appointmentOpt.get(), uriInfo);
+        final EntityTag eTag = detail.entityTag();
         final Response.ResponseBuilder notModified = ApiCacheSupport.preconditions(request, eTag);
         if (notModified != null) {
             return notModified.build();
         }
 
-        return Response.ok(AppointmentDto.fromAppointment(appointmentOpt.get(), uriInfo))
+        return Response.ok(detail)
                 .tag(eTag)
                 .cacheControl(ApiCacheSupport.revalidate())
                 .build();
@@ -133,13 +135,15 @@ public class AppointmentResource {
     @Path("{id}")
     @Consumes({VndMediaType.APPOINTMENT_V1, MediaType.APPLICATION_JSON})
     public Response updateAppointment(@PathParam("id") final String id,
-                                      @NotNull @Valid final UpdateAppointmentDto requestDto) {
+                                      @NotNull @Valid final UpdateAppointmentDto requestDto,
+                                      @HeaderParam("If-Match") final String ifMatch) {
         final UUID appointmentId = ApiParameters.requiredUuid(id, "Invalid appointment id");
         appointmentService.cancel(
                 new CancelAppointmentCommand(appointmentId, ApiParameters.requiredEnum(requestDto.getStatus(),
                         CancelAppointmentCommand.Transition.class,
                         "Only the CANCELLED status transition is supported")),
-                ApiSecurityContext.actor()
+                ApiSecurityContext.actor(),
+                ApiCacheSupport.requireIfMatch(ifMatch, appointment -> AppointmentDto.fromAppointment(appointment, uriInfo).entityTag())
         );
         return Response.noContent().build();
     }

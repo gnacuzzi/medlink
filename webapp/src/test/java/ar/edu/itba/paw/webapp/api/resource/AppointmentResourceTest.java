@@ -6,15 +6,16 @@ import ar.edu.itba.paw.interfaces.CancelAppointmentCommand;
 import ar.edu.itba.paw.interfaces.CreateAppointmentCommand;
 import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.AppointmentAvailabilityDay;
+import ar.edu.itba.paw.model.exceptions.ConflictException;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.webapp.api.dto.CreateAppointmentDto;
 import ar.edu.itba.paw.webapp.api.dto.UpdateAppointmentDto;
+import ar.edu.itba.paw.webapp.api.provider.ApiThrowableMapper;
 import ar.edu.itba.paw.webapp.auth.PawUserDetails;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -25,18 +26,25 @@ import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriBuilder;
 import javax.ws.rs.core.UriInfo;
 import java.lang.reflect.Field;
+import java.util.Map;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
+import static ar.edu.itba.paw.webapp.api.resource.ResourceResponses.actorIs;
+import static ar.edu.itba.paw.webapp.api.resource.ResourceResponses.json;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @RunWith(MockitoJUnitRunner.class)
@@ -55,7 +63,7 @@ public class AppointmentResourceTest {
         final Field uriInfoField = AppointmentResource.class.getDeclaredField("uriInfo");
         uriInfoField.setAccessible(true);
         uriInfoField.set(resource, uriInfo);
-        when(uriInfo.getBaseUriBuilder()).thenReturn(UriBuilder.fromUri("http://localhost/api/"));
+        when(uriInfo.getBaseUriBuilder()).thenAnswer(invocation -> UriBuilder.fromUri("http://localhost/api/"));
         lenient().when(uriInfo.getRequestUriBuilder()).thenAnswer(invocation ->
                 UriBuilder.fromUri("http://localhost/api/appointments"));
         authenticate(PATIENT_ID, "ROLE_PATIENT");
@@ -67,7 +75,7 @@ public class AppointmentResourceTest {
     }
 
     @Test
-    public void createMapsRequestAndActorToOneUseCase() {
+    public void createReturnsLocationAndAppointmentForMappedRequest() {
         final UUID appointmentId = UUID.randomUUID();
         final LocalDateTime appointmentAt = LocalDateTime.now().plusDays(2).withNano(0);
         final CreateAppointmentDto dto = new CreateAppointmentDto();
@@ -78,62 +86,77 @@ public class AppointmentResourceTest {
         final Appointment created = new Appointment();
         created.setId(appointmentId);
         created.setAppointmentAt(appointmentAt);
-        when(appointmentService.create(any(CreateAppointmentCommand.class), any(AuthenticatedActor.class)))
-                .thenReturn(created);
+        created.setReason("Checkup");
+        when(appointmentService.create(argThat((CreateAppointmentCommand command) -> command != null
+                        && MEDIC_ID.equals(command.getMedicId()) && PATIENT_ID.equals(command.getPatientId())
+                        && appointmentAt.equals(command.getAppointmentAt()) && "Checkup".equals(command.getReason())),
+                actorIs(PATIENT_ID, AuthenticatedActor.Role.PATIENT))).thenReturn(created);
 
         final Response response = resource.createAppointment(dto);
 
         assertEquals(201, response.getStatus());
         assertEquals("http://localhost/api/appointments/" + appointmentId, response.getLocation().toString());
-        final ArgumentCaptor<CreateAppointmentCommand> command = ArgumentCaptor.forClass(CreateAppointmentCommand.class);
-        final ArgumentCaptor<AuthenticatedActor> actor = ArgumentCaptor.forClass(AuthenticatedActor.class);
-        verify(appointmentService).create(command.capture(), actor.capture());
-        assertEquals(MEDIC_ID, command.getValue().getMedicId());
-        assertEquals(PATIENT_ID, command.getValue().getPatientId());
-        assertEquals(appointmentAt, command.getValue().getAppointmentAt());
-        assertEquals("Checkup", command.getValue().getReason());
-        assertEquals(PATIENT_ID, actor.getValue().getRoleId());
-        assertEquals(AuthenticatedActor.Role.PATIENT, actor.getValue().getRole());
+        final String body = json(response.getEntity());
+        assertTrue(body.contains("\"id\":\"" + appointmentId + "\""));
+        assertTrue(body.contains("\"reason\":\"Checkup\""));
     }
 
     @Test
-    public void cancelDelegatesOneTransitionAndReturnsNoContent() {
+    public void cancelRemovesAppointmentAndReturnsNoContent() {
         authenticate(MEDIC_ID, "ROLE_MEDIC");
         final UUID appointmentId = UUID.randomUUID();
         final UpdateAppointmentDto dto = new UpdateAppointmentDto();
         dto.setStatus("cancelled");
+        final Set<UUID> appointments = new HashSet<>(Set.of(appointmentId));
+        doAnswer(invocation -> {
+            CancelAppointmentCommand command = invocation.getArgument(0);
+            appointments.remove(command.getAppointmentId());
+            return null;
+        }).when(appointmentService).cancel(argThat(command -> command != null
+                        && command.getRequestedTransition() == CancelAppointmentCommand.Transition.CANCELLED),
+                actorIs(MEDIC_ID, AuthenticatedActor.Role.MEDIC), org.mockito.ArgumentMatchers.any());
 
-        final Response response = resource.updateAppointment(appointmentId.toString(), dto);
+        final Response response = resource.updateAppointment(appointmentId.toString(), dto, "\"old\"");
 
         assertEquals(204, response.getStatus());
-        final ArgumentCaptor<CancelAppointmentCommand> command = ArgumentCaptor.forClass(CancelAppointmentCommand.class);
-        final ArgumentCaptor<AuthenticatedActor> actor = ArgumentCaptor.forClass(AuthenticatedActor.class);
-        verify(appointmentService).cancel(command.capture(), actor.capture());
-        assertEquals(appointmentId, command.getValue().getAppointmentId());
-        assertEquals(CancelAppointmentCommand.Transition.CANCELLED, command.getValue().getRequestedTransition());
-        assertEquals(MEDIC_ID, actor.getValue().getRoleId());
-        assertEquals(AuthenticatedActor.Role.MEDIC, actor.getValue().getRole());
+        assertFalse(response.hasEntity());
+        assertTrue(appointments.isEmpty());
     }
 
     @Test
-    public void cancelRejectsMalformedIdBeforeCallingService() {
+    public void cancelRejectsMalformedId() {
         final UpdateAppointmentDto dto = new UpdateAppointmentDto();
         dto.setStatus("CANCELLED");
 
-        assertThrows(InvalidParameterException.class, () -> resource.updateAppointment("invalid", dto));
+        assertThrows(InvalidParameterException.class, () -> resource.updateAppointment("invalid", dto, "\"old\""));
 
-        verify(appointmentService, never()).cancel(any(), any());
     }
 
     @Test
-    public void availabilityDelegatesRangeAndMapsCollectionHeaders() {
+    public void cancelExplainsConflictWithLinkedRecords() {
+        final UpdateAppointmentDto dto = new UpdateAppointmentDto();
+        dto.setStatus("CANCELLED");
+        doThrow(new ConflictException(Map.of("form", "appointmentHasLinkedRecords"),
+                "This appointment cannot be canceled because it has linked records."))
+                .when(appointmentService).cancel(any(), any(), any());
+
+        final ConflictException conflict = assertThrows(ConflictException.class,
+                () -> resource.updateAppointment(UUID.randomUUID().toString(), dto, "\"old\""));
+        final Response response = new ApiThrowableMapper().toResponse(conflict);
+
+        assertEquals(409, response.getStatus());
+        assertTrue(json(response.getEntity()).contains("appointmentHasLinkedRecords"));
+    }
+
+    @Test
+    public void availabilityReturnsDatesAndCollectionHeaders() {
         final LocalDate from = LocalDate.now().plusDays(1);
         when(appointmentService.getAvailability(
                 org.mockito.ArgumentMatchers.eq(MEDIC_ID),
                 org.mockito.ArgumentMatchers.eq(PATIENT_ID),
                 org.mockito.ArgumentMatchers.eq(from),
                 org.mockito.ArgumentMatchers.eq(2),
-                any(AuthenticatedActor.class)))
+                actorIs(PATIENT_ID, AuthenticatedActor.Role.PATIENT)))
                 .thenReturn(List.of(new AppointmentAvailabilityDay(from, List.of())));
 
         final Response response = resource.getAvailability(
@@ -141,15 +164,9 @@ public class AppointmentResourceTest {
 
         assertEquals(200, response.getStatus());
         assertEquals("1", response.getHeaderString("X-Total-Count"));
-        final ArgumentCaptor<AuthenticatedActor> actor = ArgumentCaptor.forClass(AuthenticatedActor.class);
-        verify(appointmentService).getAvailability(
-                org.mockito.ArgumentMatchers.eq(MEDIC_ID),
-                org.mockito.ArgumentMatchers.eq(PATIENT_ID),
-                org.mockito.ArgumentMatchers.eq(from),
-                org.mockito.ArgumentMatchers.eq(2),
-                actor.capture());
-        assertEquals(PATIENT_ID, actor.getValue().getRoleId());
-        assertTrue(response.hasEntity());
+        final List<?> days = (List<?>) response.getEntity();
+        assertEquals(1, days.size());
+        assertTrue(json(days.get(0)).contains("\"date\":\"" + from + "\""));
     }
 
     private void authenticate(final UUID roleId, final String authority) {

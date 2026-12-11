@@ -13,6 +13,7 @@ import {
   uploadPrescriptionFile,
 } from "@/src/lib/api/prescriptions";
 import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
+import { useSubmission } from "@/src/lib/hooks/use-submission";
 import type { Appointment } from "@/src/types/appointment";
 import type { Medic } from "@/src/types/medic";
 import type { PatientSummary } from "@/src/types/patient";
@@ -51,7 +52,7 @@ export function CreatePrescriptionPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isSubmitting, startSubmission, finishSubmission } = useSubmission();
 
   const appointmentId = searchParams.get("appointmentId") ?? "";
 
@@ -94,7 +95,7 @@ export function CreatePrescriptionPage() {
       try {
         const nextMedic = await getCurrentMedic(resourceHref);
         const [nextPatients, nextAppointment] = await Promise.all([
-          listMedicPatients(nextMedic.id),
+          appointmentId ? Promise.resolve([]) : listMedicPatients(nextMedic.id),
           appointmentId ? getAppointment(appointmentId) : Promise.resolve(null),
         ]);
 
@@ -105,10 +106,6 @@ export function CreatePrescriptionPage() {
         setMedic(nextMedic);
         setPatients(nextPatients);
         setAppointment(nextAppointment);
-        setForm((current) => ({
-          ...current,
-          patientId: nextAppointment?.patientId ?? current.patientId,
-        }));
         setErrorMessage(null);
       } catch {
         if (!cancelled) {
@@ -165,7 +162,7 @@ export function CreatePrescriptionPage() {
       return;
     }
 
-    setIsSubmitting(true);
+    if (!startSubmission()) return;
 
     try {
       const uploadedFiles = await Promise.all(selectedFiles.map((file) => uploadPrescriptionFile(file)));
@@ -175,7 +172,7 @@ export function CreatePrescriptionPage() {
         fileIds: uploadedFiles.map((file) => file.id),
         frequency: form.frequency.trim(),
         medicId: medic.id,
-        patientId: form.patientId || undefined,
+        patientId: appointmentId ? undefined : form.patientId || undefined,
       });
 
       router.push(`/prescriptions/detail?id=${created.id}&created=1`);
@@ -195,7 +192,7 @@ export function CreatePrescriptionPage() {
         setErrorMessage(form ?? getApiFormMessage(error, t, "prescriptionForm.saveError"));
       }
     } finally {
-      setIsSubmitting(false);
+      finishSubmission();
     }
   }
 
@@ -242,21 +239,22 @@ export function CreatePrescriptionPage() {
 
       <SectionCard title={t("prescriptionForm.details")}>
         <div className="grid gap-4 md:grid-cols-2">
-          <SelectField
-            disabled={Boolean(appointment)}
-            error={fieldErrors.patientId}
-            label={t("prescriptionForm.patient")}
-            name="patientId"
-            onChange={(value) => setField("patientId", value)}
-            value={form.patientId}
-          >
-            <option value="">{t("prescriptionForm.patientPlaceholder")}</option>
-            {patients.map((patient) => (
-              <option key={patient.id} value={patient.id}>
-                {patient.firstName} {patient.lastName}
-              </option>
-            ))}
-          </SelectField>
+          {appointment ? null : (
+            <SelectField
+              error={fieldErrors.patientId}
+              label={t("prescriptionForm.patient")}
+              name="patientId"
+              onChange={(value) => setField("patientId", value)}
+              value={form.patientId}
+            >
+              <option value="">{t("prescriptionForm.patientPlaceholder")}</option>
+              {patients.map((patient) => (
+                <option key={patient.id} value={patient.id}>
+                  {patient.firstName} {patient.lastName}
+                </option>
+              ))}
+            </SelectField>
+          )}
           <InputField
             error={fieldErrors.frequency}
             label={t("prescriptionForm.frequency")}

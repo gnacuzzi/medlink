@@ -73,7 +73,12 @@ const medic = {
   country: "Argentina",
   appointmentDurationMinutes: 30,
   appointmentPrice: "100",
-  links: { self: "/api/medics/medic-id" },
+  acceptedCoverageNames: ["OSDE", "Swiss Medical"],
+  links: {
+    self: "/api/medics/medic-id",
+    appointments: "/api/appointments?medicId=medic-id",
+    exams: "/api/exams?medicId=medic-id",
+  },
 };
 
 const emptyPage = {
@@ -107,6 +112,13 @@ beforeEach(() => {
 
 describe("doctor list to detail flow", () => {
   it("links with the doctor resource UUID and loads the patient-scoped detail", async () => {
+    mocks.listAppointments.mockResolvedValueOnce({
+      ...emptyPage,
+      items: [{ id: "appointment-id", appointmentAt: "2026-12-01T10:00:00", status: "SCHEDULED" }],
+      totalCount: 1,
+      totalPages: 1,
+    });
+
     const list = render(<MedicsPage />);
 
     const detailLink = await screen.findByRole("link", { name: "medicsPage.viewDetails" });
@@ -117,6 +129,12 @@ describe("doctor list to detail flow", () => {
     render(<MedicDetailPage medicId="medic-id" />);
 
     expect(await screen.findByText("Ada Lovelace")).toBeInTheDocument();
+    expect(screen.getByText("medicDetail.officeName")).toBeInTheDocument();
+    expect(screen.getByText("Office")).toBeInTheDocument();
+    expect(screen.getByText("OSDE, Swiss Medical")).toBeInTheDocument();
+    expect(screen.getByText(/ARS/)).toBeInTheDocument();
+    expect(screen.getByText("medicDetail.emptyExamsForPatient")).toBeInTheDocument();
+    expect(screen.getByText("appointmentStatus.scheduled")).toBeInTheDocument();
     await waitFor(() => {
       expect(mocks.getMedic).toHaveBeenCalledWith("medic-id");
       expect(mocks.listAppointments).toHaveBeenCalledWith({
@@ -125,8 +143,17 @@ describe("doctor list to detail flow", () => {
         status: "SCHEDULED",
         page: 1,
         pageSize: 5,
-      });
+      }, medic.links.appointments);
     });
+  });
+
+  it.each([null, "", "   ", medic.firstName])("hides an empty or default office name (%j)", async (name) => {
+    mocks.getMedic.mockResolvedValueOnce({ ...medic, name });
+
+    render(<MedicDetailPage medicId="medic-id" />);
+
+    expect(await screen.findByText("Main 1")).toBeInTheDocument();
+    expect(screen.queryByText("medicDetail.officeName")).not.toBeInTheDocument();
   });
 
   it("keeps the doctor visible when a related collection fails", async () => {
@@ -147,8 +174,12 @@ describe("doctor list to detail flow", () => {
 
     expect(await screen.findByText("Ada Lovelace")).toBeInTheDocument();
     expect(mocks.getCurrentPatient).not.toHaveBeenCalled();
-    expect(mocks.listExams).toHaveBeenCalledWith({ medicId: "medic-id", patientId: undefined, page: 1, pageSize: 5 });
+    expect(mocks.listExams).toHaveBeenCalledWith(
+      { medicId: "medic-id", patientId: undefined, page: 1, pageSize: 5 },
+      medic.links.exams,
+    );
     expect(screen.queryByRole("link", { name: "medicDetail.newAppointment" })).not.toBeInTheDocument();
+    expect(screen.getByText("medicDetail.emptyExams")).toBeInTheDocument();
   });
 
   it.each([

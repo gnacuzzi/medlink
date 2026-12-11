@@ -6,7 +6,7 @@ API REST JSON para turnos médicos, exámenes y recetas, pensada para convivir c
 
 - **Base URL**: `/`
 - **Formato**: `application/json; charset=utf-8`
-- **Auth**: `POST /token` emite `accessToken` y las llamadas autenticadas usan `Authorization: Bearer {accessToken}`. La emisión y renovación de tokens es un concern transversal de seguridad, no un recurso de dominio de la API REST.
+- **Auth**: `POST /tokens` emite o renueva el par de tokens. Las llamadas autenticadas usan `Authorization: Bearer {accessToken}`.
 
 ---
 
@@ -52,6 +52,7 @@ Status codes comunes:
 | `413 Content Too Large` | Archivo o request supera el tamaño permitido. |
 | `415 Unsupported Media Type` | `Content-Type` no soportado. |
 | `422 Unprocessable Content` | El body es sintácticamente correcto pero viola validaciones de negocio por campo. |
+| `428 Precondition Required` | Falta `If-Match` en una actualización que requiere el ETag del detalle. |
 | `500 Internal Server Error` | Error inesperado. No debe exponer detalles internos. |
 
 Ejemplo de validación:
@@ -77,29 +78,27 @@ Ejemplo de validación:
 Cache-Control: public, max-age=31536000, immutable
 ```
 
+- En el WAR esta política se aplica a archivos existentes bajo `/_next/static/chunks/` y `/_next/static/media/` cuyo nombre contiene una huella hexadecimal de al menos 16 dígitos. El HTML de la SPA, el logo y los recursos públicos con URL estable se sirven con `Cache-Control: no-cache` para que el navegador revalide antes de reutilizarlos.
+
 - Las respuestas JSON de recursos de dominio usan cache condicional cuando sea posible:
 
 ```http
-Cache-Control: private, no-cache
-ETag: "patient-b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc-v7"
-Last-Modified: Sat, 08 Mar 2025 09:00:00 GMT
-Vary: Accept, Authorization
+Cache-Control: private, max-age=0, must-revalidate
+ETag: "{etag}"
 ```
 
 - El cliente puede revalidar con:
 
 ```http
-If-None-Match: "patient-b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc-v7"
-If-Modified-Since: Sat, 08 Mar 2025 09:00:00 GMT
+If-None-Match: "{etag}"
 ```
 
 - Si el recurso no cambió, el servidor responde:
 
 ```http
 304 Not Modified
-ETag: "patient-b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc-v7"
-Cache-Control: private, no-cache
-Vary: Accept, Authorization
+ETag: "{etag}"
+Cache-Control: private, max-age=0, must-revalidate
 ```
 
 - Las respuestas con información muy sensible o tokens usan:
@@ -108,8 +107,12 @@ Vary: Accept, Authorization
 Cache-Control: no-store
 ```
 
-- Los binarios privados servidos desde `/files/{fileId}/content` también usan cache condicional (`ETag` / `Last-Modified`) y `Cache-Control: private, no-cache`. Si un archivo es público e inmutable, puede usar `public, max-age=31536000, immutable`.
+- Los binarios privados servidos desde `/files/{fileId}/content` revalidan con un `ETag` calculado a partir de los bytes y devuelven `Cache-Control: private, max-age=0, must-revalidate`.
 - `Vary` solo debe incluir headers que cambian la representación (`Accept`, `Accept-Language` si se localiza contenido, `Authorization` cuando la respuesta depende del usuario). No debe incluir headers de CORS como `Access-Control-Request-Method` o `Access-Control-Request-Headers` salvo en respuestas preflight.
+
+**Actualizaciones condicionales.** Los `PATCH` de médicos, pacientes, turnos, estudios y solicitudes de recetas requieren `If-Match` con el ETag fuerte de un `GET` de detalle. Para pacientes se usa el ETag del detalle completo. El servidor responde `428` si falta el header, `400` ante el comodín `*` y `412` si el ETag no coincide. Ante un `412`, el cliente debe recargar el detalle y revisar los cambios antes de guardar de nuevo. Los `PATCH` que devuelven una representación incluyen su ETag actualizado.
+
+El ETag del detalle completo de paciente incluye la edad calculada. El del detalle de turno incluye los nombres de los participantes y el estado derivado de la fecha del turno. Los ETags de estudios, recetas y solicitudes de receta también cambian cuando se elimina un vínculo de su representación. Cuando el recurso admite `PATCH`, la comparación usa el mismo ETag dentro de la transacción, con el registro bloqueado.
 
 - **Paginación**
   - Parámetros estándar: `page` (1‑based), `pageSize`.
@@ -143,21 +146,15 @@ La autenticación se resuelve a nivel de seguridad HTTP/Spring Security. No se m
 
 Para el MVP de la SPA se documentan endpoints técnicos mínimos de seguridad. Esta decisión es operativa y puede ajustarse más adelante sin cambiar los recursos del dominio (`/patients`, `/appointments`, `/files`, etc.).
 
-### 1. Emisión inicial de token - `POST /token`
+### 1. Emisión inicial de token - `POST /tokens`
 
-El cliente envía credenciales y recibe un token de acceso utilizable en requests posteriores.
+El cliente codifica `email:contraseña` en Base64 a partir de UTF-8 y lo envía por HTTPS en `Authorization: Basic`. El request lleva el header `Content-Type` que identifica el contrato de emisión inicial y tiene cuerpo vacío.
 
 ```http
-POST /token HTTP/1.1
+POST /tokens HTTP/1.1
 Content-Type: application/json
 Accept: application/json
-```
-
-```json
-{
-  "email": "paciente@gmail.com",
-  "password": "123"
-}
+Authorization: Basic {credencialesEnBase64}
 ```
 
 #### Response 200
@@ -165,11 +162,12 @@ Accept: application/json
 ```http
 Cache-Control: no-store
 Content-Type: application/json
+X-Access-Token: {jwtAccessToken}
+X-Refresh-Token: {jwtRefreshToken}
 ```
 
 ```json
 {
-  "accessToken": "{jwtAccessToken}",
   "tokenType": "Bearer",
   "expiresIn": 3600
 }
@@ -178,7 +176,7 @@ Content-Type: application/json
 Si las credenciales son inválidas:
 
 - `401 Unauthorized`
-- `WWW-Authenticate: Bearer`
+- `WWW-Authenticate: Basic realm="Medlink", charset="UTF-8"`
 - `Cache-Control: no-store`
 
 ### 2. Requests autenticados con Bearer
@@ -196,42 +194,27 @@ Las respuestas que emiten tokens deben incluir:
 Cache-Control: no-store
 ```
 
-### 3. Usuario autenticado actual - `GET /me`
+### 3. Usuario autenticado actual
 
-La SPA necesita un endpoint de bootstrap para conocer al usuario autenticado actual, su rol y su recurso canónico asociado.
-
-```http
-GET /me HTTP/1.1
-Accept: application/json
-Authorization: Bearer {jwtAccessToken}
-```
-
-#### Response 200
-
-```json
-{
-  "id": "b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
-  "role": "PATIENT",
-  "firstName": "Juan",
-  "lastName": "Pérez",
-  "email": "juan.perez@example.com",
-  "links": {
-    "self": "/me",
-    "resource": "/patients/b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc"
-  }
-}
-```
-
-Si no hay autenticación válida:
-
-- `401 Unauthorized`
+La SPA lee el rol y el identificador del perfil de los claims del access token y consulta el recurso canónico de médico o paciente con Bearer. Después de un alta exitosa, usa el contrato de emisión inicial con las credenciales recién ingresadas y abre el dashboard. Si falla el inicio automático, muestra el login manual con el alta ya confirmada.
 
 ### 4. Renovación y recuperación de credenciales
 
 La renovación de tokens y la recuperación de contraseña siguen siendo parte del mecanismo de seguridad, no del dominio.
 
-- La renovación usa `POST /token` con un refresh token.
-- La recuperación no requiere autenticación y nunca recibe un `userId`: el token opaco identifica al usuario.
+#### Renovar tokens – `POST /tokens`
+
+```http
+POST /tokens HTTP/1.1
+Content-Type: application/vnd.medlink.refresh-token-request.v1+json
+Accept: application/json
+
+{"refreshToken":"{jwtRefreshToken}"}
+```
+
+Devuelve `200 OK` con el par renovado en `X-Access-Token` y `X-Refresh-Token`, la misma metadata JSON de la emisión inicial y `Cache-Control: no-store`. Un token rechazado devuelve `401 Unauthorized`. Las respuestas ordinarias de recursos no devuelven tokens.
+
+En el WAR, la SPA y el API comparten origen. En desarrollo, los rewrites de Next redirigen las peticiones de la SPA al backend desde su mismo origen.
 
 #### Solicitar recuperación – `PATCH /users`
 
@@ -253,7 +236,7 @@ Content-Type: application/vnd.medlink.password-reset-confirmation.v1+json
 {"token":"opaque-token","password":"new-password","repeatPassword":"new-password"}
 ```
 
-Después de consumir el token y persistir la contraseña nueva, responde `200 OK` con el mismo `TokenResponseDto` que `POST /token`. El cliente queda autenticado sin reenviar el token de reset ni conocer un `userId`.
+Después de consumir el token y persistir la contraseña nueva, responde `200 OK` con los tokens en headers, la metadata JSON y `Cache-Control: no-store`, igual que `POST /tokens`.
 
 Si la contraseña se actualizó pero excepcionalmente falla la emisión de la sesión, responde `204 No Content`: el reset permanece confirmado y el usuario puede iniciar sesión normalmente con la contraseña nueva. Un token inválido, vencido o ya utilizado responde `400 Bad Request`; validaciones de campos responden `422 Unprocessable Content`.
 
@@ -283,6 +266,7 @@ Authorization: Bearer {token}   ; opcional, pero recomendado
     "prescriptions": "/prescriptions",
     "prescription_requests": "/prescription-requests",
     "schedules": "/schedules",
+    "tokens": "/tokens",
     "files": "/files"
   }
 }
@@ -429,6 +413,7 @@ PATCH /patients/{patientId} HTTP/1.1
 Content-Type: application/json
 Accept: application/json
 Authorization: Bearer {token}
+If-Match: "{etag}"
 ```
 
 ```json
@@ -442,7 +427,7 @@ Authorization: Bearer {token}
 - 400: body mal formado
 - 403: sin permisos para modificar el paciente
 - 404: no encontrado
-- 412: falló `If-Match` o `If-Unmodified-Since`
+- 412: el ETag de `If-Match` quedó desactualizado
 - 422: errores de validación por campo
 
 ---
@@ -492,15 +477,14 @@ Entidad fuerte, identificada por `medicId`.
   "mobile": "+54-11-8765-4321",
   "licenseNumber": "MP12345",
   "specialty": "Cardiología",
-  "office": {
-    "name": "Consultorio Centro",
-    "address": "Av. Siempre Viva 123",
-    "city": "Buenos Aires",
-    "postalCode": "1000",
-    "country": "AR"
-  },
+  "name": "Consultorio Centro",
+  "address": "Av. Siempre Viva 123",
+  "city": "Buenos Aires",
+  "postalCode": "1000",
+  "country": "Argentina",
   "appointmentDurationMinutes": 30,
   "appointmentPrice": 15000.0,
+  "acceptedCoverageNames": ["OSDE", "Swiss Medical"],
   "createdAt": "2025-03-07T09:00:00Z",
   "updatedAt": "2025-03-07T09:00:00Z",
   "links": {
@@ -561,6 +545,8 @@ La colección usa una representación profesional reducida: identificador, nombr
 
 Devuelve el medic y, en `links`, caminos a sus recursos asociados.
 
+El detalle incluye el importe de consulta en pesos argentinos (`appointmentPrice`) y los nombres de obras sociales aceptadas (`acceptedCoverageNames`). Un precio de `0` indica que el importe no fue informado. Una lista vacía indica que no se informaron obras sociales. El precio es informativo y la lista no valida cobertura del paciente al reservar.
+
 - 200: médico
 - 304: médico no modificado si el request incluye una precondición de cache válida
 - 403: sin permisos para ver el médico
@@ -568,19 +554,22 @@ Devuelve el medic y, en `links`, caminos a sus recursos asociados.
 
 ### Actualizar medic – `PATCH /medics/{medicId}`
 
-Actualización parcial (ej: dirección o appointmentDuration).
+Actualización parcial del perfil por el propio médico. Los campos `appointmentPrice` y `acceptedCoverageNames` son opcionales. Si se omiten, conservan su valor anterior. Enviar `0` quita el precio publicado y enviar `[]` limpia la lista. El precio es un número decimal no negativo de hasta 8 dígitos enteros y 2 decimales. Se aceptan hasta 20 nombres de hasta 100 caracteres cada uno. Se recortan los espacios y se eliminan duplicados sin distinguir mayúsculas.
 
 ```http
 PATCH /medics/{medicId} HTTP/1.1
 Content-Type: application/json
 Accept: application/json
 Authorization: Bearer {token}
+If-Match: "{etag}"
 ```
 
 ```json
 {
   "name": "Test Name",
-  "address": "Av. Rivadavia 4602"
+  "address": "Av. Rivadavia 4602",
+  "appointmentPrice": 18500.50,
+  "acceptedCoverageNames": ["OSDE", "Swiss Medical"]
 }
 ```
 
@@ -589,19 +578,19 @@ Authorization: Bearer {token}
 - 403: sin permisos para modificar el médico
 - 404: no encontrado
 - 409: matrícula u otro atributo único en conflicto
-- 412: falló `If-Match` o `If-Unmodified-Since`
 - 422: errores de validación por campo
 
 ---
 
 ### Crear medic – `POST /medics`
 
-Creación de cuenta de médico (probablemente restringida a admin).
+Alta de una cuenta de médico.
+
+El alta también admite `appointmentPrice` y `acceptedCoverageNames` como campos opcionales, con los mismos límites del `PATCH`. Si se omiten, el perfil se crea sin precio ni obras sociales informadas.
 
 ```http
 POST /medics HTTP/1.1
 Content-Type: application/json
-Authorization: Basic base64(admin:password)
 ```
 
 ```json
@@ -614,15 +603,20 @@ Authorization: Basic base64(admin:password)
   "dateOfBirth": "1985-01-01",
   "licenseNumber": "MP12345",
   "specialty": "Cardiología",
+  "address": "Av. Siempre Viva 123",
+  "city": "Buenos Aires",
+  "postalCode": "1000",
+  "country": "Argentina",
   "appointmentDurationMinutes": 30,
   "appointmentPrice": 15000.0,
-  "password": "Secreta123!"
+  "acceptedCoverageNames": ["OSDE", "Swiss Medical"],
+  "password": "Secreta123!",
+  "repeatPassword": "Secreta123!"
 }
 ```
 
 - 201 Created con `Location` y cuerpo del médico.
 - 400 Bad Request: body mal formado.
-- 403 Forbidden: el usuario autenticado no puede crear médicos.
 - 409 Conflict: matrícula, documento u otro atributo único ya existe.
 - 422 Unprocessable Content: errores de validación por campo.
 
@@ -663,6 +657,8 @@ Filtros:
 
 ### Obtener appointment – `GET /appointments/{appointmentId}`
 
+El detalle y las respuestas de listado incluyen el `id` del turno y `links.medic` y `links.patient` para navegar a sus participantes.
+
 - 200 OK: appointment.
 - 304 Not Modified: appointment no modificado si el request incluye una precondición de cache válida.
 - 403 Forbidden: sin permisos para verlo.
@@ -693,12 +689,13 @@ Authorization: Bearer {token}
 
 ### Cancelar appointment – `PATCH /appointments/{appointmentId}`
 
-La cancelación es un cambio de estado del turno, no la eliminación del recurso histórico.
+La API recibe la transición `CANCELLED`. Una cancelación exitosa elimina el turno.
 
 ```http
 PATCH /appointments/{appointmentId} HTTP/1.1
 Content-Type: application/json
 Authorization: Bearer {token}
+If-Match: "{etag}"
 ```
 
 ```json
@@ -707,12 +704,11 @@ Authorization: Bearer {token}
 }
 ```
 
-- 200 OK con el appointment actualizado.
+- 204 No Content.
 - 400 Bad Request: body mal formado o transición de estado inválida.
 - 403 Forbidden: sin permisos para cancelar el turno.
 - 404 Not Found: no encontrado.
-- 409 Conflict: el estado actual ya no permite cancelarlo.
-- 412 Precondition Failed: falló `If-Match` o `If-Unmodified-Since`.
+- 412 Precondition Failed: el ETag de `If-Match` quedó desactualizado.
 
 ### Acceso por filtros sobre la colección canónica
 
@@ -759,6 +755,8 @@ Filtros:
 
 ### Obtener exam – `GET /exams/{examId}`
 
+Las relaciones del estudio se publican en `links.appointment`, `links.patient` y `links.medic`, cuando corresponden.
+
 - 200 OK: examen.
 - 304 Not Modified: examen no modificado si el request incluye una precondición de cache válida.
 - 403 Forbidden: sin permisos para verlo.
@@ -774,7 +772,6 @@ Authorization: Bearer {token}
 
 ```json
 {
-  "patientId": "b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
   "medicId": "a2b3c4d5-1111-2222-3333-444455556666",
   "appointmentId": "4a8f1c10-3b44-4b36-a5e4-5e5a8c540001",
   "type": "LAB",
@@ -784,6 +781,8 @@ Authorization: Bearer {token}
 ```
 
 `orderFileIds` referencia archivos previamente creados en `/files`.
+
+Con `appointmentId`, el servidor obtiene el paciente del turno. Para un estudio sin turno se envía `patientId`.
 
 - 201 Created con `Location` y cuerpo del examen.
 - 400 Bad Request: body mal formado.
@@ -799,6 +798,7 @@ Actualización parcial del examen para asociar archivos de resultado, cambiar es
 PATCH /exams/{examId} HTTP/1.1
 Content-Type: application/json
 Authorization: Bearer {token}
+If-Match: "{etag}"
 ```
 
 ```json
@@ -814,7 +814,7 @@ Authorization: Bearer {token}
 - 403 Forbidden: sin permisos para modificar el examen.
 - 404 Not Found: examen inexistente o no accesible.
 - 409 Conflict: archivo ya asociado, estado incompatible o conflicto con el estado actual.
-- 412 Precondition Failed: falló `If-Match` o `If-Unmodified-Since`.
+- 412 Precondition Failed: el ETag de `If-Match` quedó desactualizado.
 - 422 Unprocessable Content: errores de validación por campo.
 
 ### Desasociar archivo de resultado – `PATCH /exams/{examId}`
@@ -825,6 +825,7 @@ Para quitar un archivo asociado a un examen se envía la nueva lista de archivos
 PATCH /exams/{examId} HTTP/1.1
 Content-Type: application/json
 Authorization: Bearer {token}
+If-Match: "{etag}"
 ```
 
 ```json
@@ -875,6 +876,8 @@ Filtros:
 
 ### Crear prescription – `POST /prescriptions`
 
+El servidor obtiene el paciente del turno cuando se envía `appointmentId`. Para una receta sin turno se envía `patientId`. Las respuestas publican las relaciones en `links.appointment`, `links.patient` y `links.medic`.
+
 ```http
 POST /prescriptions HTTP/1.1
 Content-Type: application/json
@@ -883,7 +886,6 @@ Authorization: Bearer {token}
 
 ```json
 {
-  "patientId": "b6e0f5f4-1c8c-4e1c-b1dd-3e8f0a9c5abc",
   "medicId": "a2b3c4d5-1111-2222-3333-444455556666",
   "appointmentId": "4a8f1c10-3b44-4b36-a5e4-5e5a8c540001",
   "description": "Ibuprofeno 600mg cada 8h por 5 días",
@@ -969,6 +971,7 @@ La aprobación o rechazo se modela como cambio de estado del recurso `Prescripti
 PATCH /prescription-requests/{requestId} HTTP/1.1
 Content-Type: application/json
 Authorization: Bearer {token}   ; médico autenticado
+If-Match: "{etag}"
 ```
 
 Ejemplo de aprobación:
@@ -988,7 +991,7 @@ Ejemplo de aprobación:
 - 403 Forbidden: sin permisos para resolver el pedido.
 - 404 Not Found: request inexistente o no accesible.
 - 409 Conflict: el pedido ya fue resuelto o el estado actual no permite la operación.
-- 412 Precondition Failed: falló `If-Match` o `If-Unmodified-Since`.
+- 412 Precondition Failed: el ETag de `If-Match` quedó desactualizado.
 - 422 Unprocessable Content: errores de validación por campo.
 
 #### Ejemplo de representación cuando el request está `APPROVED`
@@ -1017,6 +1020,7 @@ Ejemplo de rechazo:
 PATCH /prescription-requests/{requestId} HTTP/1.1
 Content-Type: application/json
 Authorization: Bearer {token}
+If-Match: "{etag}"
 ```
 
 ```json
@@ -1344,7 +1348,7 @@ Estas consultas devuelven arrays del recurso correspondiente con sus `links.self
 
 ### Escritura / actualización
 
-- `POST /token`
+- `POST /tokens`
 - `POST /patients`
 - `PATCH /patients/{patientId}`
 - `POST /medics`
@@ -1366,4 +1370,4 @@ Todas las operaciones respetan:
 - **URNs con solo sustantivos**.
 - **Autodescubrimiento** vía `links` en recursos y descriptor en `/`.
 - **Verbos HTTP estándar**, códigos de respuesta adecuados (`200`, `201`, `204`, `400`, `401`, `404`, etc.).
-- **Autenticación stateless** como concern transversal, con emisión/renovación en `/token` y recuperación como actualización parcial de `/users`.
+- **Autenticación stateless** con emisión y renovación en `/tokens` y recuperación en `PATCH /users`.

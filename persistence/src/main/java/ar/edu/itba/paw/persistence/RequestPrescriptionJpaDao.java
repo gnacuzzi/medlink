@@ -6,6 +6,7 @@ import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.RequestPrescription;
 import ar.edu.itba.paw.model.RequestPrescriptionStatus;
 import org.springframework.beans.factory.annotation.Autowired;
+import ar.edu.itba.paw.persistence.utils.RowLocks;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
@@ -22,6 +23,11 @@ public class RequestPrescriptionJpaDao implements RequestPrescriptionDao {
 
     @Autowired
     public RequestPrescriptionJpaDao() {
+    }
+
+    @Override
+    public Optional<RequestPrescription> findByIdForUpdate(final UUID id) {
+        return RowLocks.findByIdForUpdate(em, RequestPrescription.class, id);
     }
 
     @Override

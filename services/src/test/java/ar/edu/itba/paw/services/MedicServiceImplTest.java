@@ -16,8 +16,14 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.Assert.*;
@@ -29,6 +35,7 @@ import ar.edu.itba.paw.model.exceptions.UserNotFoundException;
 import ar.edu.itba.paw.model.exceptions.InvalidParameterException;
 import ar.edu.itba.paw.model.exceptions.ConflictException;
 import ar.edu.itba.paw.model.exceptions.ForbiddenOperationException;
+import ar.edu.itba.paw.model.exceptions.StaleResourceException;
 import java.time.LocalTime;
 
 @RunWith(MockitoJUnitRunner.class)
@@ -57,61 +64,54 @@ public class MedicServiceImplTest {
     private EmailService emailServiceMock;
 
     @Test
+    public void findByIdReturnsTheMedicDetailWithUserAndCoverages() {
+        UUID id = UUID.randomUUID();
+        Medic medic = new Medic(medicUser(), LICENSE_NUMBER, SPECIALTY);
+        medic.setId(id);
+        medic.replaceAcceptedCoverageNames(Set.of("OSDE"));
+        when(medicDaoMock.findDetailById(id)).thenReturn(Optional.of(medic));
+
+        Medic detail = medicService.findById(id).orElseThrow();
+
+        assertEquals(id, detail.getId());
+        assertEquals(EMAIL, detail.getEmail());
+        assertEquals(Set.of("OSDE"), detail.getAcceptedCoverageNames());
+    }
+
+    @Test
     public void testCreateMedicFromCommandSuccess() {
         // 1. Precondiciones
-        UUID userId = UUID.randomUUID();
-        UUID medicId = UUID.randomUUID();
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "es");
-        user.setId(userId);
-        Medic initial = new Medic(user, LICENSE_NUMBER, SPECIALTY);
-        initial.setId(medicId);
-        Medic expected = new Medic(user, LICENSE_NUMBER, SPECIALTY);
-        expected.setId(medicId);
-        expected.setAppointmentDuration(LocalTime.of(0, 45));
-        when(medicDaoMock.findByLicenseNumber(LICENSE_NUMBER)).thenReturn(Optional.empty());
-        when(userServiceMock.create(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, "password", "es")).thenReturn(user);
-        when(medicDaoMock.create(userId, LICENSE_NUMBER, SPECIALTY)).thenReturn(initial);
-        when(medicDaoMock.updateOfficeData(medicId, FIRST, "Address", "City", "1234", "Country", LocalTime.of(0, 45)))
-                .thenReturn(expected);
+        User user = medicUser();
+        Map<UUID, Medic> medics = storeCreatedMedics(user);
         CreateMedicCommand command = new CreateMedicCommand(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE,
-                LICENSE_NUMBER, SPECIALTY, "password", null, "Address", "City", "1234", "Country", "es", 45);
+                LICENSE_NUMBER, SPECIALTY, "password", null, "Address", "City", "1234", "Country", "es", 45,
+                new BigDecimal("18500.50"), List.of(" OSDE ", "osde", "Swiss Medical"));
 
         // 2. Ejercitar la clase bajo prueba
         Medic result = medicService.create(command);
 
         // 3. Postcondiciones
-        assertSame(expected, result);
-        verify(medicDaoMock).create(userId, LICENSE_NUMBER, SPECIALTY);
+        assertCreatedMedic(medics, result, user.getId(), LocalTime.of(0, 45));
+        assertEquals(new BigDecimal("18500.50"), medics.get(result.getId()).getAppointmentPrice());
+        assertEquals(Set.of("OSDE", "Swiss Medical"), result.getAcceptedCoverageNames());
     }
 
     @Test
     public void testCreateMedicWithoutDurationKeepsThirtyMinuteRecommendation() {
-        UUID userId = UUID.randomUUID();
-        UUID medicId = UUID.randomUUID();
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "es");
-        user.setId(userId);
-        Medic initial = new Medic(user, LICENSE_NUMBER, SPECIALTY);
-        initial.setId(medicId);
-        Medic expected = new Medic(user, LICENSE_NUMBER, SPECIALTY);
-        expected.setId(medicId);
-        expected.setAppointmentDuration(LocalTime.of(0, 30));
-        when(medicDaoMock.findByLicenseNumber(LICENSE_NUMBER)).thenReturn(Optional.empty());
-        when(userServiceMock.create(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, "password", "es")).thenReturn(user);
-        when(medicDaoMock.create(userId, LICENSE_NUMBER, SPECIALTY)).thenReturn(initial);
-        when(medicDaoMock.updateOfficeData(medicId, FIRST, "Address", "City", "1234", "Country", LocalTime.of(0, 30)))
-                .thenReturn(expected);
+        User user = medicUser();
+        Map<UUID, Medic> medics = storeCreatedMedics(user);
         CreateMedicCommand command = new CreateMedicCommand(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE,
                 LICENSE_NUMBER, SPECIALTY, "password", null, "Address", "City", "1234", "Country", "es", null);
 
         Medic result = medicService.create(command);
 
-        assertSame(expected, result);
-        verify(medicDaoMock).updateOfficeData(medicId, FIRST, "Address", "City", "1234", "Country", LocalTime.of(0, 30));
+        assertCreatedMedic(medics, result, user.getId(), LocalTime.of(0, 30));
     }
 
     @Test
     public void testCreateMedicFromCommandRejectsDuplicateIdNumber() {
         // 1. Precondiciones
+        Map<UUID, Medic> medics = storeCreatedMedics(medicUser());
         when(userServiceMock.isIdNumberInUse(ID_NUMBER, null)).thenReturn(true);
         CreateMedicCommand command = new CreateMedicCommand(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE,
                 LICENSE_NUMBER, SPECIALTY, "password", null, "Address", "City", "1234", "Country", "es", 30);
@@ -123,7 +123,7 @@ public class MedicServiceImplTest {
         assertEquals("One or more unique fields already exist", exception.getMessage());
         assertEquals("idNumber", exception.getField());
         assertEquals("alreadyExists", exception.getFieldErrors().get("idNumber"));
-        verify(medicDaoMock, never()).create(any(), anyString(), anyString());
+        assertTrue(medics.isEmpty());
     }
 
     @Test
@@ -152,47 +152,221 @@ public class MedicServiceImplTest {
     @Test
     public void testUpdateMedicFromCommandSuccess() {
         // 1. Precondiciones
-        UUID medicId = UUID.randomUUID();
-        UUID userId = UUID.randomUUID();
-        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "es");
-        user.setId(userId);
-        Medic existing = new Medic(user, LICENSE_NUMBER, SPECIALTY);
-        existing.setId(medicId);
-        existing.setName(FIRST);
-        existing.setAddress("Old address"); existing.setCity("City"); existing.setPostalCode("1234"); existing.setCountry("Country");
-        existing.setAppointmentDuration(LocalTime.of(0, 30));
-        Medic expected = new Medic(user, LICENSE_NUMBER, "Neurology"); expected.setId(medicId);
-        when(medicDaoMock.findById(medicId)).thenReturn(Optional.of(existing));
-        when(medicDaoMock.findByLicenseNumber(LICENSE_NUMBER)).thenReturn(Optional.of(existing));
-        when(medicDaoMock.updateOfficeData(medicId, FIRST, "New address", "City", "1234", "Country", LocalTime.of(0, 30)))
-                .thenReturn(expected);
-        UpdateMedicCommand command = new UpdateMedicCommand(medicId, null, null, null, null, null,
-                "Neurology", null, null, "New address", null, null, null, null);
+        Medic existing = givenEditableMedic();
+        existing.setAppointmentPrice(new BigDecimal("18500.50"));
+        existing.replaceAcceptedCoverageNames(Set.of("OSDE"));
+        UUID medicId = existing.getId();
+        UpdateMedicCommand command = profileUpdate(medicId);
         AuthenticatedActor actor = new AuthenticatedActor(medicId, AuthenticatedActor.Role.MEDIC);
 
+        LocalDateTime persistedRevision = LocalDateTime.of(2026, 12, 4, 15, 0, 0, 123456000);
+        doAnswer(invocation -> {
+            invocation.<Medic>getArgument(0).setUpdatedAt(persistedRevision);
+            return null;
+        }).when(medicDaoMock).refreshAfterUpdate(existing);
+
         // 2. Ejercitar la clase bajo prueba
-        Medic result = medicService.update(command, actor);
+        Medic result = medicService.update(command, actor, revision -> true);
+        assertEquals(persistedRevision, result.getUpdatedAt());
 
         // 3. Postcondiciones
-        assertSame(expected, result);
-        verify(userServiceMock).update(userId, FIRST, LAST, DOB, EMAIL, MOBILE, "es");
+        assertNotNull(result);
+        assertEquals(medicId, result.getId());
+        assertMedicDetails(existing, "María Elena", "Neurology", "New address", LocalTime.of(0, 30));
+        assertMedicDetails(result, "María Elena", "Neurology", "New address", LocalTime.of(0, 30));
+        assertEquals(new BigDecimal("18500.50"), result.getAppointmentPrice());
+        assertEquals(Set.of("OSDE"), result.getAcceptedCoverageNames());
+    }
+
+    @Test
+    public void rejectsAnObsoleteProfileRevisionWithoutOverwritingTheProfile() {
+        Medic existing = givenEditableMedic();
+        LocalDateTime openedRevision = LocalDateTime.of(2026, 11, 25, 10, 0);
+        existing.setUpdatedAt(openedRevision.plusMinutes(1));
+        AuthenticatedActor actor = new AuthenticatedActor(existing.getId(), AuthenticatedActor.Role.MEDIC);
+
+        assertThrows(StaleResourceException.class,
+                () -> medicService.update(profileUpdate(existing.getId()), actor, openedRevision::equals));
+
+        assertEquals(FIRST, existing.getFirstName());
+        assertEquals("Old address", existing.getAddress());
+        assertEquals(openedRevision.plusMinutes(1), existing.getUpdatedAt());
+    }
+
+    @Test
+    public void updateConsultationDetailsReplacesCoveragesAndSupportsClearing() {
+        Medic existing = givenEditableMedic();
+        existing.replaceAcceptedCoverageNames(Set.of("Old coverage"));
+        AuthenticatedActor actor = new AuthenticatedActor(existing.getId(), AuthenticatedActor.Role.MEDIC);
+
+        Medic updated = medicService.update(consultationUpdate(existing.getId(), new BigDecimal("1234.50"),
+                List.of(" OSDE ", "osde")), actor, revision -> true);
+        assertEquals(new BigDecimal("1234.50"), updated.getAppointmentPrice());
+        assertEquals(Set.of("OSDE"), updated.getAcceptedCoverageNames());
+
+        Medic cleared = medicService.update(consultationUpdate(existing.getId(), null, List.of()), actor, revision -> true);
+        assertTrue(cleared.getAcceptedCoverageNames().isEmpty());
+        assertEquals(new BigDecimal("1234.50"), cleared.getAppointmentPrice());
+    }
+
+    @Test
+    public void rejectsInvalidConsultationFieldsWithoutChangingExistingDetails() {
+        Medic existing = givenEditableMedic();
+        existing.setAppointmentPrice(new BigDecimal("500.00"));
+        existing.replaceAcceptedCoverageNames(Set.of("OSDE"));
+        AuthenticatedActor actor = new AuthenticatedActor(existing.getId(), AuthenticatedActor.Role.MEDIC);
+
+        for (String invalid : List.of("-1", "100000000", "12.345")) {
+            assertThrows(InvalidParameterException.class, () -> medicService.update(
+                    consultationUpdate(existing.getId(), new BigDecimal(invalid), List.of()), actor, revision -> true));
+        }
+        assertThrows(InvalidParameterException.class, () -> medicService.update(
+                consultationUpdate(existing.getId(), null, List.of(" ")), actor, revision -> true));
+        assertEquals(new BigDecimal("500.00"), existing.getAppointmentPrice());
+        assertEquals(Set.of("OSDE"), existing.getAcceptedCoverageNames());
     }
 
     @Test
     public void testUpdateMedicFromCommandRejectsDifferentActor() {
         // 1. Precondiciones
-        UUID medicId = UUID.randomUUID();
-        UpdateMedicCommand command = new UpdateMedicCommand(medicId, null, null, null, null, null,
-                null, null, null, null, null, null, null, null);
+        Medic existing = givenEditableMedic();
+        UpdateMedicCommand command = profileUpdate(existing.getId());
         AuthenticatedActor actor = new AuthenticatedActor(UUID.randomUUID(), AuthenticatedActor.Role.MEDIC);
 
         // 2. Ejercitar la clase bajo prueba
         ForbiddenOperationException exception = assertThrows(ForbiddenOperationException.class,
-                () -> medicService.update(command, actor));
+                () -> medicService.update(command, actor, revision -> true));
 
         // 3. Postcondiciones
         assertEquals("Forbidden operation", exception.getMessage());
-        verify(medicDaoMock, never()).update(any(), any(), any(), any(), any(), any(), any());
+        assertMedicDetails(existing, FIRST, SPECIALTY, "Old address", LocalTime.of(0, 30));
+    }
+
+    private Map<UUID, Medic> storeCreatedMedics(User user) {
+        Map<UUID, Medic> medics = new HashMap<>();
+        // A duplicate identity can stop registration before the writes.
+        lenient().when(userServiceMock.create(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, "password", "es"))
+                .thenReturn(user);
+        lenient().when(medicDaoMock.create(eq(user.getId()), anyString(), anyString())).thenAnswer(invocation -> {
+            Medic medic = new Medic(user, invocation.getArgument(1), invocation.getArgument(2));
+            medic.setId(UUID.randomUUID());
+            medics.put(medic.getId(), medic);
+            return medic;
+        });
+        stubOfficeUpdates(medics);
+        stubConsultationUpdates(medics);
+        return medics;
+    }
+
+    private Medic givenEditableMedic() {
+        User user = medicUser();
+        Medic medic = new Medic(user, LICENSE_NUMBER, SPECIALTY);
+        medic.setId(UUID.randomUUID());
+        medic.setName(FIRST);
+        medic.setAddress("Old address");
+        medic.setCity("City");
+        medic.setPostalCode("1234");
+        medic.setCountry("Country");
+
+        // These operations may go unused when authorization rejects the update.
+        lenient().when(medicDaoMock.findByIdForUpdate(medic.getId())).thenReturn(Optional.of(medic));
+        lenient().when(medicDaoMock.findByLicenseNumber(LICENSE_NUMBER)).thenReturn(Optional.of(medic));
+        lenient().when(medicDaoMock.update(eq(medic.getId()), anyString(), anyString(), anyString(), anyString(),
+                        anyString(), anyString())).thenAnswer(invocation -> {
+            medic.setLicenseNumber(invocation.getArgument(1));
+            medic.setSpecialty(invocation.getArgument(2));
+            medic.setAddress(invocation.getArgument(3));
+            medic.setCity(invocation.getArgument(4));
+            medic.setPostalCode(invocation.getArgument(5));
+            medic.setCountry(invocation.getArgument(6));
+            return medic;
+        });
+        lenient().when(userServiceMock.update(eq(user.getId()), anyString(), anyString(), any(LocalDate.class),
+                        anyString(), anyString(), anyString())).thenAnswer(invocation -> {
+            user.setFirstName(invocation.getArgument(1));
+            user.setLastName(invocation.getArgument(2));
+            user.setDateOfBirth(invocation.getArgument(3));
+            user.setEmail(invocation.getArgument(4));
+            user.setMobile(invocation.getArgument(5));
+            user.setLocale(invocation.getArgument(6));
+            return user;
+        });
+        stubOfficeUpdates(Map.of(medic.getId(), medic));
+        stubConsultationUpdates(Map.of(medic.getId(), medic));
+        return medic;
+    }
+
+    private void stubConsultationUpdates(Map<UUID, Medic> medics) {
+        lenient().when(medicDaoMock.updateConsultationDetails(any(UUID.class), nullable(BigDecimal.class), any()))
+                .thenAnswer(invocation -> {
+                    Medic medic = medics.get(invocation.getArgument(0));
+                    BigDecimal price = invocation.getArgument(1);
+                    Set<String> names = invocation.getArgument(2);
+                    if (price != null) medic.setAppointmentPrice(price);
+                    if (names != null) medic.replaceAcceptedCoverageNames(names);
+                    return medic;
+                });
+    }
+
+    private void stubOfficeUpdates(Map<UUID, Medic> medics) {
+        lenient().when(medicDaoMock.updateOfficeData(any(UUID.class), anyString(), anyString(), anyString(),
+                        anyString(), anyString(), nullable(LocalTime.class))).thenAnswer(invocation -> {
+            Medic medic = medics.get(invocation.getArgument(0));
+            if (medic == null) {
+                return null;
+            }
+            medic.setName(invocation.getArgument(1));
+            medic.setAddress(invocation.getArgument(2));
+            medic.setCity(invocation.getArgument(3));
+            medic.setPostalCode(invocation.getArgument(4));
+            medic.setCountry(invocation.getArgument(5));
+            medic.setAppointmentDuration(invocation.getArgument(6));
+            return medic;
+        });
+    }
+
+    private static User medicUser() {
+        User user = new User(ID_NUMBER, FIRST, LAST, DOB, EMAIL, MOBILE, PWD_HASH, "es");
+        user.setId(UUID.randomUUID());
+        return user;
+    }
+
+    private static UpdateMedicCommand profileUpdate(UUID medicId) {
+        return new UpdateMedicCommand(medicId, "María Elena", null, null, null, null,
+                "Neurology", null, null, "New address", null, null, null, null);
+    }
+
+    private static UpdateMedicCommand consultationUpdate(UUID medicId, BigDecimal price, List<String> names) {
+        return new UpdateMedicCommand(medicId, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, price, names);
+    }
+
+    private static void assertCreatedMedic(Map<UUID, Medic> medics, Medic result, UUID userId, LocalTime duration) {
+        assertEquals(1, medics.size());
+        assertNotNull(result);
+        Medic stored = medics.get(result.getId());
+        assertNotNull(stored);
+        assertEquals(userId, stored.getUser().getId());
+        assertMedicDetails(stored, FIRST, SPECIALTY, "Address", duration);
+        assertMedicDetails(result, FIRST, SPECIALTY, "Address", duration);
+    }
+
+    private static void assertMedicDetails(Medic medic, String firstName, String specialty, String address,
+                                           LocalTime duration) {
+        assertEquals(firstName, medic.getFirstName());
+        assertEquals(LAST, medic.getLastName());
+        assertEquals(DOB, medic.getDateOfBirth());
+        assertEquals(EMAIL, medic.getEmail());
+        assertEquals(MOBILE, medic.getMobile());
+        assertEquals("es", medic.getUser().getLocale());
+        assertEquals(LICENSE_NUMBER, medic.getLicenseNumber());
+        assertEquals(specialty, medic.getSpecialty());
+        assertEquals(FIRST, medic.getName());
+        assertEquals(address, medic.getAddress());
+        assertEquals("City", medic.getCity());
+        assertEquals("1234", medic.getPostalCode());
+        assertEquals("Country", medic.getCountry());
+        assertEquals(duration, medic.getAppointmentDuration());
     }
 
     @Test

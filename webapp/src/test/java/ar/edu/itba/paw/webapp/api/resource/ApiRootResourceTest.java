@@ -61,6 +61,7 @@ public class ApiRootResourceTest {
         assertResourceLink(descriptor.getLinks().getPrescriptions(), PrescriptionResource.class);
         assertResourceLink(descriptor.getLinks().getPrescriptionRequests(), RequestPrescriptionResource.class);
         assertResourceLink(descriptor.getLinks().getSchedules(), ScheduleResource.class);
+        assertResourceLink(descriptor.getLinks().getTokens(), AuthApiResource.class);
     }
 
     private void assertResourceLink(final URI link, final Class<?> resourceType) {

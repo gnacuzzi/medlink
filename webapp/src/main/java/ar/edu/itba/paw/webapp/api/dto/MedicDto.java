@@ -8,6 +8,7 @@ import javax.xml.bind.annotation.XmlAccessorType;
 import javax.xml.bind.annotation.XmlRootElement;
 import java.math.BigDecimal;
 import java.net.URI;
+import java.util.List;
 
 @XmlRootElement
 @XmlAccessorType(XmlAccessType.FIELD)
@@ -27,6 +28,7 @@ public class MedicDto {
     private String country;
     private Integer appointmentDurationMinutes;
     private BigDecimal appointmentPrice;
+    private List<String> acceptedCoverageNames;
     private Links links;
 
     public MedicDto() {
@@ -50,6 +52,7 @@ public class MedicDto {
                 ? null
                 : (medic.getAppointmentDuration().getHour() * 60) + medic.getAppointmentDuration().getMinute();
         dto.appointmentPrice = medic.getAppointmentPrice();
+        dto.acceptedCoverageNames = medic.getAcceptedCoverageNames().stream().sorted().toList();
 
         final Links links = new Links();
         final String medicId = medic.getId().toString();

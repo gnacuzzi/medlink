@@ -2,6 +2,7 @@
 
 import { Suspense } from "react";
 import Image from "next/image";
+import logo from "@/public/logo.png";
 import { useSearchParams } from "next/navigation";
 
 import { LoginForm } from "@/src/components/auth/login-form";
@@ -28,7 +29,7 @@ function LoginPageContent() {
               className="mx-auto h-20 w-auto"
               height={80}
               priority
-              src="/logo.png"
+              src={logo}
               width={87}
             />
             <h1 className="mt-4 text-3xl font-bold text-slate-950">{t("common.appName")}</h1>

@@ -1,4 +1,5 @@
-import { apiFetch, apiFetchResponse } from "@/src/lib/api/http";
+import { apiFetch, apiFetchResponse, apiFetchVersioned, ifMatchHeaders } from "@/src/lib/api/http";
+import { toApiPath } from "@/src/lib/api/resources";
 import type { RequestPrescription } from "@/src/types/request-prescription";
 
 export type PrescriptionRequestListFilters = {
@@ -114,7 +115,7 @@ export async function listPrescriptionRequests(
 }
 
 export function getPrescriptionRequest(id: string) {
-  return apiFetch<RequestPrescription>(`/prescription-requests/${id}`);
+  return apiFetchVersioned<RequestPrescription>(`/prescription-requests/${id}`);
 }
 
 export function createPrescriptionRequest(payload: CreatePrescriptionRequestPayload) {
@@ -124,9 +125,13 @@ export function createPrescriptionRequest(payload: CreatePrescriptionRequestPayl
   });
 }
 
-export function updatePrescriptionRequest(id: string, payload: UpdatePrescriptionRequestPayload) {
-  return apiFetch<RequestPrescription>(`/prescription-requests/${id}`, {
+export async function updatePrescriptionRequest(
+  idOrHref: string, payload: UpdatePrescriptionRequestPayload, etag: RequestPrescription["etag"],
+) {
+  const path = idOrHref.includes("/") ? toApiPath(idOrHref) : `/prescription-requests/${idOrHref}`;
+  return apiFetchVersioned<RequestPrescription>(path, {
     method: "PATCH",
+    headers: ifMatchHeaders(etag),
     bodyJson: payload,
   });
 }

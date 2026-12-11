@@ -1,13 +1,15 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
+import { ApiError } from "@/src/lib/api/http";
 import { createPrescriptionRequest } from "@/src/lib/api/prescription-requests";
 import { getMedic, getPrescription, listPrescriptionFiles } from "@/src/lib/api/prescriptions";
 import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
+import { useSubmission } from "@/src/lib/hooks/use-submission";
 import type { Medic } from "@/src/types/medic";
 import type { Prescription } from "@/src/types/prescription";
 
@@ -25,8 +27,9 @@ export function CreatePrescriptionRequestPage() {
   const [patientReason, setPatientReason] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const errorBannerRef = useRef<HTMLDivElement>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isSubmitting, startSubmission, finishSubmission } = useSubmission();
 
   useEffect(() => {
     if (currentUser?.role !== "PATIENT") {
@@ -48,7 +51,7 @@ export function CreatePrescriptionRequestPage() {
         const nextPrescription = await getPrescription(oldPrescriptionId);
         const [nextMedic, nextFiles] = await Promise.all([
           nextPrescription.links.medic ? getMedic(nextPrescription.links.medic) : Promise.resolve(null),
-          listPrescriptionFiles(nextPrescription.id),
+          listPrescriptionFiles(nextPrescription.id, nextPrescription.links.files),
         ]);
 
         if (cancelled) {
@@ -77,6 +80,15 @@ export function CreatePrescriptionRequestPage() {
     };
   }, [currentUser, oldPrescriptionId, t]);
 
+  useEffect(() => {
+    const banner = errorBannerRef.current;
+    if (!errorMessage || !banner) return;
+
+    banner.focus({ preventScroll: true });
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    banner.scrollIntoView?.({ behavior: reduceMotion ? "instant" : "smooth", block: "start" });
+  }, [errorMessage]);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFieldErrors({});
@@ -85,7 +97,7 @@ export function CreatePrescriptionRequestPage() {
       setFieldErrors({ patientReason: t("validation.required") });
       return;
     }
-    setIsSubmitting(true);
+    if (!startSubmission()) return;
 
     try {
       const created = await createPrescriptionRequest({
@@ -94,12 +106,17 @@ export function CreatePrescriptionRequestPage() {
       });
       router.push(`/prescription-requests/detail?id=${created.id}&created=1`);
     } catch (error) {
+      if (error instanceof ApiError && error.status === 409) {
+        setErrorMessage(t("prescriptionRequestForm.alreadyPending"));
+        return;
+      }
+
       const { form, ...nextFieldErrors } = translateApiFieldErrors(getApiFieldErrors(error), t);
       setFieldErrors(nextFieldErrors);
       setErrorMessage(form ?? (Object.keys(nextFieldErrors).length === 0
         ? getApiFormMessage(error, t, "prescriptionRequestForm.saveError") : null));
     } finally {
-      setIsSubmitting(false);
+      finishSubmission();
     }
   }
 
@@ -125,7 +142,11 @@ export function CreatePrescriptionRequestPage() {
 
   return (
     <form className="grid gap-6" onSubmit={handleSubmit}>
-      <FeedbackBanner errorMessage={errorMessage} />
+      {errorMessage && (
+        <div className="scroll-mt-6 rounded-2xl" ref={errorBannerRef} role="alert" tabIndex={-1}>
+          <FeedbackBanner errorMessage={errorMessage} />
+        </div>
+      )}
 
       <SectionCard title={t("prescriptionRequestForm.originalPrescription")}>
         <div className="grid gap-4 md:grid-cols-2">

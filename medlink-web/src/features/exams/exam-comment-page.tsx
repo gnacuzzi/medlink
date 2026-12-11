@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
+import { canCommentOnExam } from "@/src/features/exams/exam-observations";
 import { getExam, updateExam } from "@/src/lib/api/exams";
 import { getPatient } from "@/src/lib/api/prescriptions";
 import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
+import { useSubmission } from "@/src/lib/hooks/use-submission";
 import type { Exam } from "@/src/types/exam";
 import type { Patient } from "@/src/types/patient";
 
@@ -23,7 +25,7 @@ export function ExamCommentPage({ examId }: { examId: string }) {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isSubmitting, startSubmission, finishSubmission } = useSubmission();
 
   useEffect(() => {
     if (currentUser?.role !== "MEDIC") {
@@ -62,13 +64,13 @@ export function ExamCommentPage({ examId }: { examId: string }) {
     setErrorMessage(null);
     setFieldErrors({});
 
-    if (!exam) return;
+    if (!exam || !canCommentOnExam(exam.status)) return;
 
-    setIsSubmitting(true);
+    if (!startSubmission()) return;
     try {
-      await updateExam(exam.id, {
+      await updateExam(exam.links.self, {
         resultComment: comment,
-      });
+      }, exam.etag);
       router.push(`/exams/detail?id=${exam.id}`);
     } catch (error) {
       const { form, ...nextFieldErrors } = translateApiFieldErrors(getApiFieldErrors(error), t);
@@ -79,7 +81,7 @@ export function ExamCommentPage({ examId }: { examId: string }) {
         setErrorMessage(form ?? getApiFormMessage(error, t, "examComment.saveError"));
       }
     } finally {
-      setIsSubmitting(false);
+      finishSubmission();
     }
   }
 
@@ -91,6 +93,17 @@ export function ExamCommentPage({ examId }: { examId: string }) {
     return (
       <PageStatusCard title={t("examComment.unavailable")}>
         <span className="text-red-600">{errorMessage}</span>
+      </PageStatusCard>
+    );
+  }
+
+  if (exam && !canCommentOnExam(exam.status)) {
+    return (
+      <PageStatusCard title={t("examComment.commentLabel")}>
+        <p>{t("examComment.awaitingResults")}</p>
+        <div className="mt-4">
+          <SecondaryLink href={`/exams/detail?id=${exam.id}`}>{t("examComment.backToExam")}</SecondaryLink>
+        </div>
       </PageStatusCard>
     );
   }

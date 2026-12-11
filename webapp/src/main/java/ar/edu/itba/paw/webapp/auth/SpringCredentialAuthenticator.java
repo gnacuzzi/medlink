@@ -36,8 +36,10 @@ public class SpringCredentialAuthenticator implements CredentialAuthenticator {
 
     private AuthenticationPrincipal toPrincipal(final PawUserDetails principal) {
         return new AuthenticationPrincipal(
+                principal.getUserId(),
                 principal.getRoleId(),
                 principal.getUsername(),
+                principal.getCredentialVersion(),
                 principal.getAuthorities().stream()
                         .map(authority -> authority.getAuthority())
                         .collect(Collectors.toList())

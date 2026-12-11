@@ -5,10 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { AppointmentDurationField } from "@/src/components/forms/appointment-duration-field";
+import { ConsultationFields } from "@/src/components/forms/consultation-fields";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
+import { loginAfterRegistration } from "@/src/lib/api/auth";
 import { ApiError } from "@/src/lib/api/http";
 import { registerMedic } from "@/src/lib/api/registration";
 import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
+import { useSubmission } from "@/src/lib/hooks/use-submission";
+import { parseConsultationForm, type ConsultationForm } from "@/src/lib/consultation-details";
 
 export function RegisterMedicForm() {
   const { t } = useI18n();
@@ -31,8 +35,9 @@ export function RegisterMedicForm() {
     appointmentDurationMinutes: "30",
   });
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [consultation, setConsultation] = useState<ConsultationForm>({ price: "", coverages: "" });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isSubmitting, startSubmission, finishSubmission } = useSubmission();
 
   function setField<K extends keyof typeof form>(field: K, value: (typeof form)[K]) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -43,7 +48,15 @@ export function RegisterMedicForm() {
     setErrorMessage(null);
     setFieldErrors({});
 
-    setIsSubmitting(true);
+    const details = parseConsultationForm(consultation);
+    if (details.invalidPrice || details.invalidCoverages) {
+      setFieldErrors({
+        ...(details.invalidPrice ? { appointmentPrice: t("consultation.invalidPrice") } : {}),
+        ...(details.invalidCoverages ? { acceptedCoverageNames: t("consultation.invalidCoverages") } : {}),
+      });
+      return;
+    }
+    if (!startSubmission()) return;
 
     try {
       await registerMedic({
@@ -62,9 +75,12 @@ export function RegisterMedicForm() {
         postalCode: form.postalCode.trim(),
         country: form.country.trim(),
         appointmentDurationMinutes: Number.parseInt(form.appointmentDurationMinutes, 10),
+        ...(details.price !== undefined ? { appointmentPrice: details.price } : {}),
+        ...(details.names.length > 0 ? { acceptedCoverageNames: details.names } : {}),
       });
 
-      router.push("/login?registered=medic");
+      const signedIn = await loginAfterRegistration({ email: form.email.trim(), password: form.password });
+      router.replace(signedIn ? "/dashboard" : "/login?registered=medic");
     } catch (error) {
       const nextFieldErrors = translateApiFieldErrors(getApiFieldErrors(error), t);
       if (nextFieldErrors.repeatPassword && !nextFieldErrors.confirmPassword) {
@@ -87,7 +103,7 @@ export function RegisterMedicForm() {
         error instanceof ApiError && error.status === 400
           ? "registerMedic.validationError" : "registerMedic.genericError"));
     } finally {
-      setIsSubmitting(false);
+      finishSubmission();
     }
   }
 
@@ -128,6 +144,7 @@ export function RegisterMedicForm() {
             value={form.appointmentDurationMinutes}
             onChange={(value) => setField("appointmentDurationMinutes", value)}
           />
+          <ConsultationFields value={consultation} errors={fieldErrors} onChange={setConsultation} />
         </div>
       </section>
 

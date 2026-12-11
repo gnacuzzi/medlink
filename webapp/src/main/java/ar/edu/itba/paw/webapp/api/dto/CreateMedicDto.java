@@ -6,11 +6,15 @@ import ar.edu.itba.paw.webapp.constraints.UniqueIdNumber;
 import ar.edu.itba.paw.webapp.constraints.UniqueLicenseNumber;
 import ar.edu.itba.paw.webapp.constraints.UniqueMobile;
 import javax.validation.constraints.Email;
+import javax.validation.constraints.DecimalMin;
+import javax.validation.constraints.Digits;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Pattern;
 import javax.validation.constraints.NotNull;
 import javax.validation.constraints.PastOrPresent;
 import javax.validation.constraints.Size;
+import java.math.BigDecimal;
+import java.util.List;
 import java.time.LocalDate;
 
 @PasswordsMatch(passwordConfirmField = "repeatPassword", message = "Passwords must match")
@@ -77,6 +81,29 @@ public class CreateMedicDto {
     private String country;
 
     private Integer appointmentDurationMinutes;
+
+    @DecimalMin("0")
+    @Digits(integer = 8, fraction = 2)
+    private BigDecimal appointmentPrice;
+
+    @Size(max = 20)
+    private List<@NotBlank @Size(max = 100) String> acceptedCoverageNames;
+
+    public BigDecimal getAppointmentPrice() {
+        return appointmentPrice;
+    }
+
+    public void setAppointmentPrice(final BigDecimal appointmentPrice) {
+        this.appointmentPrice = appointmentPrice;
+    }
+
+    public List<String> getAcceptedCoverageNames() {
+        return acceptedCoverageNames;
+    }
+
+    public void setAcceptedCoverageNames(final List<String> acceptedCoverageNames) {
+        this.acceptedCoverageNames = acceptedCoverageNames;
+    }
 
     public String getIdNumber() {
         return idNumber;

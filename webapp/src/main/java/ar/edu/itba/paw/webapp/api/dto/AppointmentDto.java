@@ -1,7 +1,9 @@
 package ar.edu.itba.paw.webapp.api.dto;
 
 import ar.edu.itba.paw.model.Appointment;
+import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
 
+import javax.ws.rs.core.EntityTag;
 import javax.ws.rs.core.UriInfo;
 import javax.xml.bind.annotation.XmlAccessType;
 import javax.xml.bind.annotation.XmlAccessorType;
@@ -19,9 +21,7 @@ public class AppointmentDto {
     private String status;
     private String createdAt;
     private String updatedAt;
-    private String medicId;
     private String medicName;
-    private String patientId;
     private String patientName;
     private Links links;
 
@@ -40,28 +40,29 @@ public class AppointmentDto {
         dto.createdAt = appointment.getCreatedAt() == null ? null : appointment.getCreatedAt().toString();
         dto.updatedAt = appointment.getUpdatedAt() == null ? null : appointment.getUpdatedAt().toString();
 
-        if (appointment.getMedic() != null) {
-            dto.medicId = appointment.getMedic().getId().toString();
-            dto.medicName = appointment.getMedic().getFirstName() + " " + appointment.getMedic().getLastName();
-        }
-        if (appointment.getPatient() != null) {
-            dto.patientId = appointment.getPatient().getId().toString();
-            dto.patientName = appointment.getPatient().getFirstName() + " " + appointment.getPatient().getLastName();
-        }
-
         final Links links = new Links();
         links.self = uriInfo.getBaseUriBuilder().path("appointments").path(dto.id).build();
-        if (dto.medicId != null) {
-            links.medic = uriInfo.getBaseUriBuilder().path("medics").path(dto.medicId).build();
+        if (appointment.getMedic() != null) {
+            final var medic = appointment.getMedic();
+            dto.medicName = medic.getFirstName() + " " + medic.getLastName();
+            links.medic = uriInfo.getBaseUriBuilder().path("medics").path(medic.getId().toString()).build();
         }
-        if (dto.patientId != null) {
-            links.patient = uriInfo.getBaseUriBuilder().path("patients").path(dto.patientId).build();
+        if (appointment.getPatient() != null) {
+            final var patient = appointment.getPatient();
+            dto.patientName = patient.getFirstName() + " " + patient.getLastName();
+            links.patient = uriInfo.getBaseUriBuilder().path("patients").path(patient.getId().toString()).build();
         }
         links.exams = uriInfo.getBaseUriBuilder().path("exams").queryParam("appointmentId", dto.id).build();
         links.prescriptions = uriInfo.getBaseUriBuilder().path("prescriptions").queryParam("appointmentId", dto.id).build();
         dto.links = links;
 
         return dto;
+    }
+
+    public EntityTag entityTag() {
+        return ApiCacheSupport.eTagOfRepresentation("appointment-detail-v1", id, appointmentAt, reason, durationMinutes,
+                status, createdAt, updatedAt, medicName, patientName, links.self, links.medic, links.patient,
+                links.exams, links.prescriptions);
     }
 
     @XmlAccessorType(XmlAccessType.FIELD)

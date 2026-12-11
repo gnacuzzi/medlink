@@ -13,6 +13,10 @@ import java.util.UUID;
 public interface AppointmentDao {
     Optional<Appointment> findById(UUID id);
 
+    Optional<Appointment> findByIdForUpdate(UUID id);
+
+    Optional<Appointment> findDetailById(UUID id);
+
     PaginatedResult<Appointment> findAll(UUID medicId, UUID patientId, LocalDateTime startDate, LocalDateTime endDate, boolean isDescending,
             int page, int pageSize);
 

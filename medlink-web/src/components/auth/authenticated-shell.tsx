@@ -2,20 +2,16 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
+import logo from "@/public/logo.png";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import { SessionProvider } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { getCurrentUser } from "@/src/lib/api/auth";
-import { ApiError } from "@/src/lib/api/http";
 import { getAccessToken } from "@/src/lib/auth/access-token";
-import { logout } from "@/src/lib/auth/logout";
+import { logout, onLogout } from "@/src/lib/auth/logout";
 import type { CurrentUser } from "@/src/types/auth";
-
-function isUnauthorized(error: unknown): boolean {
-  return error instanceof ApiError && error.status === 401;
-}
 
 export function AuthenticatedShell({ children }: { children: ReactNode }) {
   const { t } = useI18n();
@@ -23,12 +19,20 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSessionClosed, setIsSessionClosed] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => onLogout(() => {
+    setCurrentUser(null);
+    setIsSessionClosed(true);
+    router.replace("/login");
+  }), [router]);
 
   useEffect(() => {
     const accessToken = getAccessToken();
 
     if (!accessToken) {
+      setIsSessionClosed(true);
       router.replace("/login");
       return;
     }
@@ -39,20 +43,14 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
       try {
         const user = await getCurrentUser();
 
-        if (!isMounted) {
+        if (!isMounted || !getAccessToken()) {
           return;
         }
 
         setCurrentUser(user);
         setErrorMessage(null);
-      } catch (error) {
-        if (!isMounted) {
-          return;
-        }
-
-        if (isUnauthorized(error)) {
-          logout();
-          router.replace("/login");
+      } catch {
+        if (!isMounted || !getAccessToken()) {
           return;
         }
 
@@ -73,7 +71,6 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
 
   function handleLogout() {
     logout();
-    router.replace("/login");
   }
 
   const pageCopy = pathname.startsWith("/profile")
@@ -181,6 +178,10 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
               subtitle: t("shell.homeSubtitle"),
             };
 
+  if (isSessionClosed) {
+    return null;
+  }
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-stone-100 px-6 py-8 text-stone-900">
@@ -223,7 +224,7 @@ export function AuthenticatedShell({ children }: { children: ReactNode }) {
           <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
             <div className="border-b border-slate-200 px-6 py-6">
               <Link className="flex items-center gap-3" href="/dashboard">
-                <Image alt="Medlink logo" className="h-9 w-9" height={36} src="/logo.png" width={36} />
+                <Image alt="Medlink logo" className="h-9 w-9" height={36} src={logo} width={36} />
                 <span className="text-xl font-semibold text-slate-950">{t("common.appName")}</span>
               </Link>
             </div>

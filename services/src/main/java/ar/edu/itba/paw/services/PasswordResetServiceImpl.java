@@ -46,7 +46,10 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     @Transactional
     @Override
     public void requestReset(String email) {
-        Optional<User> userOpt = userDao.findByEmail(email);
+        // Serialize link creation and password resets for this account.
+        Optional<User> userOpt = userDao.findByEmail(email)
+                .flatMap(user -> userDao.findByIdForUpdate(user.getId()))
+                .filter(user -> user.getEmail().equalsIgnoreCase(email.trim()));
         if (!userOpt.isPresent()) {
             // La respuesta HTTP es deliberadamente idéntica para emails registrados y desconocidos.
             return;
@@ -76,12 +79,16 @@ public class PasswordResetServiceImpl implements PasswordResetService {
                 .findValidByToken(token, LocalDateTime.now())
                 .orElseThrow(InvalidTokenException::new);
         final UUID userId = resetToken.getUserId();
-        final User user = userDao.findById(userId)
+        final User user = userDao.findByIdForUpdate(userId)
                 .orElseThrow(InvalidTokenException::new);
 
         String hashedPassword = passwordEncoder.encode(rawNewPassword);
+        final LocalDateTime resetAt = LocalDateTime.now();
+        if (!passwordResetTokenDao.markUsedIfValid(token, resetAt)) {
+            throw new InvalidTokenException();
+        }
         userDao.updatePasswordHash(userId, hashedPassword);
-        passwordResetTokenDao.markUsed(token, LocalDateTime.now());
+        passwordResetTokenDao.invalidateUnused(userId, resetAt);
         LOGGER.info("Password reset completed for user {}", userId);
         return user.getEmail();
     }

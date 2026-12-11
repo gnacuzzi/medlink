@@ -28,5 +28,7 @@ export interface CreateMedicPayload {
   postalCode: string;
   country: string;
   appointmentDurationMinutes?: number;
+  appointmentPrice?: number;
+  acceptedCoverageNames?: string[];
 }
 

@@ -8,7 +8,7 @@ import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { PageSizeSelector } from "@/src/components/pagination/page-size-selector";
 import { getCurrentMedic, getCurrentPatient } from "@/src/lib/api/resources";
 import { listPrescriptionRequests } from "@/src/lib/api/prescription-requests";
-import { getMedic, getPatient } from "@/src/lib/api/prescriptions";
+import { fetchManyByHref, getMedic, getPatient } from "@/src/lib/api/prescriptions";
 import type { Medic } from "@/src/types/medic";
 import type { Patient } from "@/src/types/patient";
 import type { RequestPrescription } from "@/src/types/request-prescription";
@@ -67,12 +67,12 @@ export function PrescriptionRequestsPage() {
           status: viewMode === "PENDING" ? "PENDING" : "COMPLETED",
         });
 
-        const patientIds = Array.from(new Set(result.items.map((item) => item.patientId).filter(Boolean))) as string[];
-        const medicIds = Array.from(new Set(result.items.map((item) => item.medicId).filter(Boolean))) as string[];
+        const patientHrefs = result.items.map((item) => item.links.patient).filter((href) => href != null);
+        const medicHrefs = result.items.map((item) => item.links.medic).filter((href) => href != null);
 
         const [patients, medics] = await Promise.all([
-          Promise.all(patientIds.map(async (id) => [id, await getPatient(id)] as const)),
-          Promise.all(medicIds.map(async (id) => [id, await getMedic(id)] as const)),
+          fetchManyByHref(patientHrefs, getPatient),
+          fetchManyByHref(medicHrefs, getMedic),
         ]);
 
         if (cancelled) {
@@ -80,8 +80,8 @@ export function PrescriptionRequestsPage() {
         }
 
         setRequests(result);
-        setRelatedPatients(new Map(patients));
-        setRelatedMedics(new Map(medics));
+        setRelatedPatients(patients);
+        setRelatedMedics(medics);
         setErrorMessage(null);
       } catch {
         if (!cancelled) {
@@ -148,23 +148,27 @@ export function PrescriptionRequestsPage() {
     <div className="grid gap-6">
       <ViewModeSelector currentMode={viewMode} onChange={changeViewMode} t={t} />
 
-      <p className="text-sm text-slate-500">{t("prescriptionRequestsPage.results", { count: requests.totalCount })}</p>
+      <p className="text-sm text-slate-500">{(requests.totalCount === 1
+          ? t("prescriptionRequestsPage.resultSingular")
+          : t("prescriptionRequestsPage.results", { count: requests.totalCount }))}</p>
 
       <div className="grid gap-4">
-        {requests.items.map((request) => (
-          <RequestCard
-            key={request.id}
-            locale={locale}
-            otherPartyName={
-              isPatient
-                ? relatedMedics.get(request.medicId ?? "") ? `${relatedMedics.get(request.medicId ?? "")?.firstName} ${relatedMedics.get(request.medicId ?? "")?.lastName}` : "-"
-                : relatedPatients.get(request.patientId ?? "") ? `${relatedPatients.get(request.patientId ?? "")?.firstName} ${relatedPatients.get(request.patientId ?? "")?.lastName}` : "-"
-            }
-            request={request}
-            t={t}
-            titleLabel={isPatient ? t("prescriptionRequestsPage.medicLabel") : t("prescriptionRequestsPage.patientLabel")}
-          />
-        ))}
+        {requests.items.map((request) => {
+          const otherParty = isPatient
+            ? relatedMedics.get(request.links.medic ?? "")
+            : relatedPatients.get(request.links.patient ?? "");
+
+          return (
+            <RequestCard
+              key={request.id}
+              locale={locale}
+              otherPartyName={otherParty ? `${otherParty.firstName} ${otherParty.lastName}` : null}
+              request={request}
+              t={t}
+              titleLabel={isPatient ? t("prescriptionRequestsPage.medicLabel") : t("prescriptionRequestsPage.patientLabel")}
+            />
+          );
+        })}
       </div>
 
       <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
@@ -236,18 +240,20 @@ function RequestCard({
   titleLabel,
 }: {
   locale: string;
-  otherPartyName: string;
+  otherPartyName: string | null;
   request: RequestPrescription;
   t: (key: string, values?: Record<string, string | number>) => string;
   titleLabel: string;
 }) {
   return (
-    <SectionCard title={formatDateTime(request.createdAt, locale)}>
+    <SectionCard title={otherPartyName ? `${titleLabel}: ${otherPartyName}` : t("prescriptionRequestDetail.requestTitle")}>
       <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-        <div className="grid gap-3 text-sm text-slate-600 md:grid-cols-2">
-          <p>{t("prescriptionRequestsPage.statusLabel", { status: request.status })}</p>
-          <p>{titleLabel}: {otherPartyName}</p>
-          <p className="md:col-span-2">{request.patientReason}</p>
+        <div className="grid gap-3 text-sm text-slate-600">
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            {request.createdAt && <time dateTime={request.createdAt}>{formatDateTime(request.createdAt, locale)}</time>}
+            <p>{t("prescriptionRequestsPage.statusLabel", { status: request.status })}</p>
+          </div>
+          <p className="break-words">{request.patientReason}</p>
         </div>
         <Link
           className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"

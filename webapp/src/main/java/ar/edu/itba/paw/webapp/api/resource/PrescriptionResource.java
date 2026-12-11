@@ -83,13 +83,14 @@ public class PrescriptionResource {
         if (!prescriptionOpt.isPresent()) {
             return ApiProblemResponses.response(404, "Prescription not found.", uriInfo);
         }
-        final EntityTag eTag = ApiCacheSupport.eTagOf(prescriptionOpt.get().getId(), prescriptionOpt.get().getUpdatedAt());
+        final PrescriptionDto detail = PrescriptionDto.fromPrescription(prescriptionOpt.get(), uriInfo);
+        final EntityTag eTag = detail.entityTag();
         final Response.ResponseBuilder notModified = ApiCacheSupport.preconditions(request, eTag);
         if (notModified != null) {
             return notModified.build();
         }
 
-        return Response.ok(PrescriptionDto.fromPrescription(prescriptionOpt.get(), uriInfo))
+        return Response.ok(detail)
                 .tag(eTag)
                 .cacheControl(ApiCacheSupport.revalidate())
                 .build();

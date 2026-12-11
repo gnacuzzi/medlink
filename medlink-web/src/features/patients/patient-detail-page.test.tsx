@@ -82,6 +82,12 @@ beforeEach(() => {
   }]));
 });
 
+it("localizes the status of a patient's appointment", async () => {
+  render(<PatientDetailPage patientId="patient-id" />);
+
+  expect(await screen.findByText("appointmentStatus.scheduled")).toBeInTheDocument();
+});
+
 describe("PatientDetailPage stored XSS protection", () => {
   it("renders user-controlled fields as inert text instead of HTML elements", async () => {
     const { container } = render(<PatientDetailPage patientId="patient-id" />);

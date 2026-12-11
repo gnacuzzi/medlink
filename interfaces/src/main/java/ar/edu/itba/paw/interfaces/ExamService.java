@@ -1,5 +1,7 @@
 package ar.edu.itba.paw.interfaces;
 
+import java.util.function.Predicate;
+
 import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.ExamFilter;
 import ar.edu.itba.paw.model.ExamStatus;
@@ -46,7 +48,7 @@ public interface ExamService {
 
         Exam create(CreateExamCommand command, AuthenticatedActor actor);
 
-        Exam update(UpdateExamCommand command, AuthenticatedActor actor);
+        Exam update(UpdateExamCommand command, AuthenticatedActor actor, Predicate<Exam> versionMatches);
 
         Exam create(UUID patientId, UUID medicId, String description, String type, List<File> orderFiles,
                         UUID appointmentId);

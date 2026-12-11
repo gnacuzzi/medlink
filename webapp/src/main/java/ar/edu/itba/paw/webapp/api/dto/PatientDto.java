@@ -1,13 +1,16 @@
 package ar.edu.itba.paw.webapp.api.dto;
 
 import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
 
+import javax.ws.rs.core.EntityTag;
 import javax.ws.rs.core.UriInfo;
 import javax.xml.bind.annotation.XmlAccessType;
 import javax.xml.bind.annotation.XmlAccessorType;
 import javax.xml.bind.annotation.XmlRootElement;
 import java.net.URI;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @XmlRootElement
 @XmlAccessorType(XmlAccessType.FIELD)
@@ -58,6 +61,12 @@ public class PatientDto {
         dto.links = links;
 
         return dto;
+    }
+
+    public EntityTag entityTag(final LocalDateTime updatedAt) {
+        return ApiCacheSupport.eTagOfRepresentation("patient-detail-v1", id, updatedAt, firstName, lastName, email,
+                mobile, idNumber, dateOfBirth, age, coverageName, coveragePlan, affiliateNumber, links.self,
+                links.appointments, links.exams, links.prescriptions);
     }
 
     @XmlAccessorType(XmlAccessType.FIELD)

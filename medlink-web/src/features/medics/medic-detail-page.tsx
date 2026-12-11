@@ -5,6 +5,8 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
+import { getAppointmentStatusLabel } from "@/src/features/appointments/ui";
+import { formatConsultationPrice } from "@/src/lib/consultation-details";
 import { listAppointments } from "@/src/lib/api/appointments";
 import { listExams } from "@/src/lib/api/exams";
 import { ApiError } from "@/src/lib/api/http";
@@ -79,9 +81,9 @@ export function MedicDetailPage({ medicId }: { medicId: string }) {
 
         const appointmentStatus = showPastAppointments ? "COMPLETED" : "SCHEDULED";
         const [examsResult, prescriptionsResult, appointmentsResult] = await Promise.allSettled([
-          listExams({ medicId, patientId, page: 1, pageSize: 5 }),
-          listPrescriptions({ medicId, patientId, page: 1, pageSize: 5 }),
-          listAppointments({ medicId, patientId, status: appointmentStatus, page: 1, pageSize: 5 }),
+          listExams({ medicId, patientId, page: 1, pageSize: 5 }, nextMedic.links.exams),
+          listPrescriptions({ medicId, patientId, page: 1, pageSize: 5 }, nextMedic.links.prescriptions),
+          listAppointments({ medicId, patientId, status: appointmentStatus, page: 1, pageSize: 5 }, nextMedic.links.appointments),
         ]);
 
         if (cancelled) {
@@ -127,6 +129,10 @@ export function MedicDetailPage({ medicId }: { medicId: string }) {
     );
   }
 
+  const officeName = medic.name?.trim();
+  // The registration API defaults the office name to the doctor's first name.
+  const showOfficeName = officeName && officeName !== medic.firstName.trim();
+
   return (
     <div className="grid gap-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -154,11 +160,13 @@ export function MedicDetailPage({ medicId }: { medicId: string }) {
 
       <SectionCard title={t("medicDetail.officeTitle")}>
         <div className="grid gap-4 md:grid-cols-2">
-          <InfoBlock label={t("medicDetail.officeName")} value={medic.name || "-"} />
+          {showOfficeName ? <InfoBlock label={t("medicDetail.officeName")} value={officeName} /> : null}
           <InfoBlock label={t("medicDetail.address")} value={medic.address || "-"} />
           <InfoBlock label={t("medicDetail.city")} value={medic.city || "-"} />
           <InfoBlock label={t("medicDetail.postalCode")} value={medic.postalCode || "-"} />
           <InfoBlock label={t("medicDetail.country")} value={medic.country || "-"} />
+          <InfoBlock label={t("consultation.price")} value={formatConsultationPrice(medic.appointmentPrice, locale) ?? t("consultation.priceMissing")} />
+          <InfoBlock label={t("consultation.coverages")} value={medic.acceptedCoverageNames?.join(", ") || t("consultation.coveragesMissing")} />
           <InfoBlock
             label={t("medicDetail.appointmentDuration")}
             value={
@@ -174,7 +182,9 @@ export function MedicDetailPage({ medicId }: { medicId: string }) {
         {relatedErrors.exams ? (
           <RelatedError>{t("medicDetail.examsUnavailable")}</RelatedError>
         ) : exams.length === 0 ? (
-          <EmptyText>{t("medicDetail.emptyExams")}</EmptyText>
+          <EmptyText>
+            {t(currentUser?.role === "PATIENT" ? "medicDetail.emptyExamsForPatient" : "medicDetail.emptyExams")}
+          </EmptyText>
         ) : (
           <div className="grid gap-3">
             {exams.map((exam) => (
@@ -250,7 +260,7 @@ export function MedicDetailPage({ medicId }: { medicId: string }) {
               <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4" key={appointment.id}>
                 <p className="text-sm font-semibold text-slate-900">{formatDateTime(appointment.appointmentAt, locale)}</p>
                 <p className="mt-1 text-sm text-slate-600">{appointment.reason}</p>
-                <p className="mt-2 text-xs text-slate-500">{appointment.status ?? "-"}</p>
+                <p className="mt-2 text-xs text-slate-500">{getAppointmentStatusLabel(appointment.status, t)}</p>
               </div>
             ))}
           </div>

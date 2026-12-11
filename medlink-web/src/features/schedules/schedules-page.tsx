@@ -7,6 +7,7 @@ import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { getCurrentMedic } from "@/src/lib/api/resources";
 import { createSchedules, deleteSchedule, deleteScheduleSlot, listSchedules } from "@/src/lib/api/schedules";
 import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
+import { useSubmission } from "@/src/lib/hooks/use-submission";
 import type { Medic } from "@/src/types/medic";
 import type { Schedule } from "@/src/types/schedule";
 
@@ -39,6 +40,9 @@ const WEEKDAYS = [
   "SUNDAY",
 ] as const;
 
+const MINUTE_OPTIONS = Array.from({ length: 60 }, (_, minute) => String(minute).padStart(2, "0"));
+const HOUR_OPTIONS = MINUTE_OPTIONS.slice(0, 24);
+
 export function SchedulesPage() {
   const currentUser = useCurrentUser();
   const { locale, t } = useI18n();
@@ -53,7 +57,8 @@ export function SchedulesPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isSubmitting, startSubmission, finishSubmission } = useSubmission();
+  const { startSubmission: startDeletion, finishSubmission: finishDeletion } = useSubmission();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [intervalRemoval, setIntervalRemoval] = useState<IntervalRemovalState | null>(null);
   const [intervalErrors, setIntervalErrors] = useState<Record<string, string>>({});
@@ -73,7 +78,7 @@ export function SchedulesPage() {
 
       try {
         const currentMedic = await getCurrentMedic(resourceHref);
-        const currentSchedules = await listSchedules(currentMedic.id);
+        const currentSchedules = await listSchedules(currentMedic.id, currentMedic.links.schedules);
 
         if (cancelled) {
           return;
@@ -137,8 +142,8 @@ export function SchedulesPage() {
     });
   }
 
-  async function refreshSchedules(currentMedicId: string) {
-    const currentSchedules = await listSchedules(currentMedicId);
+  async function refreshSchedules(currentMedic: Medic) {
+    const currentSchedules = await listSchedules(currentMedic.id, currentMedic.links.schedules);
     setSchedules(currentSchedules);
   }
 
@@ -174,7 +179,7 @@ export function SchedulesPage() {
       return;
     }
 
-    setIsSubmitting(true);
+    if (!startSubmission()) return;
     const selectedWeekdays = [...form.weekdays].sort((left, right) => weekdayOrder(left) - weekdayOrder(right));
 
     try {
@@ -184,7 +189,7 @@ export function SchedulesPage() {
         startTime: form.startTime,
         endTime: form.endTime,
       });
-      await refreshSchedules(medic.id);
+      await refreshSchedules(medic);
       setForm((current) => ({
         ...current,
         startTime: "",
@@ -210,26 +215,27 @@ export function SchedulesPage() {
         setErrorMessage(getApiFormMessage(error, t, "schedulesPage.saveError"));
       }
     } finally {
-      setIsSubmitting(false);
+      finishSubmission();
     }
   }
 
-  async function handleDelete(scheduleId: string) {
-    if (!medic) {
+  async function handleDelete(schedule: Schedule) {
+    if (!medic || !startDeletion()) {
       return;
     }
 
-    setDeletingId(scheduleId);
+    setDeletingId(schedule.id);
     setErrorMessage(null);
     setSuccessMessage(null);
 
     try {
-      await deleteSchedule(scheduleId);
-      await refreshSchedules(medic.id);
+      await deleteSchedule(schedule.id, schedule.links.self);
+      await refreshSchedules(medic);
       setSuccessMessage(t("schedulesPage.deleteSuccess"));
     } catch (error) {
       setErrorMessage(getApiFormMessage(error, t, "schedulesPage.deleteError"));
     } finally {
+      finishDeletion();
       setDeletingId(null);
     }
   }
@@ -253,16 +259,18 @@ export function SchedulesPage() {
       return;
     }
 
+    if (!startDeletion()) return;
     setDeletingId(schedule.id);
     setIntervalErrors({});
     try {
-      await deleteScheduleSlot(schedule.id, slotStartTime);
-      await refreshSchedules(medic.id);
+      await deleteScheduleSlot(schedule.id, slotStartTime, schedule.links.self);
+      await refreshSchedules(medic);
       setIntervalRemoval(null);
       setSuccessMessage(t("schedulesPage.intervalDeleteSuccess"));
     } catch (error) {
       setIntervalErrors({ form: getApiFormMessage(error, t, "schedulesPage.intervalDeleteError") });
     } finally {
+      finishDeletion();
       setDeletingId(null);
     }
   }
@@ -320,20 +328,22 @@ export function SchedulesPage() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <InputField
+            <TimeField
               error={fieldErrors.startTime}
               label={t("schedulesPage.startTime")}
+              hourLabel={t("schedulesPage.hour")}
+              minuteLabel={t("schedulesPage.minutes")}
               name="startTime"
               onChange={(value) => setField("startTime", value)}
-              type="time"
               value={form.startTime}
             />
-            <InputField
+            <TimeField
               error={fieldErrors.endTime}
               label={t("schedulesPage.endTime")}
+              hourLabel={t("schedulesPage.hour")}
+              minuteLabel={t("schedulesPage.minutes")}
               name="endTime"
               onChange={(value) => setField("endTime", value)}
-              type="time"
               value={form.endTime}
             />
           </div>
@@ -364,7 +374,7 @@ export function SchedulesPage() {
           <p className="text-sm text-slate-500">{t("schedulesPage.emptyDescription")}</p>
         ) : (
           <WeeklyScheduleCalendar
-            deletingId={deletingId}
+            isDeleting={deletingId !== null}
             durationMinutes={medic.appointmentDurationMinutes ?? 30}
             locale={locale}
             onSlotClick={(slot) => openIntervalRemoval(slot.schedule, slot.startTime)}
@@ -397,7 +407,8 @@ export function SchedulesPage() {
                   </div>
                   <ScheduleActions
                     deleting={deletingId === schedule.id}
-                    onDelete={() => handleDelete(schedule.id)}
+                    disabled={deletingId !== null}
+                    onDelete={() => handleDelete(schedule)}
                     onPartialDelete={() => openIntervalRemoval(schedule)}
                     t={t}
                   />
@@ -453,7 +464,7 @@ export function SchedulesPage() {
               </button>
               <button
                 className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-                disabled={!intervalRemoval.slotStartTime || deletingId === intervalRemoval.schedule.id}
+                disabled={!intervalRemoval.slotStartTime || deletingId !== null}
                 type="submit"
               >
                 {deletingId === intervalRemoval.schedule.id
@@ -469,14 +480,14 @@ export function SchedulesPage() {
 }
 
 function WeeklyScheduleCalendar({
-  deletingId,
+  isDeleting,
   durationMinutes,
   locale,
   onSlotClick,
   schedules,
   t,
 }: {
-  deletingId: string | null;
+  isDeleting: boolean;
   durationMinutes: number;
   locale: string;
   onSlotClick: (slot: ScheduleSlot) => void;
@@ -537,7 +548,7 @@ function WeeklyScheduleCalendar({
                           interval: formatTimeRange(slot.startTime, slot.endTime, locale),
                         })}
                         className="flex min-h-12 w-full items-center justify-center rounded-xl border border-[#0d47a1]/25 bg-[#0d47a1]/10 px-2 py-2 text-center text-xs font-semibold text-[#0d47a1] transition hover:border-[#0d47a1]/50 hover:bg-[#0d47a1]/20 focus:outline-none focus:ring-2 focus:ring-[#0d47a1]/30 disabled:cursor-not-allowed disabled:opacity-50"
-                        disabled={deletingId === slot.schedule.id}
+                        disabled={isDeleting}
                         onClick={() => onSlotClick(slot)}
                         type="button"
                       >
@@ -562,11 +573,13 @@ function WeeklyScheduleCalendar({
 
 function ScheduleActions({
   deleting,
+  disabled,
   onDelete,
   onPartialDelete,
   t,
 }: {
   deleting: boolean;
+  disabled: boolean;
   onDelete: () => void;
   onPartialDelete: () => void;
   t: (key: string, values?: Record<string, string | number>) => string;
@@ -575,7 +588,7 @@ function ScheduleActions({
     <div className="flex flex-wrap justify-end gap-2">
       <button
         className="inline-flex items-center justify-center rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm font-medium text-amber-800 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
-        disabled={deleting}
+        disabled={disabled}
         onClick={onPartialDelete}
         type="button"
       >
@@ -583,7 +596,7 @@ function ScheduleActions({
       </button>
       <button
         className="inline-flex items-center justify-center rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
-        disabled={deleting}
+        disabled={disabled}
         onClick={onDelete}
         type="button"
       >
@@ -593,35 +606,61 @@ function ScheduleActions({
   );
 }
 
-function InputField({
+function TimeField({
   error,
   label,
+  hourLabel,
+  minuteLabel,
   name,
   onChange,
-  type = "text",
   value,
 }: {
   error?: string;
   label: string;
+  hourLabel: string;
+  minuteLabel: string;
   name: string;
   onChange: (value: string) => void;
-  type?: string;
   value: string;
 }) {
+  const [hour, minute = "00"] = value.split(":");
+  const errorId = error ? `${name}-error` : undefined;
+  const selectClassName = `w-full rounded-xl border bg-white px-3 py-2.5 text-sm tabular-nums text-slate-950 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0d47a1] disabled:bg-transparent disabled:text-slate-500 ${
+    error ? "border-red-300" : "border-slate-200 hover:border-slate-400"
+  }`;
+
   return (
-    <label className="flex flex-col gap-2">
-      <span className="text-sm font-medium text-slate-900">{label}</span>
-      <input
-        className={`w-full rounded-2xl border bg-white px-3 py-2.5 text-sm text-slate-950 outline-none transition ${
-          error ? "border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/15" : "border-slate-200 focus:border-[#0d47a1] focus:ring-2 focus:ring-[#0d47a1]/15"
-        }`}
-        name={name}
-        onChange={(event) => onChange(event.target.value)}
-        type={type}
-        value={value}
-      />
-      {error ? <span className="text-xs text-red-600">{error}</span> : null}
-    </label>
+    <fieldset className="min-w-0">
+      <legend className="mb-2 text-sm font-medium text-slate-900">{label}</legend>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-2">
+        <select
+          aria-label={`${label} · ${hourLabel}`}
+          aria-describedby={errorId}
+          aria-invalid={Boolean(error)}
+          className={selectClassName}
+          name={name}
+          onChange={(event) => onChange(event.target.value ? `${event.target.value}:${minute}` : "")}
+          value={hour}
+        >
+          <option value="">{hourLabel}</option>
+          {HOUR_OPTIONS.map((option) => <option key={option}>{option}</option>)}
+        </select>
+        <span aria-hidden="true" className="font-semibold text-slate-500">:</span>
+        <select
+          aria-label={`${label} · ${minuteLabel}`}
+          aria-describedby={errorId}
+          aria-invalid={Boolean(error)}
+          className={selectClassName}
+          disabled={!hour}
+          onChange={(event) => onChange(`${hour}:${event.target.value}`)}
+          value={hour ? minute : ""}
+        >
+          {!hour && <option value="">{minuteLabel}</option>}
+          {MINUTE_OPTIONS.map((option) => <option key={option}>{option}</option>)}
+        </select>
+      </div>
+      {error && <p className="mt-2 text-xs text-red-600" id={errorId}>{error}</p>}
+    </fieldset>
   );
 }
 

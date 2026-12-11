@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import logo from "@/public/logo.png";
 
 import { PasswordResetRequestForm } from "@/src/components/auth/password-reset-forms";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
@@ -12,7 +13,7 @@ export default function ForgotPasswordPage() {
       <div className="mx-auto flex min-h-[calc(100vh-6rem)] max-w-md items-center">
         <div className="w-full space-y-6">
           <header className="text-center">
-            <Image alt="" className="mx-auto h-20 w-auto" height={80} priority src="/logo.png" width={87} />
+            <Image alt="" className="mx-auto h-20 w-auto" height={80} priority src={logo} width={87} />
             <h1 className="mt-4 text-3xl font-bold">{t("passwordReset.requestTitle")}</h1>
             <p className="mt-2 text-sm text-slate-500">{t("passwordReset.requestDescription")}</p>
           </header>

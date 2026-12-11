@@ -24,6 +24,8 @@
       <org.hsqldb.version>2.5.1</org.hsqldb.version>
       <junit.version>4.13.2</junit.version>
       <jacoco.version>0.8.13</jacoco.version>
+      <!-- Context path del WAR de despliegue (paw2025b-09.war). -->
+      <medlink.spa.basePath>/paw-2025b-09</medlink.spa.basePath>
       <org.slf4j.version>1.7.5</org.slf4j.version>
       <logback.version>1.1.2</logback.version>
       <logback-ext-spring.version>0.1.1</logback-ext-spring.version>
@@ -256,7 +258,8 @@
     <module>model</module>
     <module>interfaces</module>
     <module>persistence</module>
-      <module>webapp</module>
+    <module>medlink-web</module>
+    <module>webapp</module>
   </modules>
 
     <build>
@@ -277,6 +280,59 @@
                         <goals>
                             <goal>report</goal>
                         </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-checkstyle-plugin</artifactId>
+                <version>3.6.0</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>com.puppycrawl.tools</groupId>
+                        <artifactId>checkstyle</artifactId>
+                        <version>10.21.4</version>
+                    </dependency>
+                </dependencies>
+                <executions>
+                    <execution>
+                        <id>forbid-mockito-interaction-checks</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                        <configuration>
+                            <sourceDirectories>
+                                <sourceDirectory>${project.build.testSourceDirectory}</sourceDirectory>
+                            </sourceDirectories>
+                            <includeTestSourceDirectory>false</includeTestSourceDirectory>
+                            <includeResources>false</includeResources>
+                            <includeTestResources>false</includeTestResources>
+                            <consoleOutput>true</consoleOutput>
+                            <failOnViolation>true</failOnViolation>
+                            <violationSeverity>error</violationSeverity>
+                            <checkstyleRules>
+                                <module name="Checker">
+                                    <property name="severity" value="error"/>
+                                    <module name="TreeWalker">
+                                        <module name="IllegalImport">
+                                            <property name="illegalPkgs" value="org.mockito.verification"/>
+                                            <property name="illegalClasses" value="org.mockito.ArgumentCaptor, org.mockito.Captor, org.mockito.InOrder"/>
+                                        </module>
+                                        <module name="RegexpSinglelineJava">
+                                            <property name="format" value="(^|[^\w.])(Mockito\.|BDDMockito\.)?(verify|verifyNoInteractions|verifyNoMoreInteractions|verifyZeroInteractions|inOrder|never|times|atLeast|atLeastOnce|atMost|mockingDetails)\s*\("/>
+                                            <property name="ignoreComments" value="true"/>
+                                            <property name="message" value="Assert observable outcomes instead of Mockito interactions (verify, never, times, inOrder, mockingDetails)."/>
+                                        </module>
+                                        <module name="RegexpSinglelineJava">
+                                            <property name="format" value="\b(ArgumentCaptor|InOrder)\b|@Captor\b|\.should\s*\("/>
+                                            <property name="ignoreComments" value="true"/>
+                                            <property name="message" value="Assert observable outcomes instead of capturing or ordering Mockito interactions."/>
+                                        </module>
+                                    </module>
+                                </module>
+                            </checkstyleRules>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>

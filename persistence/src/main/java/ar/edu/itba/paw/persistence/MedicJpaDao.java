@@ -3,17 +3,20 @@ package ar.edu.itba.paw.persistence;
 import ar.edu.itba.paw.interfaces.MedicDao;
 import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.model.Medic;
+import ar.edu.itba.paw.model.ResourceRevision;
 import ar.edu.itba.paw.model.MedicStats;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Schedule;
 import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.persistence.utils.SqlLikeUtils;
+import ar.edu.itba.paw.persistence.utils.RowLocks;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.persistence.Query;
 import javax.persistence.TypedQuery;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.*;
@@ -34,8 +37,32 @@ public class MedicJpaDao implements MedicDao {
     }
 
     @Override
+    public Optional<Medic> findByIdForUpdate(final UUID id) {
+        return RowLocks.findByIdForUpdate(em, Medic.class, id);
+    }
+
+    @Override
+    public void refreshAfterUpdate(final Medic medic) {
+        // Use the revision assigned by the database trigger.
+        em.flush();
+        em.refresh(medic);
+    }
+
+    @Override
     public Optional<Medic> findById(UUID id) {
         return Optional.ofNullable(em.find(Medic.class, id));
+    }
+
+    @Override
+    public Optional<Medic> findDetailById(final UUID id) {
+        return em.createQuery("""
+                SELECT DISTINCT m FROM Medic m
+                JOIN FETCH m.user
+                LEFT JOIN FETCH m.acceptedCoverageNames
+                WHERE m.id = :id
+                """, Medic.class)
+                .setParameter("id", id)
+                .getResultList().stream().findFirst();
     }
 
     @Override
@@ -187,7 +214,7 @@ public class MedicJpaDao implements MedicDao {
     public Medic updateOfficeData(UUID medicId, String name, String address, String city, String postalCode, String country, LocalTime appointmentDuration) {
         final Medic medic = em.find(Medic.class, medicId);
         if (medic != null) {
-            medic.setUpdatedAt(LocalDateTime.now());
+            medic.setUpdatedAt(ResourceRevision.next(medic.getUpdatedAt()));
             medic.setName(name);
             medic.setAddress(address);
             medic.setCity(city);
@@ -197,6 +224,22 @@ public class MedicJpaDao implements MedicDao {
             return em.merge(medic);
         }
         return null;
+    }
+
+    @Override
+    public Medic updateConsultationDetails(UUID medicId, BigDecimal appointmentPrice, Set<String> acceptedCoverageNames) {
+        final Medic medic = em.find(Medic.class, medicId);
+        if (medic == null) {
+            return null;
+        }
+        if (appointmentPrice != null) {
+            medic.setAppointmentPrice(appointmentPrice);
+        }
+        if (acceptedCoverageNames != null) {
+            medic.replaceAcceptedCoverageNames(acceptedCoverageNames);
+        }
+        medic.setUpdatedAt(ResourceRevision.next(medic.getUpdatedAt()));
+        return medic;
     }
 
     @Override

@@ -12,7 +12,6 @@ import ar.edu.itba.paw.interfaces.ScheduleService;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -22,12 +21,11 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import java.util.List;
 import java.util.UUID;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @RunWith(MockitoJUnitRunner.class)
@@ -55,12 +53,25 @@ public class AccessChecksSecurityTest {
     }
 
     @Test
+    public void patientStatsUseTheSensitiveDataPolicy() {
+        final String path = "/api/patients/" + PATIENT_ID + "/stats";
+        final Authentication related = authentication(MEDIC_ID, "related@example.com", "ROLE_MEDIC");
+        final Authentication unrelated = authentication(MEDIC_ID, "unrelated@example.com", "ROLE_MEDIC");
+        when(patientService.canViewSensitiveData(PATIENT_ID, AuthenticatedActor.Role.MEDIC, null, related.getName()))
+                .thenReturn(true);
+
+        assertTrue(checks.canAccessApiPatientStatsByPath(related, path));
+        assertFalse(checks.canAccessApiPatientStatsByPath(unrelated, path));
+    }
+
+    @Test
     public void medicCannotReadAnotherMedicsExam() {
         final Authentication medic = authentication(MEDIC_ID, "medic-a@example.com", "ROLE_MEDIC");
-        when(examService.isOwnedByMedicUsername(RESOURCE_ID, medic.getName())).thenReturn(false);
+        final Authentication owner = authentication(MEDIC_ID, "medic-b@example.com", "ROLE_MEDIC");
+        when(examService.isOwnedByMedicUsername(RESOURCE_ID, owner.getName())).thenReturn(true);
 
         assertFalse(checks.canSeeExam(medic, RESOURCE_ID));
-        verify(examService).isOwnedByMedicUsername(RESOURCE_ID, "medic-a@example.com");
+        assertTrue(checks.canSeeExam(owner, RESOURCE_ID));
     }
 
     @Test
@@ -74,36 +85,40 @@ public class AccessChecksSecurityTest {
     @Test
     public void medicCannotReadAnotherMedicsPrescription() {
         final Authentication medic = authentication(MEDIC_ID, "medic-a@example.com", "ROLE_MEDIC");
-        when(prescriptionService.isOwnedByMedicUsername(RESOURCE_ID, medic.getName())).thenReturn(false);
+        final Authentication owner = authentication(MEDIC_ID, "medic-b@example.com", "ROLE_MEDIC");
+        when(prescriptionService.isOwnedByMedicUsername(RESOURCE_ID, owner.getName())).thenReturn(true);
 
         assertFalse(checks.canAccessPrescription(medic, RESOURCE_ID));
-        verify(prescriptionService).isOwnedByMedicUsername(RESOURCE_ID, "medic-a@example.com");
+        assertTrue(checks.canAccessPrescription(owner, RESOURCE_ID));
     }
 
     @Test
     public void patientCannotReadAnotherPatientsExam() {
         final Authentication patient = authentication(PATIENT_ID, "patient-a@example.com", "ROLE_PATIENT");
-        when(examService.isOwnedByPatientUsername(RESOURCE_ID, patient.getName())).thenReturn(false);
+        final Authentication owner = authentication(PATIENT_ID, "patient-b@example.com", "ROLE_PATIENT");
+        when(examService.isOwnedByPatientUsername(RESOURCE_ID, owner.getName())).thenReturn(true);
 
         assertFalse(checks.canSeeExam(patient, RESOURCE_ID));
-        verify(examService).isOwnedByPatientUsername(RESOURCE_ID, "patient-a@example.com");
+        assertTrue(checks.canSeeExam(owner, RESOURCE_ID));
     }
 
     @Test
     public void fileAccessUsesTheAuthenticatedPatientIdentity() {
         final Authentication patient = authentication(PATIENT_ID, "patient-a@example.com", "ROLE_PATIENT");
-        final ArgumentCaptor<AuthenticatedActor> actor = ArgumentCaptor.forClass(AuthenticatedActor.class);
-        when(fileService.canAccess(eq(RESOURCE_ID), actor.capture())).thenReturn(true);
+        when(fileService.canAccess(eq(RESOURCE_ID), argThat(actor -> actor != null
+                && PATIENT_ID.equals(actor.getRoleId()) && actor.getRole() == AuthenticatedActor.Role.PATIENT)))
+                .thenReturn(true);
 
         assertTrue(checks.canAccessFile(patient, RESOURCE_ID));
-        assertEquals(PATIENT_ID, actor.getValue().getRoleId());
-        assertEquals(AuthenticatedActor.Role.PATIENT, actor.getValue().getRole());
+        assertFalse(checks.canAccessFile(authentication(UUID.randomUUID(), "other@example.com", "ROLE_PATIENT"),
+                RESOURCE_ID));
     }
 
     @Test
-    public void unauthenticatedCallerCannotReachFileAuthorizationService() {
+    public void unauthenticatedCallerCannotAccessFile() {
+        lenient().when(fileService.canAccess(eq(RESOURCE_ID), org.mockito.ArgumentMatchers.nullable(AuthenticatedActor.class)))
+                .thenReturn(true);
         assertFalse(checks.canAccessFile(null, RESOURCE_ID));
-        verify(fileService, never()).canAccess(eq(RESOURCE_ID), org.mockito.ArgumentMatchers.any());
     }
 
     private Authentication authentication(final UUID roleId, final String email, final String role) {

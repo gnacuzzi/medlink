@@ -8,6 +8,7 @@ export interface MedicLinks {
 
 export interface Medic {
   id: string;
+  etag?: string | null;
   firstName: string;
   lastName: string;
   email: string;
@@ -20,7 +21,8 @@ export interface Medic {
   postalCode: string;
   country: string;
   appointmentDurationMinutes: number | null;
-  appointmentPrice: string | null;
+  appointmentPrice: string | number | null;
+  acceptedCoverageNames?: string[];
   links: MedicLinks;
 }
 
@@ -34,6 +36,6 @@ export interface MedicSummary {
   city: string;
   country: string;
   appointmentDurationMinutes: number | null;
-  appointmentPrice: string | null;
+  appointmentPrice: string | number | null;
   links: Pick<MedicLinks, "self" | "schedules">;
 }

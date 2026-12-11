@@ -78,7 +78,7 @@ export function ExamsPage() {
           pageSize,
           patientId: context.patient?.id,
           medicId: context.medic?.id,
-        });
+        }, context.patient?.links.exams ?? context.medic?.links.exams);
 
         const hrefs =
           role === "PATIENT"
@@ -164,7 +164,9 @@ export function ExamsPage() {
   return (
     <div className="grid gap-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-slate-500">{t("examsPage.results", { count: exams.totalCount })}</p>
+        <p className="text-sm text-slate-500">{(exams.totalCount === 1
+          ? t("examsPage.resultSingular")
+          : t("examsPage.results", { count: exams.totalCount }))}</p>
         <div className="flex flex-wrap items-center gap-3">
           {currentUser?.role === "MEDIC" ? (
             <PrimaryLink href="/exams/new">{t("examsPage.new")}</PrimaryLink>

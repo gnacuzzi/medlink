@@ -1,5 +1,6 @@
-import { ApiError, apiFetch } from "@/src/lib/api/http";
-import { getAccessToken } from "@/src/lib/auth/access-token";
+import { ACCESS_TOKEN_HEADER, ApiError, apiFetch, apiFetchResponse, REFRESH_TOKEN_HEADER, TOKEN_COLLECTION_PATH } from "@/src/lib/api/http";
+import { getAccessToken, saveSessionTokens } from "@/src/lib/auth/access-token";
+import { logout } from "@/src/lib/auth/logout";
 import { decodeTokenClaims, roleFromClaims } from "@/src/lib/auth/token-claims";
 import type { CurrentUser, TokenResponse } from "@/src/types/auth";
 
@@ -8,12 +9,37 @@ export interface LoginPayload {
   password: string;
 }
 
-export function login(payload: LoginPayload): Promise<TokenResponse> {
-  return apiFetch<TokenResponse>("/token", {
+type TokenMetadata = Pick<TokenResponse, "tokenType" | "expiresIn">;
+
+function sessionFromHeaders(headers: Headers, metadata: TokenMetadata): TokenResponse {
+  const accessToken = headers.get(ACCESS_TOKEN_HEADER);
+  if (!accessToken) {
+    throw new ApiError("The token response is missing the access token", 502, null);
+  }
+  return { ...metadata, accessToken, refreshToken: headers.get(REFRESH_TOKEN_HEADER) ?? undefined };
+}
+
+export async function login(payload: LoginPayload): Promise<TokenResponse> {
+  const credentials = new TextEncoder().encode(`${payload.email}:${payload.password}`);
+  const basic = btoa(Array.from(credentials, (byte) => String.fromCharCode(byte)).join(""));
+  const response = await apiFetchResponse<TokenMetadata>(TOKEN_COLLECTION_PATH, {
     method: "POST",
     auth: false,
-    bodyJson: payload,
+    // Keep the 401 in the form instead of prompting for browser-managed HTTP authentication.
+    credentials: "omit",
+    headers: { Authorization: `Basic ${basic}`, "Content-Type": "application/json" },
   });
+  return sessionFromHeaders(response.headers, response.data);
+}
+
+export async function loginAfterRegistration(credentials: LoginPayload): Promise<boolean> {
+  try {
+    const session = await login(credentials);
+    saveSessionTokens(session.accessToken, session.refreshToken);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function requestPasswordReset(email: string): Promise<null> {
@@ -27,12 +53,12 @@ export function requestPasswordReset(email: string): Promise<null> {
   });
 }
 
-export function confirmPasswordReset(
+export async function confirmPasswordReset(
   token: string,
   password: string,
   repeatPassword: string,
 ): Promise<TokenResponse | null> {
-  return apiFetch<TokenResponse | null>("/users", {
+  const response = await apiFetchResponse<TokenMetadata | null>("/users", {
     method: "PATCH",
     auth: false,
     headers: {
@@ -40,6 +66,7 @@ export function confirmPasswordReset(
     },
     bodyJson: { token, password, repeatPassword },
   });
+  return response.data === null ? null : sessionFromHeaders(response.headers, response.data);
 }
 
 type ResourceProfile = {
@@ -47,6 +74,7 @@ type ResourceProfile = {
   firstName?: string;
   lastName?: string;
   email?: string;
+  links?: { self: string };
 };
 
 /**
@@ -59,6 +87,9 @@ export async function getCurrentUser(token?: string | null): Promise<CurrentUser
   const role = claims ? roleFromClaims(claims) : null;
 
   if (!claims || !role) {
+    if (accessToken && token == null) {
+      logout();
+    }
     throw new ApiError("Invalid access token", 401, null);
   }
 
@@ -76,8 +107,8 @@ export async function getCurrentUser(token?: string | null): Promise<CurrentUser
     lastName: profile.lastName ?? "",
     email: profile.email ?? claims.email,
     links: {
-      self: resourcePath,
-      resource: resourcePath,
+      self: profile.links?.self ?? resourcePath,
+      resource: profile.links?.self ?? resourcePath,
     },
   };
 }

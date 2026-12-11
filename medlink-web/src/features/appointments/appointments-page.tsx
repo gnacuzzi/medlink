@@ -43,13 +43,16 @@ export function AppointmentsPage() {
       try {
         let patientId: string | undefined;
         let medicId: string | undefined;
+        let appointmentsHref: string | undefined;
 
         if (role === "PATIENT") {
           const patient = await getCurrentPatient(resourceHref);
           patientId = patient.id;
+          appointmentsHref = patient.links.appointments;
         } else if (role === "MEDIC") {
           const medic = await getCurrentMedic(resourceHref);
           medicId = medic.id;
+          appointmentsHref = medic.links.appointments;
         } else {
           throw new Error("Unsupported role");
         }
@@ -61,7 +64,7 @@ export function AppointmentsPage() {
           pageSize,
           patientId,
           status: viewMode === "PAST" ? "COMPLETED" : "SCHEDULED",
-        });
+        }, appointmentsHref);
 
         if (cancelled) {
           return;
@@ -134,7 +137,9 @@ export function AppointmentsPage() {
         </Link>
       </div>
 
-      <p className="text-sm text-slate-500">{t("appointmentsPage.results", { count: appointments.totalCount })}</p>
+      <p className="text-sm text-slate-500">{(appointments.totalCount === 1
+          ? t("appointmentsPage.resultSingular")
+          : t("appointmentsPage.results", { count: appointments.totalCount }))}</p>
 
       <div className="grid gap-4">
         {appointments.items.map((appointment) => (

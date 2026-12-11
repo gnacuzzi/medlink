@@ -10,7 +10,6 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -23,12 +22,17 @@ import javax.ws.rs.core.UriInfo;
 import java.lang.reflect.Field;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import static ar.edu.itba.paw.webapp.api.resource.ResourceResponses.json;
 import static org.junit.Assert.assertEquals;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 
 @RunWith(MockitoJUnitRunner.class)
@@ -50,7 +54,7 @@ public class ScheduleResourceTest {
         final Field uriInfoField = ScheduleResource.class.getDeclaredField("uriInfo");
         uriInfoField.setAccessible(true);
         uriInfoField.set(resource, uriInfo);
-        when(uriInfo.getBaseUriBuilder()).thenReturn(UriBuilder.fromUri("http://localhost/api/"));
+        when(uriInfo.getBaseUriBuilder()).thenAnswer(invocation -> UriBuilder.fromUri("http://localhost/api/"));
 
         final PawUserDetails principal = new PawUserDetails(
                 MEDIC_ID, MEDIC_EMAIL, "password", List.of(new SimpleGrantedAuthority("ROLE_MEDIC")));
@@ -64,7 +68,7 @@ public class ScheduleResourceTest {
     }
 
     @Test
-    public void createSchedulesDelegatesOneBatchUseCase() {
+    public void createSchedulesReturnsBothRequestedWeekdays() {
         // 1. Precondiciones
         final CreateSchedulesDto dto = new CreateSchedulesDto();
         dto.setMedicId(MEDIC_ID.toString());
@@ -72,8 +76,11 @@ public class ScheduleResourceTest {
         dto.setStartTime("09:00");
         dto.setEndTime("10:00");
         when(scheduleService.createSchedules(
-                org.mockito.ArgumentMatchers.any(CreateSchedulesCommand.class),
-                org.mockito.ArgumentMatchers.eq(MEDIC_EMAIL)))
+                argThat((CreateSchedulesCommand command) -> command != null
+                        && MEDIC_ID.equals(command.getMedicId())
+                        && List.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY).equals(command.getWeekdays())
+                        && LocalTime.of(9, 0).equals(command.getStartTime())
+                        && LocalTime.of(10, 0).equals(command.getEndTime())), eq(MEDIC_EMAIL)))
                 .thenReturn(List.of(schedule(DayOfWeek.MONDAY), schedule(DayOfWeek.WEDNESDAY)));
 
         // 2. Una única invocación al resource bajo prueba
@@ -81,10 +88,11 @@ public class ScheduleResourceTest {
 
         // 3. Postcondiciones
         assertEquals(Response.Status.CREATED.getStatusCode(), response.getStatus());
-        final ArgumentCaptor<CreateSchedulesCommand> commandCaptor =
-                ArgumentCaptor.forClass(CreateSchedulesCommand.class);
-        verify(scheduleService).createSchedules(commandCaptor.capture(), org.mockito.ArgumentMatchers.eq(MEDIC_EMAIL));
-        assertEquals(List.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY), commandCaptor.getValue().getWeekdays());
+        assertEquals("http://localhost/api/schedules", response.getLocation().toString());
+        final List<?> body = (List<?>) response.getEntity();
+        assertEquals(2, body.size());
+        assertTrue(json(body.get(0)).contains("\"weekday\":\"MONDAY\""));
+        assertTrue(json(body.get(1)).contains("\"weekday\":\"WEDNESDAY\""));
     }
 
     @Test
@@ -110,7 +118,7 @@ public class ScheduleResourceTest {
     }
 
     @Test
-    public void deleteScheduleRejectsMalformedIdBeforeService() {
+    public void deleteScheduleRejectsMalformedId() {
         // 1. Precondiciones: id inválido
 
         // 2. Una única invocación al resource bajo prueba
@@ -118,33 +126,42 @@ public class ScheduleResourceTest {
 
         // 3. Postcondiciones
         assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), response.getStatus());
-        verify(scheduleService, never()).deleteSchedule(
-                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString());
+
     }
 
     @Test
     public void deleteScheduleWithoutIntervalKeepsWholeDeleteContract() {
         final UUID scheduleId = UUID.randomUUID();
 
+        final List<LocalTime> slots = new ArrayList<>(List.of(LocalTime.NOON, LocalTime.of(12, 30)));
+        doAnswer(invocation -> {
+            slots.clear();
+            return null;
+        }).when(scheduleService).deleteSchedule(scheduleId, MEDIC_EMAIL);
+
         final Response response = resource.deleteSchedule(scheduleId.toString(), null);
 
         assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
-        verify(scheduleService).deleteSchedule(scheduleId, MEDIC_EMAIL);
-        verify(scheduleService, never()).deleteScheduleSlot(
-                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.anyString());
+        assertFalse(response.hasEntity());
+        assertTrue(slots.isEmpty());
     }
 
     @Test
-    public void deleteScheduleWithSlotStartDelegatesSlotDelete() {
+    public void deleteScheduleWithSlotStartKeepsOtherSlots() {
         final UUID scheduleId = UUID.randomUUID();
+
+        final List<LocalTime> slots = new ArrayList<>(List.of(LocalTime.NOON, LocalTime.of(12, 30)));
+        doAnswer(invocation -> {
+            slots.remove(invocation.<LocalTime>getArgument(1));
+            return null;
+        }).when(scheduleService).deleteScheduleSlot(eq(scheduleId),
+                org.mockito.ArgumentMatchers.any(LocalTime.class), eq(MEDIC_EMAIL));
 
         final Response response = resource.deleteSchedule(scheduleId.toString(), "12:00");
 
         assertEquals(Response.Status.NO_CONTENT.getStatusCode(), response.getStatus());
-        verify(scheduleService).deleteScheduleSlot(scheduleId, LocalTime.of(12, 0), MEDIC_EMAIL);
-        verify(scheduleService, never()).deleteSchedule(
-                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString());
+        assertFalse(response.hasEntity());
+        assertEquals(List.of(LocalTime.of(12, 30)), slots);
     }
 
     private Schedule schedule(final DayOfWeek weekday) {

@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.webapp.api.dto;
 
 import ar.edu.itba.paw.model.Prescription;
+import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
+import javax.ws.rs.core.EntityTag;
 import javax.ws.rs.core.UriInfo;
 import javax.xml.bind.annotation.XmlAccessType;
 import javax.xml.bind.annotation.XmlAccessorType;
@@ -12,9 +14,6 @@ import java.net.URI;
 public class PrescriptionDto {
 
     private String id;
-    private String appointmentId;
-    private String patientId;
-    private String medicId;
     private String frequency;
     private String description;
     private Boolean bought;
@@ -28,9 +27,6 @@ public class PrescriptionDto {
     public static PrescriptionDto fromPrescription(final Prescription prescription, final UriInfo uriInfo) {
         final PrescriptionDto dto = new PrescriptionDto();
         dto.id = prescription.getId().toString();
-        dto.appointmentId = prescription.getAppointment() == null ? null : prescription.getAppointment().getId().toString();
-        dto.patientId = prescription.getPatient() == null ? null : prescription.getPatient().getId().toString();
-        dto.medicId = prescription.getMedic() == null ? null : prescription.getMedic().getId().toString();
         dto.frequency = prescription.getFrequency();
         dto.description = prescription.getDescription();
         dto.bought = prescription.isBought();
@@ -39,14 +35,17 @@ public class PrescriptionDto {
 
         final Links links = new Links();
         links.self = uriInfo.getBaseUriBuilder().path("prescriptions").path(dto.id).build();
-        if (dto.appointmentId != null) {
-            links.appointment = uriInfo.getBaseUriBuilder().path("appointments").path(dto.appointmentId).build();
+        if (prescription.getAppointment() != null) {
+            links.appointment = uriInfo.getBaseUriBuilder().path("appointments")
+                    .path(prescription.getAppointment().getId().toString()).build();
         }
-        if (dto.patientId != null) {
-            links.patient = uriInfo.getBaseUriBuilder().path("patients").path(dto.patientId).build();
+        if (prescription.getPatient() != null) {
+            links.patient = uriInfo.getBaseUriBuilder().path("patients")
+                    .path(prescription.getPatient().getId().toString()).build();
         }
-        if (dto.medicId != null) {
-            links.medic = uriInfo.getBaseUriBuilder().path("medics").path(dto.medicId).build();
+        if (prescription.getMedic() != null) {
+            links.medic = uriInfo.getBaseUriBuilder().path("medics")
+                    .path(prescription.getMedic().getId().toString()).build();
         }
         links.files = uriInfo.getBaseUriBuilder().path("files")
                 .queryParam("prescriptionId", dto.id).build();
@@ -56,6 +55,11 @@ public class PrescriptionDto {
         dto.links = links;
 
         return dto;
+    }
+
+    public EntityTag entityTag() {
+        return ApiCacheSupport.eTagOfRepresentation("prescription-detail-v1", id, frequency, description, bought,
+                createdAt, updatedAt, links.self, links.appointment, links.patient, links.medic, links.files, links.requests);
     }
 
     @XmlAccessorType(XmlAccessType.FIELD)

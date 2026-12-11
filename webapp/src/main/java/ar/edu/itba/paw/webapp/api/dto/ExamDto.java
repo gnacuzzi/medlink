@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.webapp.api.dto;
 
 import ar.edu.itba.paw.model.Exam;
+import ar.edu.itba.paw.webapp.api.provider.ApiCacheSupport;
+import javax.ws.rs.core.EntityTag;
 import javax.ws.rs.core.UriInfo;
 import javax.xml.bind.annotation.XmlAccessType;
 import javax.xml.bind.annotation.XmlAccessorType;
@@ -12,9 +14,6 @@ import java.net.URI;
 public class ExamDto {
 
     private String id;
-    private String appointmentId;
-    private String patientId;
-    private String medicId;
     private String description;
     private String type;
     private String resultResponse;
@@ -29,9 +28,6 @@ public class ExamDto {
     public static ExamDto fromExam(final Exam exam, final UriInfo uriInfo) {
         final ExamDto dto = new ExamDto();
         dto.id = exam.getId().toString();
-        dto.appointmentId = exam.getAppointment() == null ? null : exam.getAppointment().getId().toString();
-        dto.patientId = exam.getPatient() == null ? null : exam.getPatient().getId().toString();
-        dto.medicId = exam.getMedic() == null ? null : exam.getMedic().getId().toString();
         dto.description = exam.getDescription();
         dto.type = exam.getType();
         dto.resultResponse = exam.getResultResponse();
@@ -41,14 +37,17 @@ public class ExamDto {
 
         final Links links = new Links();
         links.self = uriInfo.getBaseUriBuilder().path("exams").path(dto.id).build();
-        if (dto.appointmentId != null) {
-            links.appointment = uriInfo.getBaseUriBuilder().path("appointments").path(dto.appointmentId).build();
+        if (exam.getAppointment() != null) {
+            links.appointment = uriInfo.getBaseUriBuilder().path("appointments")
+                    .path(exam.getAppointment().getId().toString()).build();
         }
-        if (dto.patientId != null) {
-            links.patient = uriInfo.getBaseUriBuilder().path("patients").path(dto.patientId).build();
+        if (exam.getPatient() != null) {
+            links.patient = uriInfo.getBaseUriBuilder().path("patients")
+                    .path(exam.getPatient().getId().toString()).build();
         }
-        if (dto.medicId != null) {
-            links.medic = uriInfo.getBaseUriBuilder().path("medics").path(dto.medicId).build();
+        if (exam.getMedic() != null) {
+            links.medic = uriInfo.getBaseUriBuilder().path("medics")
+                    .path(exam.getMedic().getId().toString()).build();
         }
         links.orderFiles = uriInfo.getBaseUriBuilder().path("files")
                 .queryParam("examId", dto.id).queryParam("role", "ORDER").build();
@@ -57,6 +56,12 @@ public class ExamDto {
         dto.links = links;
 
         return dto;
+    }
+
+    public EntityTag entityTag() {
+        return ApiCacheSupport.eTagOfRepresentation("exam-detail-v1", id, description, type, resultResponse, status,
+                createdAt, updatedAt, links.self, links.appointment, links.patient, links.medic, links.orderFiles,
+                links.resultFiles);
     }
 
     @XmlAccessorType(XmlAccessType.FIELD)

@@ -1,5 +1,7 @@
 package ar.edu.itba.paw.interfaces;
 
+import java.util.function.Predicate;
+
 import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.AppointmentAvailabilityDay;
 import ar.edu.itba.paw.model.AppointmentFilter;
@@ -38,7 +40,7 @@ public interface AppointmentService {
 
     void delete(UUID id);
 
-    void cancel(CancelAppointmentCommand command, AuthenticatedActor actor);
+    void cancel(CancelAppointmentCommand command, AuthenticatedActor actor, Predicate<Appointment> versionMatches);
 
     List<TimeSlotDto> getTimeSlotsAvailableByDate(UUID medicId, UUID patientId, LocalDate date);
 

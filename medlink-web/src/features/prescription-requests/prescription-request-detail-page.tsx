@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { useCurrentUser } from "@/src/components/auth/session-context";
+import { DownloadButton } from "@/src/components/files/download-button";
 import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { getPrescriptionRequest, updatePrescriptionRequest } from "@/src/lib/api/prescription-requests";
 import {
@@ -16,6 +17,7 @@ import {
   uploadPrescriptionFile,
 } from "@/src/lib/api/prescriptions";
 import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
+import { useSubmission } from "@/src/lib/hooks/use-submission";
 import type { StoredFile } from "@/src/types/file";
 import type { Medic } from "@/src/types/medic";
 import type { Patient } from "@/src/types/patient";
@@ -52,8 +54,10 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
     doctorNotes: "",
   });
   const [mode, setMode] = useState<"approve" | "reject" | null>(null);
+  const decisionFormRef = useRef<HTMLFormElement>(null);
+  const decisionButtonRef = useRef<HTMLButtonElement>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isSubmitting, startSubmission, finishSubmission } = useSubmission();
   const [busyFileId, setBusyFileId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [relatedErrorMessage, setRelatedErrorMessage] = useState<string | null>(null);
@@ -85,8 +89,8 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
         const nextOldPrescription = oldPrescriptionResult.status === "fulfilled" ? oldPrescriptionResult.value : null;
         const nextNewPrescription = newPrescriptionResult.status === "fulfilled" ? newPrescriptionResult.value : null;
         const [oldFilesResult, newFilesResult] = await Promise.allSettled([
-          nextOldPrescription ? listPrescriptionFiles(nextOldPrescription.id) : Promise.resolve([]),
-          nextNewPrescription ? listPrescriptionFiles(nextNewPrescription.id) : Promise.resolve([]),
+          nextOldPrescription ? listPrescriptionFiles(nextOldPrescription.id, nextOldPrescription.links.files) : Promise.resolve([]),
+          nextNewPrescription ? listPrescriptionFiles(nextNewPrescription.id, nextNewPrescription.links.files) : Promise.resolve([]),
         ]);
 
         if (cancelled) {
@@ -127,6 +131,35 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
     };
   }, [requestId, t]);
 
+  useEffect(() => {
+    const decisionForm = decisionFormRef.current;
+    if (!mode || !decisionForm) return;
+
+    decisionForm.querySelector<HTMLElement>("input, textarea")?.focus({ preventScroll: true });
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    decisionForm.scrollIntoView?.({ behavior: reduceMotion ? "instant" : "smooth", block: "start" });
+  }, [mode]);
+
+  function openDecision(nextMode: "approve" | "reject", button: HTMLButtonElement) {
+    decisionButtonRef.current = button;
+    if (mode === nextMode) {
+      decisionFormRef.current?.querySelector<HTMLElement>("input, textarea")?.focus();
+      return;
+    }
+    setSelectedFiles([]);
+    setFieldErrors({});
+    setErrorMessage(null);
+    setMode(nextMode);
+  }
+
+  function closeDecision() {
+    setMode(null);
+    setSelectedFiles([]);
+    setFieldErrors({});
+    setErrorMessage(null);
+    decisionButtonRef.current?.focus();
+  }
+
   function setField<K extends keyof ApprovalFormState>(field: K, value: ApprovalFormState[K]) {
     setForm((current) => ({ ...current, [field]: value }));
   }
@@ -155,7 +188,7 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
       return;
     }
 
-    setIsSubmitting(true);
+    if (!startSubmission()) return;
     setFieldErrors({});
     setErrorMessage(null);
 
@@ -164,13 +197,13 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
         ? await Promise.all(selectedFiles.map((file) => uploadPrescriptionFile(file)))
         : [];
 
-      await updatePrescriptionRequest(request.id, {
+      await updatePrescriptionRequest(request.links.self, {
         description: mode === "approve" ? form.description.trim() : undefined,
         doctorNotes: form.doctorNotes.trim() || undefined,
         fileIds: uploadedFiles.map((file) => file.id),
         frequency: mode === "approve" ? form.frequency.trim() : undefined,
         status: mode === "approve" ? "APPROVED" : "REJECTED",
-      });
+      }, request.etag);
 
       setMode(null);
       setSelectedFiles([]);
@@ -180,7 +213,7 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
       if (refreshed.links.newPrescription) {
         const prescription = await getPrescription(refreshed.links.newPrescription);
         setNewPrescription(prescription);
-        setNewFiles(await listPrescriptionFiles(prescription.id));
+        setNewFiles(await listPrescriptionFiles(prescription.id, prescription.links.files));
       }
       setErrorMessage(null);
     } catch (error) {
@@ -189,7 +222,7 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
       setErrorMessage(form ?? (Object.keys(nextFieldErrors).length === 0
         ? getApiFormMessage(error, t, "prescriptionRequestDetail.saveError") : null));
     } finally {
-      setIsSubmitting(false);
+      finishSubmission();
     }
   }
 
@@ -234,35 +267,17 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
     );
   }
 
-  const isMedic = currentUser?.role === "MEDIC";
+  const canResolve = currentUser?.role === "MEDIC" && request.status === "PENDING";
 
   return (
     <div className="grid gap-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
         <Link className="text-sm font-medium text-[#0d47a1] hover:text-[#1565c0]" href="/prescription-requests">
           {t("prescriptionRequestDetail.back")}
         </Link>
-        {isMedic && request.status === "PENDING" ? (
-          <div className="flex flex-wrap gap-2">
-            <button
-              className="inline-flex items-center justify-center rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-emerald-700"
-              onClick={() => setMode("approve")}
-              type="button"
-            >
-              {t("prescriptionRequestDetail.approve")}
-            </button>
-            <button
-              className="inline-flex items-center justify-center rounded-xl bg-red-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-red-700"
-              onClick={() => setMode("reject")}
-              type="button"
-            >
-              {t("prescriptionRequestDetail.reject")}
-            </button>
-          </div>
-        ) : null}
       </div>
 
-      <FeedbackBanner errorMessage={errorMessage ?? relatedErrorMessage} successMessage={searchParams.get("created") ? t("common.createdSuccess") : null} />
+      <FeedbackBanner errorMessage={(mode ? null : errorMessage) ?? relatedErrorMessage} successMessage={searchParams.get("created") ? t("common.createdSuccess") : null} />
 
       <SectionCard title={oldPrescription?.description ?? t("prescriptionRequestDetail.requestTitle")}>
         <div className="grid gap-4 md:grid-cols-2">
@@ -323,8 +338,36 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
         </>
       ) : null}
 
-      {isMedic && request.status === "PENDING" && mode ? (
-        <form className="grid gap-6" onSubmit={handleDecision}>
+      {canResolve ? (
+        <SectionCard title={t("prescriptionRequestDetail.resolveTitle")}>
+          <div className="flex flex-wrap gap-2">
+            <button
+              aria-controls={mode ? "request-decision-form" : undefined}
+              aria-expanded={mode === "approve"}
+              className="inline-flex items-center justify-center rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-emerald-800 disabled:opacity-60"
+              disabled={isSubmitting}
+              onClick={(event) => openDecision("approve", event.currentTarget)}
+              type="button"
+            >
+              {t("prescriptionRequestDetail.approve")}
+            </button>
+            <button
+              aria-controls={mode ? "request-decision-form" : undefined}
+              aria-expanded={mode === "reject"}
+              className="inline-flex items-center justify-center rounded-xl border border-red-200 px-4 py-2.5 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-60"
+              disabled={isSubmitting}
+              onClick={(event) => openDecision("reject", event.currentTarget)}
+              type="button"
+            >
+              {t("prescriptionRequestDetail.reject")}
+            </button>
+          </div>
+        </SectionCard>
+      ) : null}
+
+      {canResolve && mode ? (
+        <form className="grid scroll-mt-6 gap-4" id="request-decision-form" onSubmit={handleDecision} ref={decisionFormRef}>
+          <FeedbackBanner errorMessage={errorMessage} />
           <SectionCard title={mode === "approve" ? t("prescriptionRequestDetail.approveTitle") : t("prescriptionRequestDetail.rejectTitle")}>
             {mode === "approve" ? (
               <>
@@ -401,7 +444,8 @@ export function PrescriptionRequestDetailPage({ requestId }: { requestId: string
               </button>
               <button
                 className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-                onClick={() => setMode(null)}
+                disabled={isSubmitting}
+                onClick={closeDecision}
                 type="button"
               >
                 {t("prescriptionRequestDetail.cancelAction")}
@@ -436,18 +480,14 @@ function FilesSection({
           {files.map((file) => (
             <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4" key={file.id}>
               <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                <div>
-                  <p className="text-sm font-semibold text-slate-900">{file.filename}</p>
-                  <p className="mt-1 text-xs text-slate-500">{file.contentType}</p>
-                </div>
-                <button
+                <p className="text-sm font-semibold text-slate-900">{file.filename}</p>
+                <DownloadButton
                   className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                   disabled={busyFileId === file.id}
-                  onClick={() => void onDownload(file)}
-                  type="button"
+                  onDownload={() => onDownload(file)}
                 >
                   {t("prescriptionRequestDetail.download")}
-                </button>
+                </DownloadButton>
               </div>
             </div>
           ))}

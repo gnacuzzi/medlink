@@ -4,6 +4,8 @@ import ar.edu.itba.paw.interfaces.PatientDao;
 import ar.edu.itba.paw.interfaces.UserService;
 import ar.edu.itba.paw.interfaces.EmailService;
 import ar.edu.itba.paw.interfaces.AuthenticatedActor;
+import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.CreatePatientCommand;
 import ar.edu.itba.paw.interfaces.UpdatePatientCommand;
 
@@ -18,6 +20,9 @@ import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -57,17 +62,46 @@ public class PatientServiceImplTest {
     @Mock
     private EmailService emailServiceMock;
 
+    @Mock
+    private AppointmentService appointmentService;
+
+    @Mock
+    private ExamService examService;
+
+    @Test
+    public void sensitiveDataIsVisibleOnlyToTheSamePatient() {
+        final UUID patientId = UUID.randomUUID();
+        final Patient patient = mock(Patient.class);
+        when(patient.getId()).thenReturn(patientId);
+        when(patientDaoMock.findByEmail(EMAIL)).thenReturn(Optional.of(patient));
+
+        assertTrue(patientService.canViewSensitiveData(patientId, AuthenticatedActor.Role.PATIENT, patientId, EMAIL));
+        assertFalse(patientService.canViewSensitiveData(UUID.randomUUID(), AuthenticatedActor.Role.PATIENT, patientId, EMAIL));
+        assertTrue(patientService.canViewSensitiveData(patientId, AuthenticatedActor.Role.PATIENT, null, EMAIL));
+        assertFalse(patientService.canViewSensitiveData(patientId, null, null, EMAIL));
+    }
+
+    @Test
+    public void eitherClinicalRelationshipGrantsTheMedicAccessToSensitiveData() {
+        final UUID patientId = UUID.randomUUID();
+        final String medicEmail = "medic@example.com";
+
+        assertFalse(patientService.canViewSensitiveData(patientId, AuthenticatedActor.Role.MEDIC, null, medicEmail));
+
+        when(examService.hasExamWithMedic(patientId, medicEmail)).thenReturn(true);
+        assertTrue(patientService.canViewSensitiveData(patientId, AuthenticatedActor.Role.MEDIC, null, medicEmail));
+
+        final UUID patientWithAppointment = UUID.randomUUID();
+        when(appointmentService.hasAppointmentWithMedic(patientWithAppointment, medicEmail)).thenReturn(true);
+        assertTrue(patientService.canViewSensitiveData(
+                patientWithAppointment, AuthenticatedActor.Role.MEDIC, null, medicEmail));
+    }
+
     @Test
     public void testCreatePatientFromCommandSuccess() {
         // 1. Precondiciones
-        UUID userId = UUID.randomUUID();
-        User user = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH, "es");
-        user.setId(userId);
-        Patient expected = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
-        expected.setId(UUID.randomUUID());
-        when(userServiceMock.create(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, "password", "es"))
-                .thenReturn(user);
-        when(patientDaoMock.create(userId, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER)).thenReturn(expected);
+        User user = patientUser();
+        Map<UUID, Patient> patients = storeCreatedPatients(user);
         CreatePatientCommand command = new CreatePatientCommand(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH,
                 EMAIL, MOBILE, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER, "password", "es");
 
@@ -75,13 +109,19 @@ public class PatientServiceImplTest {
         Patient result = patientService.create(command);
 
         // 3. Postcondiciones
-        assertSame(expected, result);
-        verify(patientDaoMock).create(userId, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
+        assertEquals(1, patients.size());
+        assertNotNull(result);
+        Patient stored = patients.get(result.getId());
+        assertNotNull(stored);
+        assertEquals(user.getId(), stored.getUser().getId());
+        assertCoverage(stored, COVERAGE_NAME);
+        assertPatientDetails(result, FIRST_NAME, COVERAGE_NAME);
     }
 
     @Test
     public void testCreatePatientFromCommandRejectsDuplicateAffiliateNumber() {
         // 1. Precondiciones
+        Map<UUID, Patient> patients = storeCreatedPatients(patientUser());
         when(patientDaoMock.isAffiliateNumberTaken(AFFILIATE_NUMBER, null)).thenReturn(true);
         CreatePatientCommand command = new CreatePatientCommand(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH,
                 EMAIL, MOBILE, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER, "password", "es");
@@ -93,7 +133,7 @@ public class PatientServiceImplTest {
         assertEquals("One or more unique fields already exist", exception.getMessage());
         assertEquals("affiliateNumber", exception.getField());
         assertEquals("alreadyExists", exception.getFieldErrors().get("affiliateNumber"));
-        verify(patientDaoMock, never()).create(any(), anyString(), anyString(), anyString());
+        assertTrue(patients.isEmpty());
     }
 
     @Test
@@ -120,40 +160,108 @@ public class PatientServiceImplTest {
     @Test
     public void testUpdatePatientFromCommandSuccess() {
         // 1. Precondiciones
-        UUID patientId = UUID.randomUUID(); UUID userId = UUID.randomUUID();
-        User user = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH, "es");
-        user.setId(userId);
-        Patient existing = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER); existing.setId(patientId);
-        Patient expected = new Patient(user, "New coverage", COVERAGE_PLAN, AFFILIATE_NUMBER); expected.setId(patientId);
-        when(patientDaoMock.findById(patientId)).thenReturn(Optional.of(existing));
-        when(patientDaoMock.update(patientId, "New coverage", COVERAGE_PLAN, AFFILIATE_NUMBER)).thenReturn(expected);
-        UpdatePatientCommand command = new UpdatePatientCommand(patientId, null, null, null, null, null,
+        Patient existing = givenEditablePatient();
+        UUID patientId = existing.getId();
+        UpdatePatientCommand command = new UpdatePatientCommand(patientId, "Julián", null, null, null, null,
                 "New coverage", null, null);
         AuthenticatedActor actor = new AuthenticatedActor(patientId, AuthenticatedActor.Role.PATIENT);
 
+        LocalDateTime persistedRevision = LocalDateTime.of(2026, 12, 4, 15, 0, 0, 123456000);
+        doAnswer(invocation -> {
+            invocation.<Patient>getArgument(0).setUpdatedAt(persistedRevision);
+            return null;
+        }).when(patientDaoMock).refreshAfterUpdate(existing);
+
         // 2. Ejercitar la clase bajo prueba
-        Patient result = patientService.update(command, actor);
+        Patient result = patientService.update(command, actor, revision -> true);
+        assertEquals(persistedRevision, result.getUpdatedAt());
 
         // 3. Postcondiciones
-        assertSame(expected, result);
-        verify(userServiceMock).update(userId, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, "es");
+        assertEquals(patientId, result.getId());
+        assertPatientDetails(existing, "Julián", "New coverage");
+        assertPatientDetails(result, "Julián", "New coverage");
     }
 
     @Test
     public void testUpdatePatientFromCommandRejectsDifferentActor() {
         // 1. Precondiciones
-        UUID patientId = UUID.randomUUID();
-        UpdatePatientCommand command = new UpdatePatientCommand(patientId, null, null, null, null, null,
-                null, null, null);
+        Patient existing = givenEditablePatient();
+        UpdatePatientCommand command = new UpdatePatientCommand(existing.getId(), "Julián", null, null, null, null,
+                "New coverage", null, null);
         AuthenticatedActor actor = new AuthenticatedActor(UUID.randomUUID(), AuthenticatedActor.Role.PATIENT);
 
         // 2. Ejercitar la clase bajo prueba
         ForbiddenOperationException exception = assertThrows(ForbiddenOperationException.class,
-                () -> patientService.update(command, actor));
+                () -> patientService.update(command, actor, revision -> true));
 
         // 3. Postcondiciones
         assertEquals("Forbidden operation", exception.getMessage());
-        verify(patientDaoMock, never()).update(any(), any(), any(), any());
+        assertPatientDetails(existing, FIRST_NAME, COVERAGE_NAME);
+    }
+
+    private Map<UUID, Patient> storeCreatedPatients(User user) {
+        Map<UUID, Patient> patients = new HashMap<>();
+        // An affiliate conflict can stop registration before either write.
+        lenient().when(userServiceMock.create(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, "password", "es"))
+                .thenReturn(user);
+        lenient().when(patientDaoMock.create(eq(user.getId()), anyString(), anyString(), anyString()))
+                .thenAnswer(invocation -> {
+                    Patient patient = new Patient(user, invocation.getArgument(1), invocation.getArgument(2),
+                            invocation.getArgument(3));
+                    patient.setId(UUID.randomUUID());
+                    patients.put(patient.getId(), patient);
+                    return patient;
+                });
+        return patients;
+    }
+
+    private Patient givenEditablePatient() {
+        User user = patientUser();
+        Patient patient = new Patient(user, COVERAGE_NAME, COVERAGE_PLAN, AFFILIATE_NUMBER);
+        patient.setId(UUID.randomUUID());
+        // These operations may go unused when authorization rejects the update.
+        lenient().when(patientDaoMock.findByIdForUpdate(patient.getId())).thenReturn(Optional.of(patient));
+        lenient().when(patientDaoMock.update(eq(patient.getId()), anyString(), anyString(), anyString()))
+                .thenAnswer(invocation -> {
+                    patient.setCoverageName(invocation.getArgument(1));
+                    patient.setCoveragePlan(invocation.getArgument(2));
+                    patient.setAffiliateNumber(invocation.getArgument(3));
+                    return patient;
+                });
+        lenient().when(userServiceMock.update(eq(user.getId()), anyString(), anyString(), any(LocalDate.class),
+                        anyString(), anyString(), anyString()))
+                .thenAnswer(invocation -> {
+                    user.setFirstName(invocation.getArgument(1));
+                    user.setLastName(invocation.getArgument(2));
+                    user.setDateOfBirth(invocation.getArgument(3));
+                    user.setEmail(invocation.getArgument(4));
+                    user.setMobile(invocation.getArgument(5));
+                    user.setLocale(invocation.getArgument(6));
+                    return user;
+                });
+        return patient;
+    }
+
+    private static User patientUser() {
+        User user = new User(ID_NUMBER, FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, MOBILE, PWD_HASH, "es");
+        user.setId(UUID.randomUUID());
+        return user;
+    }
+
+    private static void assertPatientDetails(Patient patient, String firstName, String coverageName) {
+        assertEquals(firstName, patient.getFirstName());
+        assertEquals(LAST_NAME, patient.getLastName());
+        assertEquals(DATE_OF_BIRTH, patient.getDateOfBirth());
+        assertEquals(EMAIL, patient.getEmail());
+        assertEquals(MOBILE, patient.getMobile());
+        assertEquals("es", patient.getUser().getLocale());
+        assertCoverage(patient, coverageName);
+    }
+
+    private static void assertCoverage(Patient patient, String coverageName) {
+        assertEquals(coverageName, patient.getCoverageName());
+        assertEquals(COVERAGE_PLAN, patient.getCoveragePlan());
+        assertEquals(AFFILIATE_NUMBER, patient.getAffiliateNumber());
     }
 
     @Test

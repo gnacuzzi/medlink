@@ -1,5 +1,7 @@
 package ar.edu.itba.paw.interfaces;
 
+import java.util.function.Predicate;
+
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.PatientFilter;
 import ar.edu.itba.paw.model.PatientStats;
@@ -16,6 +18,11 @@ public interface PatientService {
         Optional<Patient> findById(UUID id);
 
         Optional<Patient> findByEmail(String email);
+
+        /**
+         * The actor role ID may be absent when authentication provides only a username.
+         */
+        boolean canViewSensitiveData(UUID patientId, AuthenticatedActor.Role role, UUID actorRoleId, String username);
 
         Optional<Patient> findByAffiliateNumber(String affiliateNumber);
 
@@ -34,7 +41,7 @@ public interface PatientService {
 
         Patient create(CreatePatientCommand command);
 
-        Patient update(UpdatePatientCommand command, AuthenticatedActor actor);
+        Patient update(UpdatePatientCommand command, AuthenticatedActor actor, Predicate<Patient> versionMatches);
 
         PatientStats getStats(UUID patientId);
 }

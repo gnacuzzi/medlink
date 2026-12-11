@@ -9,9 +9,7 @@ export interface ExamLinks {
 
 export interface Exam {
   id: string;
-  appointmentId: string | null;
-  patientId: string | null;
-  medicId: string | null;
+  etag?: string | null;
   description: string;
   type: string;
   resultResponse: string | null;

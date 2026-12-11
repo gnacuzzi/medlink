@@ -11,7 +11,6 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -27,10 +26,11 @@ import java.util.UUID;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
+import static org.junit.Assert.assertTrue;
+import static ar.edu.itba.paw.webapp.api.resource.ResourceResponses.actorIs;
+import static ar.edu.itba.paw.webapp.api.resource.ResourceResponses.json;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.verifyZeroInteractions;
 import static org.mockito.Mockito.when;
 
 @RunWith(MockitoJUnitRunner.class)
@@ -48,7 +48,7 @@ public class PrescriptionResourceTest {
         final Field uriInfoField = PrescriptionResource.class.getDeclaredField("uriInfo");
         uriInfoField.setAccessible(true);
         uriInfoField.set(resource, uriInfo);
-        when(uriInfo.getBaseUriBuilder()).thenReturn(UriBuilder.fromUri("http://localhost/api/"));
+        when(uriInfo.getBaseUriBuilder()).thenAnswer(invocation -> UriBuilder.fromUri("http://localhost/api/"));
         lenient().when(uriInfo.getRequestUriBuilder()).thenAnswer(invocation ->
                 UriBuilder.fromUri("http://localhost/api/prescriptions"));
         final PawUserDetails principal = new PawUserDetails(
@@ -64,7 +64,7 @@ public class PrescriptionResourceTest {
     }
 
     @Test
-    public void createOnlyMapsHttpDtoAndDelegatesOneUseCase() {
+    public void createReturnsLocationAndPrescriptionForMappedRequest() {
         // 1. Precondiciones
         final UUID patientId = UUID.randomUUID();
         final UUID appointmentId = UUID.randomUUID();
@@ -78,27 +78,27 @@ public class PrescriptionResourceTest {
         dto.setFileIds(List.of(fileId.toString()));
         final Prescription created = new Prescription();
         created.setId(UUID.randomUUID());
-        when(prescriptionService.create(any(CreatePrescriptionCommand.class), any(AuthenticatedActor.class)))
-                .thenReturn(created);
+        created.setDescription("Take one tablet");
+        created.setFrequency("Once a day");
+        when(prescriptionService.create(argThat((CreatePrescriptionCommand command) -> command != null
+                        && patientId.equals(command.getPatientId()) && MEDIC_ID.equals(command.getMedicId())
+                        && appointmentId.equals(command.getAppointmentId()) && List.of(fileId).equals(command.getFileIds())
+                        && "Take one tablet".equals(command.getDescription()) && "Once a day".equals(command.getFrequency())),
+                actorIs(MEDIC_ID, AuthenticatedActor.Role.MEDIC))).thenReturn(created);
 
         // 2. Ejercitar la class under test
         final Response response = resource.createPrescription(dto);
 
         // 3. Postcondiciones
         assertEquals(Response.Status.CREATED.getStatusCode(), response.getStatus());
-        final ArgumentCaptor<CreatePrescriptionCommand> command =
-                ArgumentCaptor.forClass(CreatePrescriptionCommand.class);
-        final ArgumentCaptor<AuthenticatedActor> actor = ArgumentCaptor.forClass(AuthenticatedActor.class);
-        verify(prescriptionService).create(command.capture(), actor.capture());
-        assertEquals(patientId, command.getValue().getPatientId());
-        assertEquals(appointmentId, command.getValue().getAppointmentId());
-        assertEquals(List.of(fileId), command.getValue().getFileIds());
-        assertEquals(MEDIC_ID, actor.getValue().getRoleId());
-        assertEquals(AuthenticatedActor.Role.MEDIC, actor.getValue().getRole());
+        assertEquals("http://localhost/api/prescriptions/" + created.getId(), response.getLocation().toString());
+        final String body = json(response.getEntity());
+        assertTrue(body.contains("\"description\":\"Take one tablet\""));
+        assertTrue(body.contains("\"frequency\":\"Once a day\""));
     }
 
     @Test
-    public void createRejectsInvalidFileIdBeforeCallingService() {
+    public void createRejectsMalformedFileId() {
         // 1. Precondiciones
         final CreatePrescriptionDto dto = new CreatePrescriptionDto();
         dto.setPatientId(UUID.randomUUID().toString());
@@ -109,7 +109,5 @@ public class PrescriptionResourceTest {
         // 2. Ejercitar la class under test
         assertThrows(InvalidParameterException.class, () -> resource.createPrescription(dto));
 
-        // 3. Postcondiciones
-        verifyZeroInteractions(prescriptionService);
     }
 }

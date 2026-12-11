@@ -8,6 +8,7 @@ import { useI18n } from "@/src/components/i18n/i18n-provider";
 import { getExam, updateExam } from "@/src/lib/api/exams";
 import { uploadPrescriptionFile, getMedic, getPatient } from "@/src/lib/api/prescriptions";
 import { getApiFieldErrors, getApiFormMessage, translateApiFieldErrors } from "@/src/lib/api/validation";
+import { useSubmission } from "@/src/lib/hooks/use-submission";
 import type { Exam } from "@/src/types/exam";
 import type { Medic } from "@/src/types/medic";
 import type { Patient } from "@/src/types/patient";
@@ -27,7 +28,7 @@ export function UploadExamResultsPage({ examId }: { examId: string }) {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isSubmitting, startSubmission, finishSubmission } = useSubmission();
 
   const oversizedFiles = useMemo(() => selectedFiles.filter((file) => file.size > MAX_FILE_SIZE_BYTES), [selectedFiles]);
 
@@ -83,13 +84,13 @@ export function UploadExamResultsPage({ examId }: { examId: string }) {
       return;
     }
 
-    setIsSubmitting(true);
+    if (!startSubmission()) return;
 
     try {
       const uploadedFiles = await Promise.all(selectedFiles.map((file) => uploadPrescriptionFile(file)));
-      await updateExam(exam.id, {
+      await updateExam(exam.links.self, {
         resultFileIds: uploadedFiles.map((file) => file.id),
-      });
+      }, exam.etag);
       router.push(`/exams/detail?id=${exam.id}`);
     } catch (error) {
       const { form, ...nextFieldErrors } = translateApiFieldErrors(getApiFieldErrors(error), t);
@@ -100,7 +101,7 @@ export function UploadExamResultsPage({ examId }: { examId: string }) {
         setErrorMessage(form ?? getApiFormMessage(error, t, "examUpload.saveError"));
       }
     } finally {
-      setIsSubmitting(false);
+      finishSubmission();
     }
   }
 

@@ -108,6 +108,12 @@ function translateApiFieldError(field: string, message: string, t: Translate): s
   if (message === "scheduleOverlap") {
     return t("schedulesPage.overlapError");
   }
+  if (message === "examTextExceedsStorageLimit") {
+    return t("examForm.storageTextTooLong");
+  }
+  if (field === "form" && message === "appointmentHasLinkedRecords") {
+    return t("appointmentDetail.cancelLinkedRecords");
+  }
   if (message === "Passwords must match") {
     return t("validation.passwordMismatch");
   }
@@ -133,6 +139,9 @@ export function getApiFormMessage(error: unknown, t: Translate, fallbackKey: str
   }
   if (error instanceof ApiError && error.status === 409) {
     return t("validation.conflict");
+  }
+  if (error instanceof ApiError && (error.status === 412 || error.status === 428)) {
+    return t("validation.versionConflict");
   }
   return t(fallbackKey);
 }

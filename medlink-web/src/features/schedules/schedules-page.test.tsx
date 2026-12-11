@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -36,7 +36,11 @@ vi.mock("@/src/lib/api/schedules", () => ({
   deleteScheduleSlot: mocks.deleteScheduleSlot,
 }));
 
-const medic = { id: "medic-id", appointmentDurationMinutes: 30 };
+const medic = {
+  id: "medic-id",
+  appointmentDurationMinutes: 30,
+  links: { self: "/api/medics/medic-id", schedules: "/api/schedules?medicId=medic-id" },
+};
 const originalSchedule = {
   id: "schedule-id",
   medicId: "medic-id",
@@ -62,6 +66,42 @@ beforeEach(() => {
   Object.defineProperty(window.navigator, "languages", { configurable: true, value: ["es-AR"] });
 });
 
+describe("SchedulesPage schedule creation", () => {
+  it("ignores duplicate submits while saving and allows retry after an error", async () => {
+    const firstSubmission = Promise.withResolvers<void>();
+    mocks.listSchedules.mockResolvedValue([]);
+    mocks.createSchedules.mockReturnValueOnce(firstSubmission.promise).mockResolvedValueOnce([]);
+    render(<I18nProvider><SchedulesPage /></I18nProvider>);
+
+    const user = userEvent.setup();
+    await user.selectOptions(await screen.findByLabelText("Desde · Hora"), "09");
+    await user.selectOptions(screen.getByLabelText("Desde · Minutos"), "07");
+    await user.selectOptions(screen.getByLabelText("Hasta · Hora"), "10");
+
+    const submit = screen.getByRole<HTMLButtonElement>("button", { name: "Agregar horario" });
+    act(() => {
+      fireEvent.submit(submit.form!);
+      fireEvent.submit(submit.form!);
+    });
+
+    expect(mocks.createSchedules).toHaveBeenCalledTimes(1);
+    expect(mocks.createSchedules).toHaveBeenCalledWith({
+      medicId: "medic-id",
+      weekdays: ["MONDAY"],
+      startTime: "09:07",
+      endTime: "10:00",
+    });
+    expect(submit).toBeDisabled();
+
+    await act(async () => firstSubmission.reject(new Error("save failed")));
+    expect(submit).toBeEnabled();
+    await user.click(submit);
+
+    expect(mocks.createSchedules).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText("El horario se agregó correctamente.")).toBeInTheDocument();
+  });
+});
+
 describe("SchedulesPage appointment slot removal", () => {
   it("permite elegir y quitar exactamente un turno de la duración configurada", async () => {
     mocks.listSchedules
@@ -82,7 +122,7 @@ describe("SchedulesPage appointment slot removal", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Quitar un turno" }));
 
     await waitFor(() => {
-      expect(mocks.deleteScheduleSlot).toHaveBeenCalledWith("schedule-id", "12:00");
+      expect(mocks.deleteScheduleSlot).toHaveBeenCalledWith("schedule-id", "12:00", originalSchedule.links.self);
       expect(mocks.listSchedules).toHaveBeenCalledTimes(2);
     });
     expect(await screen.findByText("El turno disponible se quitó correctamente.")).toBeInTheDocument();

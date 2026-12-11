@@ -28,6 +28,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import javax.servlet.Filter;
 import javax.servlet.FilterChain;
+import javax.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.UUID;
 
@@ -37,8 +38,6 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class WebAuthConfigTest {
@@ -68,7 +67,7 @@ public class WebAuthConfigTest {
 
     @Test
     public void missingAuthenticationReturns401ProblemAndBearerChallenge() throws Exception {
-        final MockHttpServletResponse response = perform(HttpMethod.GET, "/api/exams", null, mock(FilterChain.class));
+        final MockHttpServletResponse response = perform(HttpMethod.GET, "/api/exams", null, endpoint());
 
         assertEquals(401, response.getStatus());
         assertEquals("Bearer", response.getHeader("WWW-Authenticate"));
@@ -81,7 +80,7 @@ public class WebAuthConfigTest {
         when(tokenService.parseAccessToken("admin-token")).thenReturn(authentication("ROLE_ADMIN"));
 
         final MockHttpServletResponse response = perform(
-                HttpMethod.POST, "/api/files", "admin-token", mock(FilterChain.class));
+                HttpMethod.POST, "/api/files", "admin-token", endpoint());
 
         assertEquals(403, response.getStatus());
         assertFalse(response.containsHeader("WWW-Authenticate"));
@@ -91,57 +90,71 @@ public class WebAuthConfigTest {
     @Test
     public void patientCanReachFileCreationEndpoint() throws Exception {
         when(tokenService.parseAccessToken("patient-token")).thenReturn(authentication("ROLE_PATIENT"));
-        final FilterChain downstream = mock(FilterChain.class);
-
         final MockHttpServletResponse response = perform(
-                HttpMethod.POST, "/api/files", "patient-token", downstream);
+                HttpMethod.POST, "/api/files", "patient-token", endpoint());
 
-        verify(downstream).doFilter(any(), any());
+        assertEquals(204, response.getStatus());
+        assertEquals("reached", response.getHeader("X-Test-Endpoint"));
     }
 
     @Test
     public void patientCannotDeleteScheduleIntervals() throws Exception {
         when(tokenService.parseAccessToken("patient-token")).thenReturn(authentication("ROLE_PATIENT"));
-        final FilterChain downstream = mock(FilterChain.class);
-
         final MockHttpServletResponse response = perform(
-                HttpMethod.DELETE, "/api/schedules/" + SCHEDULE_ID, "patient-token", downstream);
+                HttpMethod.DELETE, "/api/schedules/" + SCHEDULE_ID, "patient-token", endpoint());
 
         assertEquals(403, response.getStatus());
-        verify(downstream, never()).doFilter(any(), any());
+        assertFalse(response.containsHeader("X-Test-Endpoint"));
     }
 
     @Test
     public void medicCanReachScheduleIntervalDeletion() throws Exception {
         when(tokenService.parseAccessToken("medic-token")).thenReturn(authentication("ROLE_MEDIC"));
-        final FilterChain downstream = mock(FilterChain.class);
+        final MockHttpServletResponse response = perform(HttpMethod.DELETE, "/api/schedules/" + SCHEDULE_ID, "medic-token", endpoint());
 
-        perform(HttpMethod.DELETE, "/api/schedules/" + SCHEDULE_ID, "medic-token", downstream);
+        assertEquals(204, response.getStatus());
+        assertEquals("reached", response.getHeader("X-Test-Endpoint"));
+    }
 
-        verify(downstream).doFilter(any(), any());
+    @Test
+    public void anonymousUserCanReachTokenIssuance() throws Exception {
+        final MockHttpServletResponse response = perform(HttpMethod.POST, "/api/tokens", null, endpoint());
+
+        assertEquals(204, response.getStatus());
+        assertEquals("reached", response.getHeader("X-Test-Endpoint"));
     }
 
     @Test
     public void anonymousUserCanReachPasswordResetEndpoint() throws Exception {
-        final FilterChain downstream = mock(FilterChain.class);
+        final MockHttpServletResponse response = perform(HttpMethod.PATCH, "/api/users", null, endpoint());
 
-        perform(HttpMethod.PATCH, "/api/users", null, downstream);
-
-        verify(downstream).doFilter(any(), any());
+        assertEquals(204, response.getStatus());
+        assertEquals("reached", response.getHeader("X-Test-Endpoint"));
     }
 
     @Test
     public void patientCannotDownloadAFileRejectedByOwnershipCheck() throws Exception {
         when(tokenService.parseAccessToken("patient-token")).thenReturn(authentication("ROLE_PATIENT"));
         when(fileService.canAccess(eq(FILE_ID), any())).thenReturn(false);
-        final FilterChain downstream = mock(FilterChain.class);
-
         final MockHttpServletResponse response = perform(
-                HttpMethod.GET, "/api/files/" + FILE_ID + "/content", "patient-token", downstream);
+                HttpMethod.GET, "/api/files/" + FILE_ID + "/content", "patient-token", endpoint());
 
         assertEquals(403, response.getStatus());
-        verify(downstream, never()).doFilter(any(), any());
-        verify(fileService).canAccess(eq(FILE_ID), any());
+        assertFalse(response.containsHeader("X-Test-Endpoint"));
+        when(fileService.canAccess(eq(FILE_ID), any())).thenReturn(true);
+        final MockHttpServletResponse allowed = perform(
+                HttpMethod.GET, "/api/files/" + FILE_ID + "/content", "patient-token", endpoint());
+
+        assertEquals(204, allowed.getStatus());
+        assertEquals("reached", allowed.getHeader("X-Test-Endpoint"));
+    }
+
+    private FilterChain endpoint() {
+        return (request, response) -> {
+            HttpServletResponse http = (HttpServletResponse) response;
+            http.setStatus(204);
+            http.setHeader("X-Test-Endpoint", "reached");
+        };
     }
 
     private MockHttpServletResponse perform(final HttpMethod method,

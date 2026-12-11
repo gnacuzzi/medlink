@@ -51,15 +51,29 @@ public class PasswordResetTokenJpaDao implements PasswordResetTokenDao {
     }
 
     @Override
-    public void markUsed(String token, LocalDateTime usedAt) {
+    public boolean markUsedIfValid(String token, LocalDateTime usedAt) {
         if (token == null || usedAt == null) {
-            return;
+            return false;
         }
-        
-        em.createQuery("UPDATE PasswordResetToken p SET p.usedAt = :usedAt WHERE p.token = :token")
-          .setParameter("usedAt", usedAt)
-          .setParameter("token", token)
-          .executeUpdate();
+
+        return em.createQuery("""
+                UPDATE PasswordResetToken p SET p.usedAt = :usedAt
+                WHERE p.token = :token AND p.usedAt IS NULL AND p.expiresAt > :usedAt
+                """)
+                .setParameter("usedAt", usedAt)
+                .setParameter("token", token)
+                .executeUpdate() == 1;
+    }
+
+    @Override
+    public void invalidateUnused(final UUID userId, final LocalDateTime usedAt) {
+        em.createQuery("""
+                UPDATE PasswordResetToken p SET p.usedAt = :usedAt
+                WHERE p.userId = :userId AND p.usedAt IS NULL AND p.expiresAt > :usedAt
+                """)
+                .setParameter("userId", userId)
+                .setParameter("usedAt", usedAt)
+                .executeUpdate();
     }
 
     @Override

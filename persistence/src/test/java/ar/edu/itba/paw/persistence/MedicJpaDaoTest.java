@@ -14,17 +14,21 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.context.transaction.TestTransaction;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
+import java.math.BigDecimal;
 import java.sql.PreparedStatement;
 import java.sql.Timestamp;
 import java.sql.Time;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.Assert.assertNotNull;
@@ -146,6 +150,34 @@ public class MedicJpaDaoTest {
         assertEquals(UUID.fromString(medicId), medic.getId());
         assertEquals(LICENSE_NUMBER, medic.getLicenseNumber());
         assertEquals(SPECIALTY, medic.getSpecialty());
+    }
+
+    @Rollback
+    @Test
+    public void medicDetailDataRemainsReadableAfterTransactionEnds() {
+        UUID medicId = getMedicId1();
+        jdbcTemplate.update("INSERT INTO medic_accepted_coverages (medic_id, coverage_name) VALUES (?, ?), (?, ?)",
+                medicId.toString(), "OSDE", medicId.toString(), "Swiss Medical");
+
+        Medic medic = medicDao.findDetailById(medicId).orElseThrow();
+        TestTransaction.end();
+
+        assertEquals(List.of("Albert", "Einstein"), List.of(medic.getFirstName(), medic.getLastName()));
+        assertEquals(EMAIL, medic.getEmail());
+        assertEquals("+54-11-5555-0003", medic.getMobile());
+        assertEquals(Set.of("OSDE", "Swiss Medical"), medic.getAcceptedCoverageNames());
+    }
+
+    @Rollback
+    @Test
+    public void medicDetailIncludesMedicsWithoutCoverages() {
+        UUID medicId = getMedicId1();
+
+        Medic medic = medicDao.findDetailById(medicId).orElseThrow();
+        TestTransaction.end();
+
+        assertEquals(EMAIL, medic.getEmail());
+        assertTrue(medic.getAcceptedCoverageNames().isEmpty());
     }
 
     @Rollback
@@ -283,11 +315,32 @@ public class MedicJpaDaoTest {
 
         // 3. Postcondiciones
         TestUtils.assertRowCount(jdbcTemplate, 1, "medics",
-                "id = ? AND name = ? AND address = ? AND city = ? AND postal_code = ? AND country = ?",
+                "id = ? AND name = ? AND address = ? AND city = ? AND postal_code = ? AND country = ? AND appointment_duration = ?",
                 medicId, NEW_OFFICE_NAME, NEW_OFFICE_ADDRESS, NEW_OFFICE_CITY,
-                NEW_OFFICE_POSTAL_CODE, NEW_OFFICE_COUNTRY);
+                NEW_OFFICE_POSTAL_CODE, NEW_OFFICE_COUNTRY, Time.valueOf(newAppointmentDuration));
     }
 
+
+    @Rollback
+    @Test
+    public void consultationDetailsAreStoredAndCanBeClearedIndependently() {
+        UUID medicId = getMedicId1();
+        BigDecimal price = new BigDecimal("18500.50");
+        jdbcTemplate.update("INSERT INTO medic_accepted_coverages (medic_id, coverage_name) VALUES (?, ?)",
+                medicId.toString(), "Old coverage");
+
+        medicDao.updateConsultationDetails(medicId, price, Set.of("OSDE", "Swiss Medical"));
+        em.flush();
+        TestUtils.assertRowCount(jdbcTemplate, 1, "medics", "id = ? AND appointment_price = ?", medicId, price);
+        assertEquals(Set.of("OSDE", "Swiss Medical"), Set.copyOf(jdbcTemplate.queryForList(
+                "SELECT coverage_name FROM medic_accepted_coverages WHERE medic_id = ?",
+                String.class, medicId.toString())));
+
+        medicDao.updateConsultationDetails(medicId, null, Set.of());
+        em.flush();
+        TestUtils.assertRowCount(jdbcTemplate, 0, "medic_accepted_coverages", "medic_id = ?", medicId);
+        TestUtils.assertRowCount(jdbcTemplate, 1, "medics", "id = ? AND appointment_price = ?", medicId, price);
+    }
 
     @Rollback
     @Test
@@ -340,10 +393,8 @@ public class MedicJpaDaoTest {
         // 1. Precondiciones
         String medicId = getMedicIdByLicenseNumber(LICENSE_NUMBER);
 
-        Medic medic = em.find(Medic.class, UUID.fromString(medicId));
-
         // 2. Ejercitar la class under test
-        Medic updatedMedic = medicDao.update(UUID.fromString(medicId), medic.getLicenseNumber(), NEW_SPECIALTY, 
+        Medic updatedMedic = medicDao.update(UUID.fromString(medicId), LICENSE_NUMBER, NEW_SPECIALTY,
                 NEW_OFFICE_ADDRESS, NEW_OFFICE_CITY, NEW_OFFICE_POSTAL_CODE, NEW_OFFICE_COUNTRY);
         em.flush();
 
@@ -351,7 +402,9 @@ public class MedicJpaDaoTest {
         assertNotNull(updatedMedic);
         assertEquals(NEW_SPECIALTY, updatedMedic.getSpecialty());
         TestUtils.assertRowCount(jdbcTemplate, 1, "medics",
-                "id = ? AND specialty = ?", medicId, NEW_SPECIALTY);
+                "id = ? AND license_number = ? AND specialty = ? AND address = ? AND city = ? AND postal_code = ? AND country = ?",
+                medicId, LICENSE_NUMBER, NEW_SPECIALTY, NEW_OFFICE_ADDRESS, NEW_OFFICE_CITY,
+                NEW_OFFICE_POSTAL_CODE, NEW_OFFICE_COUNTRY);
     }
 
 

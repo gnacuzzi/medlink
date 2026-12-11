@@ -83,7 +83,7 @@
             <div class="info-row">
                 <span class="label" th:text="#{email.study.uploaded.date}">Fecha de subida:</span>
                 <span
-                    th:text="${exam.uploadedAt != null ? #dates.format(exam.uploadedAt, 'dd/MM/yyyy HH:mm') : 'N/A'}">N/A</span>
+                    th:text="${exam.uploadedAt != null ? exam.uploadedAt : 'N/A'}">N/A</span>
             </div>
 
             <div class="info-row" th:if="${exam.patientNote != null}">

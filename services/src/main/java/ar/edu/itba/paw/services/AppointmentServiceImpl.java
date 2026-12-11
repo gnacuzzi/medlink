@@ -1,6 +1,10 @@
 package ar.edu.itba.paw.services;
 
+import java.util.function.Predicate;
+import ar.edu.itba.paw.model.exceptions.StaleResourceException;
+
 import ar.edu.itba.paw.interfaces.AppointmentDao;
+import ar.edu.itba.paw.interfaces.AppointmentEmail;
 import ar.edu.itba.paw.interfaces.AppointmentService;
 import ar.edu.itba.paw.interfaces.AuthenticatedActor;
 import ar.edu.itba.paw.interfaces.CancelAppointmentCommand;
@@ -17,6 +21,7 @@ import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
 import ar.edu.itba.paw.model.Schedule;
 import ar.edu.itba.paw.model.TimeSlotDto;
+import ar.edu.itba.paw.model.User;
 import ar.edu.itba.paw.model.exceptions.AppointmentConflictException;
 import ar.edu.itba.paw.model.exceptions.AppointmentNotFoundException;
 import ar.edu.itba.paw.model.exceptions.ForbiddenOperationException;
@@ -29,6 +34,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -82,7 +89,10 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Override
     public Optional<Appointment> findById(final UUID id, final AuthenticatedActor actor) {
         ClinicalDataAuthorization.requireActor(actor);
-        final Optional<Appointment> appointment = findById(id);
+        if (id == null) {
+            throw new InvalidParameterException("Appointment ID cannot be null");
+        }
+        final Optional<Appointment> appointment = appointmentDao.findDetailById(id);
         appointment.ifPresent(value -> ClinicalDataAuthorization.requireAccess(
                 value.getPatient().getId(), value.getMedic().getId(), actor));
         return appointment;
@@ -237,58 +247,48 @@ public class AppointmentServiceImpl implements AppointmentService {
         LOGGER.info("Successfully created appointment with ID: {} for medic: {} and patient: {}", 
                    appointment.getId(), medicId, patientId);
         
-        LOGGER.info("=== STARTING EMAIL PROCESS ===");
-        LOGGER.info("Appointment details - ID: {}, Patient: {}, Medic: {}", 
-                   appointment.getId(), 
-                   appointment.getPatient() != null ? appointment.getPatient().getId() : "null",
-                   appointment.getMedic() != null ? appointment.getMedic().getId() : "null");
-        
-        // Send email notification to both patient and medic
-        String patientEmail = null;
-        String patientLocale = null;
-        if (appointment != null && appointment.getPatient() != null && appointment.getPatient().getUser() != null) {
-            patientEmail = appointment.getPatient().getEmail();
-            patientLocale = appointment.getPatient().getUser().getLocale();
-            LOGGER.info("Patient email found: {}, locale: {}", patientEmail, patientLocale);
-        } else {
-            LOGGER.warn("Patient or patient user is null");
-        }
-        if (patientEmail != null) {
-            LOGGER.info("Sending appointment created email to patient: {}", patientEmail);
-            try {
-                emailService.sendAppointmentCreatedEmail(patientEmail, appointment, patientLocale);
-                LOGGER.info("Email sent successfully to patient: {}", patientEmail);
-            } catch (Exception e) {
-                LOGGER.error("Error sending email to patient: {}", e.getMessage(), e);
-            }
-        } else {
-            LOGGER.warn("Could not send appointment created email - patient email not available for appointment: {}", appointment.getId());
+        scheduleAppointmentEmails(appointment);
+        return appointment;
+    }
+
+    private void scheduleAppointmentEmails(final Appointment appointment) {
+        final User patient = appointment.getPatient().getUser();
+        final User medic = appointment.getMedic().getUser();
+        if (patient == null && medic == null) {
+            return;
         }
 
-        String medicEmail = null;
-        String medicLocale = null;
-        if (appointment != null && appointment.getMedic() != null && appointment.getMedic().getUser() != null) {
-            medicEmail = appointment.getMedic().getEmail();
-            medicLocale = appointment.getMedic().getUser().getLocale();
-            LOGGER.info("Medic email found: {}, locale: {}", medicEmail, medicLocale);
-        } else {
-            LOGGER.warn("Medic or medic user is null");
+        final AppointmentEmail notification = AppointmentEmail.from(appointment);
+        if (patient != null && patient.getEmail() != null) {
+            final String email = patient.getEmail();
+            final String locale = patient.getLocale();
+            sendAfterCommit(notification.appointmentId(),
+                    () -> emailService.sendAppointmentCreatedEmail(email, notification, locale));
         }
-        if (medicEmail != null) {
-            LOGGER.info("Sending appointment created email to medic: {}", medicEmail);
-            try {
-                emailService.sendAppointmentCreatedEmailToMedic(medicEmail, appointment, medicLocale);
-                LOGGER.info("Email sent successfully to medic: {}", medicEmail);
-            } catch (Exception e) {
-                LOGGER.error("Error sending email to medic: {}", e.getMessage(), e);
+        if (medic != null && medic.getEmail() != null) {
+            final String email = medic.getEmail();
+            final String locale = medic.getLocale();
+            sendAfterCommit(notification.appointmentId(),
+                    () -> emailService.sendAppointmentCreatedEmailToMedic(email, notification, locale));
+        }
+    }
+
+    private void sendAfterCommit(final UUID appointmentId, final Runnable send) {
+        final TransactionSynchronization notification = new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    send.run();
+                } catch (RuntimeException exception) {
+                    LOGGER.error("Could not dispatch confirmation for appointment {}", appointmentId, exception);
+                }
             }
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(notification);
         } else {
-            LOGGER.warn("Could not send appointment created email - medic email not available for appointment: {}", appointment.getId());
+            notification.afterCommit();
         }
-        
-        LOGGER.info("=== EMAIL PROCESS COMPLETED ===");
-        
-        return appointment;
     }
 
     @Transactional
@@ -323,7 +323,8 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Transactional
     @Override
-    public void cancel(final CancelAppointmentCommand command, final AuthenticatedActor actor) {
+    public void cancel(final CancelAppointmentCommand command, final AuthenticatedActor actor,
+            final Predicate<Appointment> versionMatches) {
         if (command == null || command.getAppointmentId() == null) {
             throw new InvalidParameterException("Appointment ID cannot be null");
         }
@@ -334,11 +335,14 @@ public class AppointmentServiceImpl implements AppointmentService {
             throw new ForbiddenOperationException();
         }
 
-        final Appointment appointment = appointmentDao.findById(command.getAppointmentId())
+        final Appointment appointment = appointmentDao.findByIdForUpdate(command.getAppointmentId())
                 .orElseThrow(() -> new AppointmentNotFoundException(
                         "Appointment with ID " + command.getAppointmentId() + " does not exist"));
 
         validateActorOwnsPayload(actor, appointment.getMedic().getId(), appointment.getPatient().getId());
+        if (!versionMatches.test(appointment)) {
+            throw new StaleResourceException();
+        }
         if (!appointment.getAppointmentAt().isAfter(LocalDateTime.now())) {
             throw new ForbiddenOperationException("Past appointments cannot be cancelled");
         }

@@ -6,7 +6,10 @@ import ar.edu.itba.paw.model.Appointment;
 import ar.edu.itba.paw.model.Medic;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.model.Patient;
+import ar.edu.itba.paw.model.exceptions.ConflictException;
+import ar.edu.itba.paw.persistence.utils.SqlErrors;
 import ar.edu.itba.paw.persistence.utils.SqlLikeUtils;
+import ar.edu.itba.paw.persistence.utils.RowLocks;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
@@ -19,8 +22,23 @@ import java.util.*;
 @Repository
 public class AppointmentJpaDao implements AppointmentDao {
 
+    private static final String FOREIGN_KEY_VIOLATION = "23503";
+
+    private static final String APPOINTMENT_WITH_PARTICIPANTS = """
+            SELECT a FROM Appointment a
+            JOIN FETCH a.medic m
+            JOIN FETCH m.user
+            JOIN FETCH a.patient p
+            JOIN FETCH p.user
+            """;
+
     @PersistenceContext
     private EntityManager em;
+
+    @Override
+    public Optional<Appointment> findByIdForUpdate(final UUID id) {
+        return RowLocks.findByIdForUpdate(em, Appointment.class, id);
+    }
 
     @Override
     public Optional<Appointment> findById(UUID id) {
@@ -28,6 +46,13 @@ public class AppointmentJpaDao implements AppointmentDao {
             return Optional.empty();
         }
         return Optional.ofNullable(em.find(Appointment.class, id));
+    }
+
+    @Override
+    public Optional<Appointment> findDetailById(final UUID id) {
+        return em.createQuery(APPOINTMENT_WITH_PARTICIPANTS + "WHERE a.id = :id", Appointment.class)
+                .setParameter("id", id)
+                .getResultList().stream().findFirst();
     }
 
     @Override
@@ -94,14 +119,7 @@ public class AppointmentJpaDao implements AppointmentDao {
         }
 
         TypedQuery<Appointment> dataQuery = em.createQuery(
-                "SELECT a FROM Appointment a " +
-                        "JOIN FETCH a.medic m " +
-                        "JOIN FETCH m.user " +
-                        "JOIN FETCH a.patient p " +
-                        "JOIN FETCH p.user " +
-                        "WHERE a.id IN :ids",
-                Appointment.class
-        );
+                APPOINTMENT_WITH_PARTICIPANTS + "WHERE a.id IN :ids", Appointment.class);
         dataQuery.setParameter("ids", ids);
         List<Appointment> fetched = dataQuery.getResultList();
 
@@ -190,7 +208,18 @@ public class AppointmentJpaDao implements AppointmentDao {
         }
         Appointment appointment = em.find(Appointment.class, id);
         if (appointment != null) {
-            em.remove(appointment);
+            try {
+                em.remove(appointment);
+                em.flush();
+            } catch (RuntimeException failure) {
+                if (!SqlErrors.hasState(failure, FOREIGN_KEY_VIOLATION)) {
+                    throw failure;
+                }
+                final ConflictException conflict = new ConflictException(Map.of("form", "appointmentHasLinkedRecords"),
+                        "This appointment cannot be canceled because it has linked records.");
+                conflict.initCause(failure);
+                throw conflict;
+            }
         }
     }
 

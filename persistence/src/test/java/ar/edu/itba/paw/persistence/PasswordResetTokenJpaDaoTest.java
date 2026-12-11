@@ -166,24 +166,58 @@ public class PasswordResetTokenJpaDaoTest {
 
     @Test
     @Rollback
-    public void testMarkUsed(){
-        // 1. Precondiciones
+    public void marksAnUnusedTokenAsUsed() {
         UUID userId = getUserId1();
         String token = TEST_TOKEN + UUID.randomUUID().toString().substring(0, 8);
-        LocalDateTime expiresAt = LocalDateTime.now().plusHours(24);
-        insertTestPasswordResetToken(jdbcTemplate, userId, token, expiresAt, null);
-        LocalDateTime usedAt = LocalDateTime.now();
+        LocalDateTime usedAt = LocalDateTime.now().withNano(0);
+        insertTestPasswordResetToken(jdbcTemplate, userId, token, usedAt.plusHours(24), null);
 
-        // 2. Ejercitar la class under test
-        passwordResetTokenDao.markUsed(token, usedAt);
+        boolean claimed = passwordResetTokenDao.markUsedIfValid(token, usedAt);
 
-        //3. Postcondiciones
-        LocalDateTime dbUsedAt = jdbcTemplate.queryForObject(
+        assertTrue(claimed);
+        assertEquals(usedAt, getStoredUsedAt(token));
+    }
+
+    @Test
+    @Rollback
+    public void rejectsAnAlreadyUsedTokenAndPreservesItsTimestamp() {
+        UUID userId = getUserId1();
+        String token = USED_PREFIX + UUID.randomUUID().toString().substring(0, 8);
+        LocalDateTime usedAt = LocalDateTime.now().withNano(0).minusMinutes(1);
+        insertTestPasswordResetToken(jdbcTemplate, userId, token, usedAt.plusHours(24), usedAt);
+
+        boolean claimed = passwordResetTokenDao.markUsedIfValid(token, usedAt.plusMinutes(1));
+
+        assertFalse(claimed);
+        assertEquals(usedAt, getStoredUsedAt(token));
+    }
+
+    @Test
+    @Rollback
+    public void invalidatesOnlyUsableTokensForTheGivenUser() {
+        UUID userId = getUserId1();
+        LocalDateTime now = LocalDateTime.now().withNano(0);
+        LocalDateTime future = now.plusHours(1);
+        LocalDateTime past = now.minusMinutes(1);
+        insertTestPasswordResetToken(jdbcTemplate, userId, "invalidate-active", future, null);
+        insertTestPasswordResetToken(jdbcTemplate, userId, "invalidate-used", future, past);
+        insertTestPasswordResetToken(jdbcTemplate, userId, "invalidate-expired", past, null);
+        insertTestPasswordResetToken(jdbcTemplate, getUserId2(), "invalidate-other-user", future, null);
+
+        passwordResetTokenDao.invalidateUnused(userId, now);
+
+        assertEquals(now, getStoredUsedAt("invalidate-active"));
+        assertEquals(past, getStoredUsedAt("invalidate-used"));
+        assertNull(getStoredUsedAt("invalidate-expired"));
+        assertNull(getStoredUsedAt("invalidate-other-user"));
+    }
+
+    private LocalDateTime getStoredUsedAt(String token) {
+        return jdbcTemplate.queryForObject(
                 "SELECT used_at FROM password_reset_tokens WHERE token = ?",
                 (rs, rowNum) -> rs.getTimestamp("used_at") != null ? rs.getTimestamp("used_at").toLocalDateTime() : null,
                 token
         );
-        assertNotNull(dbUsedAt);
     }
 
     @Test

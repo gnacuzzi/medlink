@@ -61,6 +61,15 @@ describe("getApiDetail", () => {
 });
 
 describe("translateApiFieldErrors", () => {
+  it("traduce el error de longitud para descripciones y observaciones de estudios", () => {
+    const fields = { description: "examTextExceedsStorageLimit", resultComment: "examTextExceedsStorageLimit" };
+
+    expect(translateApiFieldErrors(fields, (key) => key)).toEqual({
+      description: "examForm.storageTextTooLong",
+      resultComment: "examForm.storageTextTooLong",
+    });
+  });
+
   it("traduce el código de conflicto de unicidad", () => {
     const result = translateApiFieldErrors(
       { email: "alreadyExists" },
@@ -108,6 +117,15 @@ describe("translateApiFieldErrors", () => {
 });
 
 describe("getApiFormMessage", () => {
+  it("explica cuándo un registro asociado impide cancelar el turno", () => {
+    const error = new ApiError("Conflict", 409, {
+      errors: [{ field: "form", message: "appointmentHasLinkedRecords" }],
+    });
+
+    expect(getApiFormMessage(error, (key) => key, "appointmentDetail.cancelError"))
+      .toBe("appointmentDetail.cancelLinkedRecords");
+  });
+
   it("usa un mensaje localizado sin exponer detail interno", () => {
     const error = new ApiError("fail", 409, { detail: "Internal prescription state" });
     const t = (key: string) => key === "validation.conflict" ? "Hay un conflicto." : key;
