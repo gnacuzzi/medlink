@@ -1,13 +1,11 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.interfaces.ExamDao;
-import ar.edu.itba.paw.interfaces.FileDao;
 import ar.edu.itba.paw.interfaces.PaginationConstants;
 import ar.edu.itba.paw.model.Exam;
 import ar.edu.itba.paw.model.ExamStatus;
 import ar.edu.itba.paw.model.PaginatedResult;
 import ar.edu.itba.paw.persistence.utils.SqlLikeUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
@@ -22,63 +20,17 @@ public class ExamJpaDao implements ExamDao {
     @PersistenceContext
     private EntityManager em;
 
-    private final FileDao fileDao;
-
-    @Autowired
-    public ExamJpaDao(FileDao fileDao) {
-        this.fileDao = fileDao;
-    }
-
     @Override
     public Optional<Exam> findById(UUID id) {
         if (id == null) {
             return Optional.empty();
         }
 
-        Exam exam = em.find(Exam.class, id);
-        if (exam != null) {
-            if (exam.getOrderFolderId() != null) {
-                exam.setOrderFiles(fileDao.findByFolderId(exam.getOrderFolderId()));
-            }
-            if (exam.getResultFolderId() != null) {
-                exam.setResultFiles(fileDao.findByFolderId(exam.getResultFolderId()));
-            }
-        }
-
-        return Optional.ofNullable(exam);
+        return Optional.ofNullable(em.find(Exam.class, id));
     }
 
     @Override
-    public List<Exam> findAll(UUID appointmentId, UUID patientId, String type, ExamStatus status) {
-        final StringBuilder jpql = new StringBuilder("SELECT e FROM Exam e WHERE 1=1");
-        final Map<String, Object> params = new HashMap<>();
-
-        if (appointmentId != null) {
-            jpql.append(" AND e.appointment.id = :appointmentId");
-            params.put("appointmentId", appointmentId);
-        }
-        if (patientId != null) {
-            jpql.append(" AND e.patient.id = :patientId");
-            params.put("patientId", patientId);
-        }
-        if (type != null && !type.trim().isEmpty()) {
-            jpql.append(" AND LOWER(e.type) LIKE :type ESCAPE '\\'");
-            params.put("type", SqlLikeUtils.escapeLikePattern(type));
-        }
-        if (status != null) {
-            jpql.append(" AND e.status = :status");
-            params.put("status", status);
-        }
-
-        jpql.append(" ORDER BY e.createdAt DESC");
-
-        final TypedQuery<Exam> query = em.createQuery(jpql.toString(), Exam.class);
-        params.forEach(query::setParameter);
-        return query.getResultList();
-    }
-
-    @Override
-    public PaginatedResult<Exam> findAllPaginated(
+    public PaginatedResult<Exam> findAll(
             UUID appointmentId,
             UUID patientId,
             String type,
@@ -123,11 +75,14 @@ public class ExamJpaDao implements ExamDao {
             return new PaginatedResult<>(Collections.emptyList(), 0, safeSize, safePage, 0);
         }
         int totalPages = (int) Math.ceil((double) totalItems / safeSize);
+        if (safePage > totalPages) {
+            return new PaginatedResult<>(Collections.emptyList(), totalItems, safeSize, safePage, totalPages);
+        }
 
         String idSql =
                 "SELECT CAST(e.id AS VARCHAR(36)) AS id FROM exams e" +
                         where +
-                        " ORDER BY e.created_at DESC";
+                        " ORDER BY e.created_at DESC, e.id DESC";
         Query idQuery = em.createNativeQuery(idSql);
         params.forEach(idQuery::setParameter);
         idQuery.setFirstResult(offset);
@@ -142,12 +97,21 @@ public class ExamJpaDao implements ExamDao {
 
         TypedQuery<Exam> dataQuery = em.createQuery(
                 "SELECT e FROM Exam e " +
-                        "WHERE e.id IN :ids " +
-                        "ORDER BY e.createdAt DESC",
+                        "WHERE e.id IN :ids",
                 Exam.class
         );
         dataQuery.setParameter("ids", ids);
-        List<Exam> exams = dataQuery.getResultList();
+        List<Exam> fetched = dataQuery.getResultList();
+
+        Map<UUID, Exam> byId = fetched.stream()
+                .collect(java.util.stream.Collectors.toMap(Exam::getId, e -> e));
+        List<Exam> exams = new ArrayList<>(ids.size());
+        for (UUID id : ids) {
+            Exam exam = byId.get(id);
+            if (exam != null) {
+                exams.add(exam);
+            }
+        }
 
         return new PaginatedResult<>(exams, totalItems, safeSize, safePage, totalPages);
     }
@@ -396,17 +360,6 @@ public class ExamJpaDao implements ExamDao {
         if (existingExam != null) {
             existingExam.setStatus(status);
             em.merge(existingExam);
-        }
-    }
-
-    @Override
-    public void delete(UUID id) {
-        if (id == null) {
-            return;
-        }
-        Exam exam = em.find(Exam.class, id);
-        if (exam != null) {
-            em.remove(exam);
         }
     }
 

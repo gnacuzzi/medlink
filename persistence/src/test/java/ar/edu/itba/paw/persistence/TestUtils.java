@@ -1,6 +1,10 @@
 package ar.edu.itba.paw.persistence;
 
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.springframework.jdbc.core.JdbcTemplate;
+
+import javax.persistence.EntityManager;
 
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -10,10 +14,49 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.UUID;
+import java.util.function.Supplier;
+
+import static org.junit.Assert.assertEquals;
 
 public final class TestUtils {
 
     private TestUtils() {
+    }
+
+    public static long countStatements(EntityManager em, Supplier<?> action) {
+        final Statistics statistics = em.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
+        em.flush();
+        em.clear();
+        statistics.clear();
+        action.get();
+        return statistics.getPrepareStatementCount();
+    }
+
+    public static int rowCount(JdbcTemplate jdbcTemplate, String table) {
+        return rowCount(jdbcTemplate, table, null);
+    }
+
+    public static int rowCount(JdbcTemplate jdbcTemplate, String table, String whereClause, Object... arguments) {
+        if (!table.matches("[a-z_]+")) {
+            throw new IllegalArgumentException("Unsafe test table name: " + table);
+        }
+
+        final String sql = "SELECT COUNT(*) FROM " + table
+                + (whereClause == null || whereClause.trim().isEmpty() ? "" : " WHERE " + whereClause);
+        final Integer count = jdbcTemplate.queryForObject(sql, Integer.class, arguments);
+        if (count == null) {
+            throw new AssertionError("COUNT(*) returned null for table " + table);
+        }
+        return count;
+    }
+
+    public static void assertRowCount(JdbcTemplate jdbcTemplate, int expected, String table) {
+        assertEquals(expected, rowCount(jdbcTemplate, table));
+    }
+
+    public static void assertRowCount(JdbcTemplate jdbcTemplate, int expected, String table,
+                                      String whereClause, Object... arguments) {
+        assertEquals(expected, rowCount(jdbcTemplate, table, whereClause, arguments));
     }
 
     public static UUID insertTestSchedule(JdbcTemplate jdbcTemplate, UUID medicId, DayOfWeek weekday, LocalTime startTime, LocalTime endTime) {

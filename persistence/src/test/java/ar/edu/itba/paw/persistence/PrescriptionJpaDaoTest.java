@@ -13,7 +13,6 @@ import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.test.jdbc.JdbcTestUtils;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
@@ -107,63 +106,29 @@ public class PrescriptionJpaDaoTest {
         assertNotNull(created.getId());
         assertEquals(patientId, created.getPatient().getId());
         assertEquals(medicId, created.getMedic().getId());
-        assertEquals(4, JdbcTestUtils.countRowsInTable(jdbcTemplate, "prescriptions"));
-        int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "prescriptions", "id = '" + created.getId().toString() + "'");
-        assertEquals(1, createdCount);
-        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
-            "SELECT description, frequency, patient_id, medic_id FROM prescriptions WHERE id = ?",
-            created.getId().toString()
-        );
-        assertNotNull(dbRow);
-        assertEquals("Take one tablet", dbRow.get("description"));
-        assertEquals("Once a day", dbRow.get("frequency"));
-        assertEquals(patientId, dbRow.get("patient_id"));
-        assertEquals(medicId, dbRow.get("medic_id"));
+        TestUtils.assertRowCount(jdbcTemplate, 4, "prescriptions");
+
+        TestUtils.assertRowCount(jdbcTemplate, 1, "prescriptions", "id = ?", created.getId());
+
+        TestUtils.assertRowCount(jdbcTemplate, 1, "prescriptions",
+                "id = ? AND description = ? AND frequency = ? AND patient_id = ? AND medic_id = ?",
+                created.getId(), "Take one tablet", "Once a day", patientId, medicId);
+
     }
 
     @Rollback
     @Test
-    public void testUpdate(){
-        UUID prescriptionId = getPrescriptionId();
-
-        Prescription res = prescriptionDao.update(prescriptionId, "Updated desc", "Twice a day");
-
-        em.flush();
-        assertNotNull(res);
-        assertEquals(prescriptionId, res.getId());
-        assertEquals("Updated desc", res.getDescription());
-        assertEquals("Twice a day", res.getFrequency());
-        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
-            "SELECT description, frequency FROM prescriptions WHERE id = ?",
-            prescriptionId.toString()
-        );
-        assertNotNull(dbRow);
-        assertEquals("Updated desc", dbRow.get("description"));
-        assertEquals("Twice a day", dbRow.get("frequency"));
-        int updatedCount = JdbcTestUtils.countRowsInTableWhere(
-            jdbcTemplate,
-            "prescriptions",
-            "id = '" + prescriptionId.toString() + "' AND description = '" + "Updated desc".replace("'", "''") + "' AND frequency = '" + "Twice a day".replace("'", "''") + "'"
-        );
-        assertEquals(1, updatedCount);
-    }
-
-    @Rollback
-    @Test
-    public void testDelete(){
+    public void testCreateRejectsMissingPatient() {
         // 1. Precondiciones
-        UUID prescriptionId = getPrescriptionId();
-        UUID patientId = getPatientId1();
-        jdbcTemplate.update("DELETE FROM request_prescriptions WHERE patient_id = ?", patientId);
+        UUID medicId = getMedicId1();
+        UUID prescriptionFolderId = insertTestFolder(jdbcTemplate);
 
         // 2. Ejercitar la class under test
-        prescriptionDao.delete(prescriptionId);
-        em.flush();
+        assertThrows(IllegalArgumentException.class, () -> prescriptionDao.create(
+                null, medicId, null, "Take one tablet", "Once a day", prescriptionFolderId));
 
         // 3. Postcondiciones
-        assertEquals(2, JdbcTestUtils.countRowsInTable(jdbcTemplate, "prescriptions"));
-        int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "prescriptions", "id = '" + prescriptionId.toString() + "'");
-        assertEquals(0, deletedCount);
+        TestUtils.assertRowCount(jdbcTemplate, 3, "prescriptions");
     }
 
     @Rollback
@@ -201,7 +166,7 @@ public class PrescriptionJpaDaoTest {
         UUID appointmentId = getAppointmentId();
 
         // 2. Ejercitar la class under test
-        List<Prescription> list = prescriptionDao.findAll(appointmentId, null, null);
+        List<Prescription> list = prescriptionDao.findAll(appointmentId, null, null, 1, 10, null).getItems();
 
         // 3. Postcondiciones
         assertNotNull(list);
@@ -215,7 +180,7 @@ public class PrescriptionJpaDaoTest {
         UUID randomAppointment = UUID.randomUUID();
 
         // 2. Ejercitar la class under test
-        List<Prescription> list = prescriptionDao.findAll(randomAppointment, null, null);
+        List<Prescription> list = prescriptionDao.findAll(randomAppointment, null, null, 1, 10, null).getItems();
 
         // 3. Postcondiciones
         assertNotNull(list);
@@ -229,7 +194,7 @@ public class PrescriptionJpaDaoTest {
         UUID patientId = getPatientId1();
 
         // 2. Ejercitar la class under test
-        List<Prescription> list = prescriptionDao.findAll(null, patientId, null);
+        List<Prescription> list = prescriptionDao.findAll(null, patientId, null, 1, 10, null).getItems();
 
         // 3. Postcondiciones
         assertNotNull(list);
@@ -243,7 +208,7 @@ public class PrescriptionJpaDaoTest {
         UUID randomPatient = UUID.randomUUID();
 
         // 2. Ejercitar la class under test
-        List<Prescription> list = prescriptionDao.findAll(null, randomPatient, null);
+        List<Prescription> list = prescriptionDao.findAll(null, randomPatient, null, 1, 10, null).getItems();
 
         // 3. Postcondiciones
         assertNotNull(list);
@@ -273,7 +238,7 @@ public class PrescriptionJpaDaoTest {
         UUID targetId = getPrescriptionId();
 
         // 2. Ejercitar la class under test
-        List<Prescription> result = prescriptionDao.findAll(appointmentId, patientId, false);
+        List<Prescription> result = prescriptionDao.findAll(appointmentId, patientId, false, 1, 10, null).getItems();
 
         // 3. Postcondiciones
         assertNotNull(result);
@@ -289,7 +254,7 @@ public class PrescriptionJpaDaoTest {
         UUID patientId = getPatientId1();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Prescription> page1 = prescriptionDao.findAllPaginated(null, patientId, null, 1, 1, null);
+        PaginatedResult<Prescription> page1 = prescriptionDao.findAll(null, patientId, null, 1, 1, null);
 
         // 3. Postcondiciones
         assertNotNull(page1);
@@ -306,7 +271,7 @@ public class PrescriptionJpaDaoTest {
         UUID patientId = getPatientId1();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Prescription> page2 = prescriptionDao.findAllPaginated(null, patientId, null, 2, 1, null);
+        PaginatedResult<Prescription> page2 = prescriptionDao.findAll(null, patientId, null, 2, 1, null);
 
         // 3. Postcondiciones
         assertNotNull(page2);

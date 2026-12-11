@@ -15,7 +15,6 @@ import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.test.jdbc.JdbcTestUtils;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
@@ -132,22 +131,15 @@ public class AppointmentJpaDaoTest {
 
         //3. Postcondiciones
         assertNotNull(appointment);
-        int createdCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "appointments", "id = '" + appointment.getId().toString() + "'");
-        assertEquals(1, createdCount);
+        TestUtils.assertRowCount(jdbcTemplate, 1, "appointments", "id = ?", appointment.getId());
         assertEquals(medicId, appointment.getMedic().getId());
         assertEquals(patientId, appointment.getPatient().getId());
         assertEquals(appointmentAt, appointment.getAppointmentAt());
         assertEquals(REASON, appointment.getReason());
-        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
-            "SELECT medic_id, patient_id, appointment_at, reason FROM appointments WHERE id = ?",
-            appointment.getId().toString()
-        );
-        assertNotNull(dbRow);
-        assertEquals(medicId, dbRow.get("medic_id"));
-        assertEquals(patientId, dbRow.get("patient_id"));
-        Timestamp ts = (Timestamp) dbRow.get("appointment_at");
-        assertEquals(appointmentAt.truncatedTo(ChronoUnit.MILLIS), ts.toLocalDateTime().truncatedTo(ChronoUnit.MILLIS));
-        assertEquals(REASON, dbRow.get("reason"));
+
+        TestUtils.assertRowCount(jdbcTemplate, 1, "appointments",
+                "id = ? AND medic_id = ? AND patient_id = ? AND reason = ?",
+                appointment.getId(), medicId, patientId, REASON);
     }
 
     @Rollback
@@ -161,46 +153,7 @@ public class AppointmentJpaDaoTest {
         em.flush();
 
         // 3. Postcondiciones
-        Integer count = jdbcTemplate.queryForObject(
-            "SELECT COUNT(*) FROM appointments WHERE id = ?",
-            Integer.class,
-            appointmentId.toString()
-        );
-        assertNotNull(count);
-        assertEquals(Integer.valueOf(0), count);
-        int deletedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "appointments", "id = '" + appointmentId.toString() + "'");
-        assertEquals(0, deletedCount);
-    }
-
-    @Rollback
-    @Test
-    public void testUpdate(){
-        // 1. Precondiciones
-        UUID appointmentId = getAppointmentId();
-        UUID medicId = getMedicId1();
-        UUID patientId = getPatientId1();
-
-        LocalDateTime newAppointmentAt = LocalDateTime.now().plusDays(2);
-
-        // 2. Ejercitar la class under test
-        Appointment updatedAppointment = appointmentDao.update(appointmentId, medicId, patientId, newAppointmentAt, UPDATED_REASON);
-        em.flush();
-
-        // 3. Postcondiciones
-        assertNotNull(updatedAppointment);
-        assertEquals(appointmentId, updatedAppointment.getId());
-        assertEquals(newAppointmentAt, updatedAppointment.getAppointmentAt());
-        assertEquals(UPDATED_REASON, updatedAppointment.getReason());
-        Map<String, Object> dbRow = jdbcTemplate.queryForMap(
-            "SELECT appointment_at, reason FROM appointments WHERE id = ?",
-            appointmentId.toString()
-        );
-        assertNotNull(dbRow);
-        Timestamp ts = (Timestamp) dbRow.get("appointment_at");
-        assertEquals(newAppointmentAt.truncatedTo(ChronoUnit.MILLIS), ts.toLocalDateTime().truncatedTo(ChronoUnit.MILLIS));
-        assertEquals(UPDATED_REASON, dbRow.get("reason"));
-        int updatedCount = JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "appointments", "id = '" + appointmentId.toString() + "' AND reason = '" + UPDATED_REASON + "'");
-        assertEquals(1, updatedCount);
+        TestUtils.assertRowCount(jdbcTemplate, 0, "appointments", "id = ?", appointmentId);
     }
 
     @Rollback
@@ -337,6 +290,37 @@ public class AppointmentJpaDaoTest {
 
     @Rollback
     @Test
+    public void testFindInRangeReturnsActiveAppointments() {
+        // 1. Precondiciones
+        UUID medicId = getMedicId1();
+        LocalDateTime from = LocalDateTime.of(2025, 10, 25, 0, 0);
+        LocalDateTime to = LocalDateTime.of(2025, 10, 31, 23, 59);
+
+        // 2. Ejercitar la clase bajo prueba
+        List<Appointment> result = appointmentDao.findInRange(medicId, null, from, to, false);
+
+        // 3. Postcondiciones
+        assertEquals(2, result.size());
+        assertTrue(result.stream().allMatch(appointment -> appointment.getMedic().getId().equals(medicId)));
+    }
+
+    @Rollback
+    @Test
+    public void testFindInRangeReturnsEmptyOutsideRange() {
+        // 1. Precondiciones
+        UUID medicId = getMedicId1();
+        LocalDateTime from = LocalDateTime.of(2035, 1, 1, 0, 0);
+        LocalDateTime to = LocalDateTime.of(2035, 1, 2, 23, 59);
+
+        // 2. Ejercitar la clase bajo prueba
+        List<Appointment> result = appointmentDao.findInRange(medicId, null, from, to, false);
+
+        // 3. Postcondiciones
+        assertTrue(result.isEmpty());
+    }
+
+    @Rollback
+    @Test
     public void testFindAll(){
         // 1. Precondiciones
 
@@ -431,7 +415,7 @@ public class AppointmentJpaDaoTest {
 
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Patient> result = appointmentDao.findPatientsByMedic(medicId, null, null, null, null, 1, 10);
+        PaginatedResult<Patient> result = appointmentDao.findPatientsByMedic(medicId, null, null, null, null, null, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(result);
@@ -456,7 +440,7 @@ public class AppointmentJpaDaoTest {
         UUID patientId1 = getPatientId1();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Patient> affiliate1Result = appointmentDao.findPatientsByMedic(medicId, AFFILIATE_NUMBER, null, null, null, 1, 10);
+        PaginatedResult<Patient> affiliate1Result = appointmentDao.findPatientsByMedic(medicId, null, AFFILIATE_NUMBER, null, null, null, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(affiliate1Result);
@@ -474,7 +458,7 @@ public class AppointmentJpaDaoTest {
         UUID patientId1 = getPatientId1();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Patient> idNumber1Result = appointmentDao.findPatientsByMedic(medicId, null, "DNI2345678", null, null, 1, 10);
+        PaginatedResult<Patient> idNumber1Result = appointmentDao.findPatientsByMedic(medicId, null, null, "DNI2345678", null, null, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(idNumber1Result);
@@ -492,7 +476,7 @@ public class AppointmentJpaDaoTest {
         UUID patientId1 = getPatientId2();
 
         // 2. Ejercitar la class under test
-        PaginatedResult<Patient> healthPlusResult = appointmentDao.findPatientsByMedic(medicId, null, null, COVERAGE_NAME, null, 1, 10);
+        PaginatedResult<Patient> healthPlusResult = appointmentDao.findPatientsByMedic(medicId, null, null, null, COVERAGE_NAME, null, 1, 10);
 
         // 3. Postcondiciones
         assertNotNull(healthPlusResult);
@@ -820,5 +804,71 @@ public class AppointmentJpaDaoTest {
         assertEquals(0, uniquePatientsCount);
     }
 
+    @Test
+    public void testFindAllLoadsMedicAndPatientNamesInBoundedQueries() {
+        long singleItemQueries = countStatements(em, () ->
+                appointmentNames(appointmentDao.findAll(null, null, null, null, true, 1, 1)));
+        long fullPageQueries = countStatements(em, () ->
+                appointmentNames(appointmentDao.findAll(null, null, null, null, true, 1, 10)));
 
+        assertTrue(appointmentDao.findAll(null, null, null, null, true, 1, 10).getItems().size() > 2);
+        assertEquals(singleItemQueries, fullPageQueries);
+    }
+
+    @Test
+    public void testFindMedicsByPatientLoadsNamesInBoundedQueries() {
+        UUID patientId = getPatientId1();
+        long singleItemQueries = countStatements(em, () ->
+                medicNames(appointmentDao.findMedicsByPatient(patientId, null, null, 1, 1)));
+        long fullPageQueries = countStatements(em, () ->
+                medicNames(appointmentDao.findMedicsByPatient(patientId, null, null, 1, 10)));
+
+        assertTrue(appointmentDao.findMedicsByPatient(patientId, null, null, 1, 10).getItems().size() > 1);
+        assertEquals(singleItemQueries, fullPageQueries);
+    }
+
+    @Test
+    public void testFindPatientsByMedicLoadsNamesInBoundedQueries() {
+        UUID medicId = getMedicId1();
+        long singleItemQueries = countStatements(em, () ->
+                patientNames(appointmentDao.findPatientsByMedic(medicId, null, null, null, null, null, 1, 1)));
+        long fullPageQueries = countStatements(em, () ->
+                patientNames(appointmentDao.findPatientsByMedic(medicId, null, null, null, null, null, 1, 10)));
+
+        assertTrue(appointmentDao.findPatientsByMedic(medicId, null, null, null, null, null, 1, 10).getItems().size() > 1);
+        assertEquals(singleItemQueries, fullPageQueries);
+    }
+
+    private List<String> appointmentNames(PaginatedResult<Appointment> result) {
+        return result.getItems().stream()
+                .map(a -> a.getMedic().getFirstName() + " " + a.getPatient().getFirstName())
+                .toList();
+    }
+
+    private List<String> medicNames(PaginatedResult<Medic> result) {
+        return result.getItems().stream().map(m -> m.getFirstName() + " " + m.getLastName()).toList();
+    }
+
+    private List<String> patientNames(PaginatedResult<Patient> result) {
+        return result.getItems().stream().map(p -> p.getFirstName() + " " + p.getLastName()).toList();
+    }
+
+    @Test
+    public void testFindPatientsByMedicFiltersByName() {
+        UUID medicId = getMedicId1();
+
+        PaginatedResult<Patient> result = appointmentDao.findPatientsByMedic(medicId, "luis", null, null, null, null, 1, 10);
+
+        assertEquals(1, result.getItems().size());
+        assertEquals("Luis", result.getItems().get(0).getFirstName());
+    }
+
+    @Test
+    public void testFindPatientsByMedicNameDoesNotMatchOtherMedicsPatients() {
+        UUID medicId = getMedicId1();
+
+        PaginatedResult<Patient> result = appointmentDao.findPatientsByMedic(medicId, "sofia", null, null, null, null, 1, 10);
+
+        assertTrue(result.getItems().isEmpty());
+    }
 }
