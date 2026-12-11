@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
-import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.DirectoryService;
 import ar.edu.itba.paw.interfaces.AuthenticatedActor;
 import ar.edu.itba.paw.interfaces.CreatePatientCommand;
 import ar.edu.itba.paw.interfaces.UpdatePatientCommand;
@@ -53,15 +53,15 @@ import java.util.stream.Collectors;
 public class PatientResource {
 
     private final PatientService patientService;
-    private final AppointmentService appointmentService;
+    private final DirectoryService directoryService;
 
     @Context
     private UriInfo uriInfo;
 
     public PatientResource(final PatientService patientService,
-                           final AppointmentService appointmentService) {
+                           final DirectoryService directoryService) {
         this.patientService = patientService;
-        this.appointmentService = appointmentService;
+        this.directoryService = directoryService;
     }
 
     @GET
@@ -77,18 +77,7 @@ public class PatientResource {
             return ApiProblemResponses.response(400, "Invalid patient filters.", uriInfo);
         }
 
-        final PaginatedResult<Patient> result = filter.getMedicId() == null
-                ? patientService.findAll(filter)
-                : appointmentService.findPatientsByMedic(
-                        filter.getMedicId(),
-                        filter.getName(),
-                        filter.getAffiliateNumber(),
-                        filter.getIdNumber(),
-                        filter.getCoverageName(),
-                        null,
-                        filter.getPage(),
-                        filter.getPageSize()
-                );
+        final PaginatedResult<Patient> result = directoryService.findPatients(filter);
 
         final List<PatientSummaryDto> body = result.getItems().stream()
                 .map(patient -> PatientSummaryDto.fromPatient(patient, uriInfo))

@@ -1,7 +1,7 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
-import ar.edu.itba.paw.interfaces.AuthenticationService;
 import ar.edu.itba.paw.interfaces.AuthenticationTokens;
+import ar.edu.itba.paw.interfaces.PasswordResetConfirmationService;
 import ar.edu.itba.paw.interfaces.PasswordResetService;
 import ar.edu.itba.paw.webapp.api.dto.PasswordResetConfirmationDto;
 import ar.edu.itba.paw.webapp.api.dto.PasswordResetRequestDto;
@@ -12,9 +12,8 @@ import org.junit.Test;
 import javax.ws.rs.core.HttpHeaders;
 import javax.ws.rs.core.Response;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -26,14 +25,14 @@ import static org.mockito.Mockito.when;
 public class PasswordResetResourceTest {
 
     private PasswordResetService passwordResetService;
-    private AuthenticationService authenticationService;
+    private PasswordResetConfirmationService confirmationService;
     private PasswordResetResource resource;
 
     @Before
     public void setUp() {
         passwordResetService = mock(PasswordResetService.class);
-        authenticationService = mock(AuthenticationService.class);
-        resource = new PasswordResetResource(passwordResetService, authenticationService);
+        confirmationService = mock(PasswordResetConfirmationService.class);
+        resource = new PasswordResetResource(passwordResetService, confirmationService);
     }
 
     @Test
@@ -64,24 +63,14 @@ public class PasswordResetResourceTest {
     }
 
     @Test
-    public void confirmationReturnsSessionForUpdatedPassword() {
+    public void confirmationReturnsIssuedSession() {
         final PasswordResetConfirmationDto request = new PasswordResetConfirmationDto();
         request.setToken("reset-token");
         request.setPassword("new-password");
         request.setRepeatPassword("new-password");
 
-        final Map<String, String> passwords = new HashMap<>(Map.of("patient@example.com", "old-password"));
-        when(passwordResetService.confirmReset("reset-token", "new-password")).thenAnswer(invocation -> {
-            passwords.put("patient@example.com", invocation.getArgument(1));
-            return "patient@example.com";
-        });
-        when(authenticationService.authenticate("patient@example.com", "new-password")).thenAnswer(invocation -> {
-            String email = invocation.getArgument(0);
-            if (!passwords.get(email).equals(invocation.<String>getArgument(1))) {
-                throw new IllegalStateException("Password was not updated");
-            }
-            return new AuthenticationTokens("access", "refresh", "Bearer", 900);
-        });
+        when(confirmationService.confirmResetAndSignIn("reset-token", "new-password"))
+                .thenReturn(Optional.of(new AuthenticationTokens("access", "refresh", "Bearer", 900)));
 
         final Response response = resource.confirmReset(request);
 
@@ -100,10 +89,8 @@ public class PasswordResetResourceTest {
         request.setToken("reset-token");
         request.setPassword("new-password");
         request.setRepeatPassword("new-password");
-        when(passwordResetService.confirmReset("reset-token", "new-password"))
-                .thenReturn("patient@example.com");
-        when(authenticationService.authenticate("patient@example.com", "new-password"))
-                .thenThrow(new IllegalStateException("token service unavailable"));
+        when(confirmationService.confirmResetAndSignIn("reset-token", "new-password"))
+                .thenReturn(Optional.empty());
 
         final Response response = resource.confirmReset(request);
 

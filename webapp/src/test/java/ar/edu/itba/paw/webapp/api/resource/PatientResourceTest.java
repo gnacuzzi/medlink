@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
-import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.DirectoryService;
 import ar.edu.itba.paw.interfaces.AuthenticatedActor;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.model.PatientStats;
@@ -49,7 +49,7 @@ public class PatientResourceTest {
     @Mock
     private PatientService patientService;
     @Mock
-    private AppointmentService appointmentService;
+    private DirectoryService directoryService;
     @Mock
     private Request request;
     @Mock
@@ -59,7 +59,7 @@ public class PatientResourceTest {
 
     @Before
     public void setUp() throws Exception {
-        resource = new PatientResource(patientService, appointmentService);
+        resource = new PatientResource(patientService, directoryService);
         final Field uriInfoField = PatientResource.class.getDeclaredField("uriInfo");
         uriInfoField.setAccessible(true);
         uriInfoField.set(resource, uriInfo);
@@ -93,7 +93,7 @@ public class PatientResourceTest {
         when(patient.getId()).thenReturn(PATIENT_ID);
         when(patient.getFirstName()).thenReturn("Pat");
         when(patient.getLastName()).thenReturn("Ient");
-        when(patientService.findAll(any())).thenReturn(new PaginatedResult<>(List.of(patient), 1, 10, 1, 1));
+        when(directoryService.findPatients(any())).thenReturn(new PaginatedResult<>(List.of(patient), 1, 10, 1, 1));
 
         final Response response = resource.getPatients(null, null, null, null, null, 1, 10);
 
@@ -108,7 +108,7 @@ public class PatientResourceTest {
         when(patient.getId()).thenReturn(PATIENT_ID);
         when(patient.getFirstName()).thenReturn("Pat");
         when(patient.getLastName()).thenReturn("Ient");
-        when(patientService.findAll(argThat(filter -> filter != null && "pat ie".equals(filter.getName()))))
+        when(directoryService.findPatients(argThat(filter -> filter != null && "pat ie".equals(filter.getName()))))
                 .thenReturn(new PaginatedResult<>(List.of(patient), 1, 10, 1, 1));
 
         final Response response = resource.getPatients(null, "pat ie", null, null, null, 1, 10);

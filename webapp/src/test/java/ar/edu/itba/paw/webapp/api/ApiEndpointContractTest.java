@@ -4,9 +4,11 @@ import ar.edu.itba.paw.interfaces.AuthenticationService;
 import ar.edu.itba.paw.interfaces.AuthenticationTokens;
 import ar.edu.itba.paw.interfaces.AuthenticatedActor;
 import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.DirectoryService;
 import ar.edu.itba.paw.interfaces.ExamService;
 import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.interfaces.PasswordResetService;
+import ar.edu.itba.paw.interfaces.PasswordResetConfirmationService;
 import ar.edu.itba.paw.interfaces.PatientService;
 import ar.edu.itba.paw.interfaces.PrescriptionService;
 import ar.edu.itba.paw.interfaces.RequestPrescriptionService;
@@ -103,8 +105,10 @@ public class ApiEndpointContractTest {
         requestPrescriptionService = mock(RequestPrescriptionService.class);
         final AuthenticationService authenticationService = mock(AuthenticationService.class);
         final PasswordResetService passwordResetService = mock(PasswordResetService.class);
-        when(passwordResetService.confirmReset("opaque-token", "new-password"))
-                .thenReturn("patient@example.com");
+        final PasswordResetConfirmationService confirmationService = mock(PasswordResetConfirmationService.class);
+        final DirectoryService directoryService = mock(DirectoryService.class);
+        when(confirmationService.confirmResetAndSignIn("opaque-token", "new-password"))
+                .thenReturn(Optional.of(new AuthenticationTokens("access", "refresh", "Bearer", 900)));
         when(authenticationService.authenticate("patient@example.com", "new-password"))
                 .thenReturn(new AuthenticationTokens("access", "refresh", "Bearer", 900));
         when(authenticationService.refresh("old-refresh"))
@@ -112,10 +116,10 @@ public class ApiEndpointContractTest {
         final ResourceConfig config = new ResourceConfig()
                 .register(ApiRootResource.class)
                 .register(new AuthApiResource(authenticationService))
-                .register(new PasswordResetResource(passwordResetService, authenticationService))
-                .register(new MedicResource(medicService, appointmentService))
+                .register(new PasswordResetResource(passwordResetService, confirmationService))
+                .register(new MedicResource(medicService, directoryService))
                 .register(new AppointmentResource(appointmentService))
-                .register(new PatientResource(patientService, appointmentService))
+                .register(new PatientResource(patientService, directoryService))
                 .register(new ExamResource(examService))
                 .register(new PrescriptionResource(prescriptionService))
                 .register(new RequestPrescriptionResource(requestPrescriptionService))

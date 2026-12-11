@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.webapp.api.resource;
 
-import ar.edu.itba.paw.interfaces.AppointmentService;
+import ar.edu.itba.paw.interfaces.DirectoryService;
 import ar.edu.itba.paw.interfaces.AuthenticatedActor;
 import ar.edu.itba.paw.interfaces.MedicService;
 import ar.edu.itba.paw.model.Medic;
@@ -53,7 +53,7 @@ public class MedicResourceTest {
     @Mock
     private MedicService medicService;
     @Mock
-    private AppointmentService appointmentService;
+    private DirectoryService directoryService;
     @Mock
     private Request request;
     @Mock
@@ -63,7 +63,7 @@ public class MedicResourceTest {
 
     @Before
     public void setUp() throws Exception {
-        resource = new MedicResource(medicService, appointmentService);
+        resource = new MedicResource(medicService, directoryService);
 
         final Field uriInfoField = MedicResource.class.getDeclaredField("uriInfo");
         uriInfoField.setAccessible(true);
@@ -172,7 +172,7 @@ public class MedicResourceTest {
         when(medic.getId()).thenReturn(MEDIC_ID);
         when(medic.getFirstName()).thenReturn("Med");
         when(medic.getLastName()).thenReturn("Ic");
-        when(medicService.findAll(any())).thenReturn(new PaginatedResult<>(List.of(medic), 1, 10, 1, 1));
+        when(directoryService.findMedics(any())).thenReturn(new PaginatedResult<>(List.of(medic), 1, 10, 1, 1));
 
         final Response response = resource.getMedics(null, null, null, 1, 10);
 
